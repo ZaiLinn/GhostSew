@@ -31,7 +31,7 @@ val PinterestDownloadBoard = patch(
     name = "Download board",
     description = "Adds a Download board row to a board's own options menu. It saves every pin Pinterest has loaded for that board so far, up to 500, into a per-board album folder. Ported from HushPinterest and browzomje-patches. Pinterest 14.45.0 only.",
 ) {
-    check(appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName == "14.45.0") {
+    check(installedVersionName == "14.45.0") {
         "Pinterest board menu bindings support 14.45.0 only"
     }
     val installed = runCatching {

@@ -34,7 +34,7 @@ internal object TumblrFeatureValueGetter : Fingerprint(
  * from, instead of resolving fingerprints against drifted names.
  */
 internal fun PatchExecutor.isSupportedTumblrVersion(patchLabel: String): Boolean {
-    val versionName = appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     if (versionName == SUPPORTED_TUMBLR_VERSION) return true
     Logger.printInfo {
         "NexAlloy Tumblr: $patchLabel binds $SUPPORTED_TUMBLR_VERSION only, skipping (installed $versionName)"

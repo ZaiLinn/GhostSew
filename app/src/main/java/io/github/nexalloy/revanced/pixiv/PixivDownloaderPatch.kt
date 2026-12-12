@@ -35,8 +35,7 @@ val PixivDownloader = patch(
         "Multi page works get a page picker. Android 9 and older save into the app's private " +
         "folder. (Pixiv $PIXIV_SUPPORTED_VERSION only)",
 ) {
-    val versionName = appContext.packageManager
-        .getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     if (versionName != PIXIV_SUPPORTED_VERSION) {
         Logger.printInfo {
             "NexAlloy Pixiv downloader: unsupported Pixiv version $versionName, skipping"

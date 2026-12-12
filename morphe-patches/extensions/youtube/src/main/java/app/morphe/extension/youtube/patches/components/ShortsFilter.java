@@ -13,10 +13,8 @@ package app.morphe.extension.youtube.patches.components;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewStub;
-import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.facebook.litho.ComponentHost;
@@ -27,7 +25,6 @@ import com.google.protobuf.MessageLite;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
@@ -47,6 +44,7 @@ import app.morphe.extension.shared.patches.components.StringFilterGroupList;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.innertube.GuideResponseOuterClass.NavigationEndpoint;
 import app.morphe.extension.shared.innertube.PushNotification.PushNotificationSupportedRenderers;
+import app.morphe.extension.youtube.patches.AttachedPreDraw;
 import app.morphe.extension.youtube.patches.LayoutReloadObserverPatch;
 import app.morphe.extension.youtube.patches.utils.FeedVideoCardsPatch;
 import app.morphe.extension.youtube.patches.utils.ProtoNode;
@@ -491,6 +489,22 @@ public final class ShortsFilter extends Filter {
         return true;
     }
 
+    private static final AttachedPreDraw bottomActionBars = new AttachedPreDraw();
+
+    // Stop on the first visible content without allocating a traversal queue per frame.
+    private static boolean hasActionBarContent(View view) {
+        if (view.getVisibility() != View.VISIBLE) return false;
+        if (view instanceof ComponentHost host) {
+            TextContent text = host.getTextContent();
+            if (text != null && !text.getTextItems().isEmpty()) return true;
+        }
+        if (!(view instanceof ViewGroup group)) return true;
+        for (int i = 0, count = group.getChildCount(); i < count; i++) {
+            if (hasActionBarContent(group.getChildAt(i))) return true;
+        }
+        return false;
+    }
+
     /**
      * Injection point.
      * <p>
@@ -503,33 +517,11 @@ public final class ShortsFilter extends Filter {
             if (!Settings.HIDE_SHORTS_PREVIEW_COMMENT.get() || container == null) {
                 return;
             }
-            ViewTreeObserver.OnPreDrawListener listener = () -> {
+            bottomActionBars.install(container, () -> {
                 try {
-                    if (container.getVisibility() != View.VISIBLE) {
-                        return true;
-                    }
-                    // A text or a view other than an empty Litho host, such as the bar of another feature.
-                    // A Litho host without children or texts is what is left of a hidden bar.
-                    ArrayDeque<View> views = new ArrayDeque<>();
-                    views.add(container);
-                    while (!views.isEmpty()) {
-                        View view = views.remove();
-                        if (view.getVisibility() != View.VISIBLE) {
-                            continue;
-                        }
-                        if (view instanceof ComponentHost host) {
-                            TextContent textContent = host.getTextContent();
-                            if (textContent != null && !textContent.getTextItems().isEmpty()) {
-                                return true;
-                            }
-                        } else if (!(view instanceof ViewGroup)) {
-                            return true;
-                        }
-                        ViewGroup group = (ViewGroup) view;
-                        for (int i = 0, count = group.getChildCount(); i < count; i++) {
-                            views.add(group.getChildAt(i));
-                        }
-                    }
+                    if (container.getVisibility() != View.VISIBLE
+                            || !Settings.HIDE_SHORTS_PREVIEW_COMMENT.get()
+                            || hasActionBarContent(container)) return true;
                     container.setVisibility(View.GONE);
                     // Not drawn with the empty bar.
                     return false;
@@ -537,21 +529,7 @@ public final class ShortsFilter extends Filter {
                     Logger.printException(() -> "Bottom action bar check failure", ex);
                 }
                 return true;
-            };
-            container.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-                @Override
-                public void onViewAttachedToWindow(@NonNull View view) {
-                    view.getViewTreeObserver().addOnPreDrawListener(listener);
-                }
-
-                @Override
-                public void onViewDetachedFromWindow(@NonNull View view) {
-                    view.getViewTreeObserver().removeOnPreDrawListener(listener);
-                }
             });
-            if (container.isAttachedToWindow()) {
-                container.getViewTreeObserver().addOnPreDrawListener(listener);
-            }
         } catch (Exception ex) {
             Logger.printException(() -> "hideEmptyBottomActionBar failure", ex);
         }

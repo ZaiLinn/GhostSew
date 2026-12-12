@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicInteger
 /** Only the verified native offline refresh job is moved off Music's non-blocking BG executor. */
 val offlineRefreshThreadFix = patch(name = "<OfflineRefreshThreadFix>") {
     @Suppress("DEPRECATION")
-    val version = appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+    val version = installedVersionName
     if (version != "9.46.51") {
         Logger.printInfo { "Music offline refresh thread fix: unverified version $version; left unchanged" }
         return@patch

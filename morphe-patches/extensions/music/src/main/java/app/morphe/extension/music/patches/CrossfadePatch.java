@@ -431,6 +431,15 @@ public class CrossfadePatch {
         return durationMs > 0 && durationMs - positionMs < AUTO_ADVANCE_THRESHOLD_MS;
     }
     private static final long MONITOR_POLL_MS = 100;
+    private static final long MONITOR_RETRY_MS = 500;
+
+    static final class MonitorTiming {
+        static long delayMs(long untilTriggerMs) {
+            // Allow for fast playback, then sample closely at the fade boundary.
+            return Math.max(MONITOR_POLL_MS, Math.min(1000L, untilTriggerMs / 4));
+        }
+    }
+
     /**
      * Covers poll granularity and the new player's time to READY, so the fade-out ends before the old track does.
      */
@@ -2180,6 +2189,14 @@ public class CrossfadePatch {
         if (!CROSSFADE_ENABLED) return;
         try {
             lastAtadRef = new WeakReference<>(atadInstance);
+            // A seek can jump past the next scheduled poll. Recheck after the native
+            // seek, replacing any pending poll instead of starting another loop.
+            mainHandler.post(() -> {
+                Runnable monitor = autoAdvanceMonitorRunnable;
+                if (monitor == null || crossfadeInProgress || isCrossfadePaused) return;
+                mainHandler.removeCallbacks(monitor);
+                mainHandler.postDelayed(monitor, MONITOR_POLL_MS);
+            });
             // The A-B loop hook of the same method can run after this one. The shadow must go
             // where the native seek goes.
             final long targetMs = LoopVideoPatch.clampSeekPosition(positionMs);
@@ -2633,32 +2650,32 @@ public class CrossfadePatch {
                         // A resume fading in would jump back to full volume for the fade-out.
                         || pauseFadeRunning
                         || LoopVideoPatch.isLoopActive()) {
-                    mainHandler.postDelayed(this, MONITOR_POLL_MS);
+                    mainHandler.postDelayed(this, MONITOR_RETRY_MS);
                     return;
                 }
 
                 Object atad = lastAtadRef.get();
                 if (atad == null) {
-                    mainHandler.postDelayed(this, MONITOR_POLL_MS);
+                    mainHandler.postDelayed(this, MONITOR_RETRY_MS);
                     return;
                 }
 
                 try {
                     PlayerCoordinatorAccess coordinator = getCoordinatorFromAtad(atad, false);
                     if (coordinator == null) {
-                        mainHandler.postDelayed(this, MONITOR_POLL_MS);
+                        mainHandler.postDelayed(this, MONITOR_RETRY_MS);
                         return;
                     }
                     ExoPlayerAccess exo =
                             (ExoPlayerAccess) coordinator.patch_getExoPlayer();
                     if (exo == null) {
-                        mainHandler.postDelayed(this, MONITOR_POLL_MS);
+                        mainHandler.postDelayed(this, MONITOR_RETRY_MS);
                         return;
                     }
 
                     int state = exo.patch_getPlaybackState();
                     if (state != STATE_READY) {
-                        mainHandler.postDelayed(this, MONITOR_POLL_MS);
+                        mainHandler.postDelayed(this, MONITOR_RETRY_MS);
                         return;
                     }
 
@@ -2670,7 +2687,7 @@ public class CrossfadePatch {
                     monitorLastPositionMs = pos;
                     boolean positionMoving = lastPos >= 0 && pos > lastPos;
                     if (dur <= 0) {
-                        mainHandler.postDelayed(this, MONITOR_POLL_MS);
+                        mainHandler.postDelayed(this, MONITOR_RETRY_MS);
                         return;
                     }
 
@@ -2758,7 +2775,8 @@ public class CrossfadePatch {
                         return;
                     }
 
-                    mainHandler.postDelayed(this, MONITOR_POLL_MS);
+                    long untilTrigger = remaining - fadeDuration - AUTO_ADVANCE_TRIGGER_BUFFER_MS;
+                    mainHandler.postDelayed(this, MonitorTiming.delayMs(untilTrigger));
                 } catch (Exception e) {
                     logWarn(()-> "Auto-advance monitor error", e);
                     mainHandler.postDelayed(this, MONITOR_POLL_MS * 2);
@@ -3608,6 +3626,7 @@ public class CrossfadePatch {
             "overlay_queue_shuffle_button_view"
     };
 
+    private static int[] shuffleIds;
     private static ViewTreeObserver.OnGlobalLayoutListener longPressLayoutListener;
     private static WeakReference<View> longPressLayoutListenerHost = new WeakReference<>(null);
 
@@ -3634,42 +3653,18 @@ public class CrossfadePatch {
             if (activity == null || activity.getWindow() == null) return;
 
             View decorView = activity.getWindow().getDecorView();
-            Resources res = activity.getResources();
-            String pkg = activity.getPackageName();
-
-            List<View> allButtons = new ArrayList<>();
-            List<String> matchedIds = new ArrayList<>();
-            for (String idName : SHUFFLE_IDS) {
-                @SuppressLint("DiscouragedApi")
-                int id = res.getIdentifier(idName, "id", pkg);
-                if (id == 0) continue;
-                List<View> matched = new ArrayList<>();
-                findAllViewsById(decorView, id, matched);
-                if (!matched.isEmpty()) {
-                    matchedIds.add(idName + "(" + matched.size() + ")");
+            if (longPressLayoutListenerHost.get() != decorView || shuffleIds == null) {
+                Resources res = activity.getResources();
+                int[] ids = new int[SHUFFLE_IDS.length];
+                int count = 0;
+                for (String name : SHUFFLE_IDS) {
+                    @SuppressLint("DiscouragedApi")
+                    int id = res.getIdentifier(name, "id", activity.getPackageName());
+                    if (id != 0) ids[count++] = id;
                 }
-                allButtons.addAll(matched);
+                shuffleIds = java.util.Arrays.copyOf(ids, count);
             }
-
-            if (allButtons.isEmpty()) return;
-
-            StringBuilder attachLog = new StringBuilder("Long-press attach: matched=" + matchedIds + ", attaching to:");
-            for (View shuffleBtn : allButtons) {
-                attachTouchLongPress(shuffleBtn, "btn");
-                attachLog.append(" btn@").append(System.identityHashCode(shuffleBtn))
-                        .append("(").append(shuffleBtn.getClass().getSimpleName())
-                        .append(" vis=").append(shuffleBtn.getVisibility())
-                        .append(" clickable=").append(shuffleBtn.isClickable())
-                        .append(")");
-
-                View parent = (View) shuffleBtn.getParent();
-                if (parent != null && parent != decorView) {
-                    attachTouchLongPress(parent, "parent");
-                    attachLog.append(" parent@").append(System.identityHashCode(parent))
-                            .append("(").append(parent.getClass().getSimpleName()).append(")");
-                }
-            }
-            logDebug(attachLog::toString);
+            if (shuffleIds.length != 0) attachShuffleButtons(decorView, decorView, shuffleIds);
         } catch (Exception e) {
             logDebug(() -> "tryAttachLongPressNow exception: " + e.getMessage());
         }
@@ -3703,26 +3698,30 @@ public class CrossfadePatch {
         }
     }
 
-    private static void findAllViewsById(View root, int id,
-                                          List<View> out) {
-        if (root.getId() == id) out.add(root);
-        if (root instanceof ViewGroup vg) {
-            for (int i = 0; i < vg.getChildCount(); i++) {
-                findAllViewsById(vg.getChildAt(i), id, out);
+    private static final View.OnLongClickListener shuffleLongPress = view -> {
+        toggleSessionPause();
+        logDebug(() -> "Shuffle long-press fired on @" + System.identityHashCode(view));
+        return true;
+    };
+
+    // Multiple shuffle controls can coexist. Visit the hierarchy once per layout
+    // and reuse the listener even when the host replaces its handlers.
+    private static void attachShuffleButtons(View view, View decor, int[] ids) {
+        int id = view.getId();
+        if (id != View.NO_ID) {
+            for (int candidate : ids) {
+                if (id != candidate) continue;
+                view.setOnLongClickListener(shuffleLongPress);
+                if (view.getParent() instanceof View parent && parent != decor) {
+                    parent.setOnLongClickListener(shuffleLongPress);
+                }
+                break;
+            }
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0, count = group.getChildCount(); i < count; i++) {
+                attachShuffleButtons(group.getChildAt(i), decor, ids);
             }
         }
     }
-
-    private static void attachTouchLongPress(View btn, String tag) {
-        final int viewId = System.identityHashCode(btn);
-
-        // A long click listener survives the app rebinding its touch handler and keeps the normal tap.
-        btn.setOnLongClickListener(v -> {
-            toggleSessionPause();
-            logDebug(() -> "Shuffle long-press fired on " + tag + "@" + viewId);
-            return true;
-        });
-        btn.setLongClickable(true);
-    }
-
 }

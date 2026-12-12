@@ -20,6 +20,7 @@ import android.graphics.drawable.DrawableWrapper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -283,62 +284,26 @@ public class PlayerOverlayButton {
         }
     }
 
-    private interface SetViewBackgroundInterface {
-        void setBackground(Drawable drawable);
-    }
-
     private static class PlayerOverlayButtonController {
         private final WeakReference<View> buttonRef;
         @Nullable
         private final PlayerOverlayButtonIsEnabledInterface isEnabled;
-        private final SetViewBackgroundInterface setBackground;
+        private int enabledIndex;
         // Track the ConstantState of the source background to detect real drawable changes.
         @Nullable
         private Drawable.ConstantState sourceBackgroundSnapshot;
 
         private PlayerOverlayButtonController(View newButton,
-                                              @Nullable PlayerOverlayButtonIsEnabledInterface enabledInterface,
-                                              SetViewBackgroundInterface backgroundInterface) {
+                                              @Nullable PlayerOverlayButtonIsEnabledInterface enabledInterface) {
             buttonRef = new WeakReference<>(newButton);
             isEnabled = enabledInterface;
-            setBackground = backgroundInterface;
-
-            newButton.getViewTreeObserver().addOnPreDrawListener(() -> {
-                updateLayoutFromSourceButton();
-                return true;
-            });
         }
 
-        private boolean isEnabled() {
-            return isEnabled == null || isEnabled.isButtonCurrentlyEnabled();
-        }
-
-        private int getEnabledButtonIndex() {
-            int count = 0;
-            for (PlayerOverlayButtonController controller : buttonControllers) {
-                if (controller == this) {
-                    return count;
-                }
-                if (controller.isEnabled()) {
-                    count++;
-                }
-            }
-            return count;
-        }
-
-        private void updateLayoutFromSourceButton() {
-            View source = ytSourceButtonRef.get();
+        private void updateLayoutFromSourceButton(View source, @Nullable View muteButton, float spacingPercentage) {
             View button = buttonRef.get();
-            if (source == null || button == null) {
-                Logger.printException(() -> "Player buttons is null, source: " + source
-                        + " button: " + button);
-                return;
-            }
-
-            if (!isEnabled()) {
-                if (button.getVisibility() != View.GONE) {
-                    button.setVisibility(View.GONE);
-                }
+            if (button == null) return;
+            if (enabledIndex < 0) {
+                if (button.getVisibility() != View.GONE) button.setVisibility(View.GONE);
                 return;
             }
 
@@ -379,14 +344,8 @@ public class PlayerOverlayButton {
                 );
             }
 
-            // The mute button of YouTube is to the left of the fullscreen button, so it takes a slot too.
-            View muteButton = getShownMuteButton();
-            final int effectiveCustomButtons = Math.max(0, getNumberOfEnabledButtons()
-                    - (HIDE_FULLSCREEN_BUTTON_ENABLED ? 1 : 0)) + (muteButton != null ? 1 : 0);
-            final float spacingPercentage = getButtonWidthPercentage(effectiveCustomButtons, source);
-
             // Convert from 0 indexing to 1 indexing.
-            final int buttonNumber = getEnabledButtonIndex() + (HIDE_FULLSCREEN_BUTTON_ENABLED ? 0 : 1);
+            final int buttonNumber = enabledIndex + (HIDE_FULLSCREEN_BUTTON_ENABLED ? 0 : 1);
             final float buttonSpacing = spacingPercentage * source.getWidth();
             // The buttons after the mute button continue from its left, and a button in the place
             // of the hidden fullscreen button stays there.
@@ -419,7 +378,7 @@ public class PlayerOverlayButton {
                 Drawable newBackground = newConstantState != null
                         ? newConstantState.newDrawable().mutate()
                         : sourceButtonBackground;
-                setBackground.setBackground(
+                button.setBackground(
                         HidePlayerOverlayButtonsPatch.applyControlButtonsBackgroundOpacity(newBackground));
                 sourceBackgroundSnapshot = newConstantState;
             }
@@ -436,7 +395,6 @@ public class PlayerOverlayButton {
                 button.setVisibility(sourceButtonVisibility);
             }
 
-            chapterTitleContainer.updateMargin(source.getWidth(), effectiveCustomButtons, spacingPercentage);
         }
     }
 
@@ -527,10 +485,7 @@ public class PlayerOverlayButton {
             return null;
         }
 
-        if (ytSourceButtonRef.get() != sourceButton) {
-            buttonControllers.clear();
-            ytSourceButtonRef = new WeakReference<>(sourceButton);
-        }
+        observeSource(sourceButton);
 
         // Locate chapter container once; subsequent calls are no-ops.
         chapterTitleContainer.updateContainerRef(sourceButtonViewGroup);
@@ -647,7 +602,7 @@ public class PlayerOverlayButton {
         });
         sourceButtonViewGroup.addView(button);
 
-        buttonControllers.add(new PlayerOverlayButtonController(button, isEnabled, button::setBackground));
+        buttonControllers.add(new PlayerOverlayButtonController(button, isEnabled));
         return button;
     }
 
@@ -698,7 +653,7 @@ public class PlayerOverlayButton {
         textOverlay.setOnLongClickListener(onLongClickListener);
         sourceButtonViewGroup.addView(textOverlay);
 
-        buttonControllers.add(new PlayerOverlayButtonController(textOverlay, isEnabled, textOverlay::setBackground));
+        buttonControllers.add(new PlayerOverlayButtonController(textOverlay, isEnabled));
 
         return textOverlay;
     }
@@ -744,40 +699,66 @@ public class PlayerOverlayButton {
         return muteButton.getVisibility() == View.VISIBLE ? muteButton : null;
     }
 
-    private static int getNumberOfEnabledButtons() {
-        return (int) buttonControllers.stream().filter(PlayerOverlayButtonController::isEnabled).count();
+    // All buttons share the same source and window. Resolve visibility, spacing
+    // and the chapter margin once per frame, including when no buttons are enabled.
+    private static final ViewTreeObserver.OnPreDrawListener layoutButtons = () -> {
+        View source = ytSourceButtonRef.get();
+        if (source == null || !source.isAttachedToWindow()) return true;
+        try {
+            styleSourceButtonBackground(source);
+            int enabled = 0;
+            int count = buttonControllers.size();
+            for (int i = 0; i < count; i++) {
+                PlayerOverlayButtonController controller = buttonControllers.get(i);
+                controller.enabledIndex = controller.buttonRef.get() != null
+                        && (controller.isEnabled == null || controller.isEnabled.isButtonCurrentlyEnabled())
+                        ? enabled++ : -1;
+            }
+            View mute = getShownMuteButton();
+            int slots = Math.max(0, enabled - (HIDE_FULLSCREEN_BUTTON_ENABLED ? 1 : 0))
+                    + (mute == null ? 0 : 1);
+            float spacing = getButtonWidthPercentage(slots, source);
+            int width = source.getWidth();
+            chapterTitleContainer.updateMargin(width > 0 ? width : BUTTON_WIDTH, slots, spacing);
+            for (int i = 0; i < count; i++) {
+                buttonControllers.get(i).updateLayoutFromSourceButton(source, mute, spacing);
+            }
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "Could not update overlay button layout", ex);
+        }
+        return true;
+    };
+
+    private static final View.OnAttachStateChangeListener sourceAttachment = new View.OnAttachStateChangeListener() {
+        @Override
+        public void onViewAttachedToWindow(View view) {
+            view.getViewTreeObserver().addOnPreDrawListener(layoutButtons);
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(View view) {
+            view.getViewTreeObserver().removeOnPreDrawListener(layoutButtons);
+        }
+    };
+
+    private static void observeSource(View source) {
+        View previous = ytSourceButtonRef.get();
+        if (previous == source) return;
+        if (previous != null) {
+            previous.removeOnAttachStateChangeListener(sourceAttachment);
+            if (previous.isAttachedToWindow()) sourceAttachment.onViewDetachedFromWindow(previous);
+        }
+        buttonControllers.clear();
+        ytSourceButtonRef = new WeakReference<>(source);
+        source.addOnAttachStateChangeListener(sourceAttachment);
+        if (source.isAttachedToWindow()) sourceAttachment.onViewAttachedToWindow(source);
     }
 
-    /**
-     * Unconditionally removes YouTube's native maxWidth restrictions from the chapter title,
-     * and styles the fullscreen button background that the other overlay buttons copy.
-     */
     public static void initializeButton(View controlsViewGroup) {
         Utils.verifyOnMainThread();
-
         try {
             chapterTitleContainer.updateContainerRef(controlsViewGroup);
-            controlsViewGroup.getViewTreeObserver().addOnPreDrawListener(() -> {
-                try {
-                    styleSourceButtonBackground(controlsViewGroup);
-
-                    final int effectiveCustomButtons = Math.max(0, getNumberOfEnabledButtons()
-                            - (Settings.HIDE_FULLSCREEN_BUTTON.get() ? 1 : 0))
-                            + (getShownMuteButton() != null ? 1 : 0);
-
-                    int buttonWidth = BUTTON_WIDTH;
-                    View ytSource = ytSourceButtonRef.get();
-                    if (ytSource != null && ytSource.getWidth() > 0) {
-                        buttonWidth = ytSource.getWidth();
-                    }
-
-                    float spacingPercentage = getButtonWidthPercentage(effectiveCustomButtons, controlsViewGroup);
-                    chapterTitleContainer.updateMargin(buttonWidth, effectiveCustomButtons, spacingPercentage);
-                } catch (Exception ex) {
-                    Logger.printDebug(() -> "Could not update overlay button layout", ex);
-                }
-                return true;
-            });
+            observeSource(controlsViewGroup);
         } catch (Exception ex) {
             Logger.printException(() -> "Failed to initialize overlay button layout", ex);
         }

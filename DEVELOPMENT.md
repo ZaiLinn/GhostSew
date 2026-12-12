@@ -95,7 +95,7 @@ val ContosoPatches = arrayOf(UnlockPlus)
 
 val appPatchConfigurations = listOf(
     // ...
-    AppPatchInfo("Contoso", "com.contoso.app", ContosoPatches)
+    AppPatchInfo("Contoso", "com.contoso.app") { ContosoPatches }
 )
 ```
 

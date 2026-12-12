@@ -1,6 +1,7 @@
 package io.github.nexalloy.revanced.meta.filter
 
 import app.morphe.extension.shared.Logger
+import io.github.nexalloy.Patch
 import io.github.nexalloy.PatchExecutor
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.modulePath
@@ -39,19 +40,26 @@ import java.util.zip.ZipFile
 val SimplifiedChineseFilter = patch(
     name = "Filter simplified Chinese posts",
     description = "Hide simplified-Chinese posts and replies (Threads $SUPPORTED_THREADS_VERSION only).",
-) { installChineseScriptFilter(blockSimplified = true, blockTraditional = false) }
+) { dependsOn(threadsScriptFilter) }
 
 val TraditionalChineseFilter = patch(
     name = "Filter traditional Chinese posts",
     description = "Hide traditional-Chinese posts and replies (Threads $SUPPORTED_THREADS_VERSION only).",
-) { installChineseScriptFilter(blockSimplified = false, blockTraditional = true) }
+) { dependsOn(threadsScriptFilter) }
+
+private val threadsScriptFilter: Patch = patch {
+    installChineseScriptFilter(isPatchEnabled(SimplifiedChineseFilter), isPatchEnabled(TraditionalChineseFilter))
+}
 
 private fun PatchExecutor.installChineseScriptFilter(blockSimplified: Boolean, blockTraditional: Boolean) {
-    val label = if (blockSimplified) "Simplified" else "Traditional"
+    val label = when {
+        blockSimplified && blockTraditional -> "Simplified and traditional"
+        blockSimplified -> "Simplified"
+        else -> "Traditional"
+    }
 
     // Version gate: the obfuscated X.* bindings are locked to this exact release.
-    val versionName = appContext.packageManager
-        .getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     if (versionName != SUPPORTED_THREADS_VERSION) {
         Logger.printInfo {
             "$label Chinese filter: unsupported Threads version $versionName, skipping"
@@ -69,7 +77,7 @@ private fun PatchExecutor.installChineseScriptFilter(blockSimplified: Boolean, b
     }
 
     val loader = classLoader
-    val filter = ModelFilter(loader, script, blockSimplified, blockTraditional, blockSimplified, blockTraditional)
+    val filter = ModelFilter.forThreads(loader, script, blockSimplified, blockTraditional)
 
     // Resolved once: Class.forName on every flow creation showed up as scroll jank.
     val flowClass = Class.forName(FLOW_CLASS, false, loader)
@@ -113,6 +121,7 @@ private fun PatchExecutor.installChineseScriptFilter(blockSimplified: Boolean, b
             before { param ->
                 try {
                     val args = param.args
+                    if ((9..11).none { (args[it] as? List<*>)?.isNotEmpty() == true }) return@before
                     var openedMedia = args[REPLY_OPENED_MEDIA_PARAMETER_INDEX]
                     if (openedMedia == null && args[REPLY_PACKED_MEDIA_PARAMETER_INDEX] != null &&
                         args[REPLY_PACKED_MEDIA_PARAMETER_INDEX].javaClass.name == PACKED_MEDIA_CLASS
@@ -120,9 +129,12 @@ private fun PatchExecutor.installChineseScriptFilter(blockSimplified: Boolean, b
                         openedMedia = ModelFilter.field(args[REPLY_PACKED_MEDIA_PARAMETER_INDEX], "A00")
                     }
                     val openedId = ModelFilter.mediaId(openedMedia)
-                    args[9] = filter.replies(args[9], openedId)
-                    args[10] = filter.replies(args[10], openedId)
-                    args[11] = filter.replies(args[11], openedId)
+                    val first = filter.replies(args[9], openedId)
+                    val second = filter.replies(args[10], openedId)
+                    val third = filter.replies(args[11], openedId)
+                    args[9] = first
+                    args[10] = second
+                    args[11] = third
                 } catch (t: Throwable) {
                     // Fail-closed: leave the arguments untouched, the original constructor runs.
                     failure(t)
@@ -186,23 +198,20 @@ private fun invokeHost(method: Method, target: Any?, args: Array<Any?>?): Any? {
  * collect and hands the downstream collector an X.Geo adapter whose emit replaces the
  * paging state with the filtered one. Continuations and return values are passed through.
  */
-private fun wrapFlow(original: Any, flowClass: Class<*>, collectorClass: Class<*>, filter: ModelFilter): Any {
+internal fun wrapFlow(original: Any, flowClass: Class<*>, collectorClass: Class<*>, filter: ModelFilter): Any {
     return Proxy.newProxyInstance(flowClass.classLoader, arrayOf(flowClass)) { _, method, args ->
         if (method.name == "collect" && args != null && args.size == 2) {
             val downstream = args[0]
             val adapter = Proxy.newProxyInstance(collectorClass.classLoader, arrayOf(collectorClass)) { _, emit, values ->
                 if (emit.name == "emit" && values != null && values.size == 2) {
-                    val forwarded = values.copyOf()
                     try {
-                        forwarded[0] = filter.homeState(values[0])
+                        values[0] = filter.homeState(values[0])
                     } catch (t: Throwable) {
                         // Fail-closed: emit the original value.
                         failure(t)
                     }
-                    invokeHost(emit, downstream, forwarded)
-                } else {
-                    invokeHost(emit, downstream, values)
                 }
+                invokeHost(emit, downstream, values)
             }
             invokeHost(method, original, arrayOf(adapter, args[1]))
         } else {

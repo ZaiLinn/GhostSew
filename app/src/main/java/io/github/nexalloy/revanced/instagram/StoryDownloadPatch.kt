@@ -31,7 +31,7 @@ val InstagramDownloadStory = patch(
     description = "Adds a Download row to the menu of anyone's story, saving the story's video at " +
         "its best quality or its photo at the largest size Instagram sent.",
 ) {
-    val versionName = appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     if (versionName != IGX_SUPPORTED_INSTAGRAM_VERSION) {
         Logger.printInfo { "Download any story: unsupported Instagram version $versionName, skipping" }
         return@patch

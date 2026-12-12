@@ -21,8 +21,11 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.view.View
 import app.morphe.extension.youtube.patches.CustomSeekbarThumbPatch
-import io.github.nexalloy.HookDsl
-import io.github.nexalloy.IScopedHookCallback
+import app.morphe.extension.youtube.settings.Settings
+import io.github.nexalloy.IHookCallback
+import io.github.nexalloy.SwitchableHookGroup
+import io.github.nexalloy.addHook
+import io.github.nexalloy.watchHookSettings
 import io.github.nexalloy.morphe.setExtensionIsPatchIncluded
 import io.github.nexalloy.morphe.shared.misc.settings.preference.ListPreference
 import io.github.nexalloy.morphe.shared.misc.settings.preference.NonInteractivePreference
@@ -32,13 +35,35 @@ import app.morphe.extension.youtube.settings.preference.CustomSeekbarThumbPrefer
 import io.github.nexalloy.morphe.youtube.layout.sponsorblock.seekbarOnDrawFingerprint
 import io.github.nexalloy.morphe.youtube.misc.settings.PreferenceScreen
 import io.github.nexalloy.patch
-import io.github.nexalloy.scopedHook
 
-/** Paints copied during the seekbar onDraw execution on this thread, holding the thumb paint. */
-private val onDrawCopiedPaints = ThreadLocal<MutableSet<Paint>?>()
+/** Per-thread state, reused between draws. A nested draw sees only its own paint copies. */
+internal class SeekbarDrawScope<T : Any> {
+    private val copies = ArrayList<T>(2)
+    private var start = -1
+    private val previous = ArrayList<Int>()
+    var drawingThumb = false
 
-/** Guards the recursive Canvas.drawCircle call of the extension fallback. */
-private val drawingThumb = ThreadLocal.withInitial { false }
+    fun enter() {
+        if (start >= 0) previous.add(start)
+        start = copies.size
+    }
+
+    fun record(paint: T) {
+        if (start >= 0) copies.add(paint)
+    }
+
+    fun matches(paint: Any?): Boolean {
+        if (start < 0 || drawingThumb) return false
+        for (i in start until copies.size) if (copies[i] === paint) return true
+        return false
+    }
+
+    fun exit() {
+        if (start < 0) return
+        while (copies.size > start) copies.removeAt(copies.lastIndex)
+        start = if (previous.isEmpty()) -1 else previous.removeAt(previous.lastIndex)
+    }
+}
 
 val customSeekbarThumbPatch = patch(
     name = "Custom seekbar thumb",
@@ -57,25 +82,6 @@ val customSeekbarThumbPatch = patch(
     )
 
     setExtensionIsPatchIncluded(CustomSeekbarThumbPatch::class.java)
-
-    // The patcher patch inserts setSeekbarView(View) at instruction 0 of onDraw.
-    ::seekbarOnDrawFingerprint.hookMethod {
-        before {
-            onDrawCopiedPaints.set(mutableSetOf())
-            CustomSeekbarThumbPatch.setSeekbarView(it.thisObject as View)
-        }
-        after { onDrawCopiedPaints.set(null) }
-    }
-
-    // The thumb circle is drawn with the Paint the seekbar copies while it draws,
-    // so paints copied during onDraw are remembered to identify it.
-    ::seekbarOnDrawFingerprint.hookMethod(scopedHook(
-        Paint::class.java.getConstructor(Paint::class.java)
-    ) {
-        after {
-            onDrawCopiedPaints.get()?.add(it.thisObject as Paint)
-        }
-    })
 
     // Replaces the call that draws the thumb circle. The extension draws the thumb,
     // or falls back to drawing the circle itself, which is let through while it runs.
@@ -99,26 +105,43 @@ val customSeekbarThumbPatch = patch(
             )
         }.getOrNull()
     )
-    val drawThumbBlock: HookDsl<IScopedHookCallback>.() -> Unit = {
-        before {
-            if (drawingThumb.get()) return@before
-            if (!onDrawCopiedPaints.get().orEmpty().contains(it.args[3] as Paint)) return@before
-
-            drawingThumb.set(true)
+    val onDraw = ::seekbarOnDrawFingerprint.method
+    val copyPaint = Paint::class.java.getConstructor(Paint::class.java)
+    val hooks = SwitchableHookGroup {
+        val scopes = ThreadLocal<SeekbarDrawScope<Paint>>()
+        val drawThumb: IHookCallback = draw@{ param ->
+            val scope = scopes.get() ?: return@draw
+            if (!scope.matches(param.args[3])) return@draw
+            scope.drawingThumb = true
             try {
                 CustomSeekbarThumbPatch.drawCircle(
-                    it.thisObject as Canvas,
-                    it.args[0] as Float,
-                    it.args[1] as Float,
-                    it.args[2] as Float,
-                    it.args[3] as Paint
+                    param.thisObject as Canvas,
+                    param.args[0] as Float,
+                    param.args[1] as Float,
+                    param.args[2] as Float,
+                    param.args[3] as Paint
                 )
             } finally {
-                drawingThumb.set(false)
+                scope.drawingThumb = false
             }
             // Skip the original circle, it is either replaced by the thumb or drawn by the extension.
-            it.result = null
+            param.result = null
+        }
+
+        addHook(copyPaint) {
+            after { scopes.get()?.record(it.thisObject as Paint) }
+        }
+        for (method in drawCircleMembers) addHook(method) { before(drawThumb) }
+        addHook(onDraw) {
+            before {
+                val scope = scopes.get() ?: SeekbarDrawScope<Paint>().also(scopes::set)
+                scope.enter()
+                CustomSeekbarThumbPatch.setSeekbarView(it.thisObject as View)
+            }
+            after { scopes.get()?.exit() }
         }
     }
-    ::seekbarOnDrawFingerprint.hookMethod(scopedHook(*drawCircleMembers.map { it to drawThumbBlock }.toTypedArray()))
+    watchHookSettings("Custom seekbar thumb", Settings.CUSTOM_SEEKBAR_THUMB) {
+        hooks.setEnabled(Settings.CUSTOM_SEEKBAR_THUMB.get())
+    }
 }

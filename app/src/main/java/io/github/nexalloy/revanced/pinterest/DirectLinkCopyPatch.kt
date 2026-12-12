@@ -38,7 +38,7 @@ val PinterestCopyDirectLink = patch(
         "direct CDN media link (original image, else best video) instead of the pin.it " +
         "short link. Pinterest 14.45.0.",
 ) {
-    check(appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName == "14.45.0") {
+    check(installedVersionName == "14.45.0") {
         "Pinterest media bindings support 14.45.0 only"
     }
     val bindings = runCatching { resolveDirectLinkBindings() }.getOrElse {

@@ -13,6 +13,23 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PatchPlanAndRegistryTest {
+    @Test
+    fun `package lookup defers patch creation until first use`() {
+        var loads = 0
+        val info = AppPatchInfo("Example", "example.app") {
+            loads++
+            emptyArray()
+        }
+        assertEquals("example.app", info.packageName)
+        assertEquals(0, loads)
+        repeat(2) { assertTrue(info.patches.isEmpty()) }
+        assertEquals(1, loads)
+        assertEquals(appPatchConfigurations.size, configurationsByPackage.size)
+        for (entry in appPatchConfigurations) {
+            assertEquals(entry, configurationsByPackage[entry.packageName])
+        }
+    }
+
 
     @Test
     fun `every registered top-level patch has a non-blank unique name per host app`() {

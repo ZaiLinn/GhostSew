@@ -25,7 +25,7 @@ class MainHook : XposedModule() {
     var targetPackageName: String? = null
 
     fun shouldHook(packageName: String): Boolean {
-        if (!patchesByPackage.containsKey(packageName)) return false
+        if (!configurationsByPackage.containsKey(packageName)) return false
         if (targetPackageName == null) targetPackageName = packageName
         return targetPackageName == packageName
     }
@@ -68,7 +68,7 @@ class MainHook : XposedModule() {
                 }
                 redditPatchesForVersion(versionName, forceAllPatches = forceAll)
             } else {
-                patchesByPackage[param.packageName]
+                configurationsByPackage[param.packageName]?.patches
             }
         }
 

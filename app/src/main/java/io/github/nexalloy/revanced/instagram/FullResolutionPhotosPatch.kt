@@ -22,7 +22,7 @@ val InstagramFullResolutionPhotos = patch(
     name = "Full resolution photos",
     description = "Loads feed photos at the largest size Instagram sends instead of one picked for your screen. Uses more data.",
 ) {
-    val versionName = appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     if (versionName != IGX_SUPPORTED_INSTAGRAM_VERSION) {
         Logger.printInfo { "Full resolution photos: unsupported Instagram version $versionName, skipping" }
         return@patch

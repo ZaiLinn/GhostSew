@@ -43,7 +43,7 @@ val ThreadsFullSizeProfilePictures = patch(
         "zoom in and save it, instead of Threads' small circle.",
     use = false,
 ) {
-    val versionName = appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     if (versionName != THREADS_SUPPORTED_VERSION) {
         Logger.printInfo { "NexAlloy Threads full size profile pictures: unsupported Threads version $versionName, skipping" }
         return@patch

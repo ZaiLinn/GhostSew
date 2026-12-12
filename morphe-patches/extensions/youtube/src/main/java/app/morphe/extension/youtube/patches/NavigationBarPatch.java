@@ -108,6 +108,42 @@ import app.morphe.extension.youtube.shared.ShortsPlayerState;
 
 @SuppressWarnings("unused")
 public final class NavigationBarPatch {
+    private static final AttachedPreDraw navigationDots = new AttachedPreDraw();
+    private static final AttachedPreDraw toolbarDots = new AttachedPreDraw();
+
+    private static final class HiddenDot implements ViewTreeObserver.OnPreDrawListener {
+        private final View root;
+        private final int id;
+        private WeakReference<View> cached = new WeakReference<>(null);
+
+        HiddenDot(View root, int id) {
+            this.root = root;
+            this.id = id;
+        }
+
+        @Override
+        public boolean onPreDraw() {
+            View dot = cached.get();
+            if (dot == null || dot.getId() != id || !belongsToRoot(dot)) {
+                dot = root.findViewById(id);
+                if (dot == null) return true;
+                cached = new WeakReference<>(dot);
+            }
+            if (!(dot instanceof ViewStub) && dot.getVisibility() == View.VISIBLE) {
+                dot.setVisibility(View.INVISIBLE);
+            }
+            return true;
+        }
+
+        private boolean belongsToRoot(View child) {
+            while (child != root) {
+                if (!(child.getParent() instanceof View parent)) return false;
+                child = parent;
+            }
+            return true;
+        }
+    }
+
 
     private static final Map<NavigationBar.NavigationButton, Boolean> shouldHideMap =
             new EnumMap<>(NavigationBar.NavigationButton.class) {
@@ -272,13 +308,7 @@ public final class NavigationBarPatch {
         // theme patch keeps the color of the dot the same way.
         if (HIDE_NAVIGATION_NEW_CONTENT_DOT && newContentDotId != 0) {
             try {
-                tabView.getViewTreeObserver().addOnPreDrawListener(() -> {
-                    View dot = tabView.findViewById(newContentDotId);
-                    if (dot != null && !(dot instanceof ViewStub) && dot.getVisibility() == View.VISIBLE) {
-                        dot.setVisibility(View.INVISIBLE);
-                    }
-                    return true;
-                });
+                navigationDots.install(tabView, new HiddenDot(tabView, newContentDotId));
             } catch (Exception ex) {
                 Logger.printException(() -> "navigationTabCreated new content dot failure", ex);
             }
@@ -2224,13 +2254,9 @@ public final class NavigationBarPatch {
             return;
         }
         try {
-            parentView.getViewTreeObserver().addOnPreDrawListener(() -> {
-                View dot = parentView.findViewById(toolbarNewContentDotId);
-                if (dot != null && !(dot instanceof ViewStub) && dot.getVisibility() == View.VISIBLE) {
-                    dot.setVisibility(View.INVISIBLE);
-                }
-                return true;
-            });
+            if (toolbarNewContentDotId != 0) {
+                toolbarDots.install(parentView, new HiddenDot(parentView, toolbarNewContentDotId));
+            }
         } catch (Exception ex) {
             Logger.printException(() -> "hideNotificationButtonDot failure", ex);
         }

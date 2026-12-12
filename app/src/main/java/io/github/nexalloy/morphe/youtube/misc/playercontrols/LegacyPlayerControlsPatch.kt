@@ -4,12 +4,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewStub
 import android.widget.RelativeLayout
+import app.morphe.extension.shared.Logger
 import app.morphe.extension.shared.ResourceUtils
-import app.morphe.extension.shared.Utils
 import app.morphe.extension.youtube.patches.LegacyPlayerControlsPatch
 import app.morphe.extension.youtube.patches.spans.MetapanelTextColorFilter
-import io.github.nexalloy.HookDsl
-import io.github.nexalloy.IHookCallback
 import io.github.nexalloy.PatchExecutor
 import io.github.nexalloy.morphe.shared.layout.theme.lithoColorHookPatch
 import io.github.nexalloy.morphe.shared.layout.theme.lithoDrawableColorHook
@@ -33,6 +31,8 @@ import io.github.nexalloy.morphe.youtube.misc.playservice.is_21_36_or_greater
 import io.github.nexalloy.morphe.youtube.misc.playservice.is_21_38_or_greater
 import io.github.nexalloy.morphe.youtube.misc.playservice.is_21_41_or_greater
 import io.github.nexalloy.morphe.youtube.misc.settings.PreferenceScreen
+import io.github.nexalloy.morphe.youtube.shared.ResourceClassifier
+import io.github.nexalloy.morphe.youtube.shared.resourceEntryName
 import io.github.nexalloy.patch
 import io.github.nexalloy.scopedHook
 import org.luckypray.dexkit.wrap.DexMethod
@@ -123,6 +123,36 @@ private fun onTopContainerInflate(viewStub: ViewStub, root: ViewGroup) {
     }
 }
 
+internal enum class ControlStub {
+    TOP, BOTTOM, OTHER;
+
+    companion object {
+        fun fromName(name: String): ControlStub = when {
+            name.endsWith("bottom_ui_container_stub") -> BOTTOM
+            name.endsWith("controls_layout_stub") -> TOP
+            else -> OTHER
+        }
+    }
+}
+
+private fun positionBottomControls(container: View, fullscreenId: Int) {
+    var right = container.findViewById<View>(fullscreenId) ?: return
+    val height = right.height
+    for (i in bottomControls.indices) {
+        val left = container.findViewById<View>(bottomControls[i].id) ?: continue
+        if (left.visibility == View.GONE) continue
+        val x = right.x - left.width
+        if (left.x != x) left.x = x
+        if (left.y != right.y) left.y = right.y
+        val params = left.layoutParams
+        if (params.height != height) {
+            params.height = height
+            left.layoutParams = params
+        }
+        right = left
+    }
+}
+
 private fun onBottomContainerInflate(viewStub: ViewStub, root: ViewGroup) {
     if (LegacyPlayerControlsPatch.usePlayerBottomControlsExploderLayout(/*ignored*/ true)) {
         return
@@ -133,6 +163,21 @@ private fun onBottomContainerInflate(viewStub: ViewStub, root: ViewGroup) {
     }
     bottomControls.forEach { control ->
         control.initializeButton(root)
+    }
+
+    if (bottomControls.isEmpty()) return
+    // Both ConstraintLayout variants inflate the legacy controls under this stub.
+    val containerId = ResourceUtils.getIdIdentifier("youtube_controls_bottom_ui_container")
+    val container = root.findViewById<ViewGroup>(containerId) ?: return
+    val fullscreenId = ResourceUtils.getIdIdentifier("fullscreen_button")
+    if (fullscreenId == 0) return
+    container.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+        // This listener runs directly in the host layout pass, outside Xposed's error boundary.
+        try {
+            positionBottomControls(view, fullscreenId)
+        } catch (ex: Exception) {
+            Logger.printException({ "Could not position legacy player controls" }, ex)
+        }
     }
 }
 
@@ -225,59 +270,19 @@ val LegacyPlayerControls = patch(
         overrideExploderLayout(45713296)
     }
 
+    val stubs = ResourceClassifier { id -> ControlStub.fromName(resourceEntryName(id)) }
     DexMethod("Landroid/view/ViewStub;->inflate()Landroid/view/View;").hookMethod {
         after {
-            val viewStub = it.thisObject as ViewStub
-            val viewStubName = Utils.getContext().resources.getResourceName(viewStub.id)
-//            Logger.printDebug { "ViewStub->inflate()" + viewStubName }
-
-            when {
-                viewStubName.endsWith("bottom_ui_container_stub") -> {
-                    onBottomContainerInflate(viewStub, it.result as ViewGroup)
-                }
-
-                viewStubName.endsWith("controls_layout_stub") -> {
-                    onTopContainerInflate(viewStub, it.result as ViewGroup)
-                }
-
-                else -> return@after
-            }
-//            Logger.printDebug { "inject into $viewStubName" }
-        }
-    }
-
-    val youtube_controls_bottom_ui_container =
-        ResourceUtils.getIdIdentifier("youtube_controls_bottom_ui_container")
-
-    val onLayoutHook: HookDsl<IHookCallback>.() -> Unit = {
-        after {
-            val controlsView = it.thisObject as ViewGroup
-            if (controlsView.id != youtube_controls_bottom_ui_container) return@after
-
-            val fullscreenButton =
-                Utils.getChildViewByResourceName<View>(controlsView, "fullscreen_button")
-            var rightButton = fullscreenButton
-
-            for (bottomControl in bottomControls) {
-                val leftButton = controlsView.findViewById<View>(bottomControl.id) ?: continue
-                if (leftButton.visibility == View.GONE) continue
-                // put this button to the left
-                leftButton.x = rightButton.x - leftButton.width
-                leftButton.y = rightButton.y
-                leftButton.layoutParams = leftButton.layoutParams.apply {
-                    height = fullscreenButton.height
-                }
-                rightButton = leftButton
+            val root = it.result as? ViewGroup ?: return@after
+            val stub = it.thisObject as ViewStub
+            if (stub.id == View.NO_ID) return@after
+            when (stubs.resolve(stub.id)) {
+                ControlStub.BOTTOM -> onBottomContainerInflate(stub, root)
+                ControlStub.TOP -> onTopContainerInflate(stub, root)
+                ControlStub.OTHER -> Unit
             }
         }
     }
-
-    DexMethod("Landroid/support/constraint/ConstraintLayout;->onLayout(ZIIII)V").hookMethod(
-        onLayoutHook
-    )
-    DexMethod("Landroidx/constraintlayout/widget/ConstraintLayout;->onLayout(ZIIII)V").hookMethod(
-        onLayoutHook
-    )
 
     if (is_21_05_or_greater) {
         insertLiteralOverride(45750838L, LegacyPlayerControlsPatch::useModernPlayerTopControls)

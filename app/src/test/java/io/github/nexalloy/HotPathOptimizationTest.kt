@@ -19,6 +19,24 @@ class HotPathOptimizationTest {
         ScopedHook.activeScopeCount.remove()
     }
 
+    @Test
+    fun `one-sided callbacks preserve depth and release outer arguments`() {
+        val state = ScopedScopeState<String>()
+        val dispatcher = ScopedInnerDispatcher<String>()
+        val depths = mutableListOf<Int>()
+        dispatcher.register(ScopedInnerEntry(state, null) { _, depth, _ -> depths.add(depth) })
+        repeat(2) {
+            state.enter("outer")
+            dispatcher.dispatchBefore("a")
+            dispatcher.dispatchBefore("b")
+            dispatcher.dispatchAfter("b")
+            dispatcher.dispatchAfter("a")
+            state.exit()
+            assertEquals(null, state.outerParam.get())
+        }
+        assertEquals(listOf(1, 0, 1, 0), depths)
+    }
+
     private object SampleHost {
         @JvmStatic
         fun sharedInnerTarget() {}

@@ -2,6 +2,7 @@ package io.github.nexalloy.revanced.twitch
 
 import android.os.Bundle
 import io.github.nexalloy.hookMethod
+import io.github.nexalloy.common.changedFeedOrNull
 import io.github.nexalloy.scopedHook
 import java.lang.reflect.Proxy
 import java.util.Collections
@@ -28,15 +29,20 @@ internal val TwitchHideClips = twitch322Patch(
     }
     val homePages = home.getDeclaredField("J").apply { isAccessible = true }
 
-    fun isClips(page: Any?): Boolean =
-        homePage.isInstance(page) && clipsLocations.any { it.isInstance(location.invoke(page)) }
+    fun isClips(page: Any?): Boolean {
+        if (!homePage.isInstance(page)) return false
+        val feedLocation = location.invoke(page)
+        return clipsLocations.any { it.isInstance(feedLocation) }
+    }
+
+    fun withoutClips(options: List<*>) = options.changedFeedOrNull { if (isClips(it)) null else it }
 
     for (provider in homeProviders) {
         homeConstructor.hookMethod(scopedHook(provider) {
             after { inner ->
                 if (!isClips(outerParam.args[4])) {
                     val options = inner.result as? List<*> ?: return@after
-                    val filtered = options.filterNot(::isClips)
+                    val filtered = withoutClips(options) ?: return@after
                     if (filtered.isNotEmpty()) inner.result = filtered
                 }
             }
@@ -48,7 +54,7 @@ internal val TwitchHideClips = twitch322Patch(
                 val requested = args?.get("DiscoveryFeedPage")
                 if (!isClips(requested)) {
                     val options = inner.result as? List<*> ?: return@after
-                    val filtered = options.filterNot(::isClips)
+                    val filtered = withoutClips(options) ?: return@after
                     if (filtered.isNotEmpty()) inner.result = filtered
                 }
             }
@@ -58,7 +64,7 @@ internal val TwitchHideClips = twitch322Patch(
                 val previous = homePages.get(contextOwner.get(outerParam.thisObject)) as? List<*>
                 val options = inner.result as? List<*> ?: return@after
                 if (previous?.any(::isClips) != true) {
-                    val filtered = options.filterNot(::isClips)
+                    val filtered = withoutClips(options) ?: return@after
                     if (filtered.isNotEmpty()) inner.result = filtered
                 }
             }

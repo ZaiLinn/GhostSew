@@ -47,7 +47,7 @@ val ThreadsSaveMedia = patch(
         "gallery, every page of a carousel too.",
     use = false,
 ) {
-    val versionName = appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     if (versionName != THREADS_SUPPORTED_VERSION) {
         Logger.printInfo { "NexAlloy Threads save media: unsupported Threads version $versionName, skipping" }
         return@patch

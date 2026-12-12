@@ -31,7 +31,7 @@ val PinterestDownloadPins = patch(
     name = "Download pins",
     description = "Adds a Download pin video row to the pin overflow menu for the videos Pinterest keeps on a story pin's pages, which the top-level video map misses. The grid multi-select of the source patch is not ported. Pinterest 14.45.0 only.",
 ) {
-    check(appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName == "14.45.0") {
+    check(installedVersionName == "14.45.0") {
         "Pinterest pin menu bindings support 14.45.0 only"
     }
     val installed = runCatching {

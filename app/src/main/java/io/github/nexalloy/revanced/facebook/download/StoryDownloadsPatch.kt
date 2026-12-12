@@ -18,7 +18,7 @@ internal val FacebookDownloadStories = patch(
     description = "Add a Download row to the More menu of video and photo stories ($SUPPORTED_VERSION).",
     prewarmDexKit = false,
 ) {
-    val version = appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+    val version = installedVersionName
     if (version != SUPPORTED_VERSION || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@patch
 
     val models = FacebookMediaModels(classLoader.loadClass(TREE))

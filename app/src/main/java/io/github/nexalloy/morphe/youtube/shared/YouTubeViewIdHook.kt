@@ -7,7 +7,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class ViewIdDispatcher {
-    private val callbacksById = ConcurrentHashMap<Int, CopyOnWriteArrayList<(View) -> Unit>>()
+    private val callbacksById = ConcurrentHashMap<Any, CopyOnWriteArrayList<(View) -> Unit>>()
 
     fun register(id: Int, callback: (View) -> Unit): Boolean {
         if (id == 0) return false
@@ -15,11 +15,13 @@ internal class ViewIdDispatcher {
         return true
     }
 
-    fun dispatch(id: Int, result: Any?) {
+    // Xposed already boxed the integer in args. Reuse it on this global hook.
+    fun dispatch(id: Any?, result: Any?) {
+        if (id !is Int) return
         val view = result as? View ?: return
         val callbacks = callbacksById[id] ?: return
-        for (callback in callbacks) {
-            callback(view)
+        for (i in 0 until callbacks.size) {
+            callbacks[i](view)
         }
     }
 }
@@ -36,7 +38,7 @@ internal fun hookYouTubeViewById(id: Int, callback: (View) -> Unit) {
     if (youtubeViewIdHookInstalled.compareAndSet(false, true)) {
         View::class.java.getDeclaredMethod("findViewById", Int::class.javaPrimitiveType).hookMethod {
             after { param ->
-                youtubeViewIdDispatcher.dispatch(param.args[0] as Int, param.result)
+                youtubeViewIdDispatcher.dispatch(param.args[0], param.result)
             }
         }
     }

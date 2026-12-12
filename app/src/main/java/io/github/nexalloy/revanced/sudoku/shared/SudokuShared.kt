@@ -16,7 +16,7 @@ internal const val SUDOKU_TARGET_VERSION = "5.87.0"
  * enabled patches still run. Mirrors the Pinterest download media version guard.
  */
 internal fun PatchExecutor.checkSudokuVersion() {
-    val versionName = appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     check(versionName == SUDOKU_TARGET_VERSION) {
         "Easy Sudoku patches are adapted for $SUDOKU_TARGET_VERSION only (installed: $versionName)"
     }

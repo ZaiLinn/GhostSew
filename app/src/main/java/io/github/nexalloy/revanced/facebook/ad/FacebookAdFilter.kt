@@ -1,5 +1,6 @@
 package io.github.nexalloy.revanced.facebook.ad
 
+import io.github.nexalloy.common.changedFeedOrNull
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
@@ -32,7 +33,8 @@ internal class FacebookAdFilter(
     }
 
     private val fields = ConcurrentHashMap<Class<*>, List<Field>>()
-    private val methods = ConcurrentHashMap<Class<*>, List<Method>>()
+    private class Accessors(val category: Method?, val hasField: Method?, val edges: List<Method>)
+    private val accessors = ConcurrentHashMap<Class<*>, Accessors>()
 
     private fun fields(type: Class<*>): List<Field> = fields.getOrPut(type) {
         generateSequence(type) { it.superclass }.takeWhile { it != Any::class.java }
@@ -42,11 +44,20 @@ internal class FacebookAdFilter(
             .filter { runCatching { it.isAccessible = true }.isSuccess }.toList()
     }
 
-    private fun methods(type: Class<*>): List<Method> = methods.getOrPut(type) {
-        generateSequence(type) { it.superclass }.takeWhile { it != Any::class.java }
+    private fun accessors(type: Class<*>): Accessors = accessors.getOrPut(type) {
+        val methods = generateSequence(type) { it.superclass }.takeWhile { it != Any::class.java }
             .flatMap { it.declaredMethods.asSequence() }
             .filter { !Modifier.isStatic(it.modifiers) }
             .filter { runCatching { it.isAccessible = true }.isSuccess }.toList()
+        Accessors(
+            category = methods.singleOrNull { it.parameterCount == 0 && it.returnType == categoryType },
+            hasField = methods.firstOrNull {
+                it.name == "hasFieldValue" && it.parameterCount == 1 &&
+                    it.parameterTypes[0] == Int::class.javaPrimitiveType &&
+                    it.returnType == Boolean::class.javaPrimitiveType
+            },
+            edges = methods.filter { it.parameterCount == 0 && edgeType.isAssignableFrom(it.returnType) },
+        )
     }
 
     fun sponsored(value: Any?): Boolean {
@@ -57,9 +68,7 @@ internal class FacebookAdFilter(
     /** Feed-unit category of an edge, or null for non-edges and failed reads. */
     private fun categoryOf(value: Any): String? {
         if (!edgeType.isInstance(value)) return null
-        val getter = methods(value.javaClass).singleOrNull {
-            it.parameterCount == 0 && it.returnType == categoryType
-        }
+        val getter = accessors(value.javaClass).category
         return runCatching { getter?.invoke(value) as? Enum<*> }.getOrNull()?.name
     }
 
@@ -67,25 +76,20 @@ internal class FacebookAdFilter(
         if (value == null || depth > 2 || seen.size >= 24 || !seen.add(value)) return false
         val category = categoryOf(value)
         // Do not recurse through trays/shorts containers and discard their organic items.
-        if (category in setOf("FB_SHORTS", "MULTI_FB_STORIES_TRAY")) return false
+        if (category == "FB_SHORTS" || category == "MULTI_FB_STORIES_TRAY") return false
         if (category == "SPONSORED") return true
-        if (value.javaClass.name in setOf(
-                "com.facebook.graphql.model.GraphQLFBMultiAdsFeedUnit",
-                "com.facebook.audience.snacks.model.AdBucket")) return true
-
-        if (sponsoredHash != null && value.javaClass.name.startsWith("com.facebook.graphql.")) {
-            val hasField = methods(value.javaClass).firstOrNull {
-                it.name == "hasFieldValue" && it.parameterTypes.contentEquals(arrayOf(Int::class.javaPrimitiveType)) &&
-                    it.returnType == Boolean::class.javaPrimitiveType
-            }
+        val name = value.javaClass.name
+        if (name == "com.facebook.graphql.model.GraphQLFBMultiAdsFeedUnit" ||
+            name == "com.facebook.audience.snacks.model.AdBucket") return true
+        if (!(name.startsWith("X.") || name.startsWith("com.facebook."))) return false
+        val api = accessors(value.javaClass)
+        if (name.startsWith("com.facebook.graphql.") && sponsoredHash != null) {
+            val hasField = api.hasField
             if (runCatching { hasField?.invoke(value, sponsoredHash) == true }.getOrDefault(false)) return true
         }
-        val name = value.javaClass.name
-        if (!(name.startsWith("X.") || name.startsWith("com.facebook."))) return false
         // CSR items expose an edge through an interface accessor in newer Facebook.
-        for (method in methods(value.javaClass).filter {
-            it.parameterCount == 0 && edgeType.isAssignableFrom(it.returnType)
-        }) {
+        if (depth == 2) return false
+        for (method in api.edges) {
             if (sponsored(runCatching { method.invoke(value) }.getOrNull(), depth + 1, seen)) return true
         }
         return fields(value.javaClass).any { field ->
@@ -97,15 +101,22 @@ internal class FacebookAdFilter(
     /** Preserve list identity when unchanged; rebuild changed immutable host lists. */
     fun filtered(value: Any?): Any? {
         val list = value as? List<*> ?: return value
-        val kept = list.filterNot(::sponsored)
-        return if (kept.size == list.size) value else copyList(kept)
+        if (list.isEmpty()) return value
+        // Keep traversal state local to this call, resetting the cycle guard for each root.
+        val seen = Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())
+        val kept = list.changedFeedOrNull { item ->
+            seen.clear()
+            if (sponsored(item, 0, seen)) null else item
+        } ?: return value
+        return copyList(kept)
     }
 
     /** Classic FUC Runnable -> holder -> immutable edge list (legacy and 588). */
     fun filterRunnable(runnable: Any) {
         for (holderField in fields(runnable.javaClass)) {
             val holder = runCatching { holderField.get(runnable) }.getOrNull() ?: continue
-            for (listField in fields(holder.javaClass).filter { List::class.java.isAssignableFrom(it.type) }) {
+            for (listField in fields(holder.javaClass)) {
+                if (!List::class.java.isAssignableFrom(listField.type)) continue
                 val original = runCatching { listField.get(holder) }.getOrNull()
                 val replacement = filtered(original)
                 if (replacement !== original && listField.type.isInstance(replacement)) {

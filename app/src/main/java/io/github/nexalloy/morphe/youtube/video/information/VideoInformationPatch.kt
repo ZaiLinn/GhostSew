@@ -33,7 +33,11 @@ import java.lang.reflect.Method
 
 private val onCreateHooks = mutableListOf<(VideoInformation.PlaybackController) -> Unit>()
 private val onCreateHooksMDX = mutableListOf<(VideoInformation.PlaybackController) -> Unit>()
-private val videoTimeHooks = mutableListOf<(Long) -> Unit>()
+fun interface VideoTimeHook {
+    fun onVideoTime(videoTime: Long)
+}
+
+private val videoTimeHooks = mutableListOf<VideoTimeHook>()
 private val videoSpeedChangedHooks = mutableListOf<(Float) -> Unit>()
 private val userSelectedPlaybackSpeedHooks = mutableListOf<(Float) -> Unit>()
 
@@ -59,7 +63,7 @@ internal fun onCreateHookMDX(hook: (controller: VideoInformation.PlaybackControl
 /**
  * Hooks the video time, usually once per second.
  */
-fun videoTimeHook(hook: (videoTime: Long) -> Unit) {
+fun videoTimeHook(hook: VideoTimeHook) {
     videoTimeHooks.add(hook)
 }
 
@@ -244,7 +248,7 @@ val VideoInformationPatch = patch(
     ::timeMethod.hookMethod {
         before { param ->
             val videoTime = param.args[0] as Long
-            videoTimeHooks.forEach { it(videoTime) }
+            for (i in videoTimeHooks.indices) videoTimeHooks[i].onVideoTime(videoTime)
         }
     }
 

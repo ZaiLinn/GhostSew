@@ -56,14 +56,13 @@ public final class LithoFilterPatch {
      * Simple wrapper to pass the litho parameters through the prefix search,
      * computing accessibility string and buffer ascii strings lazily only when needed.
      */
-    private static final class LithoFilterParameters {
+    static final class LithoFilterParameters {
         final ContextInterface contextInterface;
         final String identifier;
         final CharSequence path;
         @Nullable
-        private final String accessibilityId;
-        @Nullable
-        private final String accessibilityText;
+        private final Object button;
+        private final ElementReader reader;
         private String accessibility;
         @Nullable
         private final Object element;
@@ -74,14 +73,14 @@ public final class LithoFilterPatch {
         LithoFilterParameters(ContextInterface contextInterface,
                               String identifier,
                               CharSequence path,
-                              @Nullable String accessibilityId,
-                              @Nullable String accessibilityText,
+                              @Nullable Object button,
+                              ElementReader reader,
                               @Nullable Object element) {
             this.contextInterface = contextInterface;
             this.identifier = identifier;
             this.path = path;
-            this.accessibilityId = accessibilityId;
-            this.accessibilityText = accessibilityText;
+            this.button = button;
+            this.reader = reader;
             this.element = element;
         }
 
@@ -92,9 +91,7 @@ public final class LithoFilterPatch {
          */
         public byte[] buffer() {
             if (buffer == null) {
-                byte[] bytes = element instanceof ElementBytesInterface elementBytes
-                        ? elementBytes.patch_getElementBytes()
-                        : null;
+                byte[] bytes = element == null ? null : reader.bytes(element);
                 // Use an empty buffer if there is none, so the litho id/path filters that do not use a buffer still work.
                 buffer = bytes == null ? EMPTY_BYTE_ARRAY : bytes;
             }
@@ -102,7 +99,10 @@ public final class LithoFilterPatch {
         }
 
         public String accessibility() {
+            if (button == null) return "";
             if (accessibility == null) {
+                String accessibilityId = reader.accessibilityId(button);
+                String accessibilityText = reader.accessibilityText(button);
                 if (accessibilityText != null && !accessibilityText.isBlank()) {
                     accessibility = accessibilityId + '|' + accessibilityText;
                 } else if (accessibilityId != null && !accessibilityId.isBlank()) {
@@ -145,14 +145,16 @@ public final class LithoFilterPatch {
         }
     }
 
-    /**
-     * Interface added to the native message of an element, passed to the filter as is.
-     */
+    /** The bytecode patch implements this interface directly on the native message. */
     public interface ElementBytesInterface {
-        /**
-         * @return The encoded bytes of the element.
-         */
         byte[] patch_getElementBytes();
+    }
+
+    /** A single host adapter shared by all conversions. Only matching filters and debug logs need these values. */
+    public interface ElementReader {
+        @Nullable byte[] bytes(Object element);
+        @Nullable String accessibilityId(Object button);
+        @Nullable String accessibilityText(Object button);
     }
 
     /**
@@ -197,16 +199,31 @@ public final class LithoFilterPatch {
 
     private static final byte[] EMPTY_BYTE_ARRAY = new byte[0];
 
+    // Called under the registry lock. A feed can register many lists in one layout.
+    // Sweep on growth instead of scanning every live reference on every insertion.
+    static final class WeakRegistry<T> {
+        final ArrayList<WeakReference<T>> entries = new ArrayList<>();
+        private int nextSweep = 32;
+
+        void add(T value) {
+            if (entries.size() >= nextSweep) {
+                entries.removeIf(reference -> reference.get() == null);
+                nextSweep = entries.size() + Math.max(32, entries.size() / 2);
+            }
+            entries.add(new WeakReference<>(value));
+        }
+    }
+
     /**
      * Observable lists that hold the items of the lists, such as the feed.
      * The lists use the equality of their content, so they are kept by reference instead of in a set.
      */
-    private static final List<WeakReference<List<?>>> observableLists = new ArrayList<>();
+    private static final WeakRegistry<List<?>> observableLists = new WeakRegistry<>();
 
     /**
      * Sections of the lists, such as the feed or the related videos, that hold the items.
      */
-    private static final List<WeakReference<ListSectionInterface>> listSections = new ArrayList<>();
+    private static final WeakRegistry<ListSectionInterface> listSections = new WeakRegistry<>();
 
     /**
      * Positions of the items removed from the lists, by the observer that keeps the scroll position of the list.
@@ -273,8 +290,8 @@ public final class LithoFilterPatch {
     private static final long STATS_LOG_SEARCH_INTERVAL = 1024L;
     private static final long STATS_LOG_INTERVAL_MS = 60_000L;
 
-    private static void maybeLogFilterStats() {
-        if (searchedCount.get() % STATS_LOG_SEARCH_INTERVAL != 0) return;
+    private static void maybeLogFilterStats(long searches) {
+        if (searches % STATS_LOG_SEARCH_INTERVAL != 0) return;
 
         final long now = System.currentTimeMillis();
         if (now - lastStatsLoggedAt < STATS_LOG_INTERVAL_MS) return;
@@ -358,6 +375,26 @@ public final class LithoFilterPatch {
      */
     public static boolean isFiltered(ContextInterface contextInterface, @Nullable Object element,
                                      @Nullable String accessibilityId, @Nullable String accessibilityText) {
+        if (accessibilityId == null && accessibilityText == null) {
+            return isFilteredLazy(contextInterface, element, null, InjectedReader.EMPTY);
+        }
+        InjectedReader reader = new InjectedReader(accessibilityId, accessibilityText);
+        return isFilteredLazy(contextInterface, element, reader, reader);
+    }
+
+    private record InjectedReader(String id, String text) implements ElementReader {
+        static final InjectedReader EMPTY = new InjectedReader(null, null);
+
+        @Override public byte[] bytes(Object element) {
+            return element instanceof ElementBytesInterface message ? message.patch_getElementBytes() : null;
+        }
+
+        @Override public String accessibilityId(Object button) { return id; }
+        @Override public String accessibilityText(Object button) { return text; }
+    }
+
+    public static boolean isFilteredLazy(ContextInterface contextInterface, @Nullable Object element,
+                                         @Nullable Object button, ElementReader reader) {
         try {
             String identifier = contextInterface.patch_getIdentifier();
             StringBuilder pathBuilder = contextInterface.patch_getPathBuilder();
@@ -367,13 +404,12 @@ public final class LithoFilterPatch {
 
             LithoFilterParameters parameter = new LithoFilterParameters(
                     contextInterface, identifier, pathBuilder,
-                    accessibilityId, accessibilityText, element);
+                    button, reader, element);
             if (SharedYouTubeSettings.DEBUG_LITHO.get() != LithoLogging.DISABLED) {
                 Logger.printDebug(() -> "Searching " + parameter);
             }
 
-            searchedCount.incrementAndGet();
-            maybeLogFilterStats();
+            maybeLogFilterStats(searchedCount.incrementAndGet());
 
             final boolean globalMatched = identifierSearchTree.matches(identifier, parameter)
                     || pathSearchTree.matches(pathBuilder, parameter);
@@ -416,9 +452,7 @@ public final class LithoFilterPatch {
      */
     public static void addObservableList(List<?> list) {
         synchronized (observableLists) {
-            // Remove the lists that no longer exist.
-            observableLists.removeIf(reference -> reference.get() == null);
-            observableLists.add(new WeakReference<>(list));
+            observableLists.add(list);
         }
     }
 
@@ -428,9 +462,7 @@ public final class LithoFilterPatch {
      */
     public static void addListSection(ListSectionInterface section) {
         synchronized (listSections) {
-            // Remove the sections that no longer exist.
-            listSections.removeIf(reference -> reference.get() == null);
-            listSections.add(new WeakReference<>(section));
+            listSections.add(section);
         }
     }
 
@@ -444,7 +476,7 @@ public final class LithoFilterPatch {
      */
     public static void removeListSection(ListSectionInterface section) {
         synchronized (listSections) {
-            listSections.removeIf(reference -> reference.get() == section);
+            listSections.entries.removeIf(reference -> reference.get() == section);
         }
     }
 
@@ -512,7 +544,7 @@ public final class LithoFilterPatch {
             // order that fills the rows.
             List<ListSectionInterface> sections = new ArrayList<>();
             synchronized (listSections) {
-                Iterator<WeakReference<ListSectionInterface>> iterator = listSections.iterator();
+                Iterator<WeakReference<ListSectionInterface>> iterator = listSections.entries.iterator();
                 while (iterator.hasNext()) {
                     ListSectionInterface section = iterator.next().get();
                     if (section == null) {
@@ -539,7 +571,7 @@ public final class LithoFilterPatch {
             List<?> itemList = null;
             int itemIndex = -1;
             synchronized (observableLists) {
-                Iterator<WeakReference<List<?>>> iterator = observableLists.iterator();
+                Iterator<WeakReference<List<?>>> iterator = observableLists.entries.iterator();
                 while (iterator.hasNext()) {
                     List<?> list = iterator.next().get();
                     if (list == null) {

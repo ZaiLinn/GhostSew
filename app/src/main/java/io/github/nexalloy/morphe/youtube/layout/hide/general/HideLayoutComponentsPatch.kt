@@ -62,6 +62,7 @@ import io.github.nexalloy.morphe.youtube.misc.playservice.is_21_46_or_greater
 import io.github.nexalloy.morphe.youtube.misc.proto.elementProtoParserHookPatch
 import io.github.nexalloy.morphe.youtube.misc.settings.PreferenceScreen
 import io.github.nexalloy.morphe.youtube.misc.settings.SettingsHook
+import io.github.nexalloy.morphe.youtube.shared.hookYouTubeLayout
 import io.github.nexalloy.morphe.youtube.shared.hookYouTubeViewById
 import io.github.nexalloy.morphe.youtube.video.speed.custom.TapAndHoldSpeedFingerprint
 import io.github.nexalloy.new
@@ -522,7 +523,7 @@ val HideLayoutComponents = patch(
 
     // The box keeps its rounded border and padding when the element in it is filtered.
     val measure = MetadataHighlightsColumnMeasureFingerprint.method
-    val superMeasure = measure.declaringClass.superclass.getDeclaredMethod(
+    val superMeasure = checkNotNull(measure.declaringClass.superclass).getDeclaredMethod(
         "onMeasure", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType
     )
     val setMeasuredDimension = View::class.java.getDeclaredMethod(
@@ -707,15 +708,31 @@ val HideLayoutComponents = patch(
 
     // endregion
 
-    // id hook (shared multiplexed View.findViewById dispatcher)
-    hookYouTubeViewById(getIdIdentifier("parent_container"), LayoutComponentsFilter::hideSubscribedChannelsBar)
-    hookYouTubeViewById(getIdIdentifier("information_button"), CommentsFilter::hideCommentsInfoButton)
-    hookYouTubeViewById(getIdIdentifier("related_chip_cloud"), LayoutComponentsFilter::hideInRelatedVideos)
-    hookYouTubeViewById(getIdIdentifier("thumbnail_and_emoji_picker_container"), CommentsFilter::hideLiveChatEmojiButton)
-    hookYouTubeViewById(getIdIdentifier("inline_extra_buttons_container"), CommentsFilter::hideLiveChatThanksButton)
-    hookYouTubeViewById(getIdIdentifier("jewels_button_container"), CommentsFilter::hideLiveChatGiftButton)
-    hookYouTubeViewById(getIdIdentifier("time_bar_chapter_title"), LayoutComponentsFilter::hideChapterTitle)
-    hookYouTubeViewById(getIdIdentifier("time_bar_entry_point_tap_container"), LayoutComponentsFilter::hideChaptersTimelineButton)
+    // Only gate settings that require an app restart. Live toggles stay registered.
+    if (Settings.HIDE_SUBSCRIBED_CHANNELS_BAR.get()) {
+        hookYouTubeViewById(getIdIdentifier("parent_container"), LayoutComponentsFilter::hideSubscribedChannelsBar)
+    }
+    if (Settings.HIDE_COMMENTS_INFO_BUTTON.get()) {
+        hookYouTubeViewById(getIdIdentifier("information_button"), CommentsFilter::hideCommentsInfoButton)
+    }
+    if (Settings.HIDE_FILTER_BAR_IN_RELATED_VIDEOS.get()) {
+        hookYouTubeViewById(getIdIdentifier("related_chip_cloud"), LayoutComponentsFilter::hideInRelatedVideos)
+    }
+    if (Settings.HIDE_LIVE_CHAT_EMOJI_BUTTON.get()) {
+        hookYouTubeViewById(getIdIdentifier("thumbnail_and_emoji_picker_container"), CommentsFilter::hideLiveChatEmojiButton)
+    }
+    if (Settings.HIDE_LIVE_CHAT_THANKS_BUTTON.get()) {
+        hookYouTubeViewById(getIdIdentifier("inline_extra_buttons_container"), CommentsFilter::hideLiveChatThanksButton)
+    }
+    if (Settings.HIDE_LIVE_CHAT_GIFT_BUTTON.get()) {
+        hookYouTubeViewById(getIdIdentifier("jewels_button_container"), CommentsFilter::hideLiveChatGiftButton)
+    }
+    if (Settings.HIDE_CHAPTERS_BUTTON.get()) {
+        hookYouTubeViewById(getIdIdentifier("time_bar_chapter_title"), LayoutComponentsFilter::hideChapterTitle)
+    }
+    if (Settings.HIDE_CHAPTERS_BUTTON.get() && Settings.HIDE_IN_THIS_VIDEO_BUTTON.get()) {
+        hookYouTubeViewById(getIdIdentifier("time_bar_entry_point_tap_container"), LayoutComponentsFilter::hideChaptersTimelineButton)
+    }
 
     if (is_21_23_or_greater) {
         val entryPointField = ::timeBarEntryPointField.field.apply { isAccessible = true }
@@ -742,58 +759,58 @@ val HideLayoutComponents = patch(
 
     // region hide live chat scroll to bottom button
 
-    val moreCommentsIcon = getIdIdentifier("more_comments_icon")
-    val findViewById = View::class.java.getDeclaredMethod("findViewById", Int::class.javaPrimitiveType)
-    ::moreCommentsIconMethods.dexMethodList.forEach { method ->
-        method.hookMethod(scopedHook(findViewById) {
-            after {
-                if (it.args[0] == moreCommentsIcon) {
-                    CommentsFilter.hideLiveChatScrollToBottomButton(it.result as? View)
+    if (Settings.HIDE_LIVE_CHAT_SCROLL_TO_BOTTOM_BUTTON.get()) {
+        val moreCommentsIcon = getIdIdentifier("more_comments_icon")
+        val findViewById = View::class.java.getDeclaredMethod("findViewById", Int::class.javaPrimitiveType)
+        ::moreCommentsIconMethods.dexMethodList.forEach { method ->
+            method.hookMethod(scopedHook(findViewById) {
+                after {
+                    if (it.args[0] == moreCommentsIcon) {
+                        CommentsFilter.hideLiveChatScrollToBottomButton(it.result as? View)
+                    }
                 }
-            }
-        })
+            })
+        }
     }
 
     // endregion
 
-    // layout hook
-    DexMethod("Landroid/view/LayoutInflater;->inflate(ILandroid/view/ViewGroup;)Landroid/view/View;").hookMethod {
-        val live_chat_ticker_item = getLayoutIdentifier("live_chat_ticker_item")
-        val donation_companion = getLayoutIdentifier("donation_companion")
-        val album_card = getLayoutIdentifier("album_card")
-        val content_pill = getLayoutIdentifier("content_pill")
-        val bar = getLayoutIdentifier("bar")
-        val sync_button = getLayoutIdentifier("sync_button")
-        val tooltip_content_view = getLayoutIdentifier("tooltip_content_view")
-        after {
-            val view = it.result as View
-            when (it.args[0] as Int) {
-                live_chat_ticker_item -> CommentsFilter.hideLiveChatDonatorsBar(view)
-                donation_companion -> LayoutComponentsFilter.hideCrowdfundingBox(view)
-                album_card -> LayoutComponentsFilter.hideAlbumCard(view)
-                content_pill, bar -> LayoutComponentsFilter.hideLatestVideosButton(view)
-                sync_button -> LayoutComponentsFilter.hideSyncButton(view)
-                tooltip_content_view -> CommentsFilter.hideLiveChatTooltip(view)
-            }
-        }
+    if (Settings.HIDE_LIVE_CHAT_DONATORS_BAR.get()) {
+        hookYouTubeLayout(getLayoutIdentifier("live_chat_ticker_item"), CommentsFilter::hideLiveChatDonatorsBar)
+    }
+    if (Settings.HIDE_CROWDFUNDING_BOX.get()) {
+        hookYouTubeLayout(getLayoutIdentifier("donation_companion"), LayoutComponentsFilter::hideCrowdfundingBox)
+    }
+    if (Settings.HIDE_ALBUM_CARDS.get()) {
+        hookYouTubeLayout(getLayoutIdentifier("album_card"), LayoutComponentsFilter::hideAlbumCard)
+    }
+    hookYouTubeLayout(getLayoutIdentifier("content_pill"), LayoutComponentsFilter::hideLatestVideosButton)
+    hookYouTubeLayout(getLayoutIdentifier("bar"), LayoutComponentsFilter::hideLatestVideosButton)
+    if (Settings.HIDE_SYNC_BUTTON.get()) {
+        hookYouTubeLayout(getLayoutIdentifier("sync_button"), LayoutComponentsFilter::hideSyncButton)
+    }
+    if (Settings.HIDE_LIVE_CHAT_TOOLTIPS.get()) {
+        hookYouTubeLayout(getLayoutIdentifier("tooltip_content_view"), CommentsFilter::hideLiveChatTooltip)
     }
 
-    // getDimensionPixelSize hook
-    DexMethod("Landroid/content/res/Resources;->getDimensionPixelSize(I)I").hookMethod {
-        val filter_bar_height = getDimenIdentifier("filter_bar_height")
-        val bar_container_height = getDimenIdentifier("bar_container_height")
-        val parent_view_width_in_wide_mode = getDimenIdentifier("parent_view_width_in_wide_mode")
-        after {
-            val id = it.result as Int
-            if (id == 0) return@after
-            it.result = when (it.args[0]) {
-                filter_bar_height -> LayoutComponentsFilter.hideInFeed(id)
-                bar_container_height -> LayoutComponentsFilter.hideInSearch(id)
-                parent_view_width_in_wide_mode -> LayoutComponentsFilter.hideSubscribedChannelsBar(
-                    id
-                )
-
-                else -> return@after
+    val feed = Settings.HIDE_FILTER_BAR_IN_FEED.get()
+    val search = Settings.HIDE_FILTER_BAR_IN_SEARCH.get()
+    val channels = Settings.HIDE_SUBSCRIBED_CHANNELS_BAR.get()
+    if (feed || search || channels) {
+        DexMethod("Landroid/content/res/Resources;->getDimensionPixelSize(I)I").hookMethod {
+            val feedHeight = if (feed) getDimenIdentifier("filter_bar_height") else 0
+            val searchHeight = if (search) getDimenIdentifier("bar_container_height") else 0
+            val channelWidth = if (channels) getDimenIdentifier("parent_view_width_in_wide_mode") else 0
+            after {
+                val id = it.args[0] as Int
+                if (id == 0 || (id != feedHeight && id != searchHeight && id != channelWidth)) return@after
+                val size = it.result as? Int ?: return@after
+                if (size == 0) return@after
+                it.result = when (id) {
+                    feedHeight -> LayoutComponentsFilter.hideInFeed(size)
+                    searchHeight -> LayoutComponentsFilter.hideInSearch(size)
+                    else -> LayoutComponentsFilter.hideSubscribedChannelsBar(size)
+                }
             }
         }
     }

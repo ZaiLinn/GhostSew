@@ -13,6 +13,15 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SharedPrefCacheTest {
+    @Test
+    fun `removing a missing key leaves the cache clean`() {
+        val storage = Storage()
+        val cache = SharedPrefCache(storage.preferences)
+        cache.remove("missing")
+        cache.saveCache()
+        assertEquals(0, storage.commits.get())
+    }
+
     private class Storage {
         val disk = ConcurrentHashMap<String, String>()
         val commits = AtomicInteger()

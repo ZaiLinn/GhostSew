@@ -49,7 +49,7 @@ val ThreadsDisableAnalytics = patch(
         "get through. Threads $THREADS_SUPPORTED_VERSION.",
     use = false,
 ) {
-    val versionName = appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     if (versionName != THREADS_SUPPORTED_VERSION) {
         Logger.printInfo {
             "NexAlloy Threads analytics: unsupported Threads version $versionName, skipping"

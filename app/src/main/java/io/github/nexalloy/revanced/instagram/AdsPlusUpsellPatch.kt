@@ -43,8 +43,7 @@ val InstagramHidePlusPrompts = patch(
         "Nothing that comes with Plus is turned on. Instagram 457.0.0.55.73 only.",
     use = false,
 ) {
-    val versionName = appContext.packageManager
-        .getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     if (versionName != ADS_PLUS_SUPPORTED_VERSION) {
         Logger.printInfo {
             "NexAlloy IG plus upsell: unsupported Instagram version $versionName, skipping"

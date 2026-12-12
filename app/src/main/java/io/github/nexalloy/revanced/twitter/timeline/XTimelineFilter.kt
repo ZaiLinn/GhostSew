@@ -1,5 +1,6 @@
 package io.github.nexalloy.revanced.twitter.timeline
 
+import io.github.nexalloy.common.changedFeedOrNull
 import app.morphe.extension.shared.Logger
 import io.github.nexalloy.PatchExecutor
 import io.github.nexalloy.hookMethod
@@ -235,11 +236,12 @@ internal object XTimelineFilter {
                 }
                 val rootId = stateRootIdField?.get(param.thisObject)
                 val list = stateFields[stateListIndex].get(state) as? List<*> ?: return@after
-                val declared = stateConstructor!!.parameterTypes[stateListIndex]
+                val declared = stateFields[stateListIndex].type
                 val filtered = filterList(list, declared, scope, rootId)
                 if (filtered == null) return@after
-                val args = stateFields.map { it.get(state) }.toTypedArray()
-                args[stateListIndex] = filtered
+                val args = Array<Any?>(stateFields.size) { index ->
+                    if (index == stateListIndex) filtered else stateFields[index].get(state)
+                }
                 param.result = stateConstructor!!.newInstance(*args)
             }
         }
@@ -267,25 +269,9 @@ internal object XTimelineFilter {
         val chinese = shouldFilterChinese(scope, rootId)
         if (!promoted && !chinese) return null
 
-        var changed = false
-        val kept = ArrayList<Any?>(list.size)
-        for (item in list) {
-            val next = if (item == null) {
-                null
-            } else {
-                runCatching { filterItem(item, rootId, promoted, chinese, 0) }
-                    .getOrElse { item }
-            }
-            when {
-                next === item || item == null -> kept.add(item)
-                next == null -> changed = true
-                else -> {
-                    kept.add(next)
-                    changed = true
-                }
-            }
-        }
-        if (!changed) return null
+        val kept = list.changedFeedOrNull { item ->
+            runCatching { filterItem(item, rootId, promoted, chinese, 0) }.getOrElse { item }
+        } ?: return null
         noteChange(scope)
         if (declared.isAssignableFrom(ArrayList::class.java)) return kept
         return copyAsPersistentList(list, declared, kept)
@@ -317,45 +303,25 @@ internal object XTimelineFilter {
             moduleClass -> {
                 if (depth >= 3) return item
                 val children = moduleFields[0].get(item) as? List<*> ?: return item
-                var changed = false
-                val keptChildren = ArrayList<Any?>(children.size)
-                for (child in children) {
-                    if (child == null) {
-                        keptChildren.add(null)
-                        continue
+                val keptChildren = children.changedFeedOrNull { child ->
+                    if (child.javaClass != wrapperClass) return@changedFeedOrNull child
+                    val content = wrapperContentField!!.get(child) ?: return@changedFeedOrNull child
+                    val next = filterItem(content, rootId, promoted, chinese, depth + 1)
+                    when {
+                        next == null -> null
+                        next === content -> child
+                        else -> wrapperConstructor!!.newInstance(next, wrapperFlagField!!.getBoolean(child))
                     }
-                    if (child.javaClass == wrapperClass) {
-                        val content = wrapperContentField!!.get(child)
-                        if (content == null) {
-                            keptChildren.add(child)
-                            continue
-                        }
-                        val next = filterItem(content, rootId, promoted, chinese, depth + 1)
-                        when {
-                            next == null -> changed = true
-                            next === content -> keptChildren.add(child)
-                            else -> {
-                                keptChildren.add(
-                                    wrapperConstructor!!.newInstance(
-                                        next,
-                                        wrapperFlagField!!.getBoolean(child)
-                                    )
-                                )
-                                changed = true
-                            }
-                        }
-                    } else {
-                        keptChildren.add(child)
-                    }
-                }
-                if (!changed) return item
+                } ?: return item
                 if (keptChildren.isEmpty()) return null
-                val moduleArgs = moduleFields.map { it.get(item) }.toTypedArray()
-                moduleArgs[0] = rebuildChildList(
+                val rebuilt = rebuildChildList(
                     children,
                     moduleConstructor!!.parameterTypes[0],
                     keptChildren,
                 ) ?: return item
+                val moduleArgs = Array<Any?>(moduleFields.size) { index ->
+                    if (index == 0) rebuilt else moduleFields[index].get(item)
+                }
                 return moduleConstructor!!.newInstance(*moduleArgs)
             }
             else -> {
@@ -389,9 +355,11 @@ internal object XTimelineFilter {
     }
 
     private fun postHasHanText(post: Any): Boolean {
-        val text = runCatching { postTextMethod!!.invoke(post) as? CharSequence }.getOrNull()
-            ?: return false
-        return postTextHanVerdicts.getOrPut(post) { containsHan(text) }
+        return postTextHanVerdicts.getOrPut(post) {
+            val text = runCatching { postTextMethod!!.invoke(post) as? CharSequence }.getOrNull()
+                ?: return false
+            containsHan(text)
+        }
     }
 
     /**

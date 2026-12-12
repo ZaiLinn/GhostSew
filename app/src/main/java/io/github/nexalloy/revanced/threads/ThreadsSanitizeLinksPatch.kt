@@ -24,6 +24,7 @@ import io.github.nexalloy.morphe.findMethodDirect
 import io.github.nexalloy.morphe.strings
 import io.github.nexalloy.patch
 import java.lang.reflect.Field
+import java.util.concurrent.ConcurrentHashMap
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 
@@ -145,20 +146,19 @@ private fun PatchExecutor.installActivityStartHooks() {
 private fun PatchExecutor.installPermalinkParserHook() {
     val parser = ::threadsPermalinkParser.memberOrNull
         ?: throw NoSuchMethodException("permalink parser not found")
+    val fieldsByType = ConcurrentHashMap<Class<*>, List<Field>>()
     parser.hookMethod {
         after { param ->
             val model = param.result ?: return@after
-            var fields: List<Field> = emptyList()
-            var type: Class<*>? = model.javaClass
-            while (type != null) {
-                fields += type.declaredFields.filter {
-                    it.type == String::class.java && !Modifier.isStatic(it.modifiers)
-                }
-                type = type.superclass
+            val fields = fieldsByType.computeIfAbsent(model.javaClass) { type ->
+                generateSequence(type) { it.superclass }
+                    .flatMap { it.declaredFields.asSequence() }
+                    .filter { it.type == String::class.java && !Modifier.isStatic(it.modifiers) }
+                    .filter { runCatching { it.isAccessible = true }.isSuccess }
+                    .toList()
             }
             for (field in fields) {
                 runCatching {
-                    field.isAccessible = true
                     val value = field.get(model) as? String ?: return@runCatching
                     val cleaned = ThreadsSanitizeLinksCleaner.sanitizeShared(value) ?: return@runCatching
                     if (cleaned != value) field.set(model, cleaned)

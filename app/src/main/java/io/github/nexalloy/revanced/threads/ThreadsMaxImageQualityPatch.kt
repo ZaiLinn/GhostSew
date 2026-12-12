@@ -50,7 +50,7 @@ val ThreadsMaxImageQuality = patch(
             // The chooser aims a twentieth past its width parameter; one no photo reaches makes
             // the closest candidate the largest of the wanted shape. The recursive fallback hands
             // the same parameter back in, so the replacement holds for it too.
-            param.args[2] = WIDEST
+            param.args[2] = widestArgument
         }
     }
 
@@ -62,6 +62,7 @@ val ThreadsMaxImageQuality = patch(
  * plus a twentieth of it) can't overflow. HushThreads' ImageQuality.WIDEST fixed value.
  */
 private const val WIDEST = 1 shl 24
+private val widestArgument: Any = WIDEST
 
 /**
  * Threads' photo size chooser: the one method with its signature and measurements (verified on

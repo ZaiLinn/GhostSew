@@ -9,6 +9,7 @@ package app.morphe.extension.music.patches;
 
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
@@ -76,12 +77,10 @@ public class HideAdsPatch {
      * Injection point.
      */
     public static void hidePremiumPromotionBottomSheet(View view) {
-        if (Settings.HIDE_MUSIC_PREMIUM_PROMOTIONS.get()) {
-            view.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+        if (Settings.HIDE_MUSIC_PREMIUM_PROMOTIONS.get() && view instanceof ViewGroup viewGroup) {
+            ViewTreeObserver.OnGlobalLayoutListener listener = () -> {
+                if (view.getVisibility() == View.GONE) return;
                 try {
-                    if (!(view instanceof ViewGroup viewGroup)) {
-                        return;
-                    }
                     if (!(viewGroup.getChildAt(0) instanceof ViewGroup mealBarLayoutRoot)) {
                         return;
                     }
@@ -96,6 +95,21 @@ public class HideAdsPatch {
                     }
                 } catch (Exception ex) {
                     Logger.printException(() -> "hidePremiumPromotionBottomSheet failure", ex);
+                }
+            };
+            // The window observer outlives individual bottom sheets.
+            if (view.isAttachedToWindow()) {
+                view.getViewTreeObserver().addOnGlobalLayoutListener(listener);
+            }
+            view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                    v.getViewTreeObserver().addOnGlobalLayoutListener(listener);
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    v.getViewTreeObserver().removeOnGlobalLayoutListener(listener);
                 }
             });
         }

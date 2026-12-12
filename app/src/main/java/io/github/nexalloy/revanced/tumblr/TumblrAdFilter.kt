@@ -1,5 +1,6 @@
 package io.github.nexalloy.revanced.tumblr
 
+import io.github.nexalloy.common.changedFeedOrNull
 import java.lang.reflect.Method
 
 // Exact enum values verified in 47.3.0.110. Ordinary banners/posts of unknown types stay.
@@ -10,13 +11,9 @@ internal val tumblrAdTypes = setOf(
 )
 
 internal fun filterTumblrAds(items: List<*>, isAd: (Any) -> Boolean): List<*> {
-    var changed = false
-    val kept = ArrayList<Any?>(items.size)
-    for (item in items) {
-        if (item != null && runCatching { isAd(item) }.getOrDefault(false)) changed = true
-        else kept.add(item)
-    }
-    return if (changed) kept else items
+    return items.changedFeedOrNull { item ->
+        if (runCatching { isAd(item) }.getOrDefault(false)) null else item
+    } ?: items
 }
 
 internal class TumblrAdFilter(

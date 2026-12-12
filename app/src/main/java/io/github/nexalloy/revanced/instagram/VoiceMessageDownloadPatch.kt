@@ -49,7 +49,7 @@ val InstagramDownloadVoiceMessages = patch(
         "chat can play again gets Save. (Instagram $IGX_SUPPORTED_INSTAGRAM_VERSION only)",
     use = false,
 ) {
-    val versionName = appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     if (versionName != IGX_SUPPORTED_INSTAGRAM_VERSION) {
         Logger.printInfo {
             "Download voice messages: unsupported Instagram version $versionName, skipping"

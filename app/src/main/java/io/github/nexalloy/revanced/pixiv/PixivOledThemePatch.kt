@@ -99,7 +99,7 @@ val PixivOledTheme = patch(
     prewarmDexKit = false,
 ) {
     val versionName = runCatching {
-        appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+        installedVersionName
     }.getOrNull()
     if (versionName != PIXIV_OLED_TARGET_VERSION) {
         Logger.printInfo {

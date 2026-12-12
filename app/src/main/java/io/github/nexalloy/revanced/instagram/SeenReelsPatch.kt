@@ -48,8 +48,7 @@ val InstagramHideSeenReels = patch(
         "Instagram $SUPPORTED_INSTAGRAM_VERSION only.",
     use = false,
 ) {
-    val versionName = appContext.packageManager
-        .getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     if (versionName != SUPPORTED_INSTAGRAM_VERSION) {
         Logger.printInfo {
             "NexAlloy IG seen reels: unsupported Instagram version $versionName, skipping"

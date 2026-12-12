@@ -48,6 +48,7 @@ internal object SeenReelsStore {
 
     private var store: SharedPreferences? = null
     private var savePending = false
+    private var newestId: String? = null
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private var mediaClass: Class<*>? = null
@@ -108,9 +109,11 @@ internal object SeenReelsStore {
             val key = key(id) ?: return
             synchronized(LOCK) {
                 val ids = loaded() ?: return
+                if (newestId == key) return
                 ids.remove(key)
                 ids.add(key)
                 while (ids.size > MAX_SEEN) ids.remove(ids.iterator().next())
+                newestId = key
                 scheduleSave()
             }
         } catch (t: Throwable) {
@@ -150,29 +153,37 @@ internal object SeenReelsStore {
      * reels show rather than a standing placeholder.
      */
     private fun takeOut(items: List<*>): List<*>? {
-        val goes = BooleanArray(items.size)
+        val size = items.size
+        var goes: BooleanArray? = null
         var matched = 0
         var reels = 0
         var at = 0
         synchronized(LOCK) {
             val watchedIds = loaded() ?: return null
+            if (watchedIds.isEmpty()) return null
             for (item in items) {
-                if (at >= goes.size) return null
+                if (at >= size) return null
                 val key = mediaKeyOfItem(item)
                 if (key != null) reels++
                 val hit = key != null && watchedIds.contains(key)
-                if (hit) matched++
-                goes[at++] = hit
+                if (hit) {
+                    val mask = goes ?: BooleanArray(size).also { goes = it }
+                    mask[at] = true
+                    matched++
+                }
+                at++
             }
         }
-        if (matched == 0 || matched == reels) return null
-        val kept = ArrayList<Any?>(items.size - matched)
+        val mask = goes ?: return null
+        if (at != size || matched == reels || items.size != size) return null
+        val kept = ArrayList<Any?>(size - matched)
         var index = 0
         for (item in items) {
-            if (index < goes.size && !goes[index]) kept.add(item)
+            if (index >= size) return null
+            if (!mask[index]) kept.add(item)
             index++
         }
-        return kept
+        return if (index == size) kept else null
     }
 
     /** The normalized media id of a Reels item's post, or null for anything that isn't one. */
@@ -248,6 +259,7 @@ internal object SeenReelsStore {
             }
             while (ids.size > MAX_SEEN) ids.remove(ids.iterator().next())
         }
+        newestId = ids.lastOrNull()
         seen = ids
         return ids
     }

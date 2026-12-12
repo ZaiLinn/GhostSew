@@ -44,7 +44,7 @@ val PinterestLongPressDownload = patch(
     name = "Long-press download",
     description = "Adds a download button to the long-press menu of a grid pin, both the round menu and the newer list menu. A long-pressed board tile downloads that board's loaded pins. Ported from browzomje-patches and HushPinterest. Pinterest 14.45.0 only.",
 ) {
-    check(appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName == "14.45.0") {
+    check(installedVersionName == "14.45.0") {
         "Pinterest long-press menu bindings support 14.45.0 only"
     }
     val round = runCatching {

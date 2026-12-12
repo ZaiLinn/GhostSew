@@ -40,11 +40,9 @@ internal fun AppPatchInfo.availableSettings(
     if (packageName != REDDIT_PACKAGE || installedPackage == null) return this
     val forceAll = runCatching { prefs?.getBoolean("force_all_reddit_patches", false) }
         .getOrNull() ?: false
-    return AppPatchInfo(
-        appName,
-        packageName,
-        redditPatchesForVersion(installedPackage.versionName, forceAllPatches = forceAll),
-    )
+    return AppPatchInfo(appName, packageName) {
+        redditPatchesForVersion(installedPackage.versionName, forceAllPatches = forceAll)
+    }
 }
 
 internal fun defaultSettingsState(appPatchInfo: AppPatchInfo): SettingsState =

@@ -69,8 +69,7 @@ val InstagramHideAds = patch(
         "no gap where an ad would have been. Instagram 457.0.0.55.73 only.",
     use = false,
 ) {
-    val versionName = appContext.packageManager
-        .getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     if (versionName != ADS_HIDE_SUPPORTED_VERSION) {
         Logger.printInfo {
             "NexAlloy IG hide ads: unsupported Instagram version $versionName, skipping"

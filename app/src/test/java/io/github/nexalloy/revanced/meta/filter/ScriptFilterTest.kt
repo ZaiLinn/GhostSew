@@ -19,6 +19,18 @@ class ScriptFilterTest {
     }
 
     @Test
+    fun independentSwitchesKeepSharedHanAndJapaneseText() {
+        val f = script()
+        for (text in listOf("这是", "這是", "回家", "回家かな", "这是テスト", "𠀀", "测試", "hello")) {
+            kotlin.test.assertEquals(f.blocks(text, true, false) || f.blocks(text, false, true), f.blocksEither(text))
+        }
+        assertFalse(f.blocksEither("今天下雨"))
+        assertFalse(f.blocksEither("这是テスト"))
+        assertTrue(f.blocksEither("这是"))
+        assertTrue(f.blocksEither("這是"))
+    }
+
+    @Test
     fun scriptEvidenceAndAmbiguity() {
         val f = script()
         // Simplified-only characters hit the simplified filter.

@@ -24,7 +24,7 @@ val PinterestShowImageSize = patch(
         "sent with it, which can be smaller than the original upload) under its title, " +
         "beside the posted date when that is on. Videos show nothing. Pinterest 14.45.0.",
 ) {
-    check(appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName == "14.45.0") {
+    check(installedVersionName == "14.45.0") {
         "Pinterest closeup bindings support 14.45.0 only"
     }
     // Same title module as Show posted date: lu.n3.updatePin(uu), the one closeup

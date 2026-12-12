@@ -13,6 +13,7 @@
 // so no obfuscated names are hard-coded; any target that stops resolving fails closed with a log.
 package io.github.nexalloy.revanced.instagram
 
+import io.github.nexalloy.common.changedFeedOrNull
 import app.morphe.extension.shared.Logger
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.findFieldListDirect
@@ -342,11 +343,12 @@ private object ExploreRecommendations {
     fun filterUnits(units: Any?): ArrayList<Any?>? {
         val list = units as? List<*> ?: return null
         if (list.isEmpty()) return null
-        val goes = BooleanArray(list.size)
+        var goes: BooleanArray? = null
         var removed = 0
         for (at in list.indices) {
             val unit = list[at] ?: continue
             if (!isRecommendation(unit)) continue
+            if (goes == null) goes = BooleanArray(list.size)
             goes[at] = true
             removed++
             // The block's You may also like title is a unit of its own right before it.
@@ -355,7 +357,7 @@ private object ExploreRecommendations {
                 removed++
             }
         }
-        if (removed == 0) return null
+        if (goes == null) return null
         val kept = ArrayList<Any?>(list.size - removed)
         for (at in list.indices) {
             if (!goes[at]) kept.add(list[at])
@@ -375,17 +377,9 @@ private val exploreSuggestionKindFields = ConcurrentHashMap<Class<*>, Optional<L
 private fun exploreFilterSuggestedItems(items: Any?): ArrayList<Any?>? {
     val list = items as? List<*> ?: return null
     if (list.isEmpty()) return null
-    var removed = 0
-    val kept = ArrayList<Any?>(list.size)
-    for (item in list) {
-        if (item != null && exploreItemKindIs(item, "SUGGESTED_USERS")) {
-            removed++
-        } else {
-            kept.add(item)
-        }
+    return list.changedFeedOrNull { item ->
+        if (exploreItemKindIs(item, "SUGGESTED_USERS")) null else item
     }
-    if (removed == 0) return null
-    return kept
 }
 
 /** Whether any enum-typed field of [item] holds a constant named [name]. Never throws. */

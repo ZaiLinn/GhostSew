@@ -5,12 +5,27 @@ internal fun filterPinterestRows(
     items: List<*>, ids: List<*>, isAd: (Any?) -> Boolean,
 ): Pair<List<*>, List<*>> {
     if (items.size != ids.size) return items to ids
-    val keep = items.indices.filter { !isAd(items[it]) }
-    if (keep.size == items.size) return items to ids
-    return keep.mapTo(ArrayList()) { items[it] } to keep.mapTo(ArrayList()) { ids[it] }
+    val first = items.indexOfFirst(isAd)
+    if (first < 0) return items to ids
+    val rows = ArrayList<Any?>(items.size - 1)
+    val keys = ArrayList<Any?>(items.size - 1)
+    val keyIterator = ids.iterator()
+    items.forEachIndexed { index, row ->
+        val key = keyIterator.next()
+        if (index < first || (index > first && !isAd(row))) {
+            rows.add(row)
+            keys.add(key)
+        }
+    }
+    return rows to keys
 }
 
 internal fun filterPinterestPins(items: List<*>, isAd: (Any?) -> Boolean): List<*> {
-    val kept = items.filterNotTo(ArrayList(), isAd)
-    return if (kept.size == items.size) items else kept
+    val first = items.indexOfFirst(isAd)
+    if (first < 0) return items
+    val kept = ArrayList<Any?>(items.size - 1)
+    items.forEachIndexed { index, row ->
+        if (index < first || (index > first && !isAd(row))) kept.add(row)
+    }
+    return kept
 }

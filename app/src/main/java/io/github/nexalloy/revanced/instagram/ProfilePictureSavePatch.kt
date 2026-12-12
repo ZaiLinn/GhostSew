@@ -26,7 +26,7 @@ val InstagramSaveProfilePicture = patch(
     description = "Adds a Save profile picture row to the menu on someone's profile, saving the " +
         "picture at the largest size Instagram has of it.",
 ) {
-    val versionName = appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     if (versionName != IGX_SUPPORTED_INSTAGRAM_VERSION) {
         Logger.printInfo { "Save profile picture: unsupported Instagram version $versionName, skipping" }
         return@patch

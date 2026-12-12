@@ -20,7 +20,7 @@ val PinterestShowPostedDate = patch(
     description = "Shows the day a Pin was posted under its title when you open it. " +
         "Pinterest sends that date with every Pin but never shows it. Pinterest 14.45.0.",
 ) {
-    check(appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName == "14.45.0") {
+    check(installedVersionName == "14.45.0") {
         "Pinterest closeup bindings support 14.45.0 only"
     }
     // lu.n3 is the closeup title module (PinCloseupBaseModule subclass whose

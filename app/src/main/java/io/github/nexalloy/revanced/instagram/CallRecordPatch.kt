@@ -47,8 +47,7 @@ val InstagramCallRecorder = patch(
         "Recording calls may require consent and may be illegal where you live; comply with local laws. " +
         "(Instagram $CALL_RECORD_SUPPORTED_INSTAGRAM_VERSION only)",
 ) {
-    val versionName = appContext.packageManager
-        .getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     if (versionName != CALL_RECORD_SUPPORTED_INSTAGRAM_VERSION) {
         Logger.printInfo {
             "Record calls: unsupported Instagram version $versionName, skipping"

@@ -5,43 +5,48 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.BitSet;
 
 /**
  * Ported from Threads Sieve (dev.threads.sieve.ScriptFilter).
  * Character evidence, not a claim to infer a writer's locale or identity.
  */
 public final class ScriptFilter {
-    private final Set<Integer> simplified = new HashSet<>();
-    private final Set<Integer> traditional = new HashSet<>();
+    private final BitSet simplified = new BitSet();
+    private final BitSet traditional = new BitSet();
 
     public ScriptFilter(InputStream dictionary) throws IOException {
         try (BufferedReader reader =
                      new BufferedReader(new InputStreamReader(dictionary, StandardCharsets.UTF_8))) {
             String line;
             while ((line = reader.readLine()) != null) {
-                if (line.startsWith("#") || !line.contains("\t")) continue;
-                String[] parts = line.split("\t", 2);
-                int key = parts[0].codePointAt(0);
+                int tab = line.indexOf('\t');
+                if (line.startsWith("#") || tab <= 0) continue;
+                int key = line.codePointAt(0);
                 boolean different = false, shared = false;
-                for (String value : parts[1].trim().split(" +")) {
-                    int cp = value.codePointAt(0);
+                for (int at = tab + 1; at < line.length(); ) {
+                    if (line.charAt(at) <= ' ') {
+                        at++;
+                        continue;
+                    }
+                    int cp = line.codePointAt(at);
                     if (cp != key) {
-                        traditional.add(cp);
+                        traditional.set(cp);
                         different = true;
                     } else {
                         shared = true;
                     }
+                    int space = line.indexOf(' ', at);
+                    if (space < 0) break;
+                    at = space + 1;
                 }
-                if (different && !shared) simplified.add(key);
+                if (different && !shared) simplified.set(key);
             }
         }
-        // Ambiguous characters that occur on both sides are not discriminators.
-        Set<Integer> overlap = new HashSet<>(simplified);
-        overlap.retainAll(traditional);
-        simplified.removeAll(overlap);
-        traditional.removeAll(overlap);
+        BitSet overlap = (BitSet) simplified.clone();
+        overlap.and(traditional);
+        simplified.andNot(overlap);
+        traditional.andNot(overlap);
     }
 
     /**
@@ -59,20 +64,29 @@ public final class ScriptFilter {
      *     carries no evidence and is never blocked by a single-sided filter.
      */
     public boolean blocks(CharSequence text, boolean blockSimplified, boolean blockTraditional) {
-        if (text == null || (!blockSimplified && !blockTraditional)) return false;
-        boolean han = false, simplifiedHit = false, traditionalHit = false;
+        return matches(text, blockSimplified, blockTraditional, blockSimplified && blockTraditional);
+    }
+
+    // The two independent switches historically ran in sequence. Shared Han alone
+    // must still pass both switches, unlike the explicit all-Han mode of blocks().
+    boolean blocksEither(CharSequence text) {
+        return matches(text, true, true, false);
+    }
+
+    private boolean matches(CharSequence text, boolean s, boolean t, boolean allHan) {
+        if (text == null || (!s && !t)) return false;
+        boolean han = false, evidence = allHan;
         for (int i = 0; i < text.length(); ) {
             int cp = Character.codePointAt(text, i);
             i += Character.charCount(cp);
+            if (cp < 128) continue;
             if (isKana(cp)) return false;
             if (!han && isHan(cp)) han = true;
-            if (!simplifiedHit && simplified.contains(cp)) simplifiedHit = true;
-            if (!traditionalHit && traditional.contains(cp)) traditionalHit = true;
+            if (!evidence && ((s && simplified.get(cp)) || (t && traditional.get(cp)))) {
+                evidence = true;
+            }
         }
-        if (!han) return false;
-        if (blockSimplified && blockTraditional) return true;
-        if (blockSimplified) return simplifiedHit;
-        return traditionalHit;
+        return han && evidence;
     }
 
     private static boolean isKana(int cp) {

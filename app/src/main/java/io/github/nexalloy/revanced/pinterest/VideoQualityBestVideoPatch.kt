@@ -41,7 +41,7 @@ val PinterestBestVideoQuality = patch(
     description = "Plays videos at the largest size Pinterest has instead of capping them, " +
         "the way Pinterest already does for some accounts. Uses more data. Pinterest 14.45.0.",
 ) {
-    check(appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName == "14.45.0") {
+    check(installedVersionName == "14.45.0") {
         "Pinterest video quality bindings support 14.45.0 only"
     }
     val answered = AtomicInteger()

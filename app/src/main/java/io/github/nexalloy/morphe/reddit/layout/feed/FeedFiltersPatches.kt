@@ -15,6 +15,7 @@ import io.github.nexalloy.addHook
 import io.github.nexalloy.addScopedHook
 import io.github.nexalloy.watchHookSettings
 import io.github.nexalloy.patch
+import io.github.nexalloy.common.changedFeedOrNull
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.regex.Pattern
@@ -27,7 +28,9 @@ private class LinkAccess(val type: Class<*>) {
     private val community = type.getMethod("getSubreddit")
     private val flair = type.getMethod("getLinkFlairText")
 
-    fun adapt(host: Any): RuntimeLink = object : RuntimeLink {
+    fun adapt(host: Any): RuntimeLink = LinkAdapter(host)
+
+    private inner class LinkAdapter(val host: Any) : RuntimeLink {
         override fun getKindWithId() = id.invoke(host) as? String
         override fun getTitle() = this@LinkAccess.title.invoke(host) as? String
         override fun getSelftext() = text.invoke(host) as? String
@@ -36,13 +39,12 @@ private class LinkAccess(val type: Class<*>) {
     }
 
     fun filter(links: List<*>, block: (List<*>) -> List<*>): List<*> {
-        val originals = java.util.IdentityHashMap<Any, Any>()
         val adapted = links.map { item ->
-            if (item != null && type.isInstance(item)) adapt(item).also { originals[it] = item }
+            if (item != null && type.isInstance(item)) adapt(item)
             else item
         }
         val filtered = block(adapted)
-        return if (filtered === adapted) links else filtered.map { originals[it] ?: it }
+        return if (filtered === adapted) links else filtered.map { if (it is LinkAdapter) it.host else it }
     }
 }
 
@@ -164,19 +166,16 @@ private object CommunityFilters {
             val patterns = getPatterns()
             if (patterns.isEmpty()) return links
 
-            var filtered = false
-            val kept = links.filter { item ->
+            return links.changedFeedOrNull { item ->
                 if (item is RuntimeLink) {
                     val linkId = item.getKindWithId()
                     if (linkId != null && isCommunityFiltered(patterns, getFullId(linkId))) {
                         Logger.printDebug({ "Hiding post: $linkId" })
-                        filtered = true
-                        return@filter false
+                        return@changedFeedOrNull null
                     }
                 }
-                true
-            }
-            return if (filtered) kept else links
+                item
+            } ?: links
         } catch (ex: Exception) {
             Logger.printException({ "filterLinks failure" }, ex)
             return links
@@ -191,23 +190,20 @@ private object CommunityFilters {
             val patterns = getPatterns()
             if (patterns.isEmpty()) return elements
 
-            var filtered = false
-            val kept = elements.filter { element ->
+            return elements.changedFeedOrNull { element ->
                 if (element is FeedElementAdapter) {
                     val linkId = element.getLinkId()
                     if (linkId != null) {
                         val fullId = getFullId(linkId)
                         if (isCommunityFiltered(patterns, fullId)) {
                             Logger.printDebug({ "Hiding post: $linkId" })
-                            filtered = true
-                            return@filter false
+                            return@changedFeedOrNull null
                         }
                         setShown(fullId)
                     }
                 }
-                true
-            }
-            return if (filtered) kept else elements
+                element
+            } ?: elements
         } catch (ex: Exception) {
             Logger.printException({ "filterFeedElements failure" }, ex)
             return elements

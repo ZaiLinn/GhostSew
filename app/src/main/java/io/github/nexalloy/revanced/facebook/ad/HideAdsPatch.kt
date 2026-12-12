@@ -106,7 +106,7 @@ val HideReelsAds = patch(name = "Hide Reels ads",
 val HideVideoAds = patch(name = "Hide video ads",
     description = "Block in-stream ad fetching and tap-to-fullscreen ads.") {
     var count = block(::videoAdFetchers) + block(::legacyFullscreenFetch) + block(::legacyVideoTargets)
-    val version = appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+    val version = installedVersionName
     // Keep 1.27's older state-machine hooks on old hosts. In 588 this tag is
     // shared by lifecycle/logging methods; suppress only the specific fetchers above.
     if (version?.substringBefore('.')?.toIntOrNull()?.let { it < 588 } == true) {

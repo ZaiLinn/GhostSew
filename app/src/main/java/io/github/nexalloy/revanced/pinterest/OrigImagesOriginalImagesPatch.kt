@@ -162,7 +162,7 @@ val PinterestOriginalImages = patch(
     description = "Loads the original image for each pin and in collages, instead of the large " +
         "size. Pictures look sharper but use more data. Pinterest 14.45.0.",
 ) {
-    check(appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName == "14.45.0") {
+    check(installedVersionName == "14.45.0") {
         "Pinterest original image bindings support 14.45.0 only"
     }
 

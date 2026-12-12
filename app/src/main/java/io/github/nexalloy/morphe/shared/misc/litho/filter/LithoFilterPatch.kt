@@ -2,7 +2,7 @@ package io.github.nexalloy.morphe.shared.misc.litho.filter
 
 import app.morphe.extension.shared.patches.components.Filter
 import app.morphe.extension.shared.patches.components.LithoFilterPatch
-import app.morphe.extension.shared.patches.components.LithoFilterPatch.ElementBytesInterface
+import app.morphe.extension.shared.patches.components.LithoFilterPatch.ElementReader
 import de.robv.android.xposed.XposedHelpers
 import io.github.nexalloy.Patch
 import io.github.nexalloy.PatchExecutor
@@ -79,18 +79,26 @@ internal fun sharedLithoFilterPatch(
     val accessibilityTextMethod = ::accessibilityTextMethod.method.apply { isAccessible = true }
     val buttonReceiverMethod = ::buttonViewModelReceiver.method
 
+    val reader = object : ElementReader {
+        override fun bytes(element: Any): ByteArray? =
+            if (protoBufferEncodeClass.isInstance(element)) protoBufferEncodeMethod.invoke(element) as ByteArray?
+            else null
+
+        override fun accessibilityId(button: Any) = accessibilityIdMethod.invoke(button) as String?
+        override fun accessibilityText(button: Any) = accessibilityTextMethod.invoke(button) as String?
+    }
+
     // Single combined hook on ComponentCreateFingerprint instead of two separate Xposed callbacks.
     ComponentCreateFingerprint.hookMethod(object : ScopedHook() {
         init {
             hookInnerMethod(
                 buttonReceiverMethod,
                 before = { innerParam -> buttonViewModelThreadLocal.set(innerParam.args[0]) },
-                after = { _ -> }
             )
         }
 
         override fun beforeHookedMethod(param: MethodHookParam) {
-            buttonViewModelThreadLocal.remove()
+            buttonViewModelThreadLocal.set(null)
             super.beforeHookedMethod(param)
         }
 
@@ -99,26 +107,18 @@ internal fun sharedLithoFilterPatch(
                 if (!param.hasThrowable()) {
                     val conversion = param.args[1]
                     val element = param.args[2]
-                    // Encode the host message only if a matching filter needs its bytes.
-                    val elementBytes = if (protoBufferEncodeClass.isInstance(element)) {
-                        ElementBytesInterface { protoBufferEncodeMethod.invoke(element) as ByteArray? }
-                    } else null
-                    val buttonViewModel = buttonViewModelThreadLocal.get()
-                    val accessibilityId = buttonViewModel?.let { accessibilityIdMethod.invoke(it) as String? }
-                    val accessibilityText = buttonViewModel?.let { accessibilityTextMethod.invoke(it) as String? }
-
-                    if (LithoFilterPatch.isFiltered(
+                    if (LithoFilterPatch.isFilteredLazy(
                             ConversionContext(conversion),
-                            elementBytes,
-                            accessibilityId,
-                            accessibilityText
+                            element,
+                            buttonViewModelThreadLocal.get(),
+                            reader
                         )
                     ) {
                         param.result = emptyComponentClazz.new()
                     }
                 }
             } finally {
-                buttonViewModelThreadLocal.remove()
+                buttonViewModelThreadLocal.set(null)
                 super.afterHookedMethod(param)
             }
         }
@@ -191,7 +191,10 @@ internal fun sharedLithoFilterPatch(
                                 val wasGrid = isGrid.invoke(section) as Boolean
                                 removeItem.invoke(section, item)
                                 if (wasGrid) {
-                                    (itemsField.get(section) as List<*>).drop(position).forEach { remaining ->
+                                    val updated = itemsField.get(section) as List<*>
+                                    val tail = updated.listIterator(position.coerceAtMost(updated.size))
+                                    while (tail.hasNext()) {
+                                        val remaining = tail.next()
                                         if (gridBytes.declaringClass.isInstance(remaining)) {
                                             LithoFilterPatch.moveGridItemBack(gridBytes.get(remaining) as? ByteArray)
                                         }

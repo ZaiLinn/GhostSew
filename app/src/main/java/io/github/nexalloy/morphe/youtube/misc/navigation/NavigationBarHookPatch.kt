@@ -18,6 +18,7 @@ import io.github.nexalloy.morphe.youtube.misc.playservice.VersionCheck
 import io.github.nexalloy.morphe.youtube.misc.playservice.is_21_43_or_greater
 import io.github.nexalloy.patch
 import io.github.nexalloy.scopedHook
+import io.github.nexalloy.morphe.youtube.shared.hookYouTubeSearchLayouts
 import org.luckypray.dexkit.wrap.DexMethod
 
 private val navigationButtonCreatedHooks = mutableListOf<(NavigationBar.NavigationButton, View) -> Unit>()
@@ -105,14 +106,7 @@ val NavigationBarHook = patch(
     addPredictiveBackGestureHook(NavigationBar::onBackInvoked)
 
     // Hook the search bar.
-    DexMethod("Landroid/view/LayoutInflater;->inflate(ILandroid/view/ViewGroup;)Landroid/view/View;").hookMethod {
-        after {
-            val layout = Utils.getContext().resources.getResourceName(it.args[0] as Int)
-            if (layout.contains("/action_bar_search_results_view_")) {
-                NavigationBar.searchBarResultsViewLoaded(it.result as View)
-            }
-        }
-    }
+    hookYouTubeSearchLayouts(NavigationBar::searchBarResultsViewLoaded)
 
     // Hook the back button visibility.
     ToolbarLayoutFingerprint.hookMethod(scopedHook(DexMethod("Landroid/view/ViewGroup;->findViewById(I)Landroid/view/View;").toMember()) {

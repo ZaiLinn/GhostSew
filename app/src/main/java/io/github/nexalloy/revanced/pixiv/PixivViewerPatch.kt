@@ -45,8 +45,7 @@ val PixivEnhancedViewer = patch(
         "right away and keep their position when the original replaces the placeholder. " +
         "(Pixiv $PIXIV_SUPPORTED_VERSION only)",
 ) {
-    val versionName = appContext.packageManager
-        .getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     if (versionName != PIXIV_SUPPORTED_VERSION) {
         Logger.printInfo {
             "NexAlloy Pixiv enhanced viewer: unsupported Pixiv version $versionName, skipping"

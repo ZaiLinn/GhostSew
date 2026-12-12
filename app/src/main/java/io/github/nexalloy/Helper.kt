@@ -100,10 +100,13 @@ data class ScopedHookParam(
     val innerDepth: Int
 )
 
+@PublishedApi
+internal val emptyScopedCallback: IScopedHookCallback = {}
+
 fun scopedHook(vararg pairs: Pair<Member, HookDsl<IScopedHookCallback>.() -> Unit>): XC_MethodHook {
     val hook = ScopedHook()
     pairs.forEach { (member, block) ->
-        val builder = HookDsl<IScopedHookCallback> {}.apply(block)
+        val builder = HookDsl(emptyScopedCallback).apply(block)
         hook.hookInnerMethod(member, builder.before, builder.after)
     }
     return hook
@@ -113,7 +116,7 @@ inline fun scopedHook(
     hookMethod: Member, crossinline f: HookDsl<IScopedHookCallback>.() -> Unit
 ): XC_MethodHook {
     val hook = ScopedHook()
-    val builder = HookDsl<IScopedHookCallback> {}.apply(f)
+    val builder = HookDsl(emptyScopedCallback).apply(f)
     hook.hookInnerMethod(hookMethod, builder.before, builder.after)
     return hook
 }
@@ -138,7 +141,8 @@ class ScopedScopeState<TParam : Any> {
 
     fun exit() {
         val nextCount = ((ScopedHook.activeScopeCount.get() ?: 0) - 1).coerceAtLeast(0)
-        if (nextCount == 0) ScopedHook.activeScopeCount.remove() else ScopedHook.activeScopeCount.set(nextCount)
+        // Keep the zero sentinel between calls, never an outer param or host object.
+        ScopedHook.activeScopeCount.set(nextCount)
         val stack = reentrantFrames.get()
         if (stack != null && stack.isNotEmpty()) {
             val restored = stack.pop()
@@ -154,8 +158,8 @@ class ScopedScopeState<TParam : Any> {
 
 class ScopedInnerEntry<TParam : Any>(
     val state: ScopedScopeState<TParam>,
-    val before: (outer: TParam, depth: Int, inner: TParam) -> Unit,
-    val after: (outer: TParam, depth: Int, inner: TParam) -> Unit,
+    val before: ((outer: TParam, depth: Int, inner: TParam) -> Unit)?,
+    val after: ((outer: TParam, depth: Int, inner: TParam) -> Unit)?,
 )
 
 class ScopedInnerDispatcher<TParam : Any> {
@@ -167,12 +171,13 @@ class ScopedInnerDispatcher<TParam : Any> {
 
     fun dispatchBefore(param: TParam) {
         if (ScopedHook.activeScopeCount.get() == 0) return
-        for (entry in entries) {
+        for (i in 0 until entries.size) {
+            val entry = entries[i]
             val outer = entry.state.outerParam.get() ?: continue
             val depth = entry.state.innerDepth.get() ?: 0
             entry.state.innerDepth.set(depth + 1)
             try {
-                entry.before(outer, depth, param)
+                entry.before?.invoke(outer, depth, param)
             } catch (t: Throwable) {
                 // Keep the depth increment so dispatchAfter pairs with this call, and
                 // isolate the failure like Xposed does per hook: other entries still run.
@@ -189,15 +194,28 @@ class ScopedInnerDispatcher<TParam : Any> {
             val depth = ((entry.state.innerDepth.get() ?: 0) - 1).coerceAtLeast(0)
             entry.state.innerDepth.set(depth)
             try {
-                entry.after(outer, depth, param)
+                entry.after?.invoke(outer, depth, param)
             } catch (t: Throwable) {
                 XposedBridge.log(t)
-            } finally {
-                if (depth == 0) entry.state.innerDepth.remove()
             }
         }
     }
 }
+
+// Resolve missing callbacks once at registration. Both phases still track depth.
+internal fun scopedEntry(
+    state: ScopedScopeState<MethodHookParam>,
+    before: IScopedHookCallback,
+    after: IScopedHookCallback,
+) = ScopedInnerEntry(
+    state,
+    before = if (before === emptyScopedCallback) null else { outer, depth, param ->
+        before(ScopedHookParam(outer, depth), param)
+    },
+    after = if (after === emptyScopedCallback) null else { outer, depth, param ->
+        after(ScopedHookParam(outer, depth), param)
+    },
+)
 
 open class ScopedHook : XC_MethodHook() {
     @PublishedApi
@@ -205,19 +223,12 @@ open class ScopedHook : XC_MethodHook() {
     val outerParam: ThreadLocal<MethodHookParam> get() = scopeState.outerParam
     val innerDepth: ThreadLocal<Int> get() = scopeState.innerDepth
 
-    inline fun hookInnerMethod(
+    fun hookInnerMethod(
         hookMethod: Member,
-        crossinline before: IScopedHookCallback,
-        crossinline after: IScopedHookCallback
+        before: IScopedHookCallback = emptyScopedCallback,
+        after: IScopedHookCallback = emptyScopedCallback,
     ) {
-        registerInnerEntry(
-            hookMethod,
-            ScopedInnerEntry(
-                state = scopeState,
-                before = { outer, depth, param -> before(ScopedHookParam(outer, depth), param) },
-                after = { outer, depth, param -> after(ScopedHookParam(outer, depth), param) },
-            )
-        )
+        registerInnerEntry(hookMethod, scopedEntry(scopeState, before, after))
     }
 
     @PublishedApi

@@ -70,8 +70,7 @@ val InstagramUploadStoriesAtFullQuality = patch(
         "with its own Upload at highest quality setting on. Instagram still shrinks story videos on its servers, " +
         "so viewers see a small difference. (Instagram $STORY_UPLOAD_SUPPORTED_INSTAGRAM_VERSION only)",
 ) {
-    val versionName = appContext.packageManager
-        .getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     if (versionName != STORY_UPLOAD_SUPPORTED_INSTAGRAM_VERSION) {
         Logger.printInfo {
             "Upload stories at full quality: unsupported Instagram version $versionName, skipping"

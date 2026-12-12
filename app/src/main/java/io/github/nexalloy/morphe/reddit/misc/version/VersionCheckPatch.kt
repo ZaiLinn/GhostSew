@@ -31,8 +31,7 @@ var is_2026_46_0_or_greater: Boolean by Delegates.notNull()
     private set
 
 val VersionCheck = patch {
-    val versionName = appContext.packageManager
-        .getPackageInfo(appContext.packageName, 0).versionName!!
+    val versionName = installedVersionName!!
 
     fun isEqualsOrGreaterThan(version: String): Boolean {
         return versionName >= version

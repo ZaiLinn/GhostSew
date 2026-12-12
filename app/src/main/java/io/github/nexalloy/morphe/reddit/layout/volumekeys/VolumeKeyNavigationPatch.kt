@@ -140,7 +140,8 @@ val RedditVolumeKeyNavigation = patch(
         addSubList(ArrayList::class.java)
         addSubList(java.util.AbstractList::class.java)
         addSubList(Collections.unmodifiableList(emptyList<Any>()).javaClass)
-        runCatching { addSubList(classLoader.loadClass("kotlin.collections.AbstractList")) }
+        // Some builds rename the Kotlin list base class. Keep support when present.
+        runCatching { classLoader.loadClass("kotlin.collections.AbstractList") }.getOrNull()?.let(::addSubList)
     }
     val subListHook: HookDsl<IScopedHookCallback>.() -> Unit = {
         after {

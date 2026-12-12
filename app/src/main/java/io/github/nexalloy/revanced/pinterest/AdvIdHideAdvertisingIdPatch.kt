@@ -19,7 +19,7 @@ val PinterestHideAdvertisingId = patch(
         "deleted your advertising ID in Android. It also stops keeping its browser ID in Google's " +
         "Block Store, so a reinstall doesn't bring the old one back. Pinterest 14.45.0.",
 ) {
-    check(appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName == "14.45.0") {
+    check(installedVersionName == "14.45.0") {
         "Pinterest advertising ID bindings support 14.45.0 only"
     }
     runCatching {

@@ -19,28 +19,31 @@ import io.github.nexalloy.revanced.imdb.ImdbPatches
 import io.github.nexalloy.revanced.wikipedia.WikipediaPatches
 import io.github.nexalloy.revanced.quora.QuoraPatches
 import io.github.nexalloy.revanced.sudoku.SudokuPatches
-class AppPatchInfo(val appName: String, val packageName: String, val patches: Array<Patch>)
+
+class AppPatchInfo(val appName: String, val packageName: String, loadPatches: () -> Array<Patch>) {
+    val patches by lazy(loadPatches)
+}
 
 val appPatchConfigurations = listOf(
-    AppPatchInfo("YouTube", "com.google.android.youtube", YouTubePatches),
-    AppPatchInfo("YT Music", "com.google.android.apps.youtube.music", YTMusicPatches),
-    AppPatchInfo("Reddit", "com.reddit.frontpage", RedditPatches),
-    AppPatchInfo("Google Photos", "com.google.android.apps.photos", GooglePhotosPatches),
-    AppPatchInfo("Gmail", "com.google.android.gm", GmailPatches),
-    AppPatchInfo("Instagram", "com.instagram.android", MetaPatches),
-    AppPatchInfo("Threads", "com.instagram.barcelona", ThreadsPatches),
-    AppPatchInfo("Tumblr", "com.tumblr", TumblrPatches),
-    AppPatchInfo("Twitch", "tv.twitch.android.app", TwitchPatches),
-    AppPatchInfo("X", "com.twitter.android", XPatches),
-    AppPatchInfo("Facebook", "com.facebook.katana", FacebookPatches),
-    AppPatchInfo("LinkedIn", "com.linkedin.android", LinkedInPatches),
-    AppPatchInfo("Pixiv", "jp.pxv.android", PixivPatches),
-    AppPatchInfo("SCP Reader", "ca.vsong.scpreader", SCPReaderPatches),
-    AppPatchInfo("IMDb", "com.imdb.mobile", ImdbPatches),
-    AppPatchInfo("Wikipedia", "org.wikipedia", WikipediaPatches),
-    AppPatchInfo("Quora", "com.quora.android", QuoraPatches),
-    AppPatchInfo("Easy Sudoku", "easy.sudoku.puzzle.solver.free", SudokuPatches),
-    AppPatchInfo("Medium", "com.medium.reader", MediumPatches),
+    AppPatchInfo("YouTube", "com.google.android.youtube") { YouTubePatches },
+    AppPatchInfo("YT Music", "com.google.android.apps.youtube.music") { YTMusicPatches },
+    AppPatchInfo("Reddit", "com.reddit.frontpage") { RedditPatches },
+    AppPatchInfo("Google Photos", "com.google.android.apps.photos") { GooglePhotosPatches },
+    AppPatchInfo("Gmail", "com.google.android.gm") { GmailPatches },
+    AppPatchInfo("Instagram", "com.instagram.android") { MetaPatches },
+    AppPatchInfo("Threads", "com.instagram.barcelona") { ThreadsPatches },
+    AppPatchInfo("Tumblr", "com.tumblr") { TumblrPatches },
+    AppPatchInfo("Twitch", "tv.twitch.android.app") { TwitchPatches },
+    AppPatchInfo("X", "com.twitter.android") { XPatches },
+    AppPatchInfo("Facebook", "com.facebook.katana") { FacebookPatches },
+    AppPatchInfo("LinkedIn", "com.linkedin.android") { LinkedInPatches },
+    AppPatchInfo("Pixiv", "jp.pxv.android") { PixivPatches },
+    AppPatchInfo("SCP Reader", "ca.vsong.scpreader") { SCPReaderPatches },
+    AppPatchInfo("IMDb", "com.imdb.mobile") { ImdbPatches },
+    AppPatchInfo("Wikipedia", "org.wikipedia") { WikipediaPatches },
+    AppPatchInfo("Quora", "com.quora.android") { QuoraPatches },
+    AppPatchInfo("Easy Sudoku", "easy.sudoku.puzzle.solver.free") { SudokuPatches },
+    AppPatchInfo("Medium", "com.medium.reader") { MediumPatches },
 )
 
-val patchesByPackage = appPatchConfigurations.associate { it.packageName to it.patches }
+internal val configurationsByPackage = appPatchConfigurations.associateBy { it.packageName }

@@ -14,6 +14,8 @@ package app.morphe.extension.youtube.patches.theme;
 import static app.morphe.extension.shared.StringRef.str;
 import static app.morphe.extension.youtube.shared.LithoDrawables.getDrawableView;
 
+import app.morphe.extension.youtube.patches.AttachedPreDraw;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -80,6 +82,8 @@ import app.morphe.extension.youtube.shared.ShortsPlayerState;
 
 @SuppressWarnings("unused")
 public class ThemePatch extends BaseThemePatch {
+    private static final AttachedPreDraw shortsStatusBar = new AttachedPreDraw();
+    private static final AttachedPreDraw shortsBackgrounds = new AttachedPreDraw();
     // Color constants used in relation with litho components.
     private static final int[] WHITE_VALUES = {
             0xFFFFFFFF, // Comments chip background.
@@ -185,7 +189,7 @@ public class ThemePatch extends BaseThemePatch {
                 Drawable foreground = appDarkColor ? null : new ColorDrawable(color);
                 // The icons the app showed before they were changed for the Shorts player.
                 Boolean[] appDarkIcons = {null};
-                statusBarView.getViewTreeObserver().addOnPreDrawListener(() -> {
+                shortsStatusBar.install(statusBarView, () -> {
                     final boolean open = ShortsPlayerState.isOpen();
                     if (foreground != null) {
                         final Drawable current = statusBarView.getForeground();
@@ -229,7 +233,7 @@ public class ThemePatch extends BaseThemePatch {
         // The background the app gave the view, put back when the Shorts player closes,
         // in case the app does not give the view a new one.
         Drawable[] appBackground = {null};
-        view.getViewTreeObserver().addOnPreDrawListener(() -> {
+        shortsBackgrounds.install(view, () -> {
             final Drawable current = view.getBackground();
             if (ShortsPlayerState.isOpen()) {
                 if (current != background && (!plainColorOnly || current instanceof ColorDrawable)) {

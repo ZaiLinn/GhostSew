@@ -53,8 +53,7 @@ val PixivNovelTextCopy = patch(
         "description, and adds reader menu items to copy the title, copy the author and save the " +
         "full text as a .txt in Downloads (Android 10+). (Pixiv $PIXIV_SUPPORTED_VERSION only)",
 ) {
-    val versionName = appContext.packageManager
-        .getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     if (versionName != PIXIV_SUPPORTED_VERSION) {
         Logger.printInfo {
             "NexAlloy Pixiv novel copy: unsupported Pixiv version $versionName, skipping"

@@ -22,7 +22,7 @@ val PinterestDownloadMedia = patch(
     name = "Download videos and original images",
     description = "Makes Download image save the original and adds video downloads to the Pin overflow menu. Pinterest 14.45.0.",
 ) {
-    check(appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName == "14.45.0") {
+    check(installedVersionName == "14.45.0") {
         "Pinterest media bindings support 14.45.0 only"
     }
     val modal = classLoader.loadClass("com.pinterest.feature.gridactions.modal.view.PinOverflowMenuModalImpl")

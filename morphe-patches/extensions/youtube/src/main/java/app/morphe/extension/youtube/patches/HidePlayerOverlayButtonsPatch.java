@@ -32,6 +32,7 @@ import app.morphe.extension.youtube.settings.Settings;
 
 @SuppressWarnings("unused")
 public final class HidePlayerOverlayButtonsPatch {
+    private static final AttachedPreDraw pillUpdates = new AttachedPreDraw();
 
     public static final int FULLSCREEN_HIDDEN_Y_OFFSET = 100000;
 
@@ -293,17 +294,13 @@ public final class HidePlayerOverlayButtonsPatch {
     private static void stylePillBackgrounds(View controlsView) {
         // The buttons and the bottom overlay are inflated into the same controls layout,
         // so the pills are searched for from the shared parent and not from the buttons.
-        if (!(controlsView.getParent() instanceof ViewGroup controlsLayout)) {
-            Logger.printDebug(() -> "Unknown control buttons parent: " + controlsView.getParent());
-            return;
-        }
-
         PillBackground[] pills = new PillBackground[PILL_BACKGROUND_RESOURCE_NAMES.length];
         for (int i = 0, length = pills.length; i < length; i++) {
             pills[i] = new PillBackground(PILL_BACKGROUND_RESOURCE_NAMES[i]);
         }
 
-        controlsView.getViewTreeObserver().addOnPreDrawListener(() -> {
+        pillUpdates.install(controlsView, () -> {
+            if (!(controlsView.getParent() instanceof ViewGroup controlsLayout)) return true;
             try {
                 for (PillBackground pill : pills) {
                     pill.update(controlsLayout);

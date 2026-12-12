@@ -4,7 +4,8 @@ import android.view.View
 import app.morphe.extension.shared.ResourceUtils.getIdIdentifier
 import app.morphe.extension.youtube.patches.components.ShortsFilter
 import de.robv.android.xposed.XC_MethodReplacement
-import io.github.nexalloy.hookMethod
+import app.morphe.extension.youtube.settings.Settings
+import io.github.nexalloy.morphe.youtube.shared.hookYouTubeViewById
 import io.github.nexalloy.morphe.resourceMappings
 import io.github.nexalloy.morphe.shared.misc.litho.filter.addLithoFilter
 import io.github.nexalloy.morphe.shared.misc.settings.preference.PreferenceCategory
@@ -37,11 +38,7 @@ val HideShortsComponents = patch(
     filterPushNotification(ShortsFilter::hideShortsNotificationBytes)
     if (is_20_51_or_greater) {
         val actionBar = resourceMappings["id", "reel_bottom_action_bar_container"]
-        View::class.java.getDeclaredMethod("findViewById", Int::class.javaPrimitiveType).hookMethod {
-            after {
-                if (it.args[0] == actionBar) ShortsFilter.hideEmptyBottomActionBar(it.result as? View)
-            }
-        }
+        hookYouTubeViewById(actionBar, ShortsFilter::hideEmptyBottomActionBar)
     }
     // TODO: Restore navigation mode at each ReelWatchConfig field read when a channel Short's comment bar is hidden.
 
@@ -176,13 +173,15 @@ val HideShortsComponents = patch(
 
     // region Hide Shorts gesture hints.
 
-    DexMethod("Landroid/view/ViewStub;->setInflatedId(I)V").hookMethod {
-        val speedmaster_indicator_chip = getIdIdentifier("speedmaster_indicator_chip")
-        val reel_speedmaster_edu_container = getIdIdentifier("reel_speedmaster_edu_container")
-        after {
-            val id = it.args[0]
-            if (id == speedmaster_indicator_chip || id == reel_speedmaster_edu_container) {
-                ShortsFilter.hideGestureHints(it.thisObject as View?)
+    if (Settings.HIDE_SHORTS_GESTURE_HINTS.get()) {
+        DexMethod("Landroid/view/ViewStub;->setInflatedId(I)V").hookMethod {
+            val speedmaster_indicator_chip = getIdIdentifier("speedmaster_indicator_chip")
+            val reel_speedmaster_edu_container = getIdIdentifier("reel_speedmaster_edu_container")
+            after {
+                val id = it.args[0]
+                if (id == speedmaster_indicator_chip || id == reel_speedmaster_edu_container) {
+                    ShortsFilter.hideGestureHints(it.thisObject as View?)
+                }
             }
         }
     }

@@ -35,8 +35,7 @@ val DownloadMedia = patch(
     name = "Download media",
     description = "Add a Download option to the feed post menu (Instagram $SUPPORTED_INSTAGRAM_VERSION only).",
 ) {
-    val versionName = appContext.packageManager
-        .getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     if (versionName != SUPPORTED_INSTAGRAM_VERSION) {
         Logger.printInfo {
             "Download media: unsupported Instagram version $versionName, skipping"

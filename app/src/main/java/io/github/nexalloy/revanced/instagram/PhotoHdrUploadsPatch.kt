@@ -105,8 +105,7 @@ val InstagramKeepHdrOnPhotoUploads = patch(
     description = "Lets an Ultra HDR photo you post keep its HDR gain map on Android 14 and newer. " +
         "Experimental. (Instagram $PHOTO_HDR_SUPPORTED_INSTAGRAM_VERSION only)",
 ) {
-    val versionName = appContext.packageManager
-        .getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     if (versionName != PHOTO_HDR_SUPPORTED_INSTAGRAM_VERSION) {
         Logger.printInfo {
             "Keep HDR on photo uploads: unsupported Instagram version $versionName, skipping"

@@ -2,6 +2,7 @@ package io.github.nexalloy.revanced.tumblr
 
 import android.app.Activity
 import android.view.View
+import java.lang.ref.WeakReference
 import java.util.concurrent.atomic.AtomicBoolean
 import de.robv.android.xposed.XposedBridge
 import io.github.nexalloy.hookMethod
@@ -24,14 +25,19 @@ val TumblrHideAds = patch(
     val toolbarIds = listOf("tumblrmart_button_top_bar", "premium_button_top_bar")
         .map { appContext.resources.getIdentifier(it, "id", "com.tumblr") }
         .filter { it != 0 }.toSet()
-    toolbarHost.hookMethod {
+    if (toolbarIds.isNotEmpty()) toolbarHost.hookMethod {
         after { param ->
             val root = (param.thisObject as? Activity)?.window?.decorView ?: return@after
             val logged = AtomicBoolean()
+            val icons = mutableMapOf<Int, WeakReference<View>>()
             fun hideToolbar() {
                 var hidden = 0
                 for (id in toolbarIds) {
-                    val icon = root.findViewById<View>(id) ?: continue
+                    val icon = icons[id]?.get()?.takeIf {
+                        it.id == id && it.isAttachedToWindow && it.rootView === root
+                    } ?: root.findViewById<View>(id)?.also {
+                        icons[id] = WeakReference(it)
+                    } ?: continue
                     if (icon.visibility != View.GONE) icon.visibility = View.GONE
                     hidden++
                 }

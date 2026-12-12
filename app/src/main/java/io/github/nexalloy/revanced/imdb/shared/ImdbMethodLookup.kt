@@ -16,7 +16,7 @@ internal const val IMDB_TARGET_VERSION = "9.3.7.109370600"
  * isolates failures, so the app's other patches still run) on any other version.
  */
 internal fun PatchExecutor.checkImdbVersion() {
-    val versionName = appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+    val versionName = installedVersionName
     check(versionName == IMDB_TARGET_VERSION) {
         "IMDb patches are adapted for $IMDB_TARGET_VERSION only (installed: $versionName)"
     }

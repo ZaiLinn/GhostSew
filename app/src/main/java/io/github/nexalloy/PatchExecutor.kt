@@ -247,8 +247,7 @@ class SharedPrefCache internal constructor(val pref: SharedPreferences) : DexKit
 
     override fun remove(key: String) {
         synchronized(mutationLock) {
-            map.remove(key)
-            mutationVersion++
+            if (map.remove(key) != null) mutationVersion++
         }
     }
 
@@ -309,7 +308,11 @@ class PatchExecutor(
 
     // cache
     private val moduleRel = BuildConfig.COMMIT_HASH
-    internal val cache = SharedPrefCache(appContext)
+    internal val cache by lazy { SharedPrefCache(appContext) }
+    internal val installedVersionName: String? get() = hostPackageInfo.versionName
+    private val hostPackageInfo by lazy {
+        appContext.packageManager.getPackageInfo(appContext.packageName, 0)
+    }
 
     /**
      * The bridge is created lazily. On a warm start every fingerprint is served by
@@ -485,7 +488,9 @@ class PatchExecutor(
             val prewarm = synchronized(prepareLock) {
                 if (!prepared) {
                     this.patches = selectEnabledPatches(patches)
-                    startupMetrics.cacheLoadMs = measureTimeMillis { loadCacheIfValid() }
+                    if (this.patches.isNotEmpty()) {
+                        startupMetrics.cacheLoadMs = measureTimeMillis { loadCacheIfValid() }
+                    }
                     prepared = true
                     if (coldStart && this.patches.any(Patch::prewarmDexKit)) {
                         showImmediateColdStartToast()
@@ -567,7 +572,7 @@ class PatchExecutor(
     private fun loadCacheIfValid() {
         // APK installation/content metadata invalidates same-version local rebuilds.
         // Debug never reuses query results or prefetch plans across process starts.
-        val packageInfo = appContext.packageManager.getPackageInfo(appContext.packageName, 0)
+        val packageInfo = hostPackageInfo
         val moduleApk = File(modulePath)
         val id = fingerprintCacheIdentity(packageInfo.lastUpdateTime, modulePath,
             moduleApk.length(), moduleApk.lastModified(), moduleRel, BuildConfig.VERSION_CODE,
@@ -625,7 +630,7 @@ class PatchExecutor(
     }
 
     private fun getAppVersion(): String {
-        val packageInfo = appContext.packageManager.getPackageInfo(appContext.packageName, 0)
+        val packageInfo = hostPackageInfo
         val versionName = packageInfo.versionName
         val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             packageInfo.longVersionCode

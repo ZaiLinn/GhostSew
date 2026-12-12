@@ -58,7 +58,7 @@ internal val pixivSearchPagerUserState = findFieldDirect {
 /** VersionName of the patched host package, or null when it cannot be read. */
 internal val PatchExecutor.hostVersionName: String?
     get() = runCatching {
-        appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+        installedVersionName
     }.getOrNull()
 
 /**

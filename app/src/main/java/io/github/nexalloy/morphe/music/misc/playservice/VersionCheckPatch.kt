@@ -37,8 +37,7 @@ var is_9_45_or_greater: Boolean by Delegates.notNull()
     private set
 
 val versionCheckPatch = patch {
-    val versionName = appContext.packageManager
-        .getPackageInfo(appContext.packageName, 0).versionName!!
+    val versionName = installedVersionName!!
 
     fun isEqualsOrGreaterThan(version: String): Boolean {
         return versionName >= version

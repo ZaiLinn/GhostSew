@@ -51,13 +51,9 @@ internal fun MutableList<() -> Unit>.addScopedHook(
     block: HookDsl<IScopedHookCallback>.() -> Unit,
 ) {
     val state = ScopedScopeState<MethodHookParam>()
-    val callback = HookDsl<IScopedHookCallback> {}.apply(block)
+    val callback = HookDsl(emptyScopedCallback).apply(block)
     val dispatcher = ScopedInnerDispatcher<MethodHookParam>()
-    dispatcher.register(ScopedInnerEntry(
-        state,
-        before = { parent, depth, param -> callback.before(ScopedHookParam(parent, depth), param) },
-        after = { parent, depth, param -> callback.after(ScopedHookParam(parent, depth), param) },
-    ))
+    dispatcher.register(scopedEntry(state, callback.before, callback.after))
     addHook(inner) {
         before { dispatcher.dispatchBefore(it) }
         after { dispatcher.dispatchAfter(it) }

@@ -406,6 +406,7 @@ public final class LyricsPanelView extends FrameLayout
     private final Runnable recordTickRunnable = new Runnable() {
         @Override
         public void run() {
+            if (!canTick() || !offsetState.isRecording()) return;
             offsetRulerView.setRecordTimeMs(LyricsManager.getInstance().getVideoPositionMs());
             handler.postDelayed(this, 10);
         }
@@ -526,10 +527,31 @@ public final class LyricsPanelView extends FrameLayout
         return interval;
     }
 
+    private boolean canTick() {
+        return isAttachedToWindow() && getWindowVisibility() == VISIBLE;
+    }
+
+    private void refreshTickers() {
+        handler.removeCallbacks(ticker);
+        handler.removeCallbacks(recordTickRunnable);
+        if (!canTick()) return;
+        handler.post(ticker);
+        if (offsetState.isRecording()) handler.post(recordTickRunnable);
+    }
+
     private final Runnable ticker = new Runnable() {
         @Override
         public void run() {
+            if (!canTick()) return;
             try {
+                // A hidden panel still needs to detect reopening within the same window.
+                if (!isShown()) {
+                    applyOverlayVisibility();
+                    if (!isShown()) {
+                        if (canTick()) handler.postDelayed(this, IDLE_TICK_INTERVAL_MS);
+                        return;
+                    }
+                }
                 updateHighlight();
                 // The position the highlight just used, which holds a tapped line's time
                 // until the seek lands.
@@ -546,6 +568,7 @@ public final class LyricsPanelView extends FrameLayout
             } catch (Exception ex) {
                 Logger.printDebug(() -> "Could not update lyrics panel view", ex);
             }
+            if (!canTick()) return;
             long interval = computeTickInterval();
             if (lyrics == null || lyrics.isEmpty()) {
                 interval = Math.max(interval, IDLE_TICK_INTERVAL_MS);
@@ -1266,8 +1289,7 @@ public final class LyricsPanelView extends FrameLayout
             scrollEngine.attach();
             applyBackground();
             applyTextColorForCurrentState();
-            handler.removeCallbacks(ticker);
-            handler.post(ticker);
+            refreshTickers();
         } catch (Exception ex) {
             Logger.printException(() -> "onAttachedToWindow failure", ex);
         }
@@ -1291,6 +1313,7 @@ public final class LyricsPanelView extends FrameLayout
     @Override
     protected void onWindowVisibilityChanged(int visibility) {
         super.onWindowVisibilityChanged(visibility);
+        refreshTickers();
         if (visibility != VISIBLE) {
             LyricsOffsetDialog.dismissCurrent();
         }
@@ -1492,7 +1515,7 @@ public final class LyricsPanelView extends FrameLayout
                     }
                     break;
             }
-            if (newLyrics != null && !newLyrics.isEmpty()) {
+            if (canTick() && newLyrics != null && !newLyrics.isEmpty()) {
                 handler.removeCallbacks(ticker);
                 handler.post(ticker);
             }
