@@ -192,11 +192,14 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
 ) {
     val belowId = appContext.resources.getIdentifier("metadata_below_player_container", "id", TWITCH_PACKAGE)
     val metaId = appContext.resources.getIdentifier("metadata_container", "id", TWITCH_PACKAGE)
+    val reactTestIdKey = appContext.resources.getIdentifier("react_test_id", "id", TWITCH_PACKAGE)
     val rnHiddenViews = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
     val overlayViews = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
     val tapLayerViews = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
     val overlayOrigHeights = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Int>())
-    val parentToChild = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, View>())
+    val parentToChild = java.util.Collections.synchronizedMap(
+        java.util.WeakHashMap<View, java.lang.ref.WeakReference<View>>(),
+    )
     val landscapeHiddenTestIds = setOf(
         "theatre-fullbleed-metadata-band",
         "channel-metadata",
@@ -210,10 +213,9 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
         view.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
     fun isTarget(view: View): Boolean {
-        if (!isLandscape(view)) return false
-        if (rnHiddenViews.containsKey(view)) return true
-        val id = view.id
-        return id != View.NO_ID && (id == belowId || id == metaId)
+        val matched = rnHiddenViews.containsKey(view) ||
+            (view.id != View.NO_ID && (view.id == belowId || view.id == metaId))
+        return matched && isLandscape(view)
     }
 
     fun applyState(view: View) {
@@ -250,7 +252,7 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
 
     fun trackParent(child: View) {
         val p = child.parent as? View ?: return
-        if (parentToChild.put(p, child) == null) {
+        if (parentToChild.put(p, java.lang.ref.WeakReference(child)) == null) {
             p.addOnLayoutChangeListener(parentLayoutListener)
         }
     }
@@ -320,7 +322,7 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
     }
 
     parentLayoutListener = View.OnLayoutChangeListener { parent, _, _, _, _, _, _, _, _ ->
-        val child = parentToChild[parent] ?: return@OnLayoutChangeListener
+        val child = parentToChild[parent]?.get() ?: return@OnLayoutChangeListener
         when {
             overlayViews.containsKey(child) -> applyOverlayLayout(child, shiftChildren = true)
             tapLayerViews.containsKey(child) -> applyOverlayLayout(child, shiftChildren = false)
@@ -355,14 +357,14 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
             testId == "player-controls-chat-mode" ||
             testId == "player-controls-rotate"
 
-    fun onTag(view: View, value: Any?) {
+    fun onTag(view: View, value: Any?, isTestId: Boolean) {
         val testId = value as? String ?: return
         if (testId in landscapeHiddenTestIds) {
             if (rnHiddenViews.put(view, true) == null) {
                 view.addOnLayoutChangeListener(layoutListener)
             }
             applyState(view)
-        } else if (rnHiddenViews.remove(view) != null) {
+        } else if (isTestId && rnHiddenViews.remove(view) != null) {
             if (!overlayViews.containsKey(view) && !tapLayerViews.containsKey(view)) {
                 view.removeOnLayoutChangeListener(layoutListener)
             }
@@ -382,7 +384,7 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
             trackParent(view)
             applyOverlayLayout(view, shiftChildren = true)
             view.post { if (overlayViews.containsKey(view)) applyOverlayLayout(view, shiftChildren = true) }
-        } else if (overlayViews.remove(view) != null) {
+        } else if (isTestId && overlayViews.remove(view) != null) {
             overlayOrigHeights.remove(view)
             resetChildrenTranslation(view)
         }
@@ -394,7 +396,7 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
             trackParent(view)
             applyOverlayLayout(view, shiftChildren = false)
             view.post { if (tapLayerViews.containsKey(view)) applyOverlayLayout(view, shiftChildren = false) }
-        } else if (tapLayerViews.remove(view) != null) {
+        } else if (isTestId && tapLayerViews.remove(view) != null) {
             overlayOrigHeights.remove(view)
         }
 
@@ -409,17 +411,24 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
     }
 
     View::class.java.getDeclaredMethod("setTag", Any::class.java).hookMethod {
-        after { param -> if (!param.hasThrowable()) onTag(param.thisObject as View, param.args[0]) }
+        after { param -> if (!param.hasThrowable()) onTag(param.thisObject as View, param.args[0], isTestId = false) }
     }
     View::class.java.getDeclaredMethod("setTag", Int::class.javaPrimitiveType, Any::class.java).hookMethod {
-        after { param -> if (!param.hasThrowable()) onTag(param.thisObject as View, param.args[1]) }
+        after { param ->
+            if (!param.hasThrowable()) {
+                val key = param.args[0] as Int
+                if (reactTestIdKey == 0 || key == reactTestIdKey) {
+                    onTag(param.thisObject as View, param.args[1], isTestId = reactTestIdKey != 0)
+                }
+            }
+        }
     }
     runCatching {
         classLoader.loadClass("com.facebook.react.uimanager.BaseViewManager")
             .getDeclaredMethod("setTestId", View::class.java, String::class.java).hookMethod {
                 after { param ->
                     if (!param.hasThrowable()) {
-                        (param.args[0] as? View)?.let { onTag(it, param.args[1]) }
+                        (param.args[0] as? View)?.let { onTag(it, param.args[1], isTestId = true) }
                     }
                 }
             }
