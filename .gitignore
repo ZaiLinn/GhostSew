@@ -1,5 +1,6 @@
 # Build outputs
 build/
+dist/
 app/build/
 */build/
 morphe-patches/*/build/

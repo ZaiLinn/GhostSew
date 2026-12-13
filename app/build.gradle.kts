@@ -191,6 +191,12 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
+        create("fastRelease") {
+            initWith(getByName("release"))
+            isMinifyEnabled = false
+            isShrinkResources = false
+            matchingFallbacks += listOf("release")
+        }
     }
 
     packaging {
@@ -611,5 +617,25 @@ androidComponents {
         variant.sources.res?.addGeneratedSourceDirectory(
             resTask, CopyResourcesTask::outputDirectory
         )
+
+        val buildTypeName = variant.buildType ?: variant.name
+        val distSubDir = if (buildTypeName == "release") "Release" else buildTypeName
+        val apkDir = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK)
+        val versionName = android.defaultConfig.versionName ?: "0"
+        val apkFileName = if (buildTypeName == "release") {
+            "NexAlloy-v$versionName.apk"
+        } else {
+            "NexAlloy-v$versionName-$buildTypeName.apk"
+        }
+        val archiveTask = project.tasks.register<Copy>("archiveApk$variantName") {
+            from(apkDir) {
+                include("*.apk")
+                rename { apkFileName }
+            }
+            into(rootProject.layout.projectDirectory.dir("dist/$distSubDir"))
+        }
+        project.tasks.matching { it.name == "assemble$variantName" }.configureEach {
+            finalizedBy(archiveTask)
+        }
     }
 }
