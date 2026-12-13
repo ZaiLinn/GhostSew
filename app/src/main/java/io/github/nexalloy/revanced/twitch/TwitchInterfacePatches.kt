@@ -243,12 +243,22 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
         }
     }
 
+    val trackedOverlayChildren = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
     lateinit var parentLayoutListener: View.OnLayoutChangeListener
+    lateinit var overlayChildLayoutListener: View.OnLayoutChangeListener
+    lateinit var overlayChildAttachListener: View.OnAttachStateChangeListener
 
     fun trackParent(child: View) {
         val p = child.parent as? View ?: return
         if (parentToChild.put(p, child) == null) {
             p.addOnLayoutChangeListener(parentLayoutListener)
+        }
+    }
+
+    fun trackOverlayChild(child: View) {
+        if (trackedOverlayChildren.put(child, true) == null) {
+            child.addOnLayoutChangeListener(overlayChildLayoutListener)
+            child.addOnAttachStateChangeListener(overlayChildAttachListener)
         }
     }
 
@@ -297,6 +307,7 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
             for (i in 0 until group.childCount) {
                 val child = group.getChildAt(i)
                 if (rnHiddenViews.containsKey(child)) continue
+                trackOverlayChild(child)
                 val centerY = (child.top + child.bottom) * 0.5f
                 val wantTy = when {
                     child.top >= bottomMin -> delta.toFloat()
@@ -322,18 +333,27 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
         if (tapLayerViews.containsKey(view)) applyOverlayLayout(view, shiftChildren = false)
     }
 
-    val overlayChildLayoutListener = View.OnLayoutChangeListener { child, _, _, _, _, _, _, _, _ ->
+    overlayChildLayoutListener = View.OnLayoutChangeListener { child, _, _, _, _, _, _, _, _ ->
         val parent = child.parent as? View ?: return@OnLayoutChangeListener
         if (overlayViews.containsKey(parent)) applyOverlayLayout(parent, shiftChildren = true)
     }
 
-    val trackedOverlayChildren = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
-
-    fun trackOverlayChild(child: View) {
-        if (trackedOverlayChildren.put(child, true) == null) {
-            child.addOnLayoutChangeListener(overlayChildLayoutListener)
+    overlayChildAttachListener = object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(v: View) {
+            val parent = v.parent as? View ?: return
+            if (overlayViews.containsKey(parent)) applyOverlayLayout(parent, shiftChildren = true)
         }
+        override fun onViewDetachedFromWindow(v: View) {}
     }
+
+    fun isOverlayControlTestId(testId: String): Boolean =
+        testId == "player-controls-play-pause" ||
+            testId.startsWith("player-controls-bottom") ||
+            testId.startsWith("viewer-stats") ||
+            testId == "player-controls-mute" ||
+            testId == "player-controls-mute-tooltip" ||
+            testId == "player-controls-chat-mode" ||
+            testId == "player-controls-rotate"
 
     fun onTag(view: View, value: Any?) {
         val testId = value as? String ?: return
@@ -378,6 +398,9 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
             overlayOrigHeights.remove(view)
         }
 
+        if (isOverlayControlTestId(testId)) {
+            trackOverlayChild(view)
+        }
         val parentView = view.parent as? View
         if (parentView != null && overlayViews.containsKey(parentView)) {
             trackOverlayChild(view)
