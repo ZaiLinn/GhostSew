@@ -1,6 +1,7 @@
 package io.github.nexalloy.revanced.twitch
 
 import android.view.View
+import android.view.ViewGroup
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.scopedHook
 
@@ -192,6 +193,10 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
     val belowId = appContext.resources.getIdentifier("metadata_below_player_container", "id", TWITCH_PACKAGE)
     val metaId = appContext.resources.getIdentifier("metadata_container", "id", TWITCH_PACKAGE)
     val rnHiddenViews = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
+    val overlayViews = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
+    val tapLayerViews = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
+    val overlayOrigHeights = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Int>())
+    val parentToChild = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, View>())
     val landscapeHiddenTestIds = setOf(
         "theatre-fullbleed-metadata-band",
         "channel-metadata",
@@ -219,8 +224,115 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
         if (view.alpha != wantAlpha) view.alpha = wantAlpha
     }
 
+    fun targetHeightFor(view: View): Int {
+        var cur = view.parent
+        var maxH = 0
+        repeat(4) {
+            val v = cur as? View ?: return@repeat
+            if (v.height > maxH) maxH = v.height
+            cur = v.parent
+        }
+        return maxH
+    }
+
+    fun resetChildrenTranslation(view: View) {
+        val group = view as? ViewGroup ?: return
+        for (i in 0 until group.childCount) {
+            val child = group.getChildAt(i)
+            if (child.translationY != 0f) child.translationY = 0f
+        }
+    }
+
+    lateinit var parentLayoutListener: View.OnLayoutChangeListener
+
+    fun trackParent(child: View) {
+        val p = child.parent as? View ?: return
+        if (parentToChild.put(p, child) == null) {
+            p.addOnLayoutChangeListener(parentLayoutListener)
+        }
+    }
+
+    fun applyOverlayLayout(view: View, shiftChildren: Boolean) {
+        if (!isLandscape(view)) {
+            overlayOrigHeights.remove(view)
+            if (shiftChildren) resetChildrenTranslation(view)
+            return
+        }
+        val targetH = targetHeightFor(view)
+        if (targetH <= 0) return
+        val group = view as? ViewGroup
+        if (shiftChildren && group != null) {
+            var maxChildBottom = 0
+            for (i in 0 until group.childCount) {
+                val child = group.getChildAt(i)
+                if (!rnHiddenViews.containsKey(child) && child.bottom > maxChildBottom) {
+                    maxChildBottom = child.bottom
+                }
+            }
+            if (maxChildBottom > targetH - 100) {
+                overlayOrigHeights.remove(view)
+                resetChildrenTranslation(view)
+                return
+            }
+        }
+        val curH = view.bottom - view.top
+        if (curH in 1 until (targetH - 50)) {
+            overlayOrigHeights[view] = curH
+        }
+        val origH = overlayOrigHeights[view] ?: return
+        val delta = targetH - origH
+        if (delta <= 50) return
+
+        val wantBottom = view.top + targetH
+        if (view.bottom != wantBottom) view.bottom = wantBottom
+        val parentView = view.parent as? View
+        if (parentView != null) {
+            trackParent(view)
+            val parentWantBottom = parentView.top + targetH
+            if (parentView.bottom != parentWantBottom) parentView.bottom = parentWantBottom
+        }
+        if (shiftChildren && group != null) {
+            val midMin = origH * 0.30f
+            val bottomMin = origH * 0.60f
+            for (i in 0 until group.childCount) {
+                val child = group.getChildAt(i)
+                if (rnHiddenViews.containsKey(child)) continue
+                val centerY = (child.top + child.bottom) * 0.5f
+                val wantTy = when {
+                    child.top >= bottomMin -> delta.toFloat()
+                    centerY >= midMin && centerY < bottomMin -> delta * 0.5f
+                    else -> 0f
+                }
+                if (child.translationY != wantTy) child.translationY = wantTy
+            }
+        }
+    }
+
+    parentLayoutListener = View.OnLayoutChangeListener { parent, _, _, _, _, _, _, _, _ ->
+        val child = parentToChild[parent] ?: return@OnLayoutChangeListener
+        when {
+            overlayViews.containsKey(child) -> applyOverlayLayout(child, shiftChildren = true)
+            tapLayerViews.containsKey(child) -> applyOverlayLayout(child, shiftChildren = false)
+        }
+    }
+
     val layoutListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
         if (rnHiddenViews.containsKey(view)) applyState(view)
+        if (overlayViews.containsKey(view)) applyOverlayLayout(view, shiftChildren = true)
+        if (tapLayerViews.containsKey(view)) applyOverlayLayout(view, shiftChildren = false)
+    }
+
+    val overlayChildLayoutListener = View.OnLayoutChangeListener { child, _, _, _, _, _, _, _, _ ->
+        val parent = child.parent as? View ?: return@OnLayoutChangeListener
+        if (overlayViews.containsKey(parent)) applyOverlayLayout(parent, shiftChildren = true)
+    }
+
+    val trackedOverlayChildren = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
+
+    fun trackOverlayChild(child: View) {
+        if (trackedOverlayChildren.put(child, true) == null) {
+            child.addOnLayoutChangeListener(overlayChildLayoutListener)
+        }
     }
 
     fun onTag(view: View, value: Any?) {
@@ -231,9 +343,45 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
             }
             applyState(view)
         } else if (rnHiddenViews.remove(view) != null) {
-            view.removeOnLayoutChangeListener(layoutListener)
+            if (!overlayViews.containsKey(view) && !tapLayerViews.containsKey(view)) {
+                view.removeOnLayoutChangeListener(layoutListener)
+            }
             if (view.visibility == View.GONE) view.visibility = View.VISIBLE
             if (view.alpha == 0f) view.alpha = 1f
+        }
+
+        if (testId == "player-controls-overlay") {
+            if (overlayViews.put(view, true) == null) {
+                view.addOnLayoutChangeListener(layoutListener)
+                (view as? ViewGroup)?.let { group ->
+                    for (i in 0 until group.childCount) {
+                        trackOverlayChild(group.getChildAt(i))
+                    }
+                }
+            }
+            trackParent(view)
+            applyOverlayLayout(view, shiftChildren = true)
+            view.post { if (overlayViews.containsKey(view)) applyOverlayLayout(view, shiftChildren = true) }
+        } else if (overlayViews.remove(view) != null) {
+            overlayOrigHeights.remove(view)
+            resetChildrenTranslation(view)
+        }
+
+        if (testId == "player-controls-tap-layer") {
+            if (tapLayerViews.put(view, true) == null) {
+                view.addOnLayoutChangeListener(layoutListener)
+            }
+            trackParent(view)
+            applyOverlayLayout(view, shiftChildren = false)
+            view.post { if (tapLayerViews.containsKey(view)) applyOverlayLayout(view, shiftChildren = false) }
+        } else if (tapLayerViews.remove(view) != null) {
+            overlayOrigHeights.remove(view)
+        }
+
+        val parentView = view.parent as? View
+        if (parentView != null && overlayViews.containsKey(parentView)) {
+            trackOverlayChild(view)
+            applyOverlayLayout(parentView, shiftChildren = true)
         }
     }
 
