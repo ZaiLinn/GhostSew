@@ -190,71 +190,52 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
 ) {
     val belowId = appContext.resources.getIdentifier("metadata_below_player_container", "id", TWITCH_PACKAGE)
     val metaId = appContext.resources.getIdentifier("metadata_container", "id", TWITCH_PACKAGE)
-    val rnBands = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
-    val rnScrims = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
-    val logged = java.util.concurrent.atomic.AtomicInteger(0)
+    val rnHiddenViews = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
+    val landscapeHiddenTestIds = setOf(
+        "theatre-fullbleed-metadata-band",
+        "channel-metadata",
+        "channel-metadata-collapsible",
+        "channel-metadata-persistent-row",
+        "channel-metadata-actions",
+        "player-controls-scrim-bleed",
+    )
 
     fun isLandscape(view: View): Boolean =
         view.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
     fun isTarget(view: View): Boolean {
         if (!isLandscape(view)) return false
-        if (rnBands.containsKey(view)) return true
+        if (rnHiddenViews.containsKey(view)) return true
         val id = view.id
         return id != View.NO_ID && (id == belowId || id == metaId)
     }
 
-    fun applyBandState(view: View) {
+    fun applyState(view: View) {
         val land = isLandscape(view)
         val want = if (land) View.GONE else View.VISIBLE
         if (view.visibility != want) view.visibility = want
-        if (land && view.alpha != 0f) view.alpha = 0f
+        val wantAlpha = if (land) 0f else 1f
+        if (view.alpha != wantAlpha) view.alpha = wantAlpha
     }
 
-    fun fixScrim(view: View) {
-        if (!isLandscape(view) || view !is android.view.ViewGroup) return
-        for (i in 0 until view.childCount) {
-            val child = view.getChildAt(i)
-            if (child.javaClass.simpleName == "SvgView") {
-                child.visibility = View.GONE
-            }
-        }
-        view.setBackgroundColor(0x4d000000)
-        view.invalidate()
-    }
-
-    val bandLayoutListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
-        if (rnBands.containsKey(view)) applyBandState(view)
-    }
-
-    val scrimLayoutListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
-        if (rnScrims.containsKey(view)) fixScrim(view)
+    val layoutListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+        if (rnHiddenViews.containsKey(view)) applyState(view)
     }
 
     fun onTag(view: View, value: Any?) {
         val testId = value as? String ?: return
-        when (testId) {
-            "theatre-fullbleed-metadata-band", "channel-metadata" -> {
-                if (rnBands.put(view, true) == null) {
-                    view.addOnLayoutChangeListener(bandLayoutListener)
-                    if (logged.incrementAndGet() <= 5) {
-                        de.robv.android.xposed.XposedBridge.log(
-                            "NexAlloy Twitch: Hide landscape channel info matched $testId land=${isLandscape(view)}",
-                        )
-                    }
-                }
-                applyBandState(view)
+        if (testId in landscapeHiddenTestIds) {
+            if (rnHiddenViews.put(view, true) == null) {
+                view.addOnLayoutChangeListener(layoutListener)
             }
-            "player-controls-scrim" -> {
-                if (rnScrims.put(view, true) == null) {
-                    view.addOnLayoutChangeListener(scrimLayoutListener)
-                }
-                view.post { fixScrim(view) }
-            }
+            applyState(view)
+        } else if (rnHiddenViews.remove(view) != null) {
+            view.removeOnLayoutChangeListener(layoutListener)
+            if (view.visibility == View.GONE) view.visibility = View.VISIBLE
+            if (view.alpha == 0f) view.alpha = 1f
         }
     }
 
-    de.robv.android.xposed.XposedBridge.log("NexAlloy Twitch: Hide landscape channel info installed")
     View::class.java.getDeclaredMethod("setTag", Any::class.java).hookMethod {
         after { param -> if (!param.hasThrowable()) onTag(param.thisObject as View, param.args[0]) }
     }
