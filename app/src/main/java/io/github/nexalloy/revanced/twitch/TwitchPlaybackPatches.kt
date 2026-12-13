@@ -206,31 +206,15 @@ internal val TwitchLockHighestQuality = twitch322Patch(
 
 internal val TwitchForcePip = twitch322Patch(
     "Force picture-in-picture",
-    "Keep Picture-in-Picture enabled when leaving streams and bypass stream-level auto-PiP restrictions.",
+    "Enable Picture-in-Picture support and auto-PiP when leaving an active stream.",
 ) {
     val pipModule = classLoader.loadClass("com.twitchrn.player.TwitchPictureInPictureModule")
-    val promiseClass = classLoader.loadClass("com.facebook.react.bridge.Promise")
-    val resolvePromise = promiseClass.getMethod("resolve", Any::class.java)
     pipModule.getDeclaredMethod("isPipSupported", Activity::class.java).hookMethod {
         before { param ->
             if (param.args[0] != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 param.result = true
             }
         }
-    }
-    pipModule.getDeclaredMethod("disableAutoEnter", promiseClass).hookMethod {
-        before { param ->
-            runCatching { param.args[0]?.let { resolvePromise.invoke(it, null) } }
-            param.result = null
-        }
-    }
-
-    val controller = classLoader.loadClass("tv.twitch.android.feature.discovery.feed.rn.theatre.TheatrePipController")
-    controller.getDeclaredMethod("enterOnUserLeave", Boolean::class.javaPrimitiveType).hookMethod {
-        before { param -> param.args[0] = true }
-    }
-    controller.getDeclaredMethod("disableAutoEnter").hookMethod {
-        before { param -> param.result = null }
     }
 
     val preferences = classLoader.loadClass("nd1")
