@@ -190,13 +190,33 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
 ) {
     val belowId = appContext.resources.getIdentifier("metadata_below_player_container", "id", TWITCH_PACKAGE)
     val metaId = appContext.resources.getIdentifier("metadata_container", "id", TWITCH_PACKAGE)
-    if (belowId == 0 && metaId == 0) return@twitch322Patch
-    val landLayoutId = appContext.resources.getIdentifier("theatre_coordinator_land", "layout", TWITCH_PACKAGE)
+    val rnBands = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
+
+    fun isLandscape(view: View): Boolean =
+        view.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
     fun isTarget(view: View): Boolean {
+        if (!isLandscape(view)) return false
+        if (rnBands.containsKey(view)) return true
         val id = view.id
-        if (id == View.NO_ID || (id != belowId && id != metaId)) return false
-        return view.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        return id != View.NO_ID && (id == belowId || id == metaId)
+    }
+
+    runCatching {
+        classLoader.loadClass("com.facebook.react.uimanager.BaseViewManager")
+            .getDeclaredMethod("setTestId", View::class.java, String::class.java).hookMethod {
+                after { param ->
+                    if (param.hasThrowable()) return@after
+                    val view = param.args[0] as? View ?: return@after
+                    val testId = param.args[1] as? String
+                    if (testId == "theatre-fullbleed-metadata-band") {
+                        rnBands[view] = true
+                        if (isLandscape(view)) view.visibility = View.GONE
+                    } else if (rnBands.remove(view) != null && view.visibility == View.GONE) {
+                        view.visibility = View.VISIBLE
+                    }
+                }
+            }
     }
 
     View::class.java.getDeclaredMethod("setVisibility", Int::class.javaPrimitiveType).hookMethod {
@@ -204,18 +224,6 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
             val view = param.thisObject as View
             if (param.args[0] != View.GONE && isTarget(view)) {
                 param.args[0] = View.GONE
-            }
-        }
-    }
-    if (landLayoutId != 0) {
-        android.view.LayoutInflater::class.java.getDeclaredMethod(
-            "inflate", Int::class.javaPrimitiveType, android.view.ViewGroup::class.java, Boolean::class.javaPrimitiveType,
-        ).hookMethod {
-            after { param ->
-                if (param.hasThrowable() || param.args[0] != landLayoutId) return@after
-                val root = param.result as? View ?: return@after
-                if (belowId != 0) root.findViewById<View>(belowId)?.visibility = View.GONE
-                if (metaId != 0) root.findViewById<View>(metaId)?.visibility = View.GONE
             }
         }
     }
