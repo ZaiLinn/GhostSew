@@ -191,6 +191,12 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
     val belowId = appContext.resources.getIdentifier("metadata_below_player_container", "id", TWITCH_PACKAGE)
     val metaId = appContext.resources.getIdentifier("metadata_container", "id", TWITCH_PACKAGE)
     val rnBands = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
+    val scrimIds = setOf(
+        "player-controls-scrim",
+        "player-controls-scrim-backdrop",
+        "player-controls-scrim-bleed",
+        "player-controls-overlay",
+    )
 
     fun isLandscape(view: View): Boolean =
         view.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
@@ -202,21 +208,48 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
         return id != View.NO_ID && (id == belowId || id == metaId)
     }
 
-    runCatching {
-        classLoader.loadClass("com.facebook.react.uimanager.BaseViewManager")
-            .getDeclaredMethod("setTestId", View::class.java, String::class.java).hookMethod {
-                after { param ->
-                    if (param.hasThrowable()) return@after
-                    val view = param.args[0] as? View ?: return@after
-                    val testId = param.args[1] as? String
-                    if (testId == "theatre-fullbleed-metadata-band") {
-                        rnBands[view] = true
-                        if (isLandscape(view)) view.visibility = View.GONE
-                    } else if (rnBands.remove(view) != null && view.visibility == View.GONE) {
-                        view.visibility = View.VISIBLE
+    val bandLayoutListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+        if (!rnBands.containsKey(view)) return@OnLayoutChangeListener
+        val want = if (isLandscape(view)) View.GONE else View.VISIBLE
+        if (view.visibility != want) view.visibility = want
+    }
+
+    val scrimLayoutListener = View.OnLayoutChangeListener { view, left, top, right, bottom, _, _, _, _ ->
+        if (!isLandscape(view)) return@OnLayoutChangeListener
+        val parentWidth = (view.parent as? View)?.width ?: return@OnLayoutChangeListener
+        if (parentWidth > 0 && right - left in 1 until parentWidth) {
+            view.layout(0, top, parentWidth, bottom)
+        }
+        view.invalidate()
+    }
+
+    View::class.java.getDeclaredMethod("setTag", Int::class.javaPrimitiveType, Any::class.java).hookMethod {
+        after { param ->
+            if (param.hasThrowable()) return@after
+            val testId = param.args[1] as? String ?: return@after
+            val view = param.thisObject as View
+            when {
+                testId == "theatre-fullbleed-metadata-band" -> {
+                    if (rnBands.put(view, true) == null) {
+                        view.addOnLayoutChangeListener(bandLayoutListener)
+                    }
+                    if (isLandscape(view)) view.visibility = View.GONE
+                }
+                testId in scrimIds -> {
+                    view.removeOnLayoutChangeListener(scrimLayoutListener)
+                    view.addOnLayoutChangeListener(scrimLayoutListener)
+                    if (isLandscape(view)) {
+                        view.post {
+                            val parentWidth = (view.parent as? View)?.width ?: 0
+                            if (parentWidth > 0 && view.width in 1 until parentWidth) {
+                                view.layout(0, view.top, parentWidth, view.bottom)
+                            }
+                            view.invalidate()
+                        }
                     }
                 }
             }
+        }
     }
 
     View::class.java.getDeclaredMethod("setVisibility", Int::class.javaPrimitiveType).hookMethod {
