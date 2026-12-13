@@ -765,6 +765,7 @@ After a video with the Ask button is opened once, the feature works with all vid
     <string name="morphe_return_youtube_username_display_format_entry_3">\@handle (Channel name)</string>
 
     <!-- layout.returnyoutubedislike.returnYouTubeDislikePatch -->
+    <string name="morphe_ryd_video_details_dislikes">Dislikes</string>
     <string name="morphe_ryd_feed_like_count_title">Show feed thumbnail like count</string>
     <string name="morphe_ryd_feed_like_ratio_title">Show feed thumbnail like percentage</string>
     <string name="morphe_ryd_feed_counts_position_title">Feed thumbnail like position</string>
@@ -1282,6 +1283,8 @@ To fix this, turn on \'Spoof video streams\' and change the \'Default client\' t
     <string name="morphe_copy_transcript_copied">Transcript copied to clipboard</string>
     <string name="morphe_copy_transcript_empty">No transcript available</string>
     <string name="morphe_copy_transcript_error">Could not copy transcript</string>
+    <string name="morphe_copy_transcript_auto_generated">%s (auto-generated)</string>
+    <string name="morphe_copy_transcript_language_title">Transcript language</string>
 
     <string name="morphe_captions_in_pip_title">Show captions in picture-in-picture</string>
 
@@ -2428,10 +2431,19 @@ Automatic recording is optional. It stops in incognito or when the account chang
 <string name="morphe_cast_ad_free_codecs_entry_av1">H.264, VP9 and AV1</string>
 <string name="morphe_cast_ad_free_quality_title">Video quality</string>
 <string name="morphe_cast_ad_free_quality_summary">Highest quality sent to the Cast device. It plays lower qualities when the network is slow</string>
+<string name="morphe_cast_ad_free_casting">Casting to %s</string>
+<string name="morphe_cast_ad_free_failed">Failed to cast to %s</string>
+<string name="morphe_cast_ad_free_no_streams">No playable streams found</string>
+<string name="morphe_cast_ad_free_notification_channel">Ad-free casting</string>
+<string name="morphe_cast_ad_free_pause">Pause</string>
+<string name="morphe_cast_ad_free_play">Play</string>
+<string name="morphe_cast_ad_free_preparing">Preparing to cast to %s</string>
+<string name="morphe_cast_ad_free_stop">Stop</string>
 <string name="morphe_restore_old_cast_behavior_title">Restore old Cast behavior</string>
 <string name="morphe_restore_old_cast_behavior_summary">The Cast session stays connected when selecting a different video or closing the player, so videos keep playing on the TV</string>
 <string name="morphe_mark_as_watched_flyout_button_title">Show mark as watched in menus</string>
 <string name="morphe_mark_as_watched_flyout_button_summary">Adds an item to the menus of videos in the feeds that adds the video to your watch history without playing it</string>
+<string name="morphe_mark_as_watched_flyout_action">Mark as watched</string>
 <string name="morphe_restore_old_playlist_button_title">Restore old playlist button</string>
 <string name="morphe_restore_old_playlist_button_summary">The bar with the next video opens the playlist below the player, instead of the round button</string>
 <string name="morphe_smooth_seekbar_title">Enable smooth seekbar</string>
@@ -2468,6 +2480,7 @@ Automatic recording is optional. It stops in incognito or when the account chang
 <string name="morphe_shorts_clear_screen_button_title">Show \'Clear Screen\' button</string>
 <string name="morphe_shorts_clear_screen_button_label">Clear Screen</string>
 <string name="morphe_shorts_download_action_button_title">Show Download button</string>
+<string name="morphe_download">Download</string>
 <string name="morphe_shorts_autoplay_flyout_button_title">Autoplay in the Shorts menu</string>
 <string name="morphe_shorts_autoplay_flyout_button_summary">Shows an item in the Shorts player menu that turns Autoplay Shorts on or off</string>
 <string name="morphe_enable_shorts_incognito_scrolling_title">Enable scrolling in incognito</string>

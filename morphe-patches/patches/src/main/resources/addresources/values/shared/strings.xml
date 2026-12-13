@@ -19,9 +19,14 @@ Second \"item\" text"</string>
     <string name="morphe_settings_title" translatable="false">Morphe</string>
     <string name="morphe_settings_confirm_user_dialog_title">Are you sure you want to proceed?</string>
     <string name="morphe_settings_save">Save</string>
+    <string name="morphe_settings_close">Close</string>
+    <string name="morphe_settings_copy">Copy</string>
+    <string name="morphe_settings_remove">Remove</string>
     <string name="morphe_settings_reset">Reset</string>
     <string name="morphe_settings_reset_color">Reset color</string>
+    <string name="morphe_settings_color_picker_title">Select color</string>
     <string name="morphe_settings_color_invalid">Invalid color</string>
+    <string name="morphe_do_not_show_again">Do not show again</string>
     <string name="morphe_settings_restart_title">Restart required</string>
     <string name="morphe_settings_restart_dialog_message">Restart the app for this change to take effect</string>
     <string name="morphe_settings_restart">Restart</string>
