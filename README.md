@@ -20,7 +20,7 @@
 
 | App | Package | Tested version |
 | --- | --- | --- |
-| YouTube | `com.google.android.youtube` | 21.45.82 |
+| YouTube | `com.google.android.youtube` | 21.45.82, 21.49.128 (APK fingerprint tests) |
 | YouTube Music | `com.google.android.apps.youtube.music` | 9.46.51 |
 | Reddit | `com.reddit.frontpage` | 2026.39.1 |
 | Google Photos | `com.google.android.apps.photos` | — |
@@ -288,8 +288,12 @@ The advanced quality menu uses the active player's menu for regular videos and S
 
 ### Twitch
 
-- **Hide display ads** removes native feed/display ads and browse Headliners, and collapses dedicated native ad containers.
+- **Fix Home theme flash** (on by default) keeps the status bar and bottom tabs from switching to dark when navigating to or resuming Home in light mode.
+- **Third-party emotes** (off by default) shows 7TV, BetterTTV and FrankerFaceZ emotes in incoming live chat on Twitch 32.2.0. It requests public global and channel sets by numeric channel ID, including source channels in shared chat. The patch never sends chat text to emote providers. Tap a third-party emote in chat for its name, provider, available author details and copy actions. Tap the grid at the end of the chat field to browse recent emotes and the channel and global sets for each provider. Type a name prefix to see up to 12 matching thumbnails above the composer. Tap one to complete the current word using the original spelling. This does not send the message. Messages can briefly show text while the sets load. Twitch emotes take precedence, then channel codes, then global codes. Third-party animations loop independently in each visible message, even when Twitch requests a static image. Zero-width modifiers stack on the preceding third-party emote.
+- **Hide extensions** hides the live player’s extension entry and keeps shared chat available.
+- **Hide display ads** filters feed ads, hides browse and Following Headliners, collapses native ad containers, and disables live side panels and Skyline banner ads.
 - **Block video ads** skips client-side native VAST video/audio responses and the React Native VAST player through its completion event.
+- **Auto-hide pinned chat messages** (on by default) hides each chat pin locally after one minute or when it expires, whichever comes first. Other viewers keep their own view of the pin.
 - **Chat & rewards** adds chat timestamps and auto-claims eligible channel-point bonuses and Drops.
 - **Playback** adds background audio, controls for autoplay and low latency, video diagnostics, and clip downloads to `Downloads/Twitch`.
 - **Interface** shows exact viewer and follower counts and hides selected player buttons, Clips tabs, mature-content prompts, Bits tipping, chat highlights, and subscription upsells.

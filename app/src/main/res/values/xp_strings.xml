@@ -33,6 +33,8 @@
     <string name="settings_waiting_service">Waiting for Xposed service…</string>
     <string name="settings_close">Close</string>
     <string name="settings_section_patches">Patches</string>
+    <string name="settings_section_options">Options</string>
+    <string name="settings_save">Save</string>
     <string name="settings_back">Back</string>
     <string name="settings_more_options">More options</string>
     <string name="settings_clear_search">Clear search</string>

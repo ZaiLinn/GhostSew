@@ -1,0 +1,150 @@
+package io.github.nexalloy.revanced.twitch
+
+import java.io.File
+
+internal fun ircCommand(line: String): String? {
+    val trimmed = line.removeSuffix("\r")
+    if (trimmed.isEmpty()) return null
+    var pos = 0
+    if (trimmed[0] == '@') {
+        pos = trimmed.indexOf(' ')
+        if (pos < 0) return null
+        while (pos < trimmed.length && trimmed[pos] == ' ') pos++
+    }
+    if (pos < trimmed.length && trimmed[pos] == ':') {
+        pos = trimmed.indexOf(' ', pos)
+        if (pos < 0) return null
+        while (pos < trimmed.length && trimmed[pos] == ' ') pos++
+    }
+    if (pos >= trimmed.length) return null
+    val end = trimmed.indexOf(' ', pos).let { if (it < 0) trimmed.length else it }
+    return trimmed.substring(pos, end)
+}
+
+internal fun ircPrivmsgBody(line: String): String? {
+    val trimmed = line.removeSuffix("\r")
+    if (ircCommand(trimmed) != "PRIVMSG") return null
+    var pos = 0
+    if (trimmed.startsWith('@')) {
+        pos = trimmed.indexOf(' ')
+        if (pos < 0) return null
+    }
+    val sep = trimmed.indexOf(" :", pos + 1)
+    if (sep < 0) return null
+    val bodySep = trimmed.indexOf(" :", sep + 2)
+    return if (bodySep >= 0) trimmed.substring(bodySep + 2) else trimmed.substring(sep + 2)
+}
+
+internal fun filterDeletedChatFrames(frame: String): String? {
+    if ("CLEARMSG" !in frame && "CLEARCHAT" !in frame) return frame
+    val lines = frame.split('\n')
+    val kept = lines.filter { line ->
+        val cmd = ircCommand(line)
+        cmd != "CLEARMSG" && cmd != "CLEARCHAT"
+    }
+    if (kept.all { it.isEmpty() || it == "\r" }) return null
+    return kept.joinToString("\n")
+}
+
+internal fun stripChatBadges(frame: String): String {
+    if ("PRIVMSG" !in frame || "badges=" !in frame) return frame
+    return frame.split('\n').joinToString("\n") { line ->
+        if (!line.startsWith('@') || ircCommand(line) != "PRIVMSG") return@joinToString line
+        val end = line.indexOf(' ')
+        if (end < 0) return@joinToString line
+        val updated = line.substring(1, end).split(';').joinToString(";") { tag ->
+            when {
+                tag.startsWith("badges=") -> "badges="
+                tag.startsWith("badge-info=") -> "badge-info="
+                else -> tag
+            }
+        }
+        "@$updated" + line.substring(end)
+    }
+}
+
+private val defaultSpamCommands = setOf(
+    "!drops", "!drop", "!raffle", "!giveaway", "!claim", "!ticket", "!join",
+    "!enter", "!play", "!sr", "!song", "!songrequest", "!rank", "!lurk",
+    "!points", "!watchtime", "!uptime", "!accountage", "!followage", "!commands",
+    "!discord", "!socials", "!bet", "!gamble", "!roulette", "!slots",
+)
+
+internal fun isSpamChatBody(body: String, extraKeywords: List<String> = emptyList()): Boolean {
+    val trimmed = body.trim()
+    if (trimmed.isEmpty()) return false
+    val firstWord = trimmed.substringBefore(' ').lowercase()
+    if (firstWord in defaultSpamCommands) return true
+    if (extraKeywords.isNotEmpty() && extraKeywords.any { it.isNotEmpty() && trimmed.contains(it, ignoreCase = true) }) {
+        return true
+    }
+    val words = emoteWords.findAll(trimmed).map { it.value.lowercase() }.toList()
+    if (words.size >= 8) {
+        val maxCount = words.groupingBy { it }.eachCount().values.maxOrNull() ?: 0
+        if (maxCount >= 8 && maxCount * 2 >= words.size) return true
+    }
+    return false
+}
+
+internal fun filterChatSpam(frame: String, extraKeywords: List<String> = emptyList()): String? {
+    if ("PRIVMSG" !in frame) return frame
+    val lines = frame.split('\n')
+    var changed = false
+    val kept = lines.filter { line ->
+        val body = ircPrivmsgBody(line)
+        if (body != null && isSpamChatBody(body, extraKeywords)) {
+            changed = true
+            false
+        } else true
+    }
+    if (!changed) return frame
+    if (kept.all { it.isEmpty() || it == "\r" }) return null
+    return kept.joinToString("\n")
+}
+
+internal val TwitchShowDeletedMessages = twitch322Patch(
+    "Show deleted messages",
+    "Prevent moderator CLEARMSG and CLEARCHAT events from removing messages in chat.",
+) {
+    ::twitchWebSocketTextMessage.hookMethod {
+        before { param ->
+            val frame = param.args[1] as? String ?: return@before
+            val filtered = filterDeletedChatFrames(frame)
+            if (filtered == null) param.result = null else param.args[1] = filtered
+        }
+    }
+}
+
+internal val TwitchHideChatBadges = twitch322Patch(
+    "Hide chat badges",
+    "Strip subscriber, VIP, and other user badges from live chat messages.",
+) {
+    ::twitchWebSocketTextMessage.hookMethod {
+        before { param ->
+            val frame = param.args[1] as? String ?: return@before
+            param.args[1] = stripChatBadges(frame)
+        }
+    }
+}
+
+internal val TwitchFilterChatSpam = twitch322Patch(
+    "Filter chat spam",
+    "Hide common bot commands (!drops, !raffle, etc.), repeated-word spam, and optional keywords from nexalloy-chat-filters.txt.",
+) {
+    val filterFile = File(appContext.filesDir, "nexalloy-chat-filters.txt")
+    val prefKeywords = getPatchString(TWITCH_PREF_SPAM_KEYWORDS, "")
+        .split(',', '\n', '\r')
+        .map(String::trim)
+        .filter(String::isNotEmpty)
+    val fileKeywords = runCatching {
+        if (filterFile.isFile) filterFile.readLines().map(String::trim).filter(String::isNotEmpty) else emptyList()
+    }.getOrDefault(emptyList())
+    val customKeywords = (prefKeywords + fileKeywords).distinct()
+    ::twitchWebSocketTextMessage.hookMethod {
+        before { param ->
+            val frame = param.args[1] as? String ?: return@before
+            val filtered = filterChatSpam(frame, customKeywords)
+            if (filtered == null) param.result = null else param.args[1] = filtered
+        }
+    }
+}

@@ -8,30 +8,97 @@ import io.github.nexalloy.Patch
 import io.github.nexalloy.R
 import io.github.nexalloy.morphe.reddit.REDDIT_PACKAGE
 import io.github.nexalloy.morphe.reddit.redditPatchesForVersion
+import io.github.nexalloy.revanced.twitch.TWITCH_PACKAGE
+import io.github.nexalloy.revanced.twitch.TWITCH_PREF_EMOTE_SCALE
+import io.github.nexalloy.revanced.twitch.TWITCH_PREF_MAX_QUALITY
+import io.github.nexalloy.revanced.twitch.TWITCH_PREF_SPAM_KEYWORDS
+
+internal sealed interface SettingItem {
+    val key: String
+    val title: String
+    val description: String
+}
 
 internal data class PatchToggle(
-    val key: String,
-    val title: String,
-    val description: String,
+    override val key: String,
+    override val title: String,
+    override val description: String,
     val defaultValue: Boolean,
-)
+) : SettingItem
+
+internal data class ChoiceSetting(
+    override val key: String,
+    override val title: String,
+    override val description: String,
+    val defaultValue: String,
+    val options: List<Pair<String, String>>,
+) : SettingItem
+
+internal data class TextSetting(
+    override val key: String,
+    override val title: String,
+    override val description: String,
+    val defaultValue: String = "",
+    val hint: String = "",
+) : SettingItem
 
 internal data class SettingSection(
     @StringRes val titleRes: Int,
-    val items: List<PatchToggle>,
+    val items: List<SettingItem>,
 )
 
 internal data class SettingsState(
     val booleans: Map<String, Boolean>,
+    val strings: Map<String, String> = emptyMap(),
 ) {
     fun bool(key: String, default: Boolean = false): Boolean = booleans[key] ?: default
 
+    fun string(key: String, default: String = ""): String = strings[key] ?: default
+
     fun withBooleans(updates: Map<String, Boolean>): SettingsState =
         copy(booleans = booleans + updates)
+
+    fun withStrings(updates: Map<String, String>): SettingsState =
+        copy(strings = strings + updates)
 }
 
 internal fun AppPatchInfo.userPatches(): List<Patch> =
     patches.filter { it.isToggleable }
+
+internal fun appExtraSettings(packageName: String): List<SettingItem> = when (packageName) {
+    TWITCH_PACKAGE -> listOf(
+        ChoiceSetting(
+            key = TWITCH_PREF_EMOTE_SCALE,
+            title = "Third-party emote size",
+            description = "Height scale for third-party emotes in chat and input.",
+            defaultValue = "1.85",
+            options = listOf(
+                "1.5" to "Compact (1.5x)",
+                "1.85" to "Default (1.85x)",
+                "2.1" to "Large (2.1x)",
+            ),
+        ),
+        ChoiceSetting(
+            key = TWITCH_PREF_MAX_QUALITY,
+            title = "Target video quality",
+            description = "Preferred cap when Lock highest video quality is enabled.",
+            defaultValue = "0",
+            options = listOf(
+                "0" to "Highest (Source)",
+                "1080" to "1080p",
+                "720" to "720p",
+            ),
+        ),
+        TextSetting(
+            key = TWITCH_PREF_SPAM_KEYWORDS,
+            title = "Chat filter keywords",
+            description = "Comma- or newline-separated keywords to hide when Filter chat spam is enabled.",
+            defaultValue = "",
+            hint = "promo, !raffle, keyword",
+        ),
+    )
+    else -> emptyList()
+}
 
 internal fun AppPatchInfo.availableSettings(
     installedPackage: PackageInfo?,
@@ -45,8 +112,22 @@ internal fun AppPatchInfo.availableSettings(
     }
 }
 
-internal fun defaultSettingsState(appPatchInfo: AppPatchInfo): SettingsState =
-    SettingsState(booleans = appPatchInfo.userPatches().associate { it.name to it.use })
+internal fun defaultSettingsState(appPatchInfo: AppPatchInfo): SettingsState {
+    val extra = appExtraSettings(appPatchInfo.packageName)
+    val strings = buildMap {
+        for (item in extra) {
+            when (item) {
+                is ChoiceSetting -> put(item.key, item.defaultValue)
+                is TextSetting -> put(item.key, item.defaultValue)
+                is PatchToggle -> Unit
+            }
+        }
+    }
+    return SettingsState(
+        booleans = appPatchInfo.userPatches().associate { it.name to it.use },
+        strings = strings,
+    )
+}
 
 internal fun readSettingsState(
     appPatchInfo: AppPatchInfo,
@@ -56,7 +137,10 @@ internal fun readSettingsState(
     val booleans = defaults.booleans.mapValues { (key, defaultValue) ->
         prefs.getBoolean(key, defaultValue)
     }
-    return SettingsState(booleans = booleans)
+    val strings = defaults.strings.mapValues { (key, defaultValue) ->
+        prefs.getString(key, defaultValue) ?: defaultValue
+    }
+    return SettingsState(booleans = booleans, strings = strings)
 }
 
 internal fun writeSettingsState(
@@ -65,6 +149,7 @@ internal fun writeSettingsState(
 ) {
     val editor = prefs.edit()
     state.booleans.forEach { (key, value) -> editor.putBoolean(key, value) }
+    state.strings.forEach { (key, value) -> editor.putString(key, value) }
     editor.apply()
 }
 
@@ -73,11 +158,13 @@ internal fun countActivePatches(
     state: SettingsState,
 ): Int = appPatchInfo.userPatches().count { patch -> state.bool(patch.name, patch.use) }
 
-internal fun buildSettingsSections(appPatchInfo: AppPatchInfo): List<SettingSection> {
+internal fun buildSettingsSections(appPatchInfo: AppPatchInfo): List<SettingSection> = buildList {
+    val extra = appExtraSettings(appPatchInfo.packageName)
+    if (extra.isNotEmpty()) add(SettingSection(R.string.settings_section_options, extra))
     val items = appPatchInfo.userPatches()
         .sortedBy { it.name }
         .map { it.toToggle() }
-    return if (items.isEmpty()) emptyList() else listOf(SettingSection(R.string.settings_section_patches, items))
+    if (items.isNotEmpty()) add(SettingSection(R.string.settings_section_patches, items))
 }
 
 private fun Patch.toToggle(): PatchToggle = PatchToggle(

@@ -183,3 +183,40 @@ internal val TwitchHideChatHighlights = twitch322Patch(
         }
     }
 }
+
+internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
+    "Hide landscape channel info",
+    "Hide the streamer title, category, and tags panel below the player when watching in landscape.",
+) {
+    val belowId = appContext.resources.getIdentifier("metadata_below_player_container", "id", TWITCH_PACKAGE)
+    val metaId = appContext.resources.getIdentifier("metadata_container", "id", TWITCH_PACKAGE)
+    if (belowId == 0 && metaId == 0) return@twitch322Patch
+    val landLayoutId = appContext.resources.getIdentifier("theatre_coordinator_land", "layout", TWITCH_PACKAGE)
+
+    fun isTarget(view: View): Boolean {
+        val id = view.id
+        if (id == View.NO_ID || (id != belowId && id != metaId)) return false
+        return view.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    }
+
+    View::class.java.getDeclaredMethod("setVisibility", Int::class.javaPrimitiveType).hookMethod {
+        before { param ->
+            val view = param.thisObject as View
+            if (param.args[0] != View.GONE && isTarget(view)) {
+                param.args[0] = View.GONE
+            }
+        }
+    }
+    if (landLayoutId != 0) {
+        android.view.LayoutInflater::class.java.getDeclaredMethod(
+            "inflate", Int::class.javaPrimitiveType, android.view.ViewGroup::class.java, Boolean::class.javaPrimitiveType,
+        ).hookMethod {
+            after { param ->
+                if (param.hasThrowable() || param.args[0] != landLayoutId) return@after
+                val root = param.result as? View ?: return@after
+                if (belowId != 0) root.findViewById<View>(belowId)?.visibility = View.GONE
+                if (metaId != 0) root.findViewById<View>(metaId)?.visibility = View.GONE
+            }
+        }
+    }
+}

@@ -26,3 +26,21 @@ internal val twitchBrowseAd = findMethodDirect {
 internal val twitchVideoAdVast = findMethodDirect {
     findMethod { matcher { declaredClass("com.twitchrn.player.TwitchVideoAdView"); name("setVastXml"); paramTypes("java.lang.String"); returnType("void") } }.single()
 }
+
+internal val twitchWebSocketTextMessage = findMethodDirect {
+    val listener = findClass {
+        matcher {
+            fields {
+                addForType("com.facebook.react.modules.websocket.WebSocketModule")
+                addForType("int")
+            }
+        }
+    }.single()
+    listener.findMethod {
+        matcher {
+            paramCount(2)
+            paramTypes(null, "java.lang.String")
+            returnType("void")
+        }
+    }.single()
+}

@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 val TwitchHideDisplayAds = patch(
     name = "Hide display ads",
-    description = "Remove native feed, browse and stream display ads. Adapted for Twitch 32.2.0.",
+    description = "Hide feed ads, browse Headliners, stream display ads and Skyline banners. Adapted for Twitch 32.2.0.",
 ) {
     val parser = ::twitchAdResponse.method
     val noAd = classLoader.loadClass("zr").getDeclaredField("a").apply { isAccessible = true }.get(null)
@@ -114,17 +114,28 @@ val TwitchPatches = arrayOf(
     TwitchAutoClaimChannelPoints,
     TwitchBackgroundAudio,
     TwitchChatTimestamps,
+    TwitchShowDeletedMessages,
+    TwitchHideChatBadges,
+    TwitchFilterChatSpam,
+    TwitchLockHighestQuality,
+    TwitchForcePip,
+    TwitchStartOnFollowing,
     TwitchDisableAnalytics,
     TwitchDisableAutoplay,
     TwitchDisableLowLatency,
     TwitchDownloadClips,
+    TwitchFixHomeTheme,
     TwitchHideBitsTipping,
     TwitchHideClips,
     TwitchHideChatHighlights,
+    TwitchHideExtensions,
+    TwitchHideLandscapeChannelInfo,
     TwitchHideMatureWarning,
     TwitchHidePlayerButtons,
     TwitchHideSubscriptionUpsells,
     TwitchShowExactCounts,
     TwitchShowVideoStats,
+    TwitchThirdPartyEmotes,
+    TwitchAutoHideChatPin,
     TwitchHermesSupport,
 )

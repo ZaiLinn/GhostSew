@@ -17,6 +17,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,8 +39,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -48,10 +51,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
@@ -133,6 +139,13 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
                         val current = settingsState ?: return@AppPatchSettingsScreen
                         writeChanges(current.withBooleans(mapOf(key to checked))) {
                             prefs.edit().putBoolean(key, checked).apply()
+                        }
+                    },
+                    onSetString = { key, value ->
+                        val prefs = remotePrefs ?: return@AppPatchSettingsScreen
+                        val current = settingsState ?: return@AppPatchSettingsScreen
+                        writeChanges(current.withStrings(mapOf(key to value))) {
+                            prefs.edit().putString(key, value).apply()
                         }
                     },
                     onResetDefaults = {
@@ -232,6 +245,7 @@ private fun AppPatchSettingsScreen(
     hasChanges: Boolean,
     onBack: () -> Unit,
     onTogglePatch: (String, Boolean) -> Unit,
+    onSetString: (String, String) -> Unit,
     onResetDefaults: () -> Unit,
     onDisableAll: () -> Unit,
     onOpenAppInfo: () -> Unit,
@@ -241,6 +255,8 @@ private fun AppPatchSettingsScreen(
     var menuExpanded by remember { mutableStateOf(false) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var activeChoice by remember { mutableStateOf<ChoiceSetting?>(null) }
+    var activeText by remember { mutableStateOf<TextSetting?>(null) }
     val searchFocusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
 
@@ -499,16 +515,38 @@ private fun AppPatchSettingsScreen(
                                 if (index > 0) {
                                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                                 }
-                                ToggleRow(
-                                    item = item,
-                                    checked = state.bool(item.key, item.defaultValue),
-                                    onCheckedChange = { checked ->
-                                        haptic.performHapticFeedback(
-                                            if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                                when (item) {
+                                    is PatchToggle -> ToggleRow(
+                                        item = item,
+                                        checked = state.bool(item.key, item.defaultValue),
+                                        onCheckedChange = { checked ->
+                                            haptic.performHapticFeedback(
+                                                if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                                            )
+                                            onTogglePatch(item.key, checked)
+                                        },
+                                    )
+                                    is ChoiceSetting -> {
+                                        val selected = state.string(item.key, item.defaultValue)
+                                        val label = item.options.firstOrNull { it.first == selected }?.second ?: selected
+                                        OptionRow(
+                                            title = item.title,
+                                            description = item.description,
+                                            valueText = label,
+                                            onClick = { activeChoice = item },
                                         )
-                                        onTogglePatch(item.key, checked)
-                                    },
-                                )
+                                    }
+                                    is TextSetting -> {
+                                        val currentVal = state.string(item.key, item.defaultValue)
+                                        OptionRow(
+                                            title = item.title,
+                                            description = item.description,
+                                            valueText = currentVal.ifBlank { item.hint },
+                                            muted = currentVal.isBlank(),
+                                            onClick = { activeText = item },
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -517,6 +555,131 @@ private fun AppPatchSettingsScreen(
                 item(key = "bottom_pad") {
                     Spacer(Modifier.height(24.dp))
                 }
+            }
+        }
+    }
+
+    activeChoice?.let { choice ->
+        val selected = state?.string(choice.key, choice.defaultValue) ?: choice.defaultValue
+        AlertDialog(
+            onDismissRequest = { activeChoice = null },
+            title = { Text(choice.title) },
+            text = {
+                Column {
+                    choice.options.forEach { (value, label) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .selectable(
+                                    selected = value == selected,
+                                    role = Role.RadioButton,
+                                    onClick = {
+                                        onSetString(choice.key, value)
+                                        activeChoice = null
+                                    },
+                                )
+                                .padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = value == selected, onClick = null)
+                            Spacer(Modifier.width(12.dp))
+                            Text(text = label, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { activeChoice = null }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
+    }
+
+    activeText?.let { setting ->
+        var draft by remember(setting.key) {
+            mutableStateOf(state?.string(setting.key, setting.defaultValue) ?: setting.defaultValue)
+        }
+        AlertDialog(
+            onDismissRequest = { activeText = null },
+            title = { Text(setting.title) },
+            text = {
+                Column {
+                    if (setting.description.isNotBlank()) {
+                        Text(
+                            text = setting.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                    }
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        placeholder = if (setting.hint.isNotBlank()) {
+                            { Text(setting.hint) }
+                        } else null,
+                        minLines = 2,
+                        maxLines = 5,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onSetString(setting.key, draft.trim())
+                    activeText = null
+                }) {
+                    Text(stringResource(R.string.settings_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { activeText = null }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun OptionRow(
+    title: String,
+    description: String,
+    valueText: String,
+    muted: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+            )
+            if (description.isNotBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (valueText.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = valueText,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

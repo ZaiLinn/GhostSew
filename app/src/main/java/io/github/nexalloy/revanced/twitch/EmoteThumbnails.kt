@@ -1,0 +1,246 @@
+package io.github.nexalloy.revanced.twitch
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.graphics.drawable.Animatable
+import android.graphics.drawable.AnimatedImageDrawable
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
+import android.os.Build
+import android.view.View
+import java.nio.ByteBuffer
+import android.os.Handler
+import android.os.Looper
+import android.util.LruCache
+import android.widget.ImageView
+import java.io.File
+import java.lang.ref.WeakReference
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
+/** Shared by picker, suggestions and detail cards. The main thread owns the queue and bindings. */
+internal class EmoteThumbnails(cache: File) {
+    private companion object {
+        const val MAX_BYTES = 8 * 1024 * 1024
+        val RETRY_DELAYS = longArrayOf(1000, 4000, 15000)
+    }
+    private val directory = File(cache, "nexalloy-emote-thumbs")
+    private class Asset(val first: Bitmap, val animation: ByteArray?)
+    private val memory = object : LruCache<String, Asset>(12 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Asset) = value.first.allocationByteCount + (value.animation?.size ?: 0)
+    }
+    private val main = Handler(Looper.getMainLooper())
+    private val workers = Executors.newFixedThreadPool(6)
+    private val decoders = Executors.newFixedThreadPool(2)
+    private class Binding(val visible: () -> Boolean, val display: (Asset?) -> Unit)
+    private val waiting = mutableMapOf<String, MutableList<Binding>>()
+    private val pending = ArrayDeque<String>()
+    private var active = 0
+    private var writes = 0
+
+    private val warming = mutableSetOf<String>()
+
+    // Only warm the first four rows of the default tab, never an entire channel.
+    fun warm(urls: List<String>) {
+        main.post {
+            warming.retainAll(urls.toSet())
+            for (url in urls) {
+                if (memory.get(url) != null || url in waiting) continue
+                warming.add(url)
+                waiting[url] = mutableListOf()
+                pending.addLast(url)
+            }
+            drain()
+        }
+    }
+
+    fun bind(icon: ImageView, emote: ChatEmote, preservePreview: Boolean = false, onLoaded: (() -> Unit)? = null) {
+        // ListView also asks for rows just to measure them. Only a mounted
+        // image should allocate a decoder or occupy a download slot.
+        val target = WeakReference(icon)
+        val playback = object : View.OnAttachStateChangeListener {
+            private var generation = 0
+            private var complete = false
+            override fun onViewAttachedToWindow(view: View) {
+                if (complete) {
+                    ((view as ImageView).drawable as? Animatable)?.start()
+                    return
+                }
+                val request = ++generation
+                load(emote, { request == generation && target.get()?.isAttachedToWindow == true }) { drawable ->
+                    val current = target.get() ?: return@load
+                    if (drawable == null) return@load
+                    current.setImageDrawable(drawable)
+                    complete = drawable is Animatable || !emote.isAnimated
+                    onLoaded?.invoke()
+                    (drawable as? Animatable)?.start()
+                }
+            }
+            override fun onViewDetachedFromWindow(view: View) {
+                generation++
+                ((view as ImageView).drawable as? Animatable)?.stop()
+            }
+        }
+        if (!preservePreview) icon.setImageDrawable(null)
+        icon.addOnAttachStateChangeListener(playback)
+        if (icon.isAttachedToWindow) playback.onViewAttachedToWindow(icon)
+    }
+
+    fun bind(span: ChatEmoteSpan, layer: Int) {
+        val target = WeakReference(span)
+        load(span.layers[layer], { target.get()?.bound == true }) { drawable ->
+            if (drawable != null) target.get()?.display(layer, drawable)
+        }
+    }
+
+    // Cache the source data, never a running drawable. Every layer gets its own
+    // decoder and playback clock even when several layers share one download.
+    private fun load(emote: ChatEmote, visible: () -> Boolean, display: (Drawable?) -> Unit) {
+        val urls = emote.playbackUrls()
+        var previewed = false
+        fun fetch(index: Int, retry: Int) {
+            if (!visible()) return
+            if (index >= urls.size) {
+                if (!previewed && retry < RETRY_DELAYS.size) {
+                    main.postDelayed({ if (visible()) fetch(0, retry + 1) }, RETRY_DELAYS[retry])
+                } else if (!previewed) display(null)
+                return
+            }
+            val url = urls[index]
+            val binding = Binding(visible) { asset ->
+                if (asset == null) {
+                    fetch(index + 1, retry)
+                    return@Binding
+                }
+                emote.measure(asset.first.width, asset.first.height)
+                if (!previewed) {
+                    previewed = true
+                    display(BitmapDrawable(android.content.res.Resources.getSystem(), asset.first))
+                }
+                if (!emote.isAnimated || Build.VERSION.SDK_INT < 28) return@Binding
+                val bytes = asset.animation
+                if (bytes == null) {
+                    fetch(index + 1, retry)
+                    return@Binding
+                }
+                decoders.execute {
+                    val animated = runCatching {
+                        val source = ImageDecoder.createSource(ByteBuffer.wrap(bytes))
+                        ImageDecoder.decodeDrawable(source) as? AnimatedImageDrawable
+                    }.getOrNull()
+                    main.post {
+                        if (!visible()) return@post
+                        if (animated == null) {
+                            fetch(index + 1, retry)
+                        } else {
+                            animated.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
+                            display(animated)
+                        }
+                    }
+                }
+            }
+            val asset = memory.get(url)
+            if (asset != null) binding.display(asset) else request(url, binding)
+        }
+        fetch(0, 0)
+    }
+
+    private fun request(url: String, binding: Binding) {
+        if (url in warming && pending.remove(url)) pending.addFirst(url)
+        waiting.getOrPut(url) {
+            pending.addFirst(url)
+            mutableListOf()
+        }.add(binding)
+        drain()
+    }
+
+    private fun drain() {
+        while (active < 6 && pending.isNotEmpty()) {
+            // Reserve workers for visible chat and keyboard images.
+            if (active >= 3 && pending.first() in warming && waiting[pending.first()].isNullOrEmpty()) return
+            val url = pending.removeFirst()
+            // Skip queued requests whose rows have gone away.
+            if (!warming.remove(url) && waiting[url]?.none { it.visible() } == true) {
+                waiting.remove(url)
+                continue
+            }
+            active++
+            workers.execute {
+                val image = runCatching { read(url) }.getOrNull()
+                main.post {
+                    active--
+                    if (image != null) memory.put(url, image)
+                    waiting.remove(url)?.forEach { if (it.visible()) it.display(image) }
+                    drain()
+                }
+            }
+        }
+    }
+
+    private fun isAnimatedContainer(data: ByteArray, mime: String?): Boolean {
+        if (mime == "image/gif") return true
+        if (mime != "image/webp" || data.size < 21) return false
+        // Animated WebP uses an extended VP8X chunk with the animation flag (bit 1) at byte 20.
+        return data[12] == 'V'.code.toByte() && data[13] == 'P'.code.toByte() &&
+            data[14] == '8'.code.toByte() && data[15] == 'X'.code.toByte() &&
+            (data[20].toInt() and 0x02) != 0
+    }
+
+    private fun decode(data: ByteArray): Asset? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
+        if (bounds.outWidth !in 1..1024 || bounds.outHeight !in 1..1024) return null
+        val image = BitmapFactory.decodeByteArray(data, 0, data.size) ?: return null
+        val animated = isAnimatedContainer(data, bounds.outMimeType)
+        return Asset(image, if (animated) data else null)
+    }
+
+    private fun read(url: String): Asset? {
+        val key = MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).toHexString()
+        val file = File(directory, key)
+        if (file.isFile && System.currentTimeMillis() - file.lastModified() < TimeUnit.DAYS.toMillis(7)) {
+            if (file.length() in 1..MAX_BYTES.toLong()) decode(file.readBytes())?.let { return it }
+        }
+        val connection = URL(url).openConnection() as HttpURLConnection
+        val data = try {
+            connection.connectTimeout = 4000
+            connection.readTimeout = 6000
+            connection.instanceFollowRedirects = false
+            if (connection.responseCode != 200) return null
+            connection.inputStream.use { input ->
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    if (output.size() + count > MAX_BYTES) return null
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
+            }
+        } finally {
+            connection.disconnect()
+        }
+        val image = decode(data) ?: return null
+        runCatching {
+            directory.mkdirs()
+            file.writeBytes(data)
+            prune()
+        }
+        return image
+    }
+
+    @Synchronized
+    private fun prune() {
+        if (writes++ % 64 != 0) return
+        var bytes = 0L
+        directory.listFiles()?.sortedByDescending { it.lastModified() }?.forEach {
+            bytes += it.length()
+            if (bytes > 32L * 1024 * 1024) it.delete()
+        }
+    }
+}

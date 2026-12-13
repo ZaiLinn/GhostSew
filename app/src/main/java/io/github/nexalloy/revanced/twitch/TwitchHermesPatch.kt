@@ -17,6 +17,17 @@ import java.security.MessageDigest
 private const val TWITCH_BUNDLE_NAME = "index.android.bundle"
 private const val HERMES_FOOTER_BYTES = 20
 
+internal val TwitchHideExtensions = patch(
+    "Hide extensions", "Hide the live player’s extension entry while keeping shared chat available.",
+    use = false, prewarmDexKit = false,
+) {}
+
+internal val TwitchAutoHideChatPin = patch(
+    "Auto-hide pinned chat messages",
+    "Hide each pinned message locally after one minute. Earlier expiration and moderator unpins still apply.",
+    use = true, prewarmDexKit = false,
+) {}
+
 internal val TwitchHermesSupport = patch("<Twitch React Native>", prewarmDexKit = false) {
     val packageInfo = appContext.packageManager.getPackageInfo(appContext.packageName, 0)
     if (packageInfo.versionName != "32.2.0") return@patch
@@ -25,7 +36,10 @@ internal val TwitchHermesSupport = patch("<Twitch React Native>", prewarmDexKit 
         TwitchHermesFeature.AUTOPLAY to TwitchDisableAutoplay,
         TwitchHermesFeature.BITS to TwitchHideBitsTipping,
         TwitchHermesFeature.CHAT_HIGHLIGHTS to TwitchHideChatHighlights,
+        TwitchHermesFeature.CHAT_PIN to TwitchAutoHideChatPin,
         TwitchHermesFeature.CLIPS to TwitchHideClips,
+        TwitchHermesFeature.DISPLAY_ADS to TwitchHideDisplayAds,
+        TwitchHermesFeature.EXTENSIONS to TwitchHideExtensions,
         TwitchHermesFeature.MATURE_WARNING to TwitchHideMatureWarning,
         TwitchHermesFeature.PLAYER_BUTTONS to TwitchHidePlayerButtons,
         TwitchHermesFeature.SUBSCRIPTIONS to TwitchHideSubscriptionUpsells,

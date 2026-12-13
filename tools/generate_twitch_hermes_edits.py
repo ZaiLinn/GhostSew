@@ -57,6 +57,42 @@ fun main(args: Array<String>) {
     bundle.hideMatureGate()
     bundle.hidePlayerButtons()
     with(bundle) {
+        // Only showExtensionsEntry. TheatreContent checks isSharedChatActive separately.
+        replace("TheatreContent", "hide_extensions", hex("45 67 21 5d 7a 80"), hex("96 67 96 67 96 67"))
+        // Disable streamDisplayAdsEnabled and enableStreamDisplayAds before layout and ad coordination.
+        replace("useLeftThirdSda", "hide_display_ads", hex("45 09 06 02 ad f9"), hex("96 09 96 09 96 09"))
+        replace("useTheatrePlayer", "hide_display_ads", hex("45 4e 18 49 ad f9"), hex("96 4e 96 4e 96 4e"))
+        replace("TheatrePlayerControls", "hide_display_ads", hex("45 24 11 1f d7 8c"), hex("96 24 96 24 96 24"))
+        // Return false before the Skyline layout allocates a banner slot.
+        replace("skylineBannerSlotAvailable", "hide_display_ads", hex("89 02 01 44 01 02 00 70"), hex("96 01 76 01 00 00 00 00"))
+        // Redirect only the FeedAd match to the existing return false at +99.
+        replace("isEdgeVisible", "hide_display_ads", hex("91 07 ea 4c 01 00 d3 1f 0b 07"), hex("91 07 ea 4c 01 00 d3 1b 0b 07"))
+        // Return an empty array so the feed coordinator has no ad slots to request.
+        replace("extractAdSlots", "hide_display_ads", hex("93 04 93 05 08 00 00 00"), hex("08 00 00 00 76 00 00 00"))
+        // Set adsSuppressed for both warm and active Headliner paths.
+        replace("useFollowingTabData", "hide_display_ads", hex("45 0c 0d 03 be 9a"), hex("95 0c 95 0c 95 0c"))
+        // Twitch v98 schedules the local removeHighlight callback in three places.
+        // Set delay = 60000, then for a finite deadline use min(delay, endsAt - Date.now()).
+        // Preserve clearTimeout, the per-pin timer map, and the original removal closure.
+        // New pin: r10 = endsAt, r11 = delay. Retain the expired-pin branch.
+        val pin = "auto_hide_chat_pin"
+        val schedule = hex("94 02 d0 90 00 00 00 0a 02 97 00 c0 87 00 00 00 0a 00 3d 03 " +
+            "48 0b 03 04 0f 00 44 09 0b 05 b4 6c 09 09 0b 26 0b 0a 09 bf 27 0b 00")
+        replace(matchingFunction(schedule), pin, schedule,
+            hex("3d 03 8c 0b 60 ea 00 00 b2 1d 0a 48 00 03 04 0f 00 44 02 00 05 b4 " +
+                "6c 02 02 00 26 0a 0a 02 bf 07 0b 0a 10 0b 0a 97 00 bf 27 0b 00"))
+        // Bootstrap: r14 = endsAt, r15 = delay. r13 already holds removeTimersRef.current.
+        val bootstrap = hex("cf 7b 0e 03 bf 77 0e 00 3d 0b 48 0f 0b 21 0f 00 44 0d 0f 22 b4 " +
+            "6c 0d 0d 0f 26 0f 0e 0d bf 27 0f 00 84 0e 0c c1 b2 44 0d 0a 04 47")
+        replace(matchingFunction(bootstrap), pin, bootstrap,
+            hex("3d 0b 8c 0f 60 ea 00 00 b2 1e 0e 48 00 0b 21 0f 00 45 02 00 22 b4 00 " +
+                "6c 02 02 00 26 0e 0e 02 bf 07 0f 0e 10 0f 0e 84 0e 0c c1 b2"))
+        // Pin update: save the same map in r11 before reusing r13 for delay.
+        val updatePin = hex("cf 7b 0c 02 97 00 bf 75 0c 00 48 0d 09 05 0f 00 44 0b 0d 06 b4 " +
+            "6c 0b 0b 0d 26 0d 0c 0b bf 27 0d 00 84 0c 0a c1 b2 44 0b 08 01 47")
+        replace(matchingFunction(updatePin), pin, updatePin,
+            hex("10 0b 0d 8c 0d 60 ea 00 00 b2 1d 0c 48 00 09 05 0f 00 44 02 00 06 b4 " +
+                "6c 02 02 00 26 0c 0c 02 bf 07 0d 0c 10 0d 0c 84 0c 0a c1 b2"))
         // Lurk's RN chat wrapper sets these same two props. Apply only the timestamp option at their reads.
         val row = function("ChatMessageRowComponent")
         val show = instructions(row).single { it.propertyId() == stringId("showTimestamp") }
@@ -88,6 +124,8 @@ fun main(args: Array<String>) {
     manifest = json.loads((work / "edits.json").read_text())
 
 groups = {
+    "hide_extensions": "EXTENSIONS",
+    "hide_display_ads": "DISPLAY_ADS",
     "hide_clips": "CLIPS",
     "hide_tipping": "BITS",
     "hide_subscription_upsells": "SUBSCRIPTIONS",
@@ -95,6 +133,7 @@ groups = {
     "autoplay_next_video_off": "AUTOPLAY",
     "hide_mature_warning": "MATURE_WARNING",
     "chat_timestamps": "TIMESTAMPS",
+    "auto_hide_chat_pin": "CHAT_PIN",
     **dict.fromkeys(("hide_sub_notices", "hide_watch_streaks", "hide_hype_train",
                      "hide_leaderboards", "hide_pinned_cheers"), "CHAT_HIGHLIGHTS"),
     **dict.fromkeys(("hide_share_button", "hide_cast_button", "hide_clip_button",
@@ -107,13 +146,13 @@ target = (
 length = f"{bundle.stat().st_size:,}".replace(",", "_")
 header = f'''package io.github.nexalloy.revanced.twitch
 
-// Generated from Lurk's GPL-3.0 Hermes transforms for the exact Twitch 32.2.0 bundle.
+// Generated from Lurk's GPL-3.0 and NexAlloy Hermes transforms for the exact Twitch 32.2.0 bundle.
 // Upstream revision: {UPSTREAM}.
 internal const val TWITCH_HERMES_SIZE = {length}
 internal const val TWITCH_HERMES_SHA256 = "{manifest['sourceSha256']}"
 
 internal enum class TwitchHermesFeature {{
-    ANALYTICS, AUTOPLAY, BITS, CHAT_HIGHLIGHTS, CLIPS, MATURE_WARNING, PLAYER_BUTTONS, SUBSCRIPTIONS, TIMESTAMPS,
+    ANALYTICS, AUTOPLAY, BITS, CHAT_HIGHLIGHTS, CHAT_PIN, CLIPS, DISPLAY_ADS, EXTENSIONS, MATURE_WARNING, PLAYER_BUTTONS, SUBSCRIPTIONS, TIMESTAMPS,
 }}
 
 internal data class TwitchHermesEdit(

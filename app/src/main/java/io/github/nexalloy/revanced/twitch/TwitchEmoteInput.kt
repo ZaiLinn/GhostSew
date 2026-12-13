@@ -1,0 +1,245 @@
+package io.github.nexalloy.revanced.twitch
+
+import android.app.Activity
+import android.content.ContextWrapper
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Rect
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.RippleDrawable
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.view.inputmethod.BaseInputConnection
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.PopupWindow
+import io.github.nexalloy.hookMethod
+import java.lang.ref.WeakReference
+import kotlin.math.roundToInt
+
+internal const val EMOTE_INPUT_VIEW = "com.twitchrn.emoteinput.TwitchEmoteInputView"
+
+internal data class EmoteQuery(val start: Int, val end: Int, val prefix: String) {
+    fun replacement(name: String, length: Int) = if (end == length) "$name " else name
+}
+
+internal fun emoteQuery(text: CharSequence, cursor: Int): EmoteQuery? {
+    if (cursor !in 1..text.length || text[0] == '/' || text[cursor - 1].isWhitespace()) return null
+    var start = cursor
+    while (start > 0 && !text[start - 1].isWhitespace()) start--
+    if (text[start] in "@/:#" || cursor - start > 100) return null
+    var end = cursor
+    while (end < text.length && !text[end].isWhitespace()) end++
+    return EmoteQuery(start, end, text.subSequence(start, cursor).toString())
+}
+
+internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs: EmoteThumbnails): () -> Unit {
+    val view = loader.loadClass(EMOTE_INPUT_VIEW)
+    val main = Handler(Looper.getMainLooper())
+    var active = WeakReference<EditText>(null)
+    var popup: PopupWindow? = null
+    var picker: TwitchEmotePicker? = null
+    fun dismiss() {
+        popup?.dismiss()
+        popup = null
+    }
+    fun preview(input: EditText, includeComposing: Boolean = false) {
+        val draft = input.text
+        val compStart = if (includeComposing) -1 else BaseInputConnection.getComposingSpanStart(draft)
+        val compEnd = if (compStart >= 0) BaseInputConnection.getComposingSpanEnd(draft) else -1
+        val body = draft.toString()
+        val matches = emotes.draftEmotes(body)
+        val runs = mutableListOf<EmoteRun>()
+        if (matches.isNotEmpty()) {
+            for (word in emoteWords.findAll(body)) {
+                val emote = matches[word.value] ?: continue
+                val start = word.range.first
+                val end = word.range.last + 1
+                if (compStart >= 0 && start < compEnd && end > compStart) continue
+                if (draft.getSpans(start, end, android.text.style.ReplacementSpan::class.java)
+                        .any { it !is ChatEmoteSpan }) continue
+                runs.appendEmote(body, start, end, emote)
+            }
+        }
+        applyRuns(draft, runs)
+        for (span in draft.getSpans(0, draft.length, ChatEmoteSpan::class.java)) span.bind(input, thumbs)
+    }
+    val update = Runnable {
+        val input = active.get()
+        dismiss()
+        if (picker != null || input == null || !input.isAttachedToWindow || !input.isShown || !input.hasFocus() ||
+            !input.hasWindowFocus() || input.selectionStart != input.selectionEnd
+        ) return@Runnable
+        val query = emoteQuery(input.text, input.selectionEnd) ?: return@Runnable
+        val matches = emotes.suggestions(query.prefix)
+        if (matches.isEmpty()) return@Runnable
+        val token = input.text.subSequence(query.start, query.end).toString()
+        if (matches.any { it.key == token }) {
+            preview(input, includeComposing = true)
+            return@Runnable
+        }
+        val context = input.context
+        fun dp(value: Int) = (value * input.resources.displayMetrics.density).roundToInt()
+        val dividerHeight = dp(1).coerceAtLeast(1)
+        val barHeight = dp(50)
+        val height = dividerHeight + barHeight
+        val frame = Rect()
+        input.getWindowVisibleDisplayFrame(frame)
+        val location = IntArray(2)
+        input.getLocationOnScreen(location)
+        if (location[1] - frame.top < height) return@Runnable
+        val dark = Color.luminance(input.currentTextColor) > 0.5f
+        val colors = EmoteColors(dark)
+        val rippleColor = ColorStateList.valueOf(if (dark) 0x33ffffff else 0x1f000000)
+        val emoteHeight = dp(32)
+        val pad = dp(4)
+        val itemPad = dp(8)
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(pad, pad, pad, pad)
+        }
+        val counts = matches.groupingBy { it.key }.eachCount()
+        for ((name, emote) in matches) {
+            val label = if (counts[name] == 1) name else {
+                val provider = if (emote.provider == EmoteProvider.SEVEN) "7TV" else emote.provider.name
+                "$name, $provider · ${if (emote.global) "Global" else "Channel"}"
+            }
+            val emoteWidth = (emoteHeight * emote.ratio).roundToInt().coerceIn(dp(24), dp(128))
+            val item = FrameLayout(context).apply {
+                contentDescription = label
+                background = RippleDrawable(rippleColor, null, ColorDrawable(Color.WHITE))
+                setPadding(itemPad, 0, itemPad, 0)
+                val icon = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
+                val iconParams = FrameLayout.LayoutParams(emoteWidth, emoteHeight, Gravity.CENTER)
+                addView(icon, iconParams)
+                runCatching {
+                    thumbs.bind(icon, emote, onLoaded = {
+                        val updatedWidth = (emoteHeight * emote.ratio).roundToInt().coerceIn(dp(24), dp(128))
+                        if (iconParams.width != updatedWidth) {
+                            iconParams.width = updatedWidth
+                            icon.requestLayout()
+                        }
+                    })
+                }
+                setOnClickListener {
+                    dismiss()
+                    val draft = input.text
+                    if (input.selectionStart != input.selectionEnd || emoteQuery(draft, input.selectionEnd) != query ||
+                        !input.hasFocus() || !input.isEnabled
+                    ) return@setOnClickListener
+                    val replacement = query.replacement(name, draft.length)
+                    emotes.choose(emote)
+                    input.beginBatchEdit()
+                    try {
+                        BaseInputConnection.removeComposingSpans(draft)
+                        draft.replace(query.start, query.end, replacement)
+                        emotes.remember(emote)
+                        input.setSelection((query.start + name.length + 1).coerceAtMost(draft.length))
+                    } finally {
+                        input.endBatchEdit()
+                    }
+                }
+                setOnLongClickListener { view ->
+                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    val activity = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+                        .filterIsInstance<Activity>().firstOrNull() ?: return@setOnLongClickListener true
+                    showDetails(activity, emote, null, thumbs)
+                    true
+                }
+            }
+            row.addView(item, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
+        val scroll = HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            addView(row, ViewGroup.LayoutParams.WRAP_CONTENT, barHeight)
+        }
+        val container = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(colors.surface)
+            addView(View(context).apply { setBackgroundColor(colors.line) },
+                ViewGroup.LayoutParams.MATCH_PARENT, dividerHeight)
+            addView(scroll, ViewGroup.LayoutParams.MATCH_PARENT, barHeight)
+        }
+        val width = frame.width()
+        if (width <= 0) return@Runnable
+        val window = PopupWindow(container, width, height, false).apply {
+            elevation = 0f
+            isOutsideTouchable = true
+            inputMethodMode = PopupWindow.INPUT_METHOD_NEEDED
+        }
+        try {
+            window.showAsDropDown(input, frame.left - location[0], -height - input.height, Gravity.LEFT)
+            popup = window
+        } catch (_: WindowManager.BadTokenException) {
+            window.dismiss()
+        }
+    }
+    fun schedule(input: EditText) {
+        if (!input.hasFocus() || !input.isAttachedToWindow) return
+        active = WeakReference(input)
+        main.removeCallbacks(update)
+        main.postDelayed(update, 120)
+    }
+    fun clear(input: EditText) {
+        if (active.get() !== input) return
+        main.removeCallbacks(update)
+        active.clear()
+        dismiss()
+    }
+    // Let Twitch finish its native tokens first. The remaining spans are
+    // visual only, so React Native and the IME still read the original codes.
+    val applySpans = view.getDeclaredMethod("applyEmoteSpans", Boolean::class.javaPrimitiveType)
+        .apply { isAccessible = true }
+    applySpans.hookMethod {
+        after { preview(it.thisObject as EditText) }
+    }
+    val int = Int::class.javaPrimitiveType
+    view.getDeclaredMethod("onAttachedToWindow").hookMethod {
+        after { param ->
+            val input = param.thisObject as EditText
+            attachPickerButton(input) {
+                dismiss()
+                if (picker != null) {
+                    picker?.dismiss()
+                    return@attachPickerButton
+                }
+                val panel = TwitchEmotePicker(input, emotes, thumbs)
+                picker = panel
+                panel.show { if (picker === panel) picker = null }
+            }
+        }
+    }
+    view.getDeclaredMethod("handleUserEdit").hookMethod {
+        after { schedule(it.thisObject as EditText) }
+    }
+    view.getDeclaredMethod("onSelectionChanged", int, int).hookMethod {
+        after { schedule(it.thisObject as EditText) }
+    }
+    view.getDeclaredMethod("onFocusChanged", Boolean::class.javaPrimitiveType, int, Rect::class.java).hookMethod {
+        after { if (it.args[0] == false) clear(it.thisObject as EditText) }
+    }
+    view.getDeclaredMethod("onDetachedFromWindow").hookMethod {
+        before {
+            if (picker?.input === it.thisObject) picker?.dismiss()
+            clear(it.thisObject as EditText)
+        }
+    }
+    return { main.post {
+        picker?.refresh()
+        val draft = picker?.input ?: active.get() ?: return@post
+        if (draft.isAttachedToWindow && draft.length() > 0 &&
+            BaseInputConnection.getComposingSpanStart(draft.text) < 0
+        ) preview(draft)
+        schedule(draft)
+    } }
+}

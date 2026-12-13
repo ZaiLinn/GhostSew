@@ -396,6 +396,9 @@ class PatchExecutor(
     internal fun isPatchEnabled(patch: Patch): Boolean =
         if (patch.isToggleable) patchPreferences.getBoolean(patch.name, patch.use) else patch.use
 
+    internal fun getPatchString(key: String, default: String = ""): String =
+        patchPreferences.getString(key, default) ?: default
+
     private fun selectEnabledPatches(candidates: Array<Patch>): Array<Patch> =
         candidates.filter(::isPatchEnabled).toTypedArray()
 
