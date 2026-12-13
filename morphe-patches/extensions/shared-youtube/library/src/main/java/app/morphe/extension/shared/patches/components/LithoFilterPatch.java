@@ -84,6 +84,12 @@ public final class LithoFilterPatch {
             this.element = element;
         }
 
+        boolean matches(Filter filter, StringFilterGroup group, Filter.FilterContentType type, int index) {
+            return filter.acceptsMatch(identifier, path, group, type, index)
+                    && filter.isFiltered(contextInterface, identifier, accessibility(), path,
+                            buffer(), asciiStrings(), group, type, index);
+        }
+
         /**
          * The bytes of the element are encoded from its native message only when a filter
          * of a matched identifier or path needs them. Every layout converts all its elements,
@@ -345,10 +351,7 @@ public final class LithoFilterPatch {
                                 if (!group.isEnabled()) return false;
 
                                 LithoFilterParameters parameters = (LithoFilterParameters) callbackParameter;
-                                final boolean isFiltered = filter.isFiltered(parameters.contextInterface,
-                                        parameters.identifier, parameters.accessibility(), parameters.path,
-                                        parameters.buffer(), parameters.asciiStrings(),
-                                        group, type, matchedStartIndex);
+                                final boolean isFiltered = parameters.matches(filter, group, type, matchedStartIndex);
 
                                 if (isFiltered) {
                                     Logger.printDebug(() -> type == Filter.FilterContentType.IDENTIFIER

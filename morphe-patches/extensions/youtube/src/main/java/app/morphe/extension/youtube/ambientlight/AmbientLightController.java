@@ -441,6 +441,7 @@ public final class AmbientLightController {
     private static final Runnable restoreLight = () -> setDimmed(false);
     private static final Runnable fadeStep = AmbientLightController::stepFade;
     private static final Runnable tickRunnable = AmbientLightController::tick;
+    private static final Runnable retryUpdate = AmbientLightController::update;
     private static final Runnable unveilRunnable = AmbientLightController::unveilWhenRested;
     private static final Runnable windowLightRunnable = AmbientLightController::showNewestLight;
 
@@ -567,6 +568,7 @@ public final class AmbientLightController {
     }
 
     private static void onStateChanged() {
+        mainHandler.removeCallbacks(retryUpdate);
         retries = 0;
         update();
     }
@@ -661,6 +663,8 @@ public final class AmbientLightController {
     private static void stop() {
         if (!active) return;
         active = false;
+        mainHandler.removeCallbacks(tickRunnable);
+        tickScheduled = false;
         layout = null;
 
         View root = rootRef.get();
@@ -1088,7 +1092,8 @@ public final class AmbientLightController {
     }
 
     private static void scheduleUpdate() {
-        mainHandler.postDelayed(AmbientLightController::update, RETRY_DELAY_MS);
+        mainHandler.removeCallbacks(retryUpdate);
+        mainHandler.postDelayed(retryUpdate, RETRY_DELAY_MS);
     }
 
     private static void scheduleTick() {

@@ -235,13 +235,26 @@ internal object NavigationBarBlurDrawFingerprint : Fingerprint(
 
 internal val shortsBottomRoomConstructor = findMethodDirect {
     val match = ShortsBottomBarContainerFingerprint.match()
-    match.method.instructions.drop(match.instructionMatches[2].index + 1).first {
-        it.opcode in listOf(Opcode.INVOKE_DIRECT.opCode, Opcode.INVOKE_DIRECT_RANGE.opCode) &&
-                it.methodRef?.name == "<init>"
-    }.methodRef!!.also { constructor ->
-        check(constructor.paramTypes.zipWithNext().any { (view, height) ->
-            view.descriptor == "Landroid/view/View;" && height.descriptor == "I"
-        })
+    val instructions = match.method.instructions
+    val containerIndex = match.instructionMatches[1].index
+    val heightIndex = (containerIndex + 1 until instructions.size).firstOrNull {
+        instructions[it].methodRef?.name == "getHeight"
+    }
+    if (heightIndex == null) {
+        // 21.49 reads the height in a helper and looks up the container again after construction.
+        instructions.take(containerIndex).single {
+            it.opcode == Opcode.INVOKE_DIRECT_RANGE.opCode && it.methodRef?.name == "<init>" &&
+                    it.methodRef!!.descriptor.endsWith("Landroid/view/View;I)V")
+        }.methodRef!!
+    } else {
+        instructions.drop(heightIndex + 1).first {
+            it.opcode in listOf(Opcode.INVOKE_DIRECT.opCode, Opcode.INVOKE_DIRECT_RANGE.opCode) &&
+                    it.methodRef?.name == "<init>"
+        }.methodRef!!.also { constructor ->
+            check(constructor.paramTypes.zipWithNext().any { (view, height) ->
+                view.descriptor == "Landroid/view/View;" && height.descriptor == "I"
+            })
+        }
     }
 }
 

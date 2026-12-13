@@ -3,9 +3,14 @@ package io.github.nexalloy.morphe.youtube.interaction.onthego
 import io.github.nexalloy.RequireAppVersion
 import io.github.nexalloy.morphe.AccessFlags
 import io.github.nexalloy.morphe.Fingerprint
+import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterWithin
+import io.github.nexalloy.morphe.Opcode
+import io.github.nexalloy.morphe.StrictQuery
+import io.github.nexalloy.morphe.anyInstruction
 import io.github.nexalloy.morphe.methodCall
 import io.github.nexalloy.morphe.newInstance
+import io.github.nexalloy.morphe.opcode
 
 @RequireAppVersion(minVersion = "21.05.000")
 internal object OnTheGoSkipToNextActionFingerprint : Fingerprint(
@@ -34,12 +39,23 @@ internal object OnTheGoStateConstructorFingerprint : Fingerprint(
 )
 
 @RequireAppVersion(minVersion = "21.05.000")
+@StrictQuery
 internal object OnTheGoStateGetterFingerprint : Fingerprint(
     definingClass = { OnTheGoSkipToNextActionConstructorFingerprint().paramTypes.first().descriptor },
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "Z",
     parameters = listOf(),
-    filters = listOf(methodCall(smali = "Ljava/util/concurrent/atomic/AtomicBoolean;->get()Z"))
+    filters = listOf(
+        methodCall(smali = "Ljava/util/concurrent/atomic/AtomicBoolean;->get()Z"),
+        opcode(Opcode.MOVE_RESULT, MatchAfterImmediately()),
+        // Older builds return the atomic flag directly. In 21.49 the alternate path reads
+        // isPanelOpen, while the media controls getter delegates to a separate predicate.
+        anyInstruction(
+            opcode(Opcode.RETURN),
+            opcode(Opcode.IGET_BOOLEAN),
+            location = MatchAfterWithin(2)
+        )
+    )
 )
 
 @RequireAppVersion(minVersion = "21.05.000")

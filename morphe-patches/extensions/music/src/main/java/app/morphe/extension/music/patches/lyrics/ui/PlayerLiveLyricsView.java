@@ -922,10 +922,16 @@ public final class PlayerLiveLyricsView extends View
         }
     }
 
+    @Override
+    protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        updateFrameLoop();
+    }
+
     private void updateFrameLoop() {
         final boolean wantLoop = isAttachedToWindow()
                 && getWindowVisibility() == View.VISIBLE
-                && getVisibility() == View.VISIBLE
+                && isShown()
                 && (isShowingLoading()
                         || isTransitionActive()
                         || isRevealAnimating()

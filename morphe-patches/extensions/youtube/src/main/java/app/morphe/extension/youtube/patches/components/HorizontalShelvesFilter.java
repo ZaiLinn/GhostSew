@@ -154,6 +154,12 @@ public final class HorizontalShelvesFilter extends Filter {
     }
 
     @Override
+    protected boolean acceptsMatch(String identifier, CharSequence path, StringFilterGroup group,
+                                   FilterContentType type, int index) {
+        return index == 0;
+    }
+
+    @Override
     public boolean isFiltered(ContextInterface contextInterface,
                               String identifier,
                               String accessibility,
@@ -163,9 +169,6 @@ public final class HorizontalShelvesFilter extends Filter {
                               StringFilterGroup matchedGroup,
                               FilterContentType contentType,
                               int contentIndex) {
-        if (contentIndex != 0) {
-            return false;
-        }
         if (generalBuffers.check(buffer).isFiltered()) {
             return true;
         }

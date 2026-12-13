@@ -20,8 +20,6 @@ internal object ShortsBottomBarContainerFingerprint : Fingerprint(
     filters = listOf(
         string("r_pfvc"),
         resourceLiteral(ResourceType.ID, "bottom_bar_container"),
-        methodCall(name = "getHeight"),
-        opcode(Opcode.MOVE_RESULT)
     )
 )
 

@@ -51,12 +51,14 @@ val HidePlayerOverlayButtons = patch(
     getResourceId(ResourceType.ID, "player_overflow_button")
     getResourceId(ResourceType.ID, "media_route_button")
 
-    // Upstream inserts the extension calls with the receiver view of the matched call.
-    // At runtime the call is scoped-hooked and the extension is called with its receiver.
+    // The static lookup takes (parent, id) and runs for each button. Schedule the
+    // deferred visibility changes once per parent within this layout initialization.
     LayoutConstructorFingerprint.hookMethod(scopedHook(::playerControlsFindViewMethod.method) {
         before {
             if (innerDepth != 0) return@before
-            val view = it.thisObject as View
+            val view = it.args[0] as? View ?: return@before
+            if (outerParam.getObjectExtra("overlayControlsParent") === view) return@before
+            outerParam.setObjectExtra("overlayControlsParent", view)
             HidePlayerOverlayButtonsPatch.hideCastButton(view)
             HidePlayerOverlayButtonsPatch.hidePreviousNextButtons(view)
             HidePlayerOverlayButtonsPatch.hideSettingsButton(view)

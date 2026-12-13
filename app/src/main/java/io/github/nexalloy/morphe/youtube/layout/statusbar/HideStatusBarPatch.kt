@@ -19,6 +19,9 @@ import android.view.View
 import app.morphe.extension.shared.Utils
 import app.morphe.extension.youtube.patches.HideStatusBarPatch
 import app.morphe.extension.youtube.patches.NavigationBarPatch
+import app.morphe.extension.youtube.settings.Settings
+import io.github.nexalloy.morphe.youtube.misc.playservice.VersionCheck
+import io.github.nexalloy.morphe.youtube.misc.playservice.is_21_45_or_greater
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.setExtensionIsPatchIncluded
 import io.github.nexalloy.morphe.shared.misc.settings.preference.SwitchPreference
@@ -35,7 +38,7 @@ val hideStatusBarPatch = patch(
     description = "Adds an option to hide the system status bar. " +
             "Swipe down from the top edge to show it for a moment.",
 ) {
-    dependsOn(PlayerTypeHook)
+    dependsOn(PlayerTypeHook, VersionCheck)
 
     PreferenceScreen.GENERAL.addPreferences(
         SwitchPreference("morphe_hide_status_bar", summary = true),
@@ -67,6 +70,55 @@ val hideStatusBarPatch = patch(
         before { HideStatusBarPatch.initialize(it.thisObject as Activity) }
     }
 
+    if (Settings.FIX_STATUS_BAR_LAYOUT.get()) {
+        if (is_21_45_or_greater) {
+            val holder = ::stableInsetsHolder.field.apply { isAccessible = true }
+            val source = ::stableInsetsSource.field.apply { isAccessible = true }
+            PlayerStableInsetsFingerprint.hookMethod {
+                after {
+                    if (it.hasThrowable()) return@after
+                    val result = it.result as? Rect ?: return@after
+                    if (result.top == 0 || !holder.declaringClass.isInstance(it.args[0])) return@after
+                    val owner = holder.get(it.args[0]) ?: return@after
+                    if (result !== source.get(owner)) {
+                        it.result = HideStatusBarPatch.getPlayerStableInsets(result)
+                    }
+                }
+            }
+        } else {
+            // Older mappers do not guarantee the same source field chain.
+            val inStableInsetsMethod = ThreadLocal.withInitial { false }
+            val stableInsets = ThreadLocal<Rect?>()
+            PlayerStableInsetsFingerprint.hookMethod {
+                before {
+                    inStableInsetsMethod.set(true)
+                    stableInsets.set(null)
+                }
+                after {
+                    inStableInsetsMethod.set(false)
+                    val insets = stableInsets.get() ?: return@after
+                    if (!it.hasThrowable() && it.result === insets) {
+                        it.result = HideStatusBarPatch.getPlayerStableInsets(insets)
+                    }
+                }
+            }
+            Rect::class.java.getConstructor(
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType
+            ).hookMethod {
+                after {
+                    if (inStableInsetsMethod.get() == true) stableInsets.set(it.thisObject as Rect)
+                }
+            }
+        }
+    }
+
+    // Both callbacks below are no-ops when the status bar is visible. This
+    // setting requires a restart, so avoid the process-wide hooks altogether.
+    if (!Settings.HIDE_STATUS_BAR.get()) return@patch
+
     // The status bar background view keeps the height of the hidden status bar
     // and is drawn over the top bars, making them invisible or clipped.
     // The patcher patch inserts the call after View.setBackgroundColor(int).
@@ -75,37 +127,6 @@ val hideStatusBarPatch = patch(
     ) {
         after { HideStatusBarPatch.hideStatusBarBackground(it.thisObject as View) }
     })
-
-    // Without the edge to edge top bar, the player can keep the top inset of the window
-    // and is laid out below the status bar twice. The patcher patch replaces the stable
-    // insets Rect that the method creates with Rect(int, int, int, int) before it is
-    // returned; the runtime port intercepts that constructor while the method runs and
-    // replaces the method result when it is the created Rect.
-    val inStableInsetsMethod = ThreadLocal.withInitial { false }
-    val stableInsets = ThreadLocal<Rect?>()
-    PlayerStableInsetsFingerprint.hookMethod {
-        before {
-            inStableInsetsMethod.set(true)
-            stableInsets.set(null)
-        }
-        after {
-            inStableInsetsMethod.set(false)
-            val insets = stableInsets.get() ?: return@after
-            if (!it.hasThrowable() && it.result === insets) {
-                it.result = HideStatusBarPatch.getPlayerStableInsets(insets)
-            }
-        }
-    }
-    Rect::class.java.getConstructor(
-        Int::class.javaPrimitiveType,
-        Int::class.javaPrimitiveType,
-        Int::class.javaPrimitiveType,
-        Int::class.javaPrimitiveType
-    ).hookMethod {
-        after {
-            if (inStableInsetsMethod.get()) stableInsets.set(it.thisObject as Rect)
-        }
-    }
 
     // Without the edge to edge top bar, the top bars are laid out with the stable insets,
     // which keep the height of the hidden status bar. The patcher patch passes the copy of
@@ -122,7 +143,7 @@ val hideStatusBarPatch = patch(
     }
     Rect::class.java.getConstructor(Rect::class.java).hookMethod {
         after {
-            if (!inInsetsChangedMethod.get() || handlingInsetsCopy.get()) return@after
+            if (inInsetsChangedMethod.get() != true || handlingInsetsCopy.get() == true) return@after
             handlingInsetsCopy.set(true)
             try {
                 val view = Utils.getActivity()?.window?.decorView

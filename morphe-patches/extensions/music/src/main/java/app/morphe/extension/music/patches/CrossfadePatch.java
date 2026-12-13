@@ -436,7 +436,7 @@ public class CrossfadePatch {
     static final class MonitorTiming {
         static long delayMs(long untilTriggerMs) {
             // Allow for fast playback, then sample closely at the fade boundary.
-            return Math.max(MONITOR_POLL_MS, Math.min(1000L, untilTriggerMs / 4));
+            return Math.max(MONITOR_POLL_MS, Math.min(5000L, untilTriggerMs / 4));
         }
     }
 
@@ -2189,12 +2189,15 @@ public class CrossfadePatch {
         if (!CROSSFADE_ENABLED) return;
         try {
             lastAtadRef = new WeakReference<>(atadInstance);
+            // A discontinuity is not evidence of playback, especially when seeking on pause.
+            monitorPosition.reset();
             // A seek can jump past the next scheduled poll. Recheck after the native
             // seek, replacing any pending poll instead of starting another loop.
             mainHandler.post(() -> {
                 Runnable monitor = autoAdvanceMonitorRunnable;
                 if (monitor == null || crossfadeInProgress || isCrossfadePaused) return;
                 mainHandler.removeCallbacks(monitor);
+                monitorPosition.reset();
                 mainHandler.postDelayed(monitor, MONITOR_POLL_MS);
             });
             // The A-B loop hook of the same method can run after this one. The shadow must go
@@ -2316,6 +2319,7 @@ public class CrossfadePatch {
         if (!CROSSFADE_ENABLED) return;
 
         playerIsPlaying = false;
+        monitorPosition.reset();
         long now = System.currentTimeMillis();
         if (now - lastPauseEventMs < EVENT_DEDUP_WINDOW_MS) return;
         lastPauseEventMs = now;
@@ -2615,14 +2619,33 @@ public class CrossfadePatch {
         animateCrossfade(newPlayer, trackAlreadyEnded ? QUICK_FADE_MS : seekFade);
     }
 
-    /**
-     * The position at the monitor's last poll, -1 before its first.
-     */
-    private static long monitorLastPositionMs = -1;
+    // Some host paths start playback without playVideo. Require measured progress
+    // within the current timeline instead of relying on the play callback alone.
+    static final class MonitorPosition {
+        private long previous = -1;
+        private boolean wasMoving;
+
+        synchronized void reset() {
+            previous = -1;
+            wasMoving = false;
+        }
+
+        synchronized boolean advanced(long position, boolean playing) {
+            boolean moving = previous >= 0 && position > previous;
+            // A delayed seek can land after the first sample. When playVideo is
+            // missing, require a second advance to distinguish it from a single jump.
+            boolean confirmed = moving && (playing || wasMoving);
+            previous = position;
+            wasMoving = moving;
+            return confirmed;
+        }
+    }
+
+    private static final MonitorPosition monitorPosition = new MonitorPosition();
 
     private static void startAutoAdvanceMonitor() {
         stopAutoAdvanceMonitor();
-        monitorLastPositionMs = -1;
+        monitorPosition.reset();
         if (!CROSSFADE_ENABLED || !Settings.CROSSFADE_ON_AUTO_ADVANCE.get()) {
             return;
         }
@@ -2631,10 +2654,12 @@ public class CrossfadePatch {
             return;
         }
 
+        // Load and play callbacks arm the monitor again when a player appears.
+        if (lastAtadRef.get() == null) return;
         autoAdvanceMonitorRunnable = new Runnable() {
             @Override
             public void run() {
-                if (isCrossfadePaused
+                if (this != autoAdvanceMonitorRunnable || isCrossfadePaused
                         || !Settings.CROSSFADE_ON_AUTO_ADVANCE.get()
                         || crossfadeInProgress
                         || autoAdvanceCrossfadeActive) {
@@ -2656,7 +2681,7 @@ public class CrossfadePatch {
 
                 Object atad = lastAtadRef.get();
                 if (atad == null) {
-                    mainHandler.postDelayed(this, MONITOR_RETRY_MS);
+                    stopAutoAdvanceMonitor();
                     return;
                 }
 
@@ -2683,9 +2708,7 @@ public class CrossfadePatch {
                     long dur = exo.patch_getDuration();
                     // A paused player is still READY. Its position stands still, and a skip
                     // would play the next song after the person paused.
-                    long lastPos = monitorLastPositionMs;
-                    monitorLastPositionMs = pos;
-                    boolean positionMoving = lastPos >= 0 && pos > lastPos;
+                    boolean positionMoving = monitorPosition.advanced(pos, playerIsPlaying);
                     if (dur <= 0) {
                         mainHandler.postDelayed(this, MONITOR_RETRY_MS);
                         return;
@@ -2700,8 +2723,8 @@ public class CrossfadePatch {
                                                 + "ms trigger@" + (fadeDuration + AUTO_ADVANCE_TRIGGER_BUFFER_MS) + "ms");
                     }
 
-                    if (dur <= fadeDuration + AUTO_ADVANCE_TRIGGER_BUFFER_MS) {
-                        mainHandler.postDelayed(this, MONITOR_POLL_MS);
+                    if (dur <= fadeDuration + AUTO_ADVANCE_TRIGGER_BUFFER_MS || remaining <= 0) {
+                        mainHandler.postDelayed(this, MONITOR_RETRY_MS);
                         return;
                     }
 

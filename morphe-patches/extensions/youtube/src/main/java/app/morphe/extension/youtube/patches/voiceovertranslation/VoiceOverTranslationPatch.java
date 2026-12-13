@@ -173,12 +173,23 @@ public class VoiceOverTranslationPatch {
 
     private static final TTSEngine ttsEngine = TTSEngine.INSTANCE;
 
+    // Feed previews alternate between NONE and INLINE_MINIMAL. With translation
+    // disabled there is no audio to stop, unless a voice preview is in progress.
+    private static boolean translationIdle() {
+        return !Settings.VOT_ENABLED.get() && !isTestSpeaking && tts == null
+                && !isLoading && segments.isEmpty() && !ttsEngine.isSpeaking();
+    }
+
     static {
         PlayerType.getOnChange().addObserver(playerType -> {
             if (!playerType.isMaximizedOrFullscreen()
                     && playerType != PlayerType.WATCH_WHILE_MINIMIZED
                     && playerType != PlayerType.WATCH_WHILE_PICTURE_IN_PICTURE
                     && playerType != PlayerType.WATCH_WHILE_SLIDING_MINIMIZED_MAXIMIZED) {
+                if (translationIdle()) {
+                    if (playerType == PlayerType.NONE) currentVideoId = "";
+                    return;
+                }
                 Logger.printDebug(() -> "Stopping TTS for player type: " + playerType);
                 stopTts();
                 if (playerType == PlayerType.NONE) {
@@ -190,6 +201,7 @@ public class VoiceOverTranslationPatch {
         });
 
         VideoState.getOnChange().addObserver(state -> {
+            if (translationIdle()) return;
             if (state == VideoState.PAUSED) {
                 // System TTS has no pause API, so fall back to stop+restart for it.
                 // Edge TTS pauses in place to avoid restarting the segment and re-arming

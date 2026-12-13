@@ -1,33 +1,12 @@
 package io.github.nexalloy.morphe.youtube.video.drc
 
 import app.morphe.extension.shared.patches.DisableDRCAudioPatch
-import io.github.nexalloy.morphe.findMethodDirect
 import io.github.nexalloy.morphe.shared.misc.settings.preference.SwitchPreference
 import io.github.nexalloy.morphe.youtube.misc.playservice.VersionCheck
 import io.github.nexalloy.morphe.youtube.misc.playservice.is_21_17_or_greater
 import io.github.nexalloy.morphe.youtube.misc.playservice.is_21_19_or_greater
 import io.github.nexalloy.morphe.youtube.misc.settings.PreferenceScreen
 import io.github.nexalloy.patch
-
-/**
- * The method that returns if DRC audio is enabled, resolved from the first
- * [PlaybackAgnosticUserPreferencesFingerprint] match. All the places that create the
- * playback preferences of the media requests call it.
- */
-internal val isDrcAudioEnabledMethod = findMethodDirect {
-    PlaybackAgnosticUserPreferencesFingerprint.matchAll()
-        .first().instructionMatches.first().instruction.methodRef!!
-}
-
-/**
- * The streaming URL builder that takes the volume normalization value as its second parameter.
- * The upstream fingerprint requires at least 3 parameters, which is not expressible in the
- * DexKit query and is filtered here.
- */
-internal val volumeNormalizationConfigMethod = findMethodDirect {
-    VolumeNormalizationConfigFingerprint.matchAll()
-        .single { it.method.paramTypes.size >= 3 }.method
-}
 
 private fun zeroOf(value: Any?): Any? = when (value) {
     is Long -> 0L

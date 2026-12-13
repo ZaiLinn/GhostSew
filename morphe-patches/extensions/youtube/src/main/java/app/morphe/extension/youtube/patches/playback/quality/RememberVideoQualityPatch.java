@@ -163,6 +163,7 @@ public class RememberVideoQualityPatch {
      * Last message of {@link #logQualityDecision(Logger.LogMessage)}.
      */
     private static volatile String lastQualityDecisionLog = "";
+    private static volatile String previousQualityDecisionLog = "";
 
     static {
         // A quality selected by the user is used for its video until another video plays or its player closes,
@@ -446,13 +447,17 @@ public class RememberVideoQualityPatch {
     /**
      * Logs how the quality of the player and of the SABR requests is chosen, to find why a video does not play
      * with a default quality from the debug logs. The SABR requests repeat every few seconds,
-     * so a message is logged only if it differs from the last one.
+     * and the feed preview and player can alternate between the same two decisions.
      */
     private static void logQualityDecision(Logger.LogMessage message) {
         Logger.printDebug(() -> {
             final String text = message.buildMessageString();
-            if (text.equals(lastQualityDecisionLog)) return null;
+            String last = lastQualityDecisionLog;
+            if (text.equals(last)) return null;
+            boolean repeated = text.equals(previousQualityDecisionLog);
+            previousQualityDecisionLog = last;
             lastQualityDecisionLog = text;
+            if (repeated) return null;
             return text;
         });
     }

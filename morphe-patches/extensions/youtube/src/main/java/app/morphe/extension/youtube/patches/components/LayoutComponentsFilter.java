@@ -900,6 +900,17 @@ public final class LayoutComponentsFilter extends Filter {
     }
 
     @Override
+    protected boolean acceptsMatch(String identifier, CharSequence path, StringFilterGroup group,
+                                   FilterContentType type, int index) {
+        if (group == linearLayout || group == chipBar) return index == 0;
+        // Only the root contains the full shelf or video. Nested components can
+        // include unrelated badge icons from the shared icon table.
+        if (group == communityPostsShelf || group == communityPostsNew
+                || group == liveStream || group == libraryItem) return isLockupRoot(path);
+        return group != membersOnlyVideo || isFirstContainer(identifier, path);
+    }
+
+    @Override
     public boolean isFiltered(ContextInterface contextInterface,
                               String identifier,
                               String accessibility,
@@ -938,8 +949,7 @@ public final class LayoutComponentsFilter extends Filter {
         }
 
         if (matchedGroup == chipBar) {
-            return contentIndex == 0 &&
-                    NavigationButton.getSelectedNavigationButton(contextInterface) == NavigationBar.NavigationButton.LIBRARY;
+            return NavigationButton.getSelectedNavigationButton(contextInterface) == NavigationBar.NavigationButton.LIBRARY;
         }
 
         if (matchedGroup == communityPosts) {
@@ -950,16 +960,14 @@ public final class LayoutComponentsFilter extends Filter {
             // The posts of the shelf are in a horizontal list, which is not a context where posts
             // are hidden, and hiding them would leave the header of the shelf.
             // Only the root of the shelf holds the buffer of the whole shelf.
-            return isLockupRoot(path)
-                    && NavigationBar.isSearchBarActive()
+            return NavigationBar.isSearchBarActive()
                     && communityPostsShelfBuffer.check(buffer).isFiltered();
         }
 
         if (matchedGroup == communityPostsNew) {
             // Only the root lockup holds the post endpoint, and the identifier is shared with
             // other feed items, such as videos.
-            return isLockupRoot(path)
-                    && communityPostsNewBuffer.check(buffer).isFiltered()
+            return communityPostsNewBuffer.check(buffer).isFiltered()
                     && isCommunityPostHidden(contextInterface);
         }
 
@@ -994,11 +1002,6 @@ public final class LayoutComponentsFilter extends Filter {
         }
 
         if (matchedGroup == linearLayout) {
-            // The identifier is generic and used all over the app.
-            if (contentIndex != 0) {
-                return false;
-            }
-
             FilterGroupResult result = linearLayoutGroupList.check(buffer);
             if (!result.isFiltered()) {
                 return false;
@@ -1013,15 +1016,11 @@ public final class LayoutComponentsFilter extends Filter {
         }
 
         if (matchedGroup == liveStream) {
-            // Only check the whole lockup. The buffers of its nested components include
-            // a shared list of icon names that also has the 'LIVE' badge icon.
-            return isLockupRoot(path) && liveStreamBuffer.check(buffer).isFiltered();
+            return liveStreamBuffer.check(buffer).isFiltered();
         }
 
         if (matchedGroup == libraryItem) {
-            // Only check the whole lockup, for the same reason as the live streams.
-            return isLockupRoot(path)
-                    && NavigationButton.getSelectedNavigationButton(contextInterface) == NavigationButton.LIBRARY
+            return NavigationButton.getSelectedNavigationButton(contextInterface) == NavigationButton.LIBRARY
                     && libraryItemGroupList.check(buffer).isFiltered();
         }
 
@@ -1029,7 +1028,7 @@ public final class LayoutComponentsFilter extends Filter {
             // The text of the badge is localized, so the video is found by the icon of the badge.
             // Only newer app versions have the icon in the root of the video, but all have it
             // in the first container below the root, which holds the whole video.
-            if (isFirstContainer(identifier, path) && membersOnlyVideoBuffer.check(buffer).isFiltered()) {
+            if (membersOnlyVideoBuffer.check(buffer).isFiltered()) {
                 // Not the root, so the list item would stay in the list as an empty item.
                 LithoFilterPatch.removeFilteredElementListItem(contextInterface);
                 return true;

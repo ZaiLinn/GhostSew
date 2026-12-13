@@ -21,6 +21,7 @@ import java.lang.ref.WeakReference;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.youtube.patches.components.AdvancedVideoQualityMenuFilter;
+import app.morphe.extension.youtube.patches.playback.FlyoutMenuObserver;
 import app.morphe.extension.youtube.settings.Settings;
 
 /**
@@ -56,58 +57,70 @@ public final class AdvancedVideoQualityMenuPatch {
     public static void onFlyoutMenuCreate(RecyclerView recyclerView) {
         if (!Settings.ADVANCED_VIDEO_QUALITY_MENU.get()) return;
 
-        recyclerView.getViewTreeObserver().addOnDrawListener(() -> {
-            try {
-                // Check if the current view is the quality menu.
-                if (!AdvancedVideoQualityMenuFilter.isVideoQualityMenuVisible || recyclerView.getChildCount() == 0) {
-                    return;
-                }
-                AdvancedVideoQualityMenuFilter.isVideoQualityMenuVisible = false;
+        qualityMenu.watch(recyclerView);
+    }
 
-                if (!(Utils.getParentView(recyclerView, 3) instanceof ViewGroup quickQualityViewParent)) {
-                    return;
-                }
+    private static final FlyoutMenuObserver qualityMenu = new FlyoutMenuObserver(
+            () -> AdvancedVideoQualityMenuFilter.isVideoQualityMenuVisible,
+            AdvancedVideoQualityMenuPatch::onFlyoutMenuCreateDraw);
 
-                if (!(recyclerView.getChildAt(0) instanceof ViewGroup firstChildGroup)) {
-                    return;
-                }
-
-                if (firstChildGroup.getChildCount() < 4) {
-                    return;
-                }
-
-                if (!(firstChildGroup.getChildAt(3) instanceof ViewGroup advancedQualityView)) {
-                    return;
-                }
-
-                quickQualityViewParent.setVisibility(View.GONE);
-
-                // Click the "Advanced" quality menu to show the "old" quality menu.
-                advancedQualityView.callOnClick();
-            } catch (Exception ex) {
-                Logger.printException(() -> "onFlyoutMenuCreate failure", ex);
+    private static void onFlyoutMenuCreateDraw(RecyclerView recyclerView) {
+        try {
+            // Check if the current view is the quality menu.
+            if (!AdvancedVideoQualityMenuFilter.isVideoQualityMenuVisible || recyclerView.getChildCount() == 0) {
+                return;
             }
-        });
+
+            if (!(Utils.getParentView(recyclerView, 3) instanceof ViewGroup quickQualityViewParent)) {
+                return;
+            }
+
+            if (!(recyclerView.getChildAt(0) instanceof ViewGroup firstChildGroup)) {
+                return;
+            }
+
+            if (firstChildGroup.getChildCount() < 4) {
+                return;
+            }
+
+            if (!(firstChildGroup.getChildAt(3) instanceof ViewGroup advancedQualityView)) {
+                return;
+            }
+
+            AdvancedVideoQualityMenuFilter.isVideoQualityMenuVisible = false;
+            quickQualityViewParent.setVisibility(View.GONE);
+
+            // Click the "Advanced" quality menu to show the "old" quality menu.
+            advancedQualityView.callOnClick();
+        } catch (Exception ex) {
+            Logger.printException(() -> "onFlyoutMenuCreate failure", ex);
+        }
     }
 
     public static void onModernFlyoutMenuCreate(RecyclerView recyclerView) {
         if (!Settings.ADVANCED_VIDEO_QUALITY_MENU.get()) return;
-        recyclerView.getViewTreeObserver().addOnDrawListener(() -> {
-            try {
-                int index = AdvancedVideoQualityMenuFilter.advancedQualityItemIndex;
-                if (index < 0 || !(recyclerView.getChildAt(0) instanceof ViewGroup quickQualityMenu)
-                        || quickQualityMenu.getChildCount() < AdvancedVideoQualityMenuFilter.qualityItemCount
-                        || !(Utils.getParentView(recyclerView, 3) instanceof ViewGroup sheet)) return;
-                View advancedItem = quickQualityMenu.getChildAt(index);
-                if (advancedItem == null) return;
+        modernQualityMenu.watch(recyclerView);
+    }
 
-                AdvancedVideoQualityMenuFilter.advancedQualityItemIndex = -1;
-                sheet.setVisibility(View.GONE);
-                if (!advancedItem.callOnClick()) sheet.setVisibility(View.VISIBLE);
-            } catch (Exception ex) {
-                Logger.printException(() -> "onModernFlyoutMenuCreate failure", ex);
-            }
-        });
+    private static final FlyoutMenuObserver modernQualityMenu = new FlyoutMenuObserver(
+            () -> AdvancedVideoQualityMenuFilter.advancedQualityItemIndex >= 0,
+            AdvancedVideoQualityMenuPatch::onModernFlyoutMenuCreateDraw);
+
+    private static void onModernFlyoutMenuCreateDraw(RecyclerView recyclerView) {
+        try {
+            int index = AdvancedVideoQualityMenuFilter.advancedQualityItemIndex;
+            if (index < 0 || !(recyclerView.getChildAt(0) instanceof ViewGroup quickQualityMenu)
+                    || quickQualityMenu.getChildCount() < AdvancedVideoQualityMenuFilter.qualityItemCount
+                    || !(Utils.getParentView(recyclerView, 3) instanceof ViewGroup sheet)) return;
+            View advancedItem = quickQualityMenu.getChildAt(index);
+            if (advancedItem == null) return;
+
+            AdvancedVideoQualityMenuFilter.advancedQualityItemIndex = -1;
+            sheet.setVisibility(View.GONE);
+            if (!advancedItem.callOnClick()) sheet.setVisibility(View.VISIBLE);
+        } catch (Exception ex) {
+            Logger.printException(() -> "onModernFlyoutMenuCreate failure", ex);
+        }
     }
 
     /**

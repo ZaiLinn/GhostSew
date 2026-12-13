@@ -24,6 +24,22 @@ class LithoLazyReadTest {
         LithoFilterPatch.LithoFilterParameters(context, "button", StringBuilder("button|"), button, reader, element)
 
     @Test
+    fun pathRejectionSkipsBothEncodingAndButtonReads() {
+        val filter = object : Filter() {
+            override fun acceptsMatch(identifier: String, path: CharSequence, group: StringFilterGroup,
+                                      type: FilterContentType, index: Int) = index == 0
+        }
+        val group = StringFilterGroup(null, "button")
+        val reader = Reader("id", "label")
+        val params = parameters(reader, Any(), byteArrayOf(1))
+        assertEquals(false, params.matches(filter, group, Filter.FilterContentType.PATH, 4))
+        assertEquals(0, reader.reads + reader.encodes)
+        assertEquals(true, params.matches(filter, group, Filter.FilterContentType.PATH, 0))
+        assertEquals(1, reader.encodes)
+        assertEquals(2, reader.reads)
+    }
+
+    @Test
     fun readsOnceOnlyWhenRequested() {
         val reader = Reader("id", "label")
         val bytes = byteArrayOf(1)

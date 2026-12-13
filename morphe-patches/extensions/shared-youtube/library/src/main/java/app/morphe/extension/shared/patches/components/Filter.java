@@ -81,6 +81,12 @@ public abstract class Filter {
         pathCallbacks.addAll(Arrays.asList(groups));
     }
 
+    /** Cheap structural checks run before encoding the component or reading accessibility data. */
+    protected boolean acceptsMatch(String identifier, CharSequence path, StringFilterGroup group,
+                                   FilterContentType type, int index) {
+        return true;
+    }
+
     /**
      * Called after an enabled filter has been matched.
      * Default implementation is to always filter the matched component and log the action.

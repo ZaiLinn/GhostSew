@@ -3,6 +3,8 @@ package io.github.nexalloy.morphe.youtube.video.drc
 import io.github.nexalloy.SkipTest
 import io.github.nexalloy.morphe.AccessFlags
 import io.github.nexalloy.morphe.Fingerprint
+import io.github.nexalloy.morphe.findMethodDirect
+import org.luckypray.dexkit.query.matchers.MethodMatcher
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterWithin
 import io.github.nexalloy.morphe.Opcode
@@ -26,17 +28,22 @@ private const val PLAYBACK_AGNOSTIC_USER_PREFERENCES =
  * More than one method creates the preferences, and all call the same method.
  *
  * Matches multiple methods by design: the patch resolves the shared isDrcEnabled method from
- * the first match. The base query is pinned to the single-apqe wrapper methods
- * (Async/DefaultMediaFetchControllerWrapper.g), because a broad query is not affordable at
- * runtime: the instruction filters fetch the instructions of every candidate, and a query
- * that matches thousands of methods exhausts the host heap before filtering.
+ * the first match. Narrow the query to the preferences factory or legacy constructor
+ * before reading instructions. The wrapper parameter is obfuscated and changes between releases.
  */
 @SkipTest
 @StrictQuery
 internal object PlaybackAgnosticUserPreferencesFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
-    parameters = listOf("Lapqe;"),
+    parameters = listOf("L"),
+    custom = {
+        val preferences = "com.google.android.libraries.youtube.media.interfaces.PlaybackAgnosticUserPreferences"
+        anyOf(
+            MethodMatcher().addInvoke(MethodMatcher().returnType(preferences)),
+            MethodMatcher().addInvoke(MethodMatcher().declaredClass(preferences).name("<init>"))
+        )
+    },
     filters = listOf(
         methodCall(
             opcode = Opcode.INVOKE_VIRTUAL,
@@ -83,3 +90,23 @@ internal object VolumeNormalizationConfigLegacyFingerprint : Fingerprint(
         string(";trkcfg.")
     )
 )
+
+/**
+ * The method that returns if DRC audio is enabled, resolved from the first
+ * [PlaybackAgnosticUserPreferencesFingerprint] match. All the places that create the
+ * playback preferences of the media requests call it.
+ */
+internal val isDrcAudioEnabledMethod = findMethodDirect {
+    PlaybackAgnosticUserPreferencesFingerprint.matchAll()
+        .first().instructionMatches.first().instruction.methodRef!!
+}
+
+/**
+ * The streaming URL builder that takes the volume normalization value as its second parameter.
+ * The upstream fingerprint requires at least 3 parameters, which is not expressible in the
+ * DexKit query and is filtered here.
+ */
+internal val volumeNormalizationConfigMethod = findMethodDirect {
+    VolumeNormalizationConfigFingerprint.matchAll()
+        .single { it.method.paramTypes.size >= 3 }.method
+}

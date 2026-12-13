@@ -155,8 +155,14 @@ public final class WordHighlightPreviewView extends View implements Choreographe
         syncFrameLoop();
     }
 
+    @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        syncFrameLoop();
+    }
+
     private void syncFrameLoop() {
-        boolean shouldRun = isAttachedToWindow() && isShown();
+        boolean shouldRun = isAttachedToWindow() && getWindowVisibility() == VISIBLE && isShown();
         if (shouldRun && !frameLoopActive) {
             frameLoopActive = true;
             Choreographer.getInstance().postFrameCallback(this);

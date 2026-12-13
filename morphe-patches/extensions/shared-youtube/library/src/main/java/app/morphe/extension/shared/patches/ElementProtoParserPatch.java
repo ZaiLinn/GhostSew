@@ -17,63 +17,37 @@ import androidx.annotation.Nullable;
 @SuppressWarnings("unused")
 public final class ElementProtoParserPatch {
 
+    // Different converters can interleave. Never let a background check evict a
+    // pending UI-thread conversion. Keep only the next identity match per thread.
+    private static final ThreadLocal<HookedElement> current = ThreadLocal.withInitial(HookedElement::new);
+
     private static final class HookedElement {
-        final Thread thread;
-        final byte[] bytes;
-        final byte[] hookedBytes;
-
-        HookedElement(Thread thread, byte[] bytes, byte[] hookedBytes) {
-            this.thread = thread;
-            this.bytes = bytes;
-            this.hookedBytes = hookedBytes;
-        }
+        boolean checking;
+        byte[] bytes;
+        byte[] hookedBytes;
     }
 
-    /**
-     * Thread that is about to parse an element for the RenderNext check.
-     */
-    @Nullable
-    private static volatile Thread renderNextCheckThread;
-
-    /**
-     * Element hooked for the RenderNext check. Used only by the next element parsed on the same thread,
-     * which is the same element parsed by the converted element right after the check.
-     */
-    @Nullable
-    private static volatile HookedElement hookedElement;
-
-    /**
-     * Injection point. Called before the element is parsed for the RenderNext check.
-     */
     public static void onRenderNextCheck() {
-        hookedElement = null;
-        renderNextCheckThread = Thread.currentThread();
+        HookedElement slot = current.get();
+        slot.bytes = null;
+        slot.hookedBytes = null;
+        slot.checking = true;
     }
 
-    /**
-     * Injection point. Called before the element hooks.
-     *
-     * @return The hooked bytes, if the same bytes were hooked for the RenderNext check right before
-     *         on this thread, or null to hook the bytes.
-     */
     @Nullable
     public static byte[] getHookedElement(byte[] bytes) {
-        HookedElement element = hookedElement;
-        if (element == null || element.thread != Thread.currentThread()) {
-            return null;
-        }
-        hookedElement = null;
-        return element.bytes == bytes ? element.hookedBytes : null;
+        HookedElement slot = current.get();
+        byte[] result = slot.bytes == bytes ? slot.hookedBytes : null;
+        slot.bytes = null;
+        slot.hookedBytes = null;
+        return result;
     }
 
-    /**
-     * Injection point. Called after the element hooks.
-     */
     public static void setHookedElement(byte[] bytes, byte[] hookedBytes) {
-        Thread thread = Thread.currentThread();
-        if (renderNextCheckThread == thread) {
-            renderNextCheckThread = null;
-            hookedElement = new HookedElement(thread, bytes, hookedBytes);
-        }
+        HookedElement slot = current.get();
+        if (!slot.checking) return;
+        slot.checking = false;
+        slot.bytes = bytes;
+        slot.hookedBytes = hookedBytes;
     }
 }

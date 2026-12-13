@@ -223,10 +223,24 @@ final class AnimatedArtworkView extends TextureView
      * Plays the video while the music plays and the view is shown, and pauses it otherwise.
      */
     void updatePlayback() {
+        updatePlayback(isShown() && getWindowVisibility() == VISIBLE);
+    }
+
+    @Override
+    public void onVisibilityAggregated(boolean visible) {
+        super.onVisibilityAggregated(visible);
+        try {
+            updatePlayback(visible);
+        } catch (IllegalStateException ex) {
+            Logger.printDebug(() -> "Artwork player is no longer available", ex);
+        }
+    }
+
+    private void updatePlayback(boolean visible) {
         MediaPlayer player = this.player;
         if (player == null || !prepared) return;
 
-        final boolean play = AnimatedArtworkPatch.isMusicPlaying() && getVisibility() == VISIBLE;
+        final boolean play = visible && AnimatedArtworkPatch.isMusicPlaying();
         if (play != player.isPlaying()) {
             if (play) {
                 player.start();

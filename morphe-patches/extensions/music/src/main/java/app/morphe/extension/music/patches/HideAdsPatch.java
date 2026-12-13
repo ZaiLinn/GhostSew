@@ -15,6 +15,8 @@ import android.widget.LinearLayout;
 
 import androidx.annotation.Nullable;
 
+import java.util.WeakHashMap;
+
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.innertube.ListItemElementOuterClass.ListItemElement;
@@ -23,6 +25,9 @@ import app.morphe.extension.shared.patches.components.FilterGroup.FilterGroupRes
 
 @SuppressWarnings("unused")
 public class HideAdsPatch {
+
+    // Floating layouts may be reused. The view owns its listener, so keep only a weak key here.
+    private static final WeakHashMap<View, Boolean> observedSheets = new WeakHashMap<>();
 
     private static final int BADGE_STYLE_PREMIUM = 11;
     private static final int LIST_ITEM_TEMPLATE_MAX_OFFSET = 64;
@@ -78,6 +83,7 @@ public class HideAdsPatch {
      */
     public static void hidePremiumPromotionBottomSheet(View view) {
         if (Settings.HIDE_MUSIC_PREMIUM_PROMOTIONS.get() && view instanceof ViewGroup viewGroup) {
+            if (observedSheets.put(view, Boolean.TRUE) != null) return;
             ViewTreeObserver.OnGlobalLayoutListener listener = () -> {
                 if (view.getVisibility() == View.GONE) return;
                 try {

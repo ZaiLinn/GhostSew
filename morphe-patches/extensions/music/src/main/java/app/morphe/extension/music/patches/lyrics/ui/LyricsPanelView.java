@@ -531,6 +531,17 @@ public final class LyricsPanelView extends FrameLayout
         return isAttachedToWindow() && getWindowVisibility() == VISIBLE;
     }
 
+    private boolean lastPlaying;
+
+    @Override
+    public void onPlaybackStateChanged(boolean playing) {
+        // Also called for timeline samples. Only transitions need to restart the UI.
+        if (playing == lastPlaying) return;
+        lastPlaying = playing;
+        dynamicBackgroundView.onPlaybackChanged();
+        fullscreenController.syncCoverAnimation();
+    }
+
     private void refreshTickers() {
         handler.removeCallbacks(ticker);
         handler.removeCallbacks(recordTickRunnable);
@@ -1285,6 +1296,7 @@ public final class LyricsPanelView extends FrameLayout
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         try {
+            lastPlaying = LyricsManager.getInstance().isPlaying();
             LyricsManager.getInstance().addListener(this);
             scrollEngine.attach();
             applyBackground();

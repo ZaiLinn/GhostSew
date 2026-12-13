@@ -19,7 +19,8 @@ internal object OpenVideosFullscreenPortraitFingerprint : Fingerprint(
     parameters = listOf("L", "Lj$/util/Optional;"),
     filters = listOf(
         opcode(Opcode.MOVE_RESULT),
-        literal(45666112L, location = MatchAfterWithin(5)),
+        // 21.49 adds register moves and a branch between the condition and the flag.
+        literal(45666112L, location = MatchAfterWithin(6)),
         opcode(Opcode.MOVE_RESULT, location = MatchAfterWithin(10)),
     ),
 )

@@ -10,6 +10,8 @@
 
 package io.github.nexalloy.morphe.youtube.layout.statusbar
 
+import io.github.nexalloy.RequireAppVersion
+import io.github.nexalloy.morphe.findFieldDirect
 import io.github.nexalloy.morphe.AccessFlags
 import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
@@ -96,3 +98,18 @@ internal object SystemWindowInsetsChangedFingerprint : Fingerprint(
         )
     )
 )
+
+// The mapper returns either the input Rect, an empty Rect, or a new player inset.
+// Resolve the two reads from its first argument so we can distinguish these locally.
+@get:RequireAppVersion(minVersion = "21.45.000")
+internal val stableInsetsHolder = findFieldDirect {
+    val matches = PlayerStableInsetsFingerprint.instructionMatches
+    val holder = matches[0].instruction.fieldRef!!
+    check(holder.type == matches[1].instruction.fieldRef!!.declaredClass)
+    holder
+}
+
+@get:RequireAppVersion(minVersion = "21.45.000")
+internal val stableInsetsSource = findFieldDirect {
+    PlayerStableInsetsFingerprint.instructionMatches[1].instruction.fieldRef!!
+}

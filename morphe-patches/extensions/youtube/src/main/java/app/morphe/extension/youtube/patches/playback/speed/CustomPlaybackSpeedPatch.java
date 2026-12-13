@@ -56,6 +56,7 @@ import app.morphe.extension.shared.ui.SheetBottomDialog;
 import app.morphe.extension.shared.ui.ViewAnimations;
 import app.morphe.extension.youtube.patches.VideoInformation;
 import app.morphe.extension.youtube.patches.components.PlaybackSpeedMenuFilter;
+import app.morphe.extension.youtube.patches.playback.FlyoutMenuObserver;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.PipDismissHelper;
 import app.morphe.extension.youtube.videoplayer.LegacyPlayerControlButton;
@@ -276,27 +277,34 @@ public class CustomPlaybackSpeedPatch {
      * Injection point.
      */
     public static void onFlyoutMenuCreate(RecyclerView recyclerView) {
-        recyclerView.getViewTreeObserver().addOnDrawListener(() -> {
-            try {
-                if (PlaybackSpeedMenuFilter.isPlaybackRateSelectorMenuVisible) {
-                    if (hideLithoMenuAndShowSpeedMenu(recyclerView, 5)) {
-                        PlaybackSpeedMenuFilter.isPlaybackRateSelectorMenuVisible = false;
-                    }
-                }
-            } catch (Exception ex) {
-                Logger.printException(() -> "isPlaybackRateSelectorMenuVisible failure", ex);
-            }
+        speedMenu.watch(recyclerView);
+    }
 
-            try {
-                if (PlaybackSpeedMenuFilter.isOldPlaybackSpeedMenuVisible) {
-                    if (hideLithoMenuAndShowSpeedMenu(recyclerView, 8)) {
-                        PlaybackSpeedMenuFilter.isOldPlaybackSpeedMenuVisible = false;
-                    }
+    private static final FlyoutMenuObserver speedMenu = new FlyoutMenuObserver(
+            () -> PlaybackSpeedMenuFilter.isPlaybackRateSelectorMenuVisible
+                    || PlaybackSpeedMenuFilter.isOldPlaybackSpeedMenuVisible,
+            CustomPlaybackSpeedPatch::onFlyoutMenuCreateDraw);
+
+    private static void onFlyoutMenuCreateDraw(RecyclerView recyclerView) {
+        try {
+            if (PlaybackSpeedMenuFilter.isPlaybackRateSelectorMenuVisible) {
+                if (hideLithoMenuAndShowSpeedMenu(recyclerView, 5)) {
+                    PlaybackSpeedMenuFilter.isPlaybackRateSelectorMenuVisible = false;
                 }
-            } catch (Exception ex) {
-                Logger.printException(() -> "isOldPlaybackSpeedMenuVisible failure", ex);
             }
-        });
+        } catch (Exception ex) {
+            Logger.printException(() -> "isPlaybackRateSelectorMenuVisible failure", ex);
+        }
+
+        try {
+            if (PlaybackSpeedMenuFilter.isOldPlaybackSpeedMenuVisible) {
+                if (hideLithoMenuAndShowSpeedMenu(recyclerView, 8)) {
+                    PlaybackSpeedMenuFilter.isOldPlaybackSpeedMenuVisible = false;
+                }
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "isOldPlaybackSpeedMenuVisible failure", ex);
+        }
     }
 
     private static boolean hideLithoMenuAndShowSpeedMenu(RecyclerView recyclerView, int expectedChildCount) {

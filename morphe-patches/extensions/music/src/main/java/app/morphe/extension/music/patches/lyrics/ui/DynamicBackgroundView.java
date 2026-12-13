@@ -57,8 +57,6 @@ final class DynamicBackgroundView extends View {
     /** 20 fps is smooth enough for a blurred background. */
     private static final long FRAME_INTERVAL_MS = 50L;
     private static final long MIN_FRAME_DELAY_MS = 16L;
-    /** How often a paused track is checked for playback resuming. */
-    private static final long PAUSED_POLL_INTERVAL_MS = 250L;
     private static final long ARTWORK_TRANSITION_DURATION_MS = 1000L;
     private static final long ROTATION_TICK_INTERVAL_MS = 50L;
     /** Frames further apart than this, such as after a pause, do not jump the animation ahead. */
@@ -253,7 +251,7 @@ final class DynamicBackgroundView extends View {
      */
     void setVideoId(@Nullable String videoId) {
         this.videoId = videoId;
-        if (getVisibility() == VISIBLE) {
+        if (isActive()) {
             loadArtwork();
         }
     }
@@ -504,13 +502,26 @@ final class DynamicBackgroundView extends View {
         updateActive();
     }
 
+    void onPlaybackChanged() {
+        lastRotationTickUptimeMs = 0;
+        if (!isActive() || !isAnimated()) return;
+        if (LyricsManager.getInstance().isPlaying()) {
+            initVisualizer();
+        } else {
+            releaseVisualizer();
+            visualizerPulse = 0f;
+            beatPulse = 0f;
+        }
+        invalidate();
+    }
+
     private void updateActive() {
         if (!isActive()) {
             removeCallbacks(frameRunnable);
             releaseVisualizer();
             return;
         }
-        if (isAnimated()) {
+        if (!previewMode && isAnimated() && LyricsManager.getInstance().isPlaying()) {
             initVisualizer();
         } else {
             releaseVisualizer();
@@ -575,8 +586,6 @@ final class DynamicBackgroundView extends View {
         }
         if (needsNextFrame()) {
             invalidate();
-        } else if (isAnimated()) {
-            postDelayed(frameRunnable, PAUSED_POLL_INTERVAL_MS);
         }
     }
 
@@ -611,8 +620,6 @@ final class DynamicBackgroundView extends View {
         if (needsNextFrame()) {
             final long renderMs = SystemClock.uptimeMillis() - now;
             postDelayed(frameRunnable, Math.max(MIN_FRAME_DELAY_MS, FRAME_INTERVAL_MS - renderMs));
-        } else if (animated) {
-            postDelayed(frameRunnable, PAUSED_POLL_INTERVAL_MS);
         }
     }
 

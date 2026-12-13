@@ -246,6 +246,13 @@ public final class AdsFilter extends Filter {
     }
 
     @Override
+    protected boolean acceptsMatch(String identifier, CharSequence path, StringFilterGroup group,
+                                   FilterContentType type, int index) {
+        return type == FilterContentType.IDENTIFIER || index == 0
+                || (group != buyMovieAd && group != emlMovieShelf && group != premiumVideo);
+    }
+
+    @Override
     public boolean isFiltered(ContextInterface contextInterface,
                               String identifier,
                               String accessibility,
@@ -260,15 +267,15 @@ public final class AdsFilter extends Filter {
         }
 
         if (matchedGroup == buyMovieAd) {
-            return contentIndex == 0 && buyMovieAdBuffer.check(buffer).isFiltered();
+            return buyMovieAdBuffer.check(buffer).isFiltered();
         }
 
         if (matchedGroup == emlMovieShelf) {
-            return contentIndex == 0 && emlMovieShelfBuffer.check(buffer).isFiltered();
+            return emlMovieShelfBuffer.check(buffer).isFiltered();
         }
 
         if (matchedGroup == premiumVideo) {
-            return contentIndex == 0 && isPremiumVideo(buffer);
+            return isPremiumVideo(buffer);
         }
 
         if (matchedGroup == productCard) {
@@ -391,6 +398,10 @@ public final class AdsFilter extends Filter {
     public static byte[] hideStatementBanner(byte[] bytes) {
         try {
             final String elementText = FeedVideoCardsPatch.getElementText(bytes);
+            if (MembershipPromotion.matches(elementText) && Settings.HIDE_GENERAL_ADS.get()) {
+                Logger.printDebug(() -> "Hiding channel membership promotion shelf");
+                return EMPTY_BYTE_ARRAY;
+            }
             if (elementText.contains(PREMIUM_BROWSE_ID) && Settings.HIDE_YOUTUBE_PREMIUM_PROMOTIONS.get()) {
                 // The Premium promotions of the feeds are elements with a button that opens the Premium page:
                 // statement banners, cards with a promotion image instead of the thumbnail of a video,

@@ -374,7 +374,16 @@ public final class MinimalMiniplayerPatch {
         if (!ENABLED) return;
 
         try {
-            controlsRef = new WeakReference<>(controlsLayout);
+            View previous = controlsRef.get();
+            if (previous != controlsLayout) {
+                if (previous != null) {
+                    previous.removeOnAttachStateChangeListener(tickAttachment);
+                    cancelTick(previous);
+                }
+                ticking = false;
+                controlsRef = new WeakReference<>(controlsLayout);
+                controlsLayout.addOnAttachStateChangeListener(tickAttachment);
+            }
             barContainerRef = new WeakReference<>(
                     controlsLayout.getParent() instanceof View barContainer
                             ? barContainer
@@ -1393,25 +1402,51 @@ public final class MinimalMiniplayerPatch {
         updateVideoClip();
     }
 
+    private static final Runnable barTick = MinimalMiniplayerPatch::tick;
+    private static final ViewTreeObserver.OnPreDrawListener resumeTick = () -> {
+        View controls = controlsRef.get();
+        if (controls != null && controls.getWindowVisibility() == View.VISIBLE && controls.isShown()) {
+            controls.getViewTreeObserver().removeOnPreDrawListener(MinimalMiniplayerPatch.resumeTick);
+            controls.post(barTick);
+        }
+        return true;
+    };
+    private static final View.OnAttachStateChangeListener tickAttachment = new View.OnAttachStateChangeListener() {
+        @Override public void onViewAttachedToWindow(View view) {
+            if (ticking) view.post(barTick);
+        }
+
+        @Override public void onViewDetachedFromWindow(View view) {
+            cancelTick(view);
+        }
+    };
+
+    private static void cancelTick(View controls) {
+        controls.removeCallbacks(barTick);
+        ViewTreeObserver observer = controls.getViewTreeObserver();
+        if (observer.isAlive()) observer.removeOnPreDrawListener(resumeTick);
+    }
+
     private static void startTicking(boolean start) {
         if (ticking == start) return;
         ticking = start;
-
-        if (start) {
-            tick();
-        }
+        View controls = controlsRef.get();
+        if (controls == null) return;
+        cancelTick(controls);
+        if (start) tick();
     }
 
-    /**
-     * Nothing announces a new video to the bar, so its contents are kept in step by polling.
-     */
+    // No metadata notification is available. Only poll while the bar is on screen.
     private static void tick() {
-        if (!ticking) return;
-
+        View controls = controlsRef.get();
+        if (!ticking || controls == null || !controls.isAttachedToWindow()) return;
+        if (controls.getWindowVisibility() != View.VISIBLE || !controls.isShown()) {
+            controls.getViewTreeObserver().addOnPreDrawListener(resumeTick);
+            return;
+        }
         updateText();
         updateVideoClip();
-
-        Utils.runOnMainThreadDelayed(MinimalMiniplayerPatch::tick, TICK_MILLIS);
+        if (ticking && controls == controlsRef.get()) controls.postDelayed(barTick, TICK_MILLIS);
     }
 
     /**

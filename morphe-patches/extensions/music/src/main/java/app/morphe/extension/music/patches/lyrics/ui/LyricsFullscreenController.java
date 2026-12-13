@@ -141,7 +141,6 @@ final class LyricsFullscreenController {
     private CoverStyleDrawable coverStyleDrawable;
     @Nullable
     private ValueAnimator coverStyleAnimator;
-    private Runnable coverSpinPoller;
     private boolean splitActive;
     private boolean controlsInRow;
     // Where the floating buttons go back to after the landscape split, kept from the start so a
@@ -159,7 +158,13 @@ final class LyricsFullscreenController {
             return insets;
         });
 
-        artworkView = new ImageView(context);
+        artworkView = new ImageView(context) {
+            @Override
+            public void onVisibilityAggregated(boolean visible) {
+                super.onVisibilityAggregated(visible);
+                syncCoverAnimation(visible);
+            }
+        };
         artworkView.setScaleType(ImageView.ScaleType.CENTER_CROP);
         artworkView.setOutlineProvider(artOutline);
         artworkView.setVisibility(View.GONE);
@@ -918,39 +923,27 @@ final class LyricsFullscreenController {
             }
         });
         coverStyleAnimator.start();
-        if (!LyricsManager.getInstance().isPlaying()) {
-            coverStyleAnimator.pause();
-        }
-        scheduleCoverSpinPoller();
+        syncCoverAnimation();
     }
 
-    private void scheduleCoverSpinPoller() {
-        if (coverStyleAnimator == null) {
-            return;
-        }
-        coverSpinPoller = new Runnable() {
-            @Override
-            public void run() {
-                if (coverStyleAnimator == null) {
-                    return;
-                }
-                boolean playing = LyricsManager.getInstance().isPlaying();
-                if (playing && coverStyleAnimator.isPaused()) {
-                    coverStyleAnimator.resume();
-                } else if (!playing && !coverStyleAnimator.isPaused()) {
-                    coverStyleAnimator.pause();
-                }
-                artworkView.postDelayed(this, 200);
-            }
-        };
-        artworkView.postDelayed(coverSpinPoller, 200);
+    void syncCoverAnimation() {
+        syncCoverAnimation(artworkView.isShown() && artworkView.getWindowVisibility() == View.VISIBLE);
+    }
+
+    private void syncCoverAnimation(boolean visible) {
+        if (coverAnimator == null && coverStyleAnimator == null) return;
+        // The cover zoom also runs on pause. Only the spinning style follows playback.
+        setAnimating(coverAnimator, visible);
+        setAnimating(coverStyleAnimator, visible && LyricsManager.getInstance().isPlaying());
+    }
+
+    private static void setAnimating(@Nullable ValueAnimator animator, boolean animate) {
+        if (animator == null) return;
+        if (animate && animator.isPaused()) animator.resume();
+        else if (!animate && !animator.isPaused()) animator.pause();
     }
 
     private void stopCoverStyleAnimator() {
-        if (coverSpinPoller != null) {
-            artworkView.removeCallbacks(coverSpinPoller);
-        }
-        coverSpinPoller = null;
         if (coverStyleAnimator != null) {
             coverStyleAnimator.cancel();
             coverStyleAnimator = null;
@@ -1007,6 +1000,7 @@ final class LyricsFullscreenController {
             artworkView.setScaleY(scale);
         });
         coverAnimator.start();
+        syncCoverAnimation();
     }
 
     private void showToolbar() {

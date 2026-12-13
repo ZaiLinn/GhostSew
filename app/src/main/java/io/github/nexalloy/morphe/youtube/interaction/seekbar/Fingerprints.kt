@@ -35,6 +35,7 @@ import io.github.nexalloy.morphe.string
 import io.github.nexalloy.morphe.youtube.shared.SeekbarFingerprint
 import io.github.nexalloy.morphe.youtube.shared.VideoStreamingDataToStringFingerprint
 import org.luckypray.dexkit.query.enums.MatchType
+import org.luckypray.dexkit.query.matchers.MethodMatcher
 import org.luckypray.dexkit.query.matchers.base.OpCodesMatcher
 
 private object SwipingUpGestureParentFingerprint : Fingerprint(
@@ -469,12 +470,14 @@ internal object SeekbarBigBoardsScaleTypeFingerprint : Fingerprint (
 internal object SeekbarBigBoardsScrubFingerprint : Fingerprint (
     classFingerprint = SeekbarBigBoardsScaleTypeFingerprint,
     returnType = "V",
-    parameters = listOf("I", "J"),
+    // 21.49 adds an object between the scrub action and timestamp.
+    custom = {
+        anyOf(MethodMatcher().protoShorty("VIJ"), MethodMatcher().protoShorty("VILJ"))
+    },
     filters = listOf(
+        // Both signatures call the visibility helper used by the scoped hook.
         methodCall(
-            opcode = Opcode.INVOKE_DIRECT,
-            definingClass = "this",
-            parameters = listOf("J"),
+            parameters = listOf("Landroid/view/View;", "Z"),
             returnType = "V"
         )
     )

@@ -19,6 +19,7 @@ import io.github.nexalloy.morphe.newInstance
 import io.github.nexalloy.morphe.opcode
 import io.github.nexalloy.morphe.resourceLiteral
 import io.github.nexalloy.morphe.string
+import org.luckypray.dexkit.query.matchers.MethodMatcher
 
 /**
  * Ported from app.morphe.patches.youtube.layout.captions.Fingerprints.kt.
@@ -27,7 +28,7 @@ import io.github.nexalloy.morphe.string
  * is keyed by the simple name of the fingerprint class.
  * [io.github.nexalloy.morphe.youtube.layout.captions.Fingerprints] already uses the upstream names.
  *
- * Anchors are verified against YouTube 21.45.82. The obfuscated classes and methods
+ * Anchors were derived from YouTube 21.45.82. The obfuscated classes and methods
  * each fingerprint resolves to are documented on the fingerprints and resolved members:
  * - asyt: subtitle manager. atam: caption track (21.02+ concrete class).
  * - atal: caption track builder. atao: caption tracks manager.
@@ -325,7 +326,9 @@ internal object DefaultCaptionTrackFingerprint : Fingerprint(
 /** Calls the default caption track when the caption tracks of a video are loaded. */
 internal object PreferredCaptionsTrackFingerprint : Fingerprint(
     classFingerprint = DefaultCaptionTrackFingerprint,
-    parameters = listOf("L", "L"),
+    returnType = "V",
+    // 21.49 adds a trailing String. The hook only needs the subtitle manager instance.
+    custom = { anyOf(MethodMatcher().protoShorty("VLL"), MethodMatcher().protoShorty("VLLL")) },
     filters = listOf(
         methodCall(reference = { DefaultCaptionTrackFingerprint() }),
         opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),

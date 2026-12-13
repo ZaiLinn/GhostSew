@@ -5,6 +5,7 @@ import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterWithin
 import io.github.nexalloy.morphe.Opcode
+import io.github.nexalloy.morphe.StrictQuery
 import io.github.nexalloy.morphe.findFieldDirect
 import io.github.nexalloy.morphe.findMethodDirect
 import io.github.nexalloy.morphe.fieldAccess
@@ -20,6 +21,7 @@ import org.luckypray.dexkit.result.FieldData
  * Captures the playlist repeat mode, as YouTube also uses the AUTOPLAY navigation
  * to repeat the current video.
  */
+@StrictQuery
 internal object NativeNavigationStateFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
     // Previous video available, next video available, repeat mode, shuffle enabled.

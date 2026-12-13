@@ -4,6 +4,7 @@ import io.github.nexalloy.RequireAppVersion
 import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterWithin
+import io.github.nexalloy.morphe.InstructionLocation.MatchBeforeWithin
 import io.github.nexalloy.morphe.Opcode
 import io.github.nexalloy.morphe.StrictQuery
 import io.github.nexalloy.morphe.fieldAccess
@@ -87,22 +88,22 @@ internal object BrowseListBottomPaddingFingerprint : Fingerprint(
             definingClass = "Landroid/support/v7/widget/RecyclerView;",
             name = "getPaddingRight"
         ),
+        methodCall(
+            smali = "Landroid/support/v7/widget/RecyclerView;->setPadding(IIII)V",
+            location = MatchAfterWithin(8)
+        ),
+        // 21.49 computes the bottom inset before reading the other three paddings.
         fieldAccess(
             opcode = Opcode.IGET,
             definingClass = "Landroid/graphics/Rect;",
             name = "bottom",
-            location = MatchAfterWithin(6)
-        ),
-        methodCall(
-            definingClass = "Landroid/support/v7/widget/RecyclerView;",
-            name = "setPadding",
-            location = MatchAfterWithin(3)
+            location = MatchBeforeWithin(12)
         )
     )
 )
 
 internal val browseListSetPaddingMethod = findMethodDirect {
-    BrowseListBottomPaddingFingerprint.instructionMatches.last().instruction.methodRef!!
+    BrowseListBottomPaddingFingerprint.instructionMatches[1].instruction.methodRef!!
 }
 
 

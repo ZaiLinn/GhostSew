@@ -817,10 +817,13 @@ public final class GhostPlayPatch {
         GhostPlayToolbarButton.refreshAll();
     }
 
+    private static final Runnable refreshButton = GhostPlayButton::refreshButtonState;
+
     private static void scheduleButtonRefresh() {
+        mainHandler.removeCallbacks(refreshButton);
         GhostPlayButton.refreshButtonState();
-        mainHandler.postDelayed(GhostPlayButton::refreshButtonState, 300L);
-        mainHandler.postDelayed(GhostPlayButton::refreshButtonState, 1000L);
+        mainHandler.postDelayed(refreshButton, 300L);
+        mainHandler.postDelayed(refreshButton, 1000L);
     }
 
     private static void scheduleLocalHistoryRecording(String videoId) {

@@ -3,6 +3,9 @@ package io.github.nexalloy.morphe.youtube.interaction.continuewatching
 import io.github.nexalloy.RequireAppVersion
 import io.github.nexalloy.morphe.AccessFlags
 import io.github.nexalloy.morphe.Fingerprint
+import io.github.nexalloy.morphe.findMethodDirect
+import io.github.nexalloy.morphe.findMethodListDirect
+import java.lang.reflect.Modifier
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterWithin
 import io.github.nexalloy.morphe.Opcode
@@ -148,3 +151,36 @@ internal object AutoplayConfirmDialogEnabledLegacyFingerprint : Fingerprint(
         )
     )
 )
+
+/**
+ * The autoplay overlay method that compares the time since the last user interaction
+ * against the inactivity limit.
+ */
+internal val autoplayInactivityLimitMethod = findMethodDirect {
+    AutoplayInactivityLimitFingerprint.run()
+}
+
+/**
+ * The playback progress method that compares the time since the last user interaction
+ * against the inactivity limit.
+ */
+internal val inactivityLimitMethod = findMethodDirect {
+    InactivityLimitFingerprint.run()
+}
+
+/**
+ * The method that returns whether something holds an autoplay block when the end screen
+ * decides between the countdown and the suggested video without countdown.
+ */
+internal val autoplayBlockedCheckMethods = findMethodListDirect {
+    val check = AutoplayInactivityLimitFingerprint.instructionMatches[4].instruction.methodRef!!
+    if (!Modifier.isAbstract(check.modifiers)) return@findMethodListDirect listOf(check)
+
+    // 21.49 invokes the interface. Xposed needs the concrete implementations.
+    findClass {
+        matcher { addInterface(check.declaredClass!!.name) }
+    }.flatMap { it.methods }.filter {
+        it.name == check.name && it.paramCount == 0 && it.returnTypeName == "boolean" &&
+            !Modifier.isAbstract(it.modifiers)
+    }.also { require(it.isNotEmpty()) }
+}
