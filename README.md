@@ -289,14 +289,14 @@ The advanced quality menu uses the active player's menu for regular videos and S
 ### Twitch
 
 - **Fix Home theme flash** (on by default) keeps the status bar and bottom tabs from switching to dark when navigating to or resuming Home in light mode.
-- **Third-party emotes** (off by default) shows 7TV, BetterTTV and FrankerFaceZ emotes in incoming live chat on Twitch 32.2.0. It requests public global and channel sets by numeric channel ID, including source channels in shared chat. The patch never sends chat text to emote providers. Tap a third-party emote in chat for its name, provider, available author details and copy actions. Tap the grid at the end of the chat field to browse recent emotes and the channel and global sets for each provider. Type a name prefix to see up to 12 matching thumbnails above the composer. Tap one to complete the current word using the original spelling. This does not send the message. Messages can briefly show text while the sets load. Twitch emotes take precedence, then channel codes, then global codes. Third-party animations loop independently in each visible message, even when Twitch requests a static image. Zero-width modifiers stack on the preceding third-party emote.
+- **Third-party emotes** (off by default) shows 7TV, BetterTTV and FrankerFaceZ emotes in incoming live chat on Twitch 32.2.0. It requests public global and channel sets by numeric channel ID, including source channels in shared chat. The patch never sends chat text to emote providers. Tap a third-party emote in chat (or long-press a suggestion) for its name, provider, available author details and copy actions. Tap the grid at the end of the chat field to browse persisted recent emotes (also recorded from sent messages) and the channel and global sets for each provider. Typing any substring shows a Frosty-style image-only suggestion bar above the composer (up to 40 matches, prioritizing exact > prefix > substring and channel > global); exact-cased matches hide the bar and render inline immediately. Emote height scale (`1.5x` / `1.85x` / `2.1x`) is configurable in NexAlloy's Twitch options. Third-party animations loop independently in each visible message, and zero-width modifiers stack on both third-party and native Twitch emotes.
 - **Hide extensions** hides the live player’s extension entry and keeps shared chat available.
 - **Hide display ads** filters feed ads, hides browse and Following Headliners, collapses native ad containers, and disables live side panels and Skyline banner ads.
 - **Block video ads** skips client-side native VAST video/audio responses and the React Native VAST player through its completion event.
 - **Auto-hide pinned chat messages** (on by default) hides each chat pin locally after one minute or when it expires, whichever comes first. Other viewers keep their own view of the pin.
-- **Chat & rewards** adds chat timestamps and auto-claims eligible channel-point bonuses and Drops.
-- **Playback** adds background audio, controls for autoplay and low latency, video diagnostics, and clip downloads to `Downloads/Twitch`.
-- **Interface** shows exact viewer and follower counts and hides selected player buttons, Clips tabs, mature-content prompts, Bits tipping, chat highlights, and subscription upsells.
+- **Chat & rewards** adds chat timestamps, anti-delete (**Show deleted messages** to keep `CLEARMSG`/`CLEARCHAT` messages), **Hide chat badges**, **Filter chat spam** (bot commands, repeated-word flood, and custom keywords in NexAlloy's Twitch options), and auto-claims eligible channel-point bonuses and Drops.
+- **Playback** adds background audio, **Lock highest video quality** (with configurable `Highest` / `1080p` / `720p` cap), **Force picture-in-picture**, controls for autoplay and low latency, video diagnostics, and clip downloads to `Downloads/Twitch`.
+- **Interface** adds **Start on Following**, **Hide landscape channel info** (hides the streamer/title/tags panel below the player in landscape), shows exact viewer and follower counts, and hides selected player buttons, Clips tabs, mature-content prompts, Bits tipping, chat highlights, and subscription upsells.
 - **Disable analytics** blocks selected analytics and crash reports while preserving watch-time events.
 - Adapted for 32.2.0. Server-stitched live pre-roll/mid-roll ads are not covered by these hooks.
 
@@ -407,10 +407,14 @@ Application patches live under `app/src/main/java/io/github/nexalloy/`. The upst
 Requirements: Android SDK, JDK 17+.
 
 ```bash
+# Production release APK (R8 enabled)
 ./gradlew assembleRelease
+
+# Fast local iteration APK (same release signing, R8 disabled)
+./gradlew assembleFastRelease
 ```
 
-- Output: `app/build/outputs/apk/release/app-release.apk`
+- Versioned APKs are archived automatically under `dist/Release/`, `dist/fastRelease/`, and `dist/debug/` (preserving every build).
 - Release signing is configured via a `signing.properties` file at the repo root (see `app/build.gradle.kts` for the expected keys). Without it, configure your own signing config.
 - The LSPosed module ID is `io.github.zailinn.nexalloy`; enable it for the apps listed above and reboot.
 
@@ -424,7 +428,7 @@ The module locates hooks with [DexKit](https://luckypray.org/DexKit/en/) fingerp
 
 ## Development
 
-See [DEVELOPMENT.md](DEVELOPMENT.md) for the project structure and patch conventions.
+See [DEVELOPMENT.md](DEVELOPMENT.md) and [AGENTS.md](AGENTS.md) for the project structure, build commands, and patch conventions.
 
 ## ⭐ Credits
 
