@@ -24,8 +24,9 @@ internal fun Context.isTwitch322(): Boolean =
 internal fun twitch322Patch(
     name: String,
     description: String,
+    use: Boolean = false,
     install: PatchExecutor.() -> Unit,
-) = patch(name, description, use = false, prewarmDexKit = false) {
+) = patch(name, description, use = use, prewarmDexKit = false) {
     if (appContext.isTwitch322()) install()
 }
 

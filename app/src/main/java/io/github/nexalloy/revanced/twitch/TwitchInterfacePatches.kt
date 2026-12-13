@@ -187,6 +187,7 @@ internal val TwitchHideChatHighlights = twitch322Patch(
 internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
     "Hide landscape channel info",
     "Hide the streamer title, category, and tags panel below the player when watching in landscape.",
+    use = true,
 ) {
     val belowId = appContext.resources.getIdentifier("metadata_below_player_container", "id", TWITCH_PACKAGE)
     val metaId = appContext.resources.getIdentifier("metadata_container", "id", TWITCH_PACKAGE)
