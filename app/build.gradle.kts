@@ -291,6 +291,7 @@ tasks.withType<Test> {
         .withPathSensitivity(PathSensitivity.RELATIVE)
     val fingerprintReport = layout.buildDirectory.file("reports/fingerprints/$name.json")
     systemProperty("fingerprints.report", fingerprintReport.get().asFile.absolutePath)
+    systemProperty("fingerprints.apps", providers.gradleProperty("nexalloy.fingerprintApps").orNull.orEmpty())
     if (skipApkTests) {
         if (apkDependentTestClasses.isEmpty()) {
             project.logger.warn(

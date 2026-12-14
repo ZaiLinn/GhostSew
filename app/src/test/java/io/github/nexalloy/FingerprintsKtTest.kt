@@ -14,6 +14,7 @@ import org.luckypray.dexkit.result.FieldData
 import org.luckypray.dexkit.result.MethodData
 import java.io.File
 import java.lang.reflect.Modifier
+import java.lang.reflect.ParameterizedType
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
@@ -74,6 +75,10 @@ class FingerprintsKtTest(val apkPath: Path) {
         val started = System.nanoTime()
         try {
             val value = block(dexkit)
+            if (value is List<*> && value.isEmpty() && annotations.any { it is OptionalFingerprint }) {
+                resultGroup.results.add(FingerprintTestReport.Result(name, "skipped", reason = "optional_empty"))
+                return
+            }
             validateMatch(value, annotations.any { it is AllowAbstract })
             val matches = when (value) {
                 is List<*> -> value.map { it.toMatchDescriptor() }
@@ -136,6 +141,30 @@ class FingerprintsKtTest(val apkPath: Path) {
 
     // region Fingerprint discovery
 
+    // Only evaluate statically typed DexKit lambdas, including private properties beside hooks.
+    private fun testInlineQueries(app: String, pkg: String, loader: ClassLoader) {
+        for (name in findClassNamesInPackage(pkg, loader).sorted()) {
+            if (!name.endsWith("Kt") || name.endsWith(".FingerprintsKt")) continue
+            val owner = loader.loadClass(name)
+            for (field in owner.declaredFields.sortedBy { it.name }) {
+                if (!Modifier.isStatic(field.modifiers) || field.type != Function1::class.java) continue
+                val type = field.genericType as? ParameterizedType ?: continue
+                if (type.actualTypeArguments.first() != DexKitBridge::class.java) continue
+                val key = "${owner.simpleName}.${field.name}"
+                val getter = owner.declaredMethods.firstOrNull {
+                    it.name == "get" + field.name.replaceFirstChar(Char::uppercaseChar) && it.parameterCount == 0
+                }
+                val annotations = field.annotations + (getter?.annotations ?: emptyArray())
+                if (shouldSkip(key, annotations, app)) continue
+                runTest(key, annotations) {
+                    field.isAccessible = true
+                    @Suppress("UNCHECKED_CAST")
+                    (field.get(null) as FindFunc).invoke(this)
+                }
+            }
+        }
+    }
+
     /**
      * Test all fingerprints for a given package:
      * - val properties returning [FindFunc] on the FingerprintsKt class (if it exists)
@@ -159,8 +188,15 @@ class FingerprintsKtTest(val apkPath: Path) {
                 testValProperties(app, fingerprintsKtClass)
             }
 
+            if (FingerprintTestReport.extended && ".revanced." in group.package_name) {
+                testInlineQueries(app, group.package_name, classLoader)
+            }
+
             // Test object : Fingerprint(...) declarations.
             testFingerprintObjects(app, group.package_name, classLoader)
+            if (FingerprintTestReport.extended && group.package_name == "io.github.nexalloy.revanced.$app") {
+                check(group.results.isNotEmpty()) { "No application queries found for $app" }
+            }
         } catch (e: Throwable) {
             group.error = e.stackTraceToString()
             throw e
@@ -197,6 +233,10 @@ class FingerprintsKtTest(val apkPath: Path) {
         for (className in findClassNamesInPackage(packageName, classLoader).sorted()) {
             val cls = try {
                 classLoader.loadClass(className)
+            } catch (e: NoClassDefFoundError) {
+                // Some non-query classes implement host-only interfaces absent from the test JVM.
+                resultGroup.results.add(FingerprintTestReport.Result(className, "unvalidated", reason = e.message))
+                continue
             } catch (_: ClassNotFoundException) {
                 continue
             }
@@ -242,10 +282,15 @@ class FingerprintsKtTest(val apkPath: Path) {
             }
         }
 
-        // Also scan JAR files on the classpath.
-        if (result.isEmpty()) {
-            val classpath = System.getProperty("java.class.path") ?: return result
-            for (entry in classpath.split(File.pathSeparator)) {
+        // Test classes may share the package with a separate application JAR.
+        val scanApplication = FingerprintTestReport.extended && ".revanced." in packageName
+        if (result.isEmpty() || scanApplication) {
+            // Gradle workers can expose only gradle-worker.jar on java.class.path.
+            val classpath = System.getProperty("java.class.path").orEmpty().split(File.pathSeparator).toMutableSet()
+            if (scanApplication) {
+                Patch::class.java.protectionDomain?.codeSource?.location?.let { classpath.add(File(it.toURI()).path) }
+            }
+            for (entry in classpath) {
                 val file = File(entry)
                 if (!file.isFile || !file.name.endsWith(".jar")) continue
                 try {
@@ -278,13 +323,16 @@ class FingerprintsKtTest(val apkPath: Path) {
         val report = FingerprintTestReport.forApk(apkPath, appVersion)
 
         fun findFingerprintPackages(rootPackage:String): MutableList<String> =
-            Files.walk(Path(rootPackage))
-                .filter { Files.isRegularFile(it) && it.fileName.toString() == "Fingerprints.kt" }
+            Files.walk(Path(rootPackage)).use { paths ->
+                paths.filter { Files.isRegularFile(it) && (it.fileName.toString() == "Fingerprints.kt" ||
+                    (FingerprintTestReport.extended && "/revanced/" in rootPackage && it.toString().endsWith(".kt") &&
+                        Files.readString(it).let { text -> "Direct {" in text || ": Fingerprint(" in text })) }
                 .map {
                     // drop src/main/java, drop filename → package name
                     it.parent.invariantSeparatorsPathString.split("/").drop(3)
                         .joinToString(".")
-                }.toList().toMutableList()
+                }.distinct().sorted().toList().toMutableList()
+            }
 
         // morphe hosts youtube/music/reddit; migrated apps live under revanced.
         val appRoot = listOf(
@@ -295,6 +343,9 @@ class FingerprintsKtTest(val apkPath: Path) {
         val packageNames =
             appRoot?.let { findFingerprintPackages(it) } ?: mutableListOf()
 
+        if (app == "threads" || app == "instagram") {
+            packageNames.add("io.github.nexalloy.revanced.meta.ads")
+        }
         // Add shared fingerprints packages.
         if (app == "youtube"  || app == "music"){
             packageNames.addAll(findFingerprintPackages("src/main/java/io/github/nexalloy/morphe/shared"))

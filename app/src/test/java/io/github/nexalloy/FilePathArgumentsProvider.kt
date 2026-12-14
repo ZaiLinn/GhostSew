@@ -31,7 +31,9 @@ class FilePathArgumentsProvider : ArgumentsProvider {
             }.toList()
         }
         if (context.requiredTestClass == FingerprintsKtTest::class.java) {
-            FingerprintTestReport.start(paths)
+            val selected = FingerprintTestReport.select(paths, System.getProperty("fingerprints.apps").orEmpty())
+            FingerprintTestReport.start(selected)
+            return selected.stream().map { Arguments.of(it) }
         }
         return paths.stream().map { Arguments.of(it) }
     }

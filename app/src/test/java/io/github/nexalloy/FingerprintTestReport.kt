@@ -32,12 +32,34 @@ object FingerprintTestReport {
     private val apks = linkedMapOf<String, Apk>()
     private var startedAt = Instant.now().toString()
 
-    fun appFor(path: Path): String? = when {
-        path.name.startsWith("com.google.android.youtube") -> "youtube"
-        path.name.startsWith("com.google.android.apps.youtube.music") -> "music"
-        path.name.startsWith("com.reddit.frontpage") -> "reddit"
-        path.name.startsWith("com.twitter.android") -> "twitter"
-        else -> null
+    private val targets = mapOf(
+        "com.google.android.youtube" to "youtube", "com.google.android.apps.youtube.music" to "music",
+        "com.reddit.frontpage" to "reddit", "com.twitter.android" to "twitter",
+        "tv.twitch.android.app" to "twitch", "com.instagram.android" to "instagram",
+        "com.instagram.barcelona" to "threads", "com.facebook.katana" to "facebook",
+        "com.tumblr" to "tumblr", "jp.pxv.android" to "pixiv", "pixiv" to "pixiv",
+        "com.google.android.gm" to "gmail", "com.google.android.apps.photos" to "googlephotos",
+        "com.quora.android" to "quora", "com.medium.reader" to "medium",
+        "org.wikipedia" to "wikipedia", "easy.sudoku.puzzle.solver.free" to "sudoku",
+    )
+    private val defaultApps = setOf("youtube", "music", "reddit", "twitter")
+    val extended get() = !System.getProperty("fingerprints.apps").isNullOrBlank()
+
+    fun appFor(path: Path): String? = targets[path.name.removeSuffix(".apk").substringBefore('_')]
+
+    fun select(paths: List<Path>, requested: String): List<Path> {
+        val apps = when {
+            requested.isBlank() -> defaultApps
+            requested == "all" -> targets.values.toSet()
+            else -> requested.split(',').map { it.trim() }.toSet()
+        }
+        val selected = paths.filter { appFor(it) in apps }.sorted()
+        if (requested.isNotBlank() && requested != "all") {
+            val missing = apps - selected.mapNotNull(::appFor).toSet()
+            require(missing.isEmpty()) { "Missing base APK or unsupported fingerprint target: $missing" }
+        }
+        require(selected.isNotEmpty()) { "No supported base APKs in binaries/" }
+        return selected
     }
 
     fun start(paths: List<Path>) {
@@ -71,7 +93,7 @@ object FingerprintTestReport {
         val file = Path.of(System.getProperty(
             "fingerprints.report", "build/reports/fingerprints/results.json"
         )).toFile()
-        file.parentFile.mkdirs()
+        file.parentFile?.mkdirs()
         file.writer().use {
             GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(report, it)
         }

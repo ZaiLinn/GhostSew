@@ -202,6 +202,7 @@ private val exploreSuggestionBuilder = findMethodDirect {
  * The older search screen's section methods, when a build still has them: the void methods holding
  * both suggestion names. 455 dropped that screen, so 457 resolves none; this port only logs them.
  */
+@field:io.github.nexalloy.OptionalFingerprint
 private val exploreOlderSuggestionSections = findMethodListDirect {
     findMethod {
         matcher { strings("null_state_suggested_users", "search_follow_chaining_unit") }
