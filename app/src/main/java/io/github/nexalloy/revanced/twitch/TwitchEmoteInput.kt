@@ -23,6 +23,7 @@ import android.widget.LinearLayout
 import android.widget.PopupWindow
 import io.github.nexalloy.hookMethod
 import java.lang.ref.WeakReference
+import java.util.WeakHashMap
 import kotlin.math.roundToInt
 
 internal const val EMOTE_INPUT_VIEW = "com.twitchrn.emoteinput.TwitchEmoteInputView"
@@ -41,9 +42,28 @@ internal fun emoteQuery(text: CharSequence, cursor: Int): EmoteQuery? {
     return EmoteQuery(start, end, text.subSequence(start, cursor).toString())
 }
 
+// EditText can replay a cached text block containing the preview bitmap even after
+// invalidate(). Use the drawable's software frame callbacks only for animated drafts.
+internal class ComposerLayers<T : Any> {
+    private val previous = WeakHashMap<T, Int>()
+
+    fun update(input: T, current: Int, runs: List<EmoteRun>): Int? {
+        if (runs.any { run -> run.layers.any { it.isAnimated } }) {
+            if (current == View.LAYER_TYPE_SOFTWARE) return null
+            previous[input] = current
+            return View.LAYER_TYPE_SOFTWARE
+        }
+        return previous.remove(input)?.takeIf { current == View.LAYER_TYPE_SOFTWARE }
+    }
+}
+
 internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs: EmoteThumbnails): () -> Unit {
     val view = loader.loadClass(EMOTE_INPUT_VIEW).asSubclass(EditText::class.java)
     val main = Handler(Looper.getMainLooper())
+    val layers = ComposerLayers<EditText>()
+    fun updateLayer(input: EditText, runs: List<EmoteRun>) {
+        layers.update(input, input.layerType, runs)?.let { input.setLayerType(it, null) }
+    }
     var active = WeakReference<EditText>(null)
     var popup: PopupWindow? = null
     var picker: TwitchEmotePicker? = null
@@ -69,6 +89,7 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
                 runs.appendEmote(body, start, end, emote)
             }
         }
+        updateLayer(input, runs)
         applyRuns(draft, runs, EmoteSurface.INPUT)
         for (span in draft.getSpans(0, draft.length, ChatEmoteSpan::class.java)) span.bind(input, thumbs)
     }
@@ -212,6 +233,7 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
     onAttachedToWindow.hookMethod {
         after { param ->
             val input = param.thisObject as EditText
+            if (input.length() > 0) preview(input)
             attachPickerButton(input) {
                 dismiss()
                 if (picker != null) {
@@ -239,6 +261,7 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
             if (picker?.input === input) picker?.dismiss()
             val text = input.text
             for (span in text.getSpans(0, text.length, ChatEmoteSpan::class.java)) span.pause()
+            updateLayer(input, emptyList())
             clear(input)
         }
     }

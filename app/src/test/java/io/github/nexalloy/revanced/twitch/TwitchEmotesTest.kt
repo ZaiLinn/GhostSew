@@ -1,5 +1,6 @@
 package io.github.nexalloy.revanced.twitch
 
+import android.view.View
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -8,6 +9,24 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import kotlin.test.*
 
 class TwitchEmotesTest {
+    @Test fun `composer redraws animated overlays and restores only its own layer changes`() {
+        val layers = ComposerLayers<Any>()
+        val first = Any()
+        val second = Any()
+        val still = ChatEmote("nx7_base", "poster")
+        val overlay = ChatEmote("nx7_overlay", "still", "motion", zeroWidth = true)
+        val staticDraft = listOf(EmoteRun(0, 4, listOf(still)))
+        val animated = listOf(EmoteRun(0, 12, listOf(still, overlay)))
+        assertNull(layers.update(first, View.LAYER_TYPE_NONE, staticDraft))
+        assertEquals(View.LAYER_TYPE_SOFTWARE, layers.update(first, View.LAYER_TYPE_NONE, animated))
+        assertNull(layers.update(first, View.LAYER_TYPE_SOFTWARE, animated))
+        assertEquals(View.LAYER_TYPE_SOFTWARE, layers.update(second, View.LAYER_TYPE_HARDWARE, animated))
+        assertEquals(View.LAYER_TYPE_NONE, layers.update(first, View.LAYER_TYPE_SOFTWARE, staticDraft))
+        assertEquals(View.LAYER_TYPE_HARDWARE, layers.update(second, View.LAYER_TYPE_SOFTWARE, emptyList()))
+        assertNull(layers.update(first, View.LAYER_TYPE_SOFTWARE, animated))
+        assertNull(layers.update(first, View.LAYER_TYPE_SOFTWARE, emptyList()))
+    }
+
     @Test fun `om has a smaller input footprint without changing chat or other emotes`() {
         for (scale in listOf(1.5f, 1.85f, 2.1f)) {
             assertEquals(1.2f, emoteHeightScale(EmoteSurface.INPUT, "om", scale))

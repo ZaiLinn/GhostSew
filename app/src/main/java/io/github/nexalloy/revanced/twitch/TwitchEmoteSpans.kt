@@ -165,6 +165,8 @@ internal class ChatEmoteSpan(
         playback?.stop(images[layer])
         images[layer] = image
         image.callback = this
+        // Start the decoded animation immediately, even if the editor already drew its poster.
+        if (surface == EmoteSurface.INPUT && view.isShown) playback?.play(image, surface)
         if (layer == 0 && measured != emote.ratio) {
             // TextView normally freezes Spanned strings. Rebuild its layout
             // after BTTV supplies dimensions without resetting editor selection.
