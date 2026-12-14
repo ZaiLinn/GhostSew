@@ -181,7 +181,7 @@ internal class EmoteThumbnails(cache: File) {
             }
             active++
             workers.execute {
-                val image = runCatching { read(url) }.getOrNull()
+                val image = runCatching { readBytes(url)?.second }.getOrNull()
                 main.post {
                     active--
                     if (image != null) memory.put(url, image)
@@ -210,11 +210,35 @@ internal class EmoteThumbnails(cache: File) {
         return Asset(image, if (animated) data else null)
     }
 
-    private fun read(url: String): Asset? {
+    fun download(context: android.content.Context, emote: ChatEmote) {
+        val app = context.applicationContext
+        workers.execute {
+            val saved = runCatching {
+                val bytes = emote.playbackUrls().firstNotNullOfOrNull { url ->
+                    runCatching attempt@{
+                        val data = readBytes(url) ?: return@attempt null
+                        if (!emote.isAnimated || data.second.animation != null) data.first else null
+                    }.getOrNull()
+                } ?: error("No valid image")
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                saveEmote(app, emote.name, bytes, checkNotNull(bounds.outMimeType))
+            }.isSuccess
+            main.post {
+                val message = if (saved) "Saved to Download/Twitch/Emotes" else "Emote download failed"
+                android.widget.Toast.makeText(app, message, android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun readBytes(url: String): Pair<ByteArray, Asset>? {
         val key = MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).toHexString()
         val file = File(directory, key)
         if (file.isFile && System.currentTimeMillis() - file.lastModified() < TimeUnit.DAYS.toMillis(7)) {
-            if (file.length() in 1..MAX_BYTES.toLong()) decode(file.readBytes())?.let { return it }
+            if (file.length() in 1..MAX_BYTES.toLong()) {
+                val bytes = file.readBytes()
+                decode(bytes)?.let { return bytes to it }
+            }
         }
         val connection = URL(url).openConnection() as HttpURLConnection
         val data = try {
@@ -242,7 +266,7 @@ internal class EmoteThumbnails(cache: File) {
             file.writeBytes(data)
             prune()
         }
-        return image
+        return data to image
     }
 
     @Synchronized

@@ -8,6 +8,13 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import kotlin.test.*
 
 class TwitchEmotesTest {
+    @Test fun `emote download uses decoded format and a safe filename`() {
+        assertEquals("Wave.gif", emoteFilename("../Wave", "image/gif"))
+        assertEquals("emote.webp", emoteFilename("/..", "image/webp"))
+        assertEquals("猫.png", emoteFilename("猫", "image/png"))
+        assertFails { emoteFilename("Wave", "text/html") }
+    }
+
     @Test fun `favorites survive restart and query cache tracks ranking and room`() {
         val file = kotlin.io.path.createTempDirectory().toFile()
         try {

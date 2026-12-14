@@ -117,7 +117,7 @@ internal class EmoteColors(dark: Boolean) {
     val line = if (dark) 0xff37343c.toInt() else 0xffdedbe2.toInt()
 }
 
-private enum class ActionIcon { COPY, STAR, OPEN }
+private enum class ActionIcon { COPY, STAR, DOWNLOAD, OPEN }
 
 internal fun showDetails(
     activity: Activity, emote: ChatEmote, preview: Bitmap?, thumbs: EmoteThumbnails,
@@ -214,7 +214,10 @@ internal fun showDetails(
             }
             Canvas(bitmap).apply {
                 scale(bitmap.width / 24f, bitmap.height / 24f)
-                if (iconType == ActionIcon.STAR) {
+                if (iconType == ActionIcon.DOWNLOAD) {
+                    drawLines(floatArrayOf(12f,3f,12f,15f, 7f,10f,12f,15f, 12f,15f,17f,10f,
+                        4f,16f,4f,20f, 4f,20f,20f,20f, 20f,20f,20f,16f), paint)
+                } else if (iconType == ActionIcon.STAR) {
                     val star = android.graphics.Path()
                     for (i in 0..9) {
                         val angle = (i * 0.2 - 0.5) * Math.PI
@@ -251,6 +254,7 @@ internal fun showDetails(
         emotes.toggleFavorite(emote)
         onFavoriteChanged()
     }
+    action("Download emote", ActionIcon.DOWNLOAD) { thumbs.download(activity, emote) }
     action("Copy name") { copy(emote.name) }
     action("Copy image URL") { copy(emote.animated) }
     action("Open in browser", ActionIcon.OPEN) {
