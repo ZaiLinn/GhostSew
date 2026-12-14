@@ -195,8 +195,8 @@ class FingerprintsKtTest(val apkPath: Path) {
 
             // Test object : Fingerprint(...) declarations.
             testFingerprintObjects(app, group.package_name, classLoader)
-            if (FingerprintTestReport.extended && group.package_name == "io.github.nexalloy.revanced.$app") {
-                check(group.results.isNotEmpty()) { "No application queries found for $app" }
+            if (FingerprintTestReport.extended && ".revanced." in group.package_name) {
+                check(group.results.isNotEmpty()) { "No application queries found in ${group.package_name}" }
             }
         } catch (e: Throwable) {
             group.error = e.stackTraceToString()
@@ -232,11 +232,14 @@ class FingerprintsKtTest(val apkPath: Path) {
      */
     private fun testFingerprintObjects(app: String, packageName: String, classLoader: ClassLoader) {
         for (className in findClassNamesInPackage(packageName, classLoader).sorted()) {
+            // Java adapters cannot be Kotlin object declarations. Their host-only base
+            // classes (such as Instagram AudioSourceSink) are absent from the test JVM.
+            if (Files.isRegularFile(Path("src/main/java", className.replace('.', '/') + ".java"))) continue
             val cls = try {
                 classLoader.loadClass(className)
             } catch (e: NoClassDefFoundError) {
                 // Some non-query classes implement host-only interfaces absent from the test JVM.
-                resultGroup.results.add(FingerprintTestReport.Result(className, "unvalidated", reason = e.message))
+                resultGroup.results.add(FingerprintTestReport.Result(className.substringAfterLast('.'), "unvalidated", reason = e.message))
                 continue
             } catch (_: ClassNotFoundException) {
                 continue
@@ -323,11 +326,15 @@ class FingerprintsKtTest(val apkPath: Path) {
         val app = FingerprintTestReport.appFor(apkPath) ?: return emptyList<DynamicTest>().iterator()
         val report = FingerprintTestReport.forApk(apkPath, appVersion)
 
-        fun findFingerprintPackages(rootPackage:String): MutableList<String> =
+        fun findFingerprintPackages(rootPackage: String): MutableList<String> =
             Files.walk(Path(rootPackage)).use { paths ->
                 paths.filter { Files.isRegularFile(it) && (it.fileName.toString() == "Fingerprints.kt" ||
                     (FingerprintTestReport.extended && "/revanced/" in rootPackage && it.toString().endsWith(".kt") &&
-                        Files.readString(it).let { text -> "Direct {" in text || ": Fingerprint(" in text })) }
+                        Files.readString(it).let { text ->
+                            "findMethodDirect {" in text || "findMethodListDirect {" in text ||
+                                "findFieldDirect {" in text || "findFieldListDirect {" in text ||
+                                "findClassDirect {" in text || ": Fingerprint(" in text
+                        })) }
                 .map {
                     // drop src/main/java, drop filename → package name
                     it.parent.invariantSeparatorsPathString.split("/").drop(3)
@@ -344,6 +351,7 @@ class FingerprintsKtTest(val apkPath: Path) {
         val packageNames =
             appRoot?.let { findFingerprintPackages(it) } ?: mutableListOf()
 
+        check(packageNames.isNotEmpty()) { "No fingerprint packages discovered for $app" }
         if (app == "threads" || app == "instagram") {
             packageNames.add("io.github.nexalloy.revanced.meta.ads")
         }

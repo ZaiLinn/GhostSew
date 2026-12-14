@@ -9,7 +9,7 @@ annotation class SkipTest()
 annotation class TargetApp(val app: String)
 
 // A diagnostic query may legitimately have no targets on newer hosts.
-@Target(AnnotationTarget.FIELD)
+@Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY_GETTER)
 annotation class OptionalFingerprint
 
 // Allow abstract method results used for invocation rather than hooking.

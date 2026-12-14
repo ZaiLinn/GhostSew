@@ -119,6 +119,7 @@ internal val storyAdParsers = findMethodListDirect {
     anchored("AdBucketParser.parse validation").filter { it.returnType?.descriptor?.startsWith("L") == true }
 }
 
+@get:io.github.nexalloy.OptionalFingerprint
 internal val legacyVideoTargets = findMethodListDirect {
     // Retained for older Facebook builds supported by the reference module.
     // 588's fb_in_content_ads literal belongs to an event builder, not a renderer.
