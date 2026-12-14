@@ -1,5 +1,6 @@
 package io.github.nexalloy.revanced.twitch
 
+import io.github.nexalloy.patch
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.scopedHook
 import java.util.LinkedHashMap
@@ -32,8 +33,10 @@ private class ClaimHistory {
     }
 }
 
-internal val TwitchAutoClaimChannelPoints = twitch322Patch(
+internal val TwitchAutoClaimChannelPoints = patch(
     "Auto-claim channel points", "Claim the bonus chest when Twitch publishes an eligible points update.",
+    use = false, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {
     val model = classLoader.loadClass("tv.twitch.android.models.communitypoints.CommunityPointsModel")
     val getClaim = model.getMethod("getClaim")
@@ -59,8 +62,10 @@ internal val TwitchAutoClaimChannelPoints = twitch322Patch(
     }
 }
 
-internal val TwitchAutoClaimDrops = twitch322Patch(
+internal val TwitchAutoClaimDrops = patch(
     "Auto-claim Drops", "Submit the native Claim action when a channel's Drops panel presents a claimable Drop.",
+    use = false, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {
     val presenter = classLoader.loadClass("m60")
     val state = classLoader.loadClass("j3f")
@@ -90,8 +95,10 @@ internal val TwitchAutoClaimDrops = twitch322Patch(
     }
 }
 
-internal val TwitchChatTimestamps = twitch322Patch(
+internal val TwitchChatTimestamps = patch(
     "Chat timestamps", "Show timestamps on native channel chat messages.",
+    use = false, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {
     val configuration = classLoader.loadClass("m86")
     val source = configuration.getDeclaredField("b").apply { isAccessible = true }

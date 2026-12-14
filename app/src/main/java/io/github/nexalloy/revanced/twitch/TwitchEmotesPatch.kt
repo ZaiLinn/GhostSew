@@ -1,13 +1,16 @@
 package io.github.nexalloy.revanced.twitch
 
+import io.github.nexalloy.patch
 import io.github.nexalloy.hookMethod
 
-internal val TwitchThirdPartyEmotes = twitch322Patch(
+internal val TwitchThirdPartyEmotes = patch(
     "Third-party emotes",
     "Show 7TV, BetterTTV and FrankerFaceZ emotes in chat. Tap the input grid to browse or type a prefix. Fetches public sets by channel ID.",
+    use = false, prewarmDexKit = false,
 ) {
     val enabled = EmoteProvider.entries.filterTo(linkedSetOf()) { getPatchString(it.preferenceKey, "on") != "off" }
-    if (enabled.isEmpty()) return@twitch322Patch
+    if (enabled.isEmpty()) return@patch
+    val incoming = ::twitchWebSocketTextMessage.method
     val image = ::twitchImageSourceConstructor.constructor
     val limit = getPatchString(TWITCH_PREF_ANIMATION_LIMIT, "8").toIntOrNull()?.coerceIn(0, 32) ?: 8
     val thumbs = EmoteThumbnails(appContext.cacheDir, limit)
@@ -19,10 +22,14 @@ internal val TwitchThirdPartyEmotes = twitch322Patch(
     val favoriteStore = RecentEmoteStore(java.io.File(appContext.filesDir, "nexalloy-favorite-emotes-v1"))
     val emotes = TwitchEmotes(catalog, recentStore, favoriteStore, catalog::lookup)
     val update = installEmoteInput(classLoader, emotes, thumbs)
-    val refreshChat = installInlineEmotes(classLoader, emotes, thumbs)
+    // Fabric uses obfuscated text layout and update classes. Other versions can still
+    // display the static provider image through the normal Twitch IRC image path.
+    val refreshChat = if (installedVersionName == TWITCH_322) {
+        installInlineEmotes(classLoader, emotes, thumbs)
+    } else null
     catalog.onUpdate = { room, provider ->
         update()
-        refreshChat(room)
+        refreshChat?.invoke(room)
         if (provider == EmoteProvider.SEVEN && room.isNotEmpty() && room == emotes.inputRoom) {
             thumbs.warm(emotes.picker(provider, "").take(32).map { it.value.playbackUrls().first() })
         }
@@ -34,11 +41,11 @@ internal val TwitchThirdPartyEmotes = twitch322Patch(
     image.hookMethod {
         before { param ->
             val uri = param.args[1] as? String ?: return@before
-            emotes.image(uri)?.let { param.args[1] = it }
+            emotes.image(uri, staticOnly = refreshChat == null)?.let { param.args[1] = it }
         }
     }
     // WebSocketModule's incoming text callback, before parsePrivmsgLine sees the IRC tags.
-    ::twitchWebSocketTextMessage.hookMethod {
+    incoming.hookMethod {
         before { param ->
             val frame = param.args[1] as? String ?: return@before
             param.args[1] = emotes.receive(frame)
@@ -146,14 +153,14 @@ internal class TwitchEmotes(
     fun suggestions(query: String): List<EmoteEntry> =
         if (inputRoom == null || query.isBlank()) emptyList() else search(query).take(40)
 
-    fun image(uri: String): String? {
+    fun image(uri: String, staticOnly: Boolean = false): String? {
         if (!uri.startsWith("${EMOTE_URL}nx")) return null
         val end = uri.indexOf('/', EMOTE_URL.length)
         if (end < 0) return null
         val id = uri.substring(EMOTE_URL.length, end)
         val emote = synchronized(images) { images[id] } ?: return null
         // A host request for /static/ must not downgrade a third-party animation.
-        return emote.animated
+        return if (staticOnly) emote.still else emote.animated
     }
 
     fun details(uri: String): ChatEmote? {

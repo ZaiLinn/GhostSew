@@ -42,6 +42,7 @@ internal val twitchWebSocketTextMessage = findMethodDirect {
         matcher {
             paramCount(2)
             paramTypes(null, "java.lang.String")
+            usingStrings("websocketMessage", "data", "text")
             returnType("void")
         }
     }.single()

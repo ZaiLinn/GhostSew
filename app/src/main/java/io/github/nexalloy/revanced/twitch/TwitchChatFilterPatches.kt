@@ -1,5 +1,6 @@
 package io.github.nexalloy.revanced.twitch
 
+import io.github.nexalloy.patch
 import java.io.File
 
 internal fun ircCommand(line: String): String? {
@@ -106,9 +107,11 @@ internal fun filterChatSpam(frame: String, extraKeywords: List<String> = emptyLi
     return kept.joinToString("\n")
 }
 
-internal val TwitchShowDeletedMessages = twitch322Patch(
+internal val TwitchShowDeletedMessages = patch(
     "Show deleted messages",
     "Keep deleted chat messages with a strikethrough and a status label. Preserve chat on full clears.",
+    use = false, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {
     ::twitchWebSocketTextMessage.hookMethod {
         before { param ->
@@ -120,9 +123,10 @@ internal val TwitchShowDeletedMessages = twitch322Patch(
     installDeletedLines()
 }
 
-internal val TwitchHideChatBadges = twitch322Patch(
+internal val TwitchHideChatBadges = patch(
     "Hide chat badges",
     "Strip subscriber, VIP, and other user badges from live chat messages.",
+    use = false, prewarmDexKit = false,
 ) {
     ::twitchWebSocketTextMessage.hookMethod {
         before { param ->
@@ -132,9 +136,10 @@ internal val TwitchHideChatBadges = twitch322Patch(
     }
 }
 
-internal val TwitchFilterChatSpam = twitch322Patch(
+internal val TwitchFilterChatSpam = patch(
     "Filter chat spam",
     "Hide common bot commands (!drops, !raffle, etc.), repeated-word spam, and optional keywords from nexalloy-chat-filters.txt.",
+    use = false, prewarmDexKit = false,
 ) {
     val filterFile = File(appContext.filesDir, "nexalloy-chat-filters.txt")
     val prefKeywords = getPatchString(TWITCH_PREF_SPAM_KEYWORDS, "")

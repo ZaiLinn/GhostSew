@@ -14,7 +14,7 @@ internal fun inspectTwitchBundle(apk: Path, version: String): List<Result> = Zip
 
 internal fun inspectHermesBytes(bytes: ByteArray, version: String): List<Result> {
     val hash = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
-    val supported = version == "32.2.0" && bytes.size == TWITCH_HERMES_SIZE && hash == TWITCH_HERMES_SHA256
+    val supported = version == TWITCH_322 && bytes.size == TWITCH_HERMES_SIZE && hash == TWITCH_HERMES_SHA256
     val bundle = Result("Bundle", if (supported) "matched" else "failed",
         listOf(hash), error = if (supported) null else "Unsupported Twitch version or bundle SHA-256")
     return listOf(bundle) + TwitchHermesFeature.entries.map { feature ->

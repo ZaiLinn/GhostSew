@@ -1,5 +1,6 @@
 package io.github.nexalloy.revanced.twitch
 
+import io.github.nexalloy.patch
 import android.content.Context
 import io.github.nexalloy.PatchExecutor
 import io.github.nexalloy.hookMethod
@@ -9,8 +10,10 @@ import java.util.LinkedHashMap
 
 private const val WATCH_TIME_EVENT = "minute-watched"
 
-internal val TwitchDisableAnalytics = twitch322Patch(
+internal val TwitchDisableAnalytics = patch(
     "Disable analytics", "Block Twitch's native analytics and crash reporting while preserving watch-time events.",
+    use = false, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {
     val spade = classLoader.loadClass("sm0")
     val callback = classLoader.loadClass("xzq")
@@ -79,7 +82,7 @@ internal val TwitchDisableAnalytics = twitch322Patch(
 
 /** ContentProviders run after attachBaseContext and before Twitch's Application.onCreate. */
 internal fun PatchExecutor.installTwitchAnalyticsStartup() {
-    if (!isPatchEnabled(TwitchDisableAnalytics) || !appContext.isTwitch322()) return
+    if (!isPatchEnabled(TwitchDisableAnalytics)) return
     val sentryProviders = listOf(
         "io.sentry.android.core.SentryInitProvider",
         "io.sentry.android.core.SentryPerformanceProvider",

@@ -1,5 +1,6 @@
 package io.github.nexalloy.revanced.twitch
 
+import io.github.nexalloy.patch
 import android.view.View
 import android.view.ViewGroup
 import io.github.nexalloy.hookMethod
@@ -16,8 +17,10 @@ private fun java.lang.reflect.Constructor<*>.hideFlags(vararg flags: Int) {
     hookMethod { before { param -> flags.forEach { param.args[it] = false } } }
 }
 
-internal val TwitchHideBitsTipping = twitch322Patch(
+internal val TwitchHideBitsTipping = patch(
     "Hide Bits tipping", "Hide native Bits purchase and cheering controls in chat.",
+    use = false, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {
     // Lurk's toolbar, OneChat, input configuration and chat header flags.
     val toolbar = classLoader.twitchFlagConstructor("wn70", 10, 12)
@@ -30,8 +33,10 @@ internal val TwitchHideBitsTipping = twitch322Patch(
     header.hideFlags(3)
 }
 
-internal val TwitchHidePlayerButtons = twitch322Patch(
+internal val TwitchHidePlayerButtons = patch(
     "Hide player buttons", "Hide Clip, Cast and Share controls and the chat-mode popup in the player.",
+    use = false, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {
     val clip = classLoader.twitchFlagConstructor("lqa", 0)
     val overlay = classLoader.twitchFlagConstructor("hut", 0, 1)
@@ -67,8 +72,10 @@ internal val TwitchHidePlayerButtons = twitch322Patch(
     })
 }
 
-internal val TwitchHideSubscriptionUpsells = twitch322Patch(
+internal val TwitchHideSubscriptionUpsells = patch(
     "Hide subscription upsells", "Hide native Subscribe, Gift a Sub and Upgrade offers.",
+    use = false, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {
     val subscribe = classLoader.loadClass("zk20")
     val gift = classLoader.loadClass("xk20")
@@ -122,8 +129,10 @@ internal val TwitchHideSubscriptionUpsells = twitch322Patch(
     }
 }
 
-internal val TwitchHideChatHighlights = twitch322Patch(
+internal val TwitchHideChatHighlights = patch(
     "Hide chat highlights", "Hide native Hype Train, sub and gift highlights, watch streaks and leaderboards.",
+    use = false, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {
     val add = classLoader.loadClass("k59")
     val model = add.getDeclaredField("a").apply { isAccessible = true }
@@ -185,14 +194,15 @@ internal val TwitchHideChatHighlights = twitch322Patch(
     }
 }
 
-internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
+internal val TwitchHideLandscapeChannelInfo = patch(
     "Hide landscape channel info",
     "Hide the streamer title, category, and tags panel below the player when watching in landscape.",
-    use = true,
+    use = true, prewarmDexKit = false,
 ) {
     val belowId = appContext.resources.getIdentifier("metadata_below_player_container", "id", TWITCH_PACKAGE)
     val metaId = appContext.resources.getIdentifier("metadata_container", "id", TWITCH_PACKAGE)
     val reactTestIdKey = appContext.resources.getIdentifier("react_test_id", "id", TWITCH_PACKAGE)
+    if (belowId == 0 && metaId == 0 && reactTestIdKey == 0 && installedVersionName != TWITCH_322) return@patch
     val rnHiddenViews = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
     val overlayViews = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
     val tapLayerViews = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
@@ -214,7 +224,7 @@ internal val TwitchHideLandscapeChannelInfo = twitch322Patch(
 
     fun isTarget(view: View): Boolean {
         val matched = rnHiddenViews.containsKey(view) ||
-            (view.id != View.NO_ID && (view.id == belowId || view.id == metaId))
+            (view.id > 0 && (view.id == belowId || view.id == metaId))
         return matched && isLandscape(view)
     }
 

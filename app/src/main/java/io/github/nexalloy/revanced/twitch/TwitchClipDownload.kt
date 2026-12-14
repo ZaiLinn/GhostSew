@@ -1,5 +1,6 @@
 package io.github.nexalloy.revanced.twitch
 
+import io.github.nexalloy.patch
 import android.app.DownloadManager
 import android.content.Context
 import android.net.Uri
@@ -30,8 +31,10 @@ private const val CLIP_QUERY = """
 """
 
 // Uses the menu binding and public clip lookup from Lurk's ClipDownloadPatch and TwitchClips.
-internal val TwitchDownloadClips = twitch322Patch(
+internal val TwitchDownloadClips = patch(
     "Download clips", "Save Twitch Clips to Downloads/Twitch from the Clips feed menu.",
+    use = false, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {
     val fragment = classLoader.loadClass("tv.twitch.android.feature.discovery.feed.overflow.DiscoveryFeedOverflowMenuFragment")
     val presenter = fragment.getDeclaredField("R").apply { isAccessible = true }

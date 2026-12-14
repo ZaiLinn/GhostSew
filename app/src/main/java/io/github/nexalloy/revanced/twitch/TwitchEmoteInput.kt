@@ -42,7 +42,7 @@ internal fun emoteQuery(text: CharSequence, cursor: Int): EmoteQuery? {
 }
 
 internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs: EmoteThumbnails): () -> Unit {
-    val view = loader.loadClass(EMOTE_INPUT_VIEW)
+    val view = loader.loadClass(EMOTE_INPUT_VIEW).asSubclass(EditText::class.java)
     val main = Handler(Looper.getMainLooper())
     var active = WeakReference<EditText>(null)
     var popup: PopupWindow? = null
@@ -200,11 +200,16 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
     // visual only, so React Native and the IME still read the original codes.
     val applySpans = view.getDeclaredMethod("applyEmoteSpans", Boolean::class.javaPrimitiveType)
         .apply { isAccessible = true }
+    val int = Int::class.javaPrimitiveType
+    val onAttachedToWindow = view.getDeclaredMethod("onAttachedToWindow")
+    val handleUserEdit = view.getDeclaredMethod("handleUserEdit")
+    val onSelectionChanged = view.getDeclaredMethod("onSelectionChanged", int, int)
+    val onFocusChanged = view.getDeclaredMethod("onFocusChanged", Boolean::class.javaPrimitiveType, int, Rect::class.java)
+    val onDetachedFromWindow = view.getDeclaredMethod("onDetachedFromWindow")
     applySpans.hookMethod {
         after { preview(it.thisObject as EditText) }
     }
-    val int = Int::class.javaPrimitiveType
-    view.getDeclaredMethod("onAttachedToWindow").hookMethod {
+    onAttachedToWindow.hookMethod {
         after { param ->
             val input = param.thisObject as EditText
             attachPickerButton(input) {
@@ -219,16 +224,16 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
             }
         }
     }
-    view.getDeclaredMethod("handleUserEdit").hookMethod {
+    handleUserEdit.hookMethod {
         after { schedule(it.thisObject as EditText) }
     }
-    view.getDeclaredMethod("onSelectionChanged", int, int).hookMethod {
+    onSelectionChanged.hookMethod {
         after { schedule(it.thisObject as EditText) }
     }
-    view.getDeclaredMethod("onFocusChanged", Boolean::class.javaPrimitiveType, int, Rect::class.java).hookMethod {
+    onFocusChanged.hookMethod {
         after { if (it.args[0] == false) clear(it.thisObject as EditText) }
     }
-    view.getDeclaredMethod("onDetachedFromWindow").hookMethod {
+    onDetachedFromWindow.hookMethod {
         before {
             if (picker?.input === it.thisObject) picker?.dismiss()
             clear(it.thisObject as EditText)

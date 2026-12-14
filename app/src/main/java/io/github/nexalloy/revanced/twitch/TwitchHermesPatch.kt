@@ -21,17 +21,20 @@ private const val HERMES_FOOTER_BYTES = 20
 internal val TwitchHideExtensions = patch(
     "Hide extensions", "Hide the live player’s extension entry while keeping shared chat available.",
     use = false, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {}
 
 internal val TwitchAutoHideChatPin = patch(
     "Auto-hide pinned chat messages",
     "Hide each pinned message locally after one minute. Earlier expiration and moderator unpins still apply.",
     use = true, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {}
 
-internal val TwitchHermesSupport = patch("<Twitch React Native>", prewarmDexKit = false) {
+internal val TwitchHermesSupport = patch(
+    "<Twitch React Native>", prewarmDexKit = false, supportedVersions = setOf(TWITCH_322),
+) {
     val packageInfo = appContext.packageManager.getPackageInfo(appContext.packageName, 0)
-    if (packageInfo.versionName != "32.2.0") return@patch
     val enabled = mapOf(
         TwitchHermesFeature.ANALYTICS to TwitchDisableAnalytics,
         TwitchHermesFeature.AUTOPLAY to TwitchDisableAutoplay,

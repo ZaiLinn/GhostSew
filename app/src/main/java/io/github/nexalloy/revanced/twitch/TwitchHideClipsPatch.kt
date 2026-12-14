@@ -1,5 +1,6 @@
 package io.github.nexalloy.revanced.twitch
 
+import io.github.nexalloy.patch
 import android.os.Bundle
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.common.changedFeedOrNull
@@ -7,8 +8,10 @@ import io.github.nexalloy.scopedHook
 import java.lang.reflect.Proxy
 import java.util.Collections
 
-internal val TwitchHideClips = twitch322Patch(
+internal val TwitchHideClips = patch(
     "Hide Clips", "Hide native Home and profile Clips tabs while keeping direct clip links playable.",
+    use = false, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {
     val profilePager = classLoader.loadClass("qdv")
     val profileConstructor = profilePager.declaredConstructors.single { !it.isSynthetic }

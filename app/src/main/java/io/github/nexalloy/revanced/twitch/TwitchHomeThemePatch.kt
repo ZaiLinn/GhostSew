@@ -22,8 +22,8 @@ internal val TwitchFixHomeTheme = patch(
     "Fix Home theme flash",
     "Keep the status and navigation bars light when returning to Home in light mode.",
     use = true, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {
-    if (!appContext.isTwitch322()) return@patch
     // Mirror ViewerLandingActivity.M(), including an explicit in-app override of the OS theme.
     @Suppress("DEPRECATION")
     val preferences = android.preference.PreferenceManager.getDefaultSharedPreferences(appContext)

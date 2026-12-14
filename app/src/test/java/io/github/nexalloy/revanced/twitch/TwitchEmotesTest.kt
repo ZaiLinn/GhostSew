@@ -98,6 +98,7 @@ class TwitchEmotesTest {
         val text = message + "😃 中 Wave Kappa Wave Hi Wave!"
         assertEquals(prefix + "25:9-13/nx7_abc:4-7,15-18/nxb_xyz:20-21" + text, chat.receive(prefix + "25:9-13" + text))
         assertEquals("animated", chat.image(cdn + "nx7_abc/default/dark/3.0"))
+        assertEquals("still", chat.image(cdn + "nx7_abc/default/dark/3.0", staticOnly = true))
         assertEquals("animated", chat.image(cdn + "nx7_abc/static/light/1.0"))
         assertNull(chat.image(cdn + "25/default/dark/2.0"))
         assertNull(chat.image("https://example.org/nx7_abc/default/dark/2.0"))

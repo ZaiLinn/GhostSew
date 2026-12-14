@@ -6,11 +6,21 @@ import java.security.MessageDigest
 import java.util.zip.ZipFile
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 
 class TwitchHermesPatchTest {
+    @Test fun `an unknown host can only attempt the independent Twitch hooks`() {
+        assertTrue(TwitchPatches.all { it.supportsVersion("32.2.0") })
+        val portable = setOf(TwitchHideDisplayAds, TwitchBlockVideoAds, TwitchFilterChatSpam, TwitchHideChatBadges,
+            TwitchLockHighestQuality, TwitchDisableLowLatency, TwitchStartOnFollowing, TwitchThirdPartyEmotes,
+            TwitchHideLandscapeChannelInfo)
+        assertEquals(portable, TwitchPatches.filter { it.supportsVersion("32.3.0") }.toSet())
+        assertFalse(TwitchHermesSupport.supportsVersion(null))
+    }
+
     @Test fun `bundle mismatch blocks every feature even with intact edit sites`() {
         val bytes = ByteArray(TWITCH_HERMES_SIZE)
         for (edit in twitchHermesEdits) edit.original.hexToByteArray().copyInto(bytes, edit.offset)

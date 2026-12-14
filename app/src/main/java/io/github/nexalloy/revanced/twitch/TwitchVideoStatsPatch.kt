@@ -1,5 +1,6 @@
 package io.github.nexalloy.revanced.twitch
 
+import io.github.nexalloy.patch
 import android.content.Context
 import android.os.SystemClock
 import android.text.format.DateUtils
@@ -10,8 +11,10 @@ private const val TWITCH_INFO = "#EXT-X-TWITCH-INFO:"
 private const val MAX_TRACKED_STREAMS = 16
 private val playlistAttributes = Regex("""(?:^|,)\s*([^=,]+)=("[^"]*"|[^,]*)""")
 
-internal val TwitchShowVideoStats = twitch322Patch(
+internal val TwitchShowVideoStats = patch(
     "Show video stats", "Show native video diagnostics and live uptime when the playlist supplies it.",
+    use = false, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {
     val gate = classLoader.loadClass("ja80").getDeclaredMethod("a")
     val playlist = classLoader.loadClass("hdy").getDeclaredMethod("v", String::class.java)

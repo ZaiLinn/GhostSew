@@ -1,11 +1,9 @@
 package io.github.nexalloy.revanced.twitch
 
 import android.app.Activity
-import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.view.View
-import io.github.nexalloy.PatchExecutor
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
 import java.text.NumberFormat
@@ -18,20 +16,12 @@ internal const val TWITCH_PREF_EMOTE_SCALE = "twitch_emote_scale"
 internal const val TWITCH_PREF_MAX_QUALITY = "twitch_max_quality"
 internal const val TWITCH_PREF_SPAM_KEYWORDS = "twitch_spam_keywords"
 
-internal fun Context.isTwitch322(): Boolean =
-    packageManager.getPackageInfo(packageName, 0).versionName == "32.2.0"
+internal const val TWITCH_322 = "32.2.0"
 
-internal fun twitch322Patch(
-    name: String,
-    description: String,
-    use: Boolean = false,
-    install: PatchExecutor.() -> Unit,
-) = patch(name, description, use = use, prewarmDexKit = false) {
-    if (appContext.isTwitch322()) install()
-}
-
-internal val TwitchBackgroundAudio = twitch322Patch(
+internal val TwitchBackgroundAudio = patch(
     "Background audio", "Default to continuing audio in the background until a playback preference is saved.",
+    use = false, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {
     val preferences = classLoader.loadClass("nd1")
     classLoader.loadClass("kqz").getDeclaredMethod("f", String::class.java, String::class.java).hookMethod {
@@ -48,8 +38,9 @@ internal val TwitchBackgroundAudio = twitch322Patch(
     }
 }
 
-internal val TwitchDisableLowLatency = twitch322Patch(
+internal val TwitchDisableLowLatency = patch(
     "Disable low latency", "Use standard latency for Twitch's IVS player.",
+    use = false, prewarmDexKit = false,
 ) {
     val ivs = classLoader.loadClass("com.amazonaws.ivs.player.CorePlayerImpl")
     val lowLatency = ivs.getDeclaredMethod("setLiveLowLatencyEnabled", Boolean::class.javaPrimitiveType)
@@ -67,8 +58,10 @@ internal val TwitchDisableLowLatency = twitch322Patch(
     }
 }
 
-internal val TwitchShowExactCounts = twitch322Patch(
+internal val TwitchShowExactCounts = patch(
     "Show exact counts", "Show full viewer and follower counts on native screens.",
+    use = false, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {
     classLoader.loadClass("tv.twitch.android.util.NumberFormatUtil")
         .getDeclaredMethod("a", Long::class.javaPrimitiveType, Boolean::class.javaPrimitiveType).hookMethod {
@@ -76,16 +69,20 @@ internal val TwitchShowExactCounts = twitch322Patch(
         }
 }
 
-internal val TwitchHideMatureWarning = twitch322Patch(
+internal val TwitchHideMatureWarning = patch(
     "Hide mature content warning", "Dismiss Twitch's native content-label prompt.",
+    use = false, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {
     classLoader.loadClass("kqo").getDeclaredMethod("p", String::class.java).hookMethod {
         before { param -> param.result = true }
     }
 }
 
-internal val TwitchDisableAutoplay = twitch322Patch(
+internal val TwitchDisableAutoplay = patch(
     "Disable autoplay", "Default feed previews to Never and stop automatic recommendations in the native player.",
+    use = false, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {
     val preferences = classLoader.loadClass("nd1")
     val readPreference = classLoader.loadClass("kqz").getDeclaredMethod("f", String::class.java, String::class.java)
@@ -127,9 +124,10 @@ internal val TwitchDisableAutoplay = twitch322Patch(
     }
 }
 
-internal val TwitchLockHighestQuality = twitch322Patch(
+internal val TwitchLockHighestQuality = patch(
     "Lock highest video quality",
     "Automatically select the highest available stream quality when playback starts while still allowing manual changes.",
+    use = false, prewarmDexKit = false,
 ) {
     val ivs = classLoader.loadClass("com.amazonaws.ivs.player.CorePlayerImpl")
     val qualityClass = classLoader.loadClass("com.amazonaws.ivs.player.Quality")
@@ -148,6 +146,10 @@ internal val TwitchLockHighestQuality = twitch322Patch(
     val getFramerate = qualityClass.getDeclaredMethod("getFramerate")
     val getBitrate = qualityClass.getDeclaredMethod("getBitrate")
 
+    check(Collection::class.java.isAssignableFrom(getQualities.returnType))
+    check(getHeight.returnType == Int::class.javaPrimitiveType && getBitrate.returnType == Int::class.javaPrimitiveType)
+    check(getFramerate.returnType == Float::class.javaPrimitiveType)
+
     val maxHeight = getPatchString(TWITCH_PREF_MAX_QUALITY, "0").toIntOrNull()?.coerceAtLeast(0) ?: 0
     val locked = WeakHashMap<Any, Boolean>()
     val applying = ThreadLocal.withInitial { false }
@@ -157,7 +159,7 @@ internal val TwitchLockHighestQuality = twitch322Patch(
             if (locked[player] == true) return
         }
         val qualities = (runCatching { getQualities.invoke(player) }.getOrNull() as? Collection<*>)
-            ?.filterNotNull().orEmpty()
+            ?.filter(qualityClass::isInstance).orEmpty()
         val videoQualities = qualities.filter { (getHeight.invoke(it) as? Int ?: 0) > 0 }
         val pool = if (maxHeight > 0) {
             videoQualities.filter { (getHeight.invoke(it) as Int) <= maxHeight }.ifEmpty { videoQualities }
@@ -205,9 +207,11 @@ internal val TwitchLockHighestQuality = twitch322Patch(
     }
 }
 
-internal val TwitchForcePip = twitch322Patch(
+internal val TwitchForcePip = patch(
     "Force picture-in-picture",
     "Enable Picture-in-Picture support and auto-PiP when leaving an active stream.",
+    use = false, prewarmDexKit = false,
+    supportedVersions = setOf(TWITCH_322),
 ) {
     val pipModule = classLoader.loadClass("com.twitchrn.player.TwitchPictureInPictureModule")
     pipModule.getDeclaredMethod("isPipSupported", Activity::class.java).hookMethod {
@@ -228,9 +232,10 @@ internal val TwitchForcePip = twitch322Patch(
     }
 }
 
-internal val TwitchStartOnFollowing = twitch322Patch(
+internal val TwitchStartOnFollowing = patch(
     "Start on Following",
     "Open the Following tab on startup instead of the Live/Discover feed.",
+    use = false, prewarmDexKit = false,
 ) {
     val switched = java.util.concurrent.atomic.AtomicBoolean(false)
     val rnFeed = classLoader.loadClass(RN_HOME_FEED)
