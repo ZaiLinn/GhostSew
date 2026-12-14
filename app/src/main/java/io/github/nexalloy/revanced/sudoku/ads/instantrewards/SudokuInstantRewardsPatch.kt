@@ -7,7 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import app.morphe.extension.shared.Logger
 import io.github.nexalloy.patch
-import io.github.nexalloy.revanced.sudoku.shared.checkSudokuVersion
+import io.github.nexalloy.revanced.sudoku.shared.SUDOKU_TARGET_VERSION
 import java.lang.reflect.Method
 
 /**
@@ -76,8 +76,8 @@ val SudokuInstantRewards = patch(
         "extra puzzles — immediately, without playing a video. This is what keeps those buttons " +
         "working once \"Remove ads\" is enabled: without it the game believes no video is " +
         "available and hands out nothing. Adapted for Easy Sudoku 5.87.0.",
+    supportedVersions = setOf(SUDOKU_TARGET_VERSION),
 ) {
-    checkSudokuVersion()
 
     RewardedAdShowFingerprint.hookMethod {
         before { param ->

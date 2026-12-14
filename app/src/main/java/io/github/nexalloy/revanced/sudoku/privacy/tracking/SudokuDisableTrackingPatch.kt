@@ -5,7 +5,7 @@ package io.github.nexalloy.revanced.sudoku.privacy.tracking
 import app.morphe.extension.shared.Logger
 import de.robv.android.xposed.XC_MethodReplacement
 import io.github.nexalloy.patch
-import io.github.nexalloy.revanced.sudoku.shared.checkSudokuVersion
+import io.github.nexalloy.revanced.sudoku.shared.SUDOKU_TARGET_VERSION
 
 val SudokuDisableTracking = patch(
     name = "Disable tracking",
@@ -13,8 +13,8 @@ val SudokuDisableTracking = patch(
         "on, and stops AppsFlyer from sending install attribution and events. The game keeps " +
         "working normally: nothing in it waits for attribution data. Adapted for Easy Sudoku " +
         "5.87.0.",
+    supportedVersions = setOf(SUDOKU_TARGET_VERSION),
 ) {
-    checkSudokuVersion()
 
     // Empty GAID + "limit ad tracking" on. Returning an empty string instead of null is
     // deliberate: plenty of SDKs call id.equals(...) without a null check and would crash —

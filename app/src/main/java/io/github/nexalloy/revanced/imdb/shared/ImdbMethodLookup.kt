@@ -10,18 +10,6 @@ import java.lang.reflect.Method
 
 /** The IMDb version the JoFSlash patches were verified against. */
 internal const val IMDB_TARGET_VERSION = "9.3.7.109370600"
-
-/**
- * The upstream patches bind to the tested target version. Fail this patch loudly (the executor
- * isolates failures, so the app's other patches still run) on any other version.
- */
-internal fun PatchExecutor.checkImdbVersion() {
-    val versionName = installedVersionName
-    check(versionName == IMDB_TARGET_VERSION) {
-        "IMDb patches are adapted for $IMDB_TARGET_VERSION only (installed: $versionName)"
-    }
-}
-
 /**
  * The one method of [className] called [methodName], mirroring the build-time methodOf helper.
  * IMDb keeps its own class names (com.imdb.*), so classes load by name. Returns null (with a

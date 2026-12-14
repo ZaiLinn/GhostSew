@@ -5,7 +5,7 @@ package io.github.nexalloy.revanced.sudoku.ads.disableadsdk
 import app.morphe.extension.shared.Logger
 import de.robv.android.xposed.XC_MethodReplacement
 import io.github.nexalloy.patch
-import io.github.nexalloy.revanced.sudoku.shared.checkSudokuVersion
+import io.github.nexalloy.revanced.sudoku.shared.SUDOKU_TARGET_VERSION
 
 /**
  * Build-time: the method body is replaced with `return-void`. Runtime equivalent: the method
@@ -18,8 +18,8 @@ val SudokuDisableAdSdk = patch(
     description = "Skips the game's AppLovin MAX mediation initialization and the ad preloading " +
         "it triggers. Use with \"Remove ads\" to suppress the game's regular ad placements. " +
         "Adapted for Easy Sudoku 5.87.0.",
+    supportedVersions = setOf(SUDOKU_TARGET_VERSION),
 ) {
-    checkSudokuVersion()
 
     AdModuleInitFingerprint.hookMethod(XC_MethodReplacement.DO_NOTHING)
     Logger.printInfo { "Sudoku: ad mediation stack never initialises" }

@@ -2,7 +2,7 @@
 package io.github.nexalloy.revanced.imdb.tracking
 
 import io.github.nexalloy.patch
-import io.github.nexalloy.revanced.imdb.shared.checkImdbVersion
+import io.github.nexalloy.revanced.imdb.shared.IMDB_TARGET_VERSION
 import io.github.nexalloy.revanced.imdb.shared.hookReturnEarly
 import io.github.nexalloy.revanced.imdb.shared.hookReturnUnit
 import io.github.nexalloy.revanced.imdb.shared.imdbMethod
@@ -14,8 +14,8 @@ val ImdbBlockTracking = patch(
         "Play install-referrer lookup. Push notifications still come through Braze. Browsing, " +
         "search and your watchlist aren't touched. Adapted for IMDb 9.3.7.109370600.",
     prewarmDexKit = false,
+    supportedVersions = setOf(IMDB_TARGET_VERSION),
 ) {
-    checkImdbVersion()
 
     // comScore: nothing is registered or started.
     imdbMethod("com.imdb.mobile.metrics.Comscore", "notifyStart")?.hookReturnEarly()

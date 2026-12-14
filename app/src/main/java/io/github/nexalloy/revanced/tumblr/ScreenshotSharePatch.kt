@@ -13,8 +13,7 @@ val TumblrDisableScreenshotShare = patch(
     name = "Disable screenshot sharing",
     description = "Stops the share sheet that pops up when you take a screenshot in the app. " +
         "Binds Tumblr $SUPPORTED_TUMBLR_VERSION.",
+    supportedVersions = setOf(SUPPORTED_TUMBLR_VERSION),
 ) {
-    if (isSupportedTumblrVersion("Disable screenshot sharing")) {
-        forceTumblrFeatureFlag("Disable screenshot sharing", "screenshotInterception", false)
-    }
+    forceTumblrFeatureFlag("Disable screenshot sharing", "screenshotInterception", false)
 }

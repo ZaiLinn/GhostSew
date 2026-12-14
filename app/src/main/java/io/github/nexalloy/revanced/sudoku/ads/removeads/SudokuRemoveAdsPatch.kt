@@ -5,7 +5,7 @@ package io.github.nexalloy.revanced.sudoku.ads.removeads
 import app.morphe.extension.shared.Logger
 import de.robv.android.xposed.XC_MethodReplacement
 import io.github.nexalloy.patch
-import io.github.nexalloy.revanced.sudoku.shared.checkSudokuVersion
+import io.github.nexalloy.revanced.sudoku.shared.SUDOKU_TARGET_VERSION
 
 /**
  * Runtime translation of the build-time stubs: every "replace the method body with `return
@@ -21,8 +21,8 @@ val SudokuRemoveAds = patch(
         "Ice and Killer Sudoku modes that are otherwise gated behind watching ads. Keep " +
         "\"Instant rewards\" enabled too, or the \"watch an ad for a hint\" buttons stop giving " +
         "anything. Adapted for Easy Sudoku 5.87.0.",
+    supportedVersions = setOf(SUDOKU_TARGET_VERSION),
 ) {
-    checkSudokuVersion()
 
     // 1) The main switch: "ads already removed". Banner, interstitials, app-open ad,
     //    preloading and the extra-mode unlocks all pass through here.

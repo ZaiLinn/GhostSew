@@ -4,7 +4,7 @@ package io.github.nexalloy.revanced.imdb.ads
 import app.morphe.extension.shared.Logger
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
-import io.github.nexalloy.revanced.imdb.shared.checkImdbVersion
+import io.github.nexalloy.revanced.imdb.shared.IMDB_TARGET_VERSION
 import io.github.nexalloy.revanced.imdb.shared.hookReturnEarly
 import io.github.nexalloy.revanced.imdb.shared.imdbMethod
 
@@ -15,8 +15,8 @@ val ImdbHideAds = patch(
         "Publisher Services and Google Ad Manager). IMDb is free with no paid ad-removal tier, so " +
         "nothing you pay for is unlocked. Adapted for IMDb 9.3.7.109370600.",
     prewarmDexKit = false,
+    supportedVersions = setOf(IMDB_TARGET_VERSION),
 ) {
-    checkImdbVersion()
 
     // init() (called from ConsumerSpecificApplicationInitializer.doNowOnThisThread) runs
     // AdRegistration.getInstance (Amazon Publisher Services) and the coroutine that calls

@@ -3,7 +3,6 @@
 // Shared feature-flag machinery adapted from patches/src/main/kotlin/hooman/morphe/patches/tumblr/featureflags/OverrideFeatureFlagsPatch.kt
 package io.github.nexalloy.revanced.tumblr
 
-import app.morphe.extension.shared.Logger
 import de.robv.android.xposed.XposedBridge
 import io.github.nexalloy.PatchExecutor
 import io.github.nexalloy.morphe.AccessFlags
@@ -28,19 +27,6 @@ internal object TumblrFeatureValueGetter : Fingerprint(
     returnType = "Ljava/lang/String;",
     parameters = listOf("Ljo8;", "Z"),
 )
-
-/**
- * Skips a patch when the host is not the release its obfuscated bindings were derived
- * from, instead of resolving fingerprints against drifted names.
- */
-internal fun PatchExecutor.isSupportedTumblrVersion(patchLabel: String): Boolean {
-    val versionName = installedVersionName
-    if (versionName == SUPPORTED_TUMBLR_VERSION) return true
-    Logger.printInfo {
-        "NexAlloy Tumblr: $patchLabel binds $SUPPORTED_TUMBLR_VERSION only, skipping (installed $versionName)"
-    }
-    return false
-}
 
 /**
  * Forces a Tumblr A/B feature flag. [flag] is the lowerCamelCase `Feature.toString()`
@@ -73,8 +59,7 @@ val TumblrDisableAdFreeBanner = patch(
     name = "Disable ad-free banner",
     description = "Hides the banner with the frog that prompts you to buy Tumblr Ad-Free. " +
         "Binds Tumblr $SUPPORTED_TUMBLR_VERSION.",
+    supportedVersions = setOf(SUPPORTED_TUMBLR_VERSION),
 ) {
-    if (isSupportedTumblrVersion("Disable ad-free banner")) {
-        forceTumblrFeatureFlag("Disable ad-free banner", "adFreeCtaBanner", false)
-    }
+    forceTumblrFeatureFlag("Disable ad-free banner", "adFreeCtaBanner", false)
 }

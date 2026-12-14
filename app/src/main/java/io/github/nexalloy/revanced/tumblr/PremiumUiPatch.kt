@@ -28,8 +28,8 @@ val TumblrEnablePremiumUi = patch(
         "It does not buy or unlock anything on Tumblr's side, so ad-free, the badge on " +
         "your blog, and anything the server checks still need a real subscription. " +
         "Use \"Hide ads\" for an actually ad-free feed. Binds Tumblr $SUPPORTED_TUMBLR_VERSION.",
+    supportedVersions = setOf(SUPPORTED_TUMBLR_VERSION),
 ) {
-    if (!isSupportedTumblrVersion("Enable premium UI")) return@patch
     runCatching {
         TumblrPremiumUserPref.hookMethod(returnConstant(true))
         XposedBridge.log("NexAlloy Tumblr: premium UI enabled (cosmetic only)")

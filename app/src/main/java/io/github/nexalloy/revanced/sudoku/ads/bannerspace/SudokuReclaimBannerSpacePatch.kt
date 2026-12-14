@@ -9,7 +9,7 @@ import app.morphe.extension.shared.Logger
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
 import io.github.nexalloy.revanced.sudoku.ads.removeads.AdUtilShowBannerFingerprint
-import io.github.nexalloy.revanced.sudoku.shared.checkSudokuVersion
+import io.github.nexalloy.revanced.sudoku.shared.SUDOKU_TARGET_VERSION
 
 private const val ATTACHED_CHILD_INDEX = "nexalloySudokuBannerLayoutChild"
 
@@ -24,8 +24,8 @@ val SudokuReclaimBannerSpace = patch(
     name = "Reclaim ad banner space",
     description = "Reclaims the horizontal banner strip on the board, in the tutorial, " +
         "in the initial guide and in the cross-hatching lesson. Adapted for Easy Sudoku 5.87.0.",
+    supportedVersions = setOf(SUDOKU_TARGET_VERSION),
 ) {
-    checkSudokuVersion()
 
     val resources = appContext.resources
     val packageName = appContext.packageName

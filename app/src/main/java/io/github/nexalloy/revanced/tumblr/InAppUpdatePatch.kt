@@ -11,8 +11,7 @@ val TumblrDisableInAppUpdate = patch(
     name = "Disable in-app update",
     description = "Turns off the in-app update check and the update prompt. " +
         "Binds Tumblr $SUPPORTED_TUMBLR_VERSION.",
+    supportedVersions = setOf(SUPPORTED_TUMBLR_VERSION),
 ) {
-    if (isSupportedTumblrVersion("Disable in-app update")) {
-        forceTumblrFeatureFlag("Disable in-app update", "inAppUpdate", false)
-    }
+    forceTumblrFeatureFlag("Disable in-app update", "inAppUpdate", false)
 }

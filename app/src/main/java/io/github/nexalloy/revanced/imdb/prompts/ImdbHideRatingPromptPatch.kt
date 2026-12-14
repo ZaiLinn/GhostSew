@@ -2,7 +2,7 @@
 package io.github.nexalloy.revanced.imdb.prompts
 
 import io.github.nexalloy.patch
-import io.github.nexalloy.revanced.imdb.shared.checkImdbVersion
+import io.github.nexalloy.revanced.imdb.shared.IMDB_TARGET_VERSION
 import io.github.nexalloy.revanced.imdb.shared.hookReturnEarly
 import io.github.nexalloy.revanced.imdb.shared.imdbMethod
 
@@ -14,8 +14,8 @@ val ImdbHideRatingPrompt = patch(
     description = "Hides the \"Like the IMDb app?\" dialog that asks you to rate the app on Google " +
         "Play. Adapted for IMDb 9.3.7.109370600.",
     prewarmDexKit = false,
+    supportedVersions = setOf(IMDB_TARGET_VERSION),
 ) {
-    checkImdbVersion()
 
     // Take show()'s own "not now" branch: it calls onDismissed and the startup carries on.
     imdbMethod("com.imdb.mobile.rateapp.RateAppDialog", "shouldAlwaysShow")?.hookReturnEarly()

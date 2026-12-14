@@ -11,8 +11,7 @@ val TumblrDisableTvTab = patch(
     name = "Disable Tumblr TV",
     description = "Removes the Tumblr TV tab from the bottom navigation bar. " +
         "Binds Tumblr $SUPPORTED_TUMBLR_VERSION.",
+    supportedVersions = setOf(SUPPORTED_TUMBLR_VERSION),
 ) {
-    if (isSupportedTumblrVersion("Disable Tumblr TV")) {
-        forceTumblrFeatureFlag("Disable Tumblr TV", "tumblrTvMobileNav", false)
-    }
+    forceTumblrFeatureFlag("Disable Tumblr TV", "tumblrTvMobileNav", false)
 }

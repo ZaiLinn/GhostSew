@@ -28,8 +28,8 @@ val TumblrDisableGiftPopup = patch(
     name = "Disable gift message popup",
     description = "Stops the popup that suggests buying TumblrMart items for other people. " +
         "Binds Tumblr $SUPPORTED_TUMBLR_VERSION.",
+    supportedVersions = setOf(SUPPORTED_TUMBLR_VERSION),
 ) {
-    if (!isSupportedTumblrVersion("Disable gift message popup")) return@patch
     runCatching {
         // The method is void, so an early return (null result) suppresses the popup
         // before it is inflated or shown, mirroring the upstream return-void injection.

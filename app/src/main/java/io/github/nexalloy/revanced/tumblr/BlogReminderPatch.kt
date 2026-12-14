@@ -23,8 +23,8 @@ val TumblrDisableBlogReminder = patch(
     name = "Disable blog notification reminder",
     description = "Stops the reminder asking you to enable notifications for blogs you visit. " +
         "Binds Tumblr $SUPPORTED_TUMBLR_VERSION.",
+    supportedVersions = setOf(SUPPORTED_TUMBLR_VERSION),
 ) {
-    if (!isSupportedTumblrVersion("Disable blog notification reminder")) return@patch
     runCatching {
         // The method is a plain boolean check, so a constant false disables the dialog
         // without touching its counters or preferences.
