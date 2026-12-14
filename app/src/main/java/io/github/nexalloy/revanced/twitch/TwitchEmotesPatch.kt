@@ -13,7 +13,8 @@ internal val TwitchThirdPartyEmotes = twitch322Patch(
         Context::class.java, String::class.java, Double::class.javaPrimitiveType, Double::class.javaPrimitiveType,
         classLoader.loadClass("xfl"),
     )
-    val thumbs = EmoteThumbnails(appContext.cacheDir)
+    val limit = getPatchString(TWITCH_PREF_ANIMATION_LIMIT, "8").toIntOrNull()?.coerceIn(0, 32) ?: 8
+    val thumbs = EmoteThumbnails(appContext.cacheDir, limit)
     val sets = EmoteSetCache(appContext.cacheDir)
     val catalog = TwitchEmoteCatalog(cache = sets, enabled = enabled)
     val recentStore = RecentEmoteStore(java.io.File(appContext.filesDir, "nexalloy-recent-emotes-v1"))

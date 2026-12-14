@@ -8,6 +8,23 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import kotlin.test.*
 
 class TwitchEmotesTest {
+    @Test fun `animation slots are bounded and reusable after detach`() {
+        val budget = AnimationBudget<Any>(1)
+        val first = Any()
+        val second = Any()
+        assertTrue(budget.beginDecode())
+        assertFalse(budget.beginDecode())
+        budget.endDecode()
+        assertTrue(budget.acquire(first))
+        assertTrue(budget.acquire(first))
+        assertFalse(budget.acquire(second))
+        assertFalse(budget.beginDecode())
+        budget.release(first)
+        assertTrue(budget.acquire(second))
+        assertFalse(AnimationBudget<Any>(0).beginDecode())
+        assertFalse(AnimationBudget<Any>(0).acquire(first))
+    }
+
     @Test fun `emote download uses decoded format and a safe filename`() {
         assertEquals("Wave.gif", emoteFilename("../Wave", "image/gif"))
         assertEquals("emote.webp", emoteFilename("/..", "image/webp"))

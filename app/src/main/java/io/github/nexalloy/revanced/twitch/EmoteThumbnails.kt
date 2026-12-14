@@ -22,8 +22,46 @@ import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
+internal const val TWITCH_PREF_ANIMATION_LIMIT = "twitch_emote_animation_limit"
+
+// Main thread only. A drawable must not keep a recycled host row alive.
+internal class AnimationBudget<T : Any>(private val limit: Int) {
+    private val playing = java.util.WeakHashMap<T, Boolean>()
+    private var decoding = 0
+
+    fun beginDecode(): Boolean {
+        if (playing.size + decoding >= limit) return false
+        decoding++
+        return true
+    }
+
+    fun endDecode() { decoding-- }
+
+    fun acquire(owner: T): Boolean {
+        if (owner in playing) return true
+        if (playing.size >= limit) return false
+        playing[owner] = true
+        return true
+    }
+
+    fun release(owner: T) { playing.remove(owner) }
+}
+
 /** Shared by picker, suggestions and detail cards. The main thread owns the queue and bindings. */
-internal class EmoteThumbnails(cache: File) {
+internal class EmoteThumbnails(cache: File, animationLimit: Int) {
+    private val budget = AnimationBudget<Animatable>(animationLimit)
+
+    fun play(image: Drawable?) {
+        if (image is Animatable && !image.isRunning && budget.acquire(image)) image.start()
+    }
+
+    fun stop(image: Drawable?) {
+        if (image is Animatable) {
+            budget.release(image)
+            image.stop()
+        }
+    }
+
     private companion object {
         const val MAX_BYTES = 8 * 1024 * 1024
         val RETRY_DELAYS = longArrayOf(1000, 4000, 15000)
@@ -77,7 +115,7 @@ internal class EmoteThumbnails(cache: File) {
             private var complete = false
             override fun onViewAttachedToWindow(view: View) {
                 if (complete) {
-                    ((view as ImageView).drawable as? Animatable)?.start()
+                    play((view as ImageView).drawable)
                     return
                 }
                 val request = ++generation
@@ -87,12 +125,12 @@ internal class EmoteThumbnails(cache: File) {
                     current.setImageDrawable(drawable)
                     complete = drawable is Animatable || !emote.isAnimated
                     onLoaded?.invoke()
-                    (drawable as? Animatable)?.start()
+                    play(drawable)
                 }
             }
             override fun onViewDetachedFromWindow(view: View) {
                 generation++
-                ((view as ImageView).drawable as? Animatable)?.stop()
+                stop((view as ImageView).drawable)
             }
         }
         if (!preservePreview) icon.setImageDrawable(null)
@@ -138,12 +176,15 @@ internal class EmoteThumbnails(cache: File) {
                     fetch(index + 1, retry)
                     return@Binding
                 }
+                // The bitmap above remains visible when the animation budget is exhausted.
+                if (!budget.beginDecode()) return@Binding
                 decoders.execute {
                     val animated = runCatching {
                         val source = ImageDecoder.createSource(ByteBuffer.wrap(bytes))
                         ImageDecoder.decodeDrawable(source) as? AnimatedImageDrawable
                     }.getOrNull()
                     main.post {
+                        budget.endDecode()
                         if (!visible()) return@post
                         if (animated == null) {
                             fetch(index + 1, retry)

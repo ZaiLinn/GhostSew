@@ -10,6 +10,7 @@ import io.github.nexalloy.morphe.reddit.REDDIT_PACKAGE
 import io.github.nexalloy.morphe.reddit.redditPatchesForVersion
 import io.github.nexalloy.revanced.twitch.TWITCH_PACKAGE
 import io.github.nexalloy.revanced.twitch.EmoteProvider
+import io.github.nexalloy.revanced.twitch.TWITCH_PREF_ANIMATION_LIMIT
 import io.github.nexalloy.revanced.twitch.TWITCH_PREF_EMOTE_SCALE
 import io.github.nexalloy.revanced.twitch.TWITCH_PREF_MAX_QUALITY
 import io.github.nexalloy.revanced.twitch.TWITCH_PREF_SPAM_KEYWORDS
@@ -76,6 +77,13 @@ internal fun appExtraSettings(packageName: String): List<SettingItem> = when (pa
             options = listOf("on" to "Enabled", "off" to "Disabled"),
         )
     } + listOf(
+        ChoiceSetting(
+            key = TWITCH_PREF_ANIMATION_LIMIT,
+            title = "Animated emote limit",
+            description = "Maximum simultaneous third-party animations in chat and the picker. Extra emotes show their first frame.",
+            defaultValue = "8",
+            options = listOf("0" to "Static only", "4" to "4", "8" to "8 (default)", "16" to "16", "32" to "32"),
+        ),
         ChoiceSetting(
             key = TWITCH_PREF_EMOTE_SCALE,
             title = "Third-party emote size",

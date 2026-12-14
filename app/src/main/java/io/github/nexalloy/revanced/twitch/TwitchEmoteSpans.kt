@@ -133,29 +133,31 @@ internal class ChatEmoteSpan(
     val destination = RectF()
     private val images = arrayOfNulls<Drawable>(layers.size)
     private var measured = emote.ratio
+    private var playback: EmoteThumbnails? = null
 
     fun bind(view: TextView, thumbs: EmoteThumbnails) {
         if (target.get() === view) return
         target = WeakReference(view)
+        playback = thumbs
         for (layer in layers.indices) if (images[layer] == null) thumbs.bind(this, layer)
     }
 
     fun pause() {
-        for (image in images) (image as? Animatable)?.stop()
+        for (image in images) playback?.stop(image)
     }
 
     fun release() {
         target.clear()
         for (image in images) {
             image?.callback = null
-            (image as? Animatable)?.stop()
+            playback?.stop(image)
         }
         images.fill(null)
     }
 
     fun display(layer: Int, image: Drawable) {
         val view = target.get() ?: return
-        (images[layer] as? Animatable)?.stop()
+        playback?.stop(images[layer])
         images[layer] = image
         image.callback = this
         if (layer == 0 && measured != emote.ratio) {
@@ -180,7 +182,7 @@ internal class ChatEmoteSpan(
     override fun invalidateDrawable(who: Drawable) {
         val view = target.get()
         if (view == null || !view.isShown || (view.text as? Spanned)?.getSpanStart(this) == -1) {
-            (who as? Animatable)?.stop()
+            playback?.stop(who)
         } else view.invalidate()
     }
 
@@ -223,7 +225,7 @@ internal class ChatEmoteSpan(
             val w = image.intrinsicWidth * scale / 2
             val h = image.intrinsicHeight * scale / 2
             image.setBounds((cx - w).roundToInt(), (cy - h).roundToInt(), (cx + w).roundToInt(), (cy + h).roundToInt())
-            if (image is Animatable && !image.isRunning) image.start()
+            if (image is Animatable && !image.isRunning) playback?.play(image)
             image.draw(canvas)
         }
     }
