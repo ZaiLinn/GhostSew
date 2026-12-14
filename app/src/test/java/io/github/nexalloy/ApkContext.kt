@@ -18,11 +18,15 @@ class ApkContext(apkPath: String) : Closeable {
     val dexkit: DexKitBridge
     val jadx: JadxDecompiler
     val appVersion: AppVersion
+    val versionName: String
 
     init {
         dexkit = setupDexKit(apkPath)
         jadx = setupJadx(apkPath)
-        appVersion = jadx.getAppVersion()
+        versionName = jadx.getVersionName()
+        // X and Music can append a build suffix to the numeric version.
+        val numericPrefix = Regex("""\d+(\.\d+)*""").find(versionName)?.value
+        appVersion = AppVersion(numericPrefix ?: versionName)
     }
 
     companion object {
@@ -71,16 +75,12 @@ class ApkContext(apkPath: String) : Closeable {
         return jadx
     }
 
-    private fun JadxDecompiler.getAppVersion(): AppVersion {
+    private fun JadxDecompiler.getVersionName(): String {
         val manifest = AndroidManifestParser(
             AndroidManifestParser.getAndroidManifest(resources),
             EnumSet.of(AppAttribute.VERSION_NAME),
             JadxSecurity(JadxSecurityFlag.none())
         )
-        // Keep only the leading dotted-numeric part: X uses version names like
-        // "12.46.1-prod.01" and YT Music appends "-SECONDARY".
-        val versionName = manifest.parse().versionName!!
-        val numericPrefix = Regex("""\d+(\.\d+)*""").find(versionName)?.value
-        return AppVersion(numericPrefix ?: versionName)
+        return requireNotNull(manifest.parse().versionName)
     }
 }

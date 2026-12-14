@@ -1,6 +1,7 @@
 package io.github.nexalloy
 
 import io.github.nexalloy.morphe.Fingerprint
+import io.github.nexalloy.revanced.twitch.inspectTwitchBundle
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
@@ -351,13 +352,30 @@ class FingerprintsKtTest(val apkPath: Path) {
             packageNames.addAll(findFingerprintPackages("src/main/java/io/github/nexalloy/morphe/shared"))
         }
 
-        return packageNames.distinct().map { packageName ->
+        val tests = packageNames.distinct().mapTo(mutableListOf()) { packageName ->
             val group = FingerprintTestReport.Group(packageName)
             report.groups.add(group)
             var category = packageName.split(".").drop(5).joinToString(".")
             if (category == "") category = "shared"
             DynamicTest.dynamicTest(category) { testFingerprints(app, group) }
-        }.iterator()
+        }
+        if (app == "twitch") {
+            val group = FingerprintTestReport.Group("twitch.hermes")
+            report.groups.add(group)
+            tests.add(DynamicTest.dynamicTest("Hermes bundle and feature offsets") {
+                try {
+                    group.results.addAll(inspectTwitchBundle(apkPath, context.versionName))
+                    val failures = group.results.filter { it.status != "matched" }
+                    assertTrue(failures.isEmpty()) { failures.joinToString { it.fingerprint } }
+                } catch (e: Exception) {
+                    group.error = e.stackTraceToString()
+                    throw e
+                } finally {
+                    group.completed = true
+                }
+            })
+        }
+        return tests.iterator()
     }
 
     // endregion

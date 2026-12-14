@@ -11,6 +11,19 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 
 class TwitchHermesPatchTest {
+    @Test fun `bundle mismatch blocks every feature even with intact edit sites`() {
+        val bytes = ByteArray(TWITCH_HERMES_SIZE)
+        for (edit in twitchHermesEdits) edit.original.hexToByteArray().copyInto(bytes, edit.offset)
+        val check = inspectHermesBytes(bytes, "32.2.0")
+        assertEquals("failed", check.first().status)
+        assertEquals(TwitchHermesFeature.entries.size, check.count { it.status == "unvalidated" })
+        val edit = twitchHermesEdits.first()
+        bytes[edit.offset]++
+        val changed = inspectHermesBytes(bytes, "32.2.0").drop(1)
+        assertEquals(edit.feature.name, changed.single { it.status == "failed" }.fingerprint)
+        assertTrue(inspectHermesBytes(ByteArray(0), "32.2.0").all { it.status == "failed" })
+    }
+
     @Test
     fun `selected edits keep disabled features and update the Hermes footer`() {
         verifyBundle(setOf(TwitchHermesFeature.CLIPS, TwitchHermesFeature.BITS, TwitchHermesFeature.AUTOPLAY))
