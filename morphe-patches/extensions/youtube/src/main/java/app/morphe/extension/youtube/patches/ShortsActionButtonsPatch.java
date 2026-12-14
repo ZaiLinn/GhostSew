@@ -52,16 +52,6 @@ import app.morphe.extension.youtube.videoplayer.ShortsDownloadButton;
 @SuppressWarnings("unused")
 public final class ShortsActionButtonsPatch {
 
-    /**
-     * The Shorts watch fragment. Its method is added during patching.
-     */
-    public interface ReelWatchFragment {
-        /**
-         * Turns on the clear screen, the same as its item in the Shorts player menu.
-         */
-        void patch_enterClearScreen();
-    }
-
     private static final String CLEAR_SCREEN_ICON = "morphe_shorts_clear_screen";
 
     private static final int ICON_SIZE = dp(28);
@@ -116,8 +106,8 @@ public final class ShortsActionButtonsPatch {
     /** Rows right below the header, which the buttons are placed below while they are shown. */
     private static List<WeakReference<View>> headerRowRefs = new ArrayList<>();
 
-    /** The Shorts fragment that started playback last, which the clear screen is turned on for. */
-    private static WeakReference<ReelWatchFragment> reelWatchFragmentRef = new WeakReference<>(null);
+    // A neighboring Short may start playback before the visible one leaves the screen.
+    private static final Map<View, Runnable> clearScreenActions = new WeakHashMap<>();
 
     /** Roots of the Shorts fragments with a listener. */
     private static final Map<View, Boolean> roots = new WeakHashMap<>();
@@ -165,11 +155,8 @@ public final class ShortsActionButtonsPatch {
         return text;
     }
 
-    /**
-     * Injection point. Called when a Shorts fragment starts playback.
-     */
-    public static void setReelWatchFragment(ReelWatchFragment fragment) {
-        reelWatchFragmentRef = new WeakReference<>(fragment);
+    public static void bindClearScreen(View root, Runnable action) {
+        clearScreenActions.put(root, action);
     }
 
     /**
@@ -358,14 +345,19 @@ public final class ShortsActionButtonsPatch {
         return true;
     }
 
-    private static void enterClearScreen() {
-        ReelWatchFragment fragment = reelWatchFragmentRef.get();
-        if (fragment == null) {
-            Logger.printDebug(() -> "No Shorts fragment for the clear screen");
-            return;
+    private static void enterClearScreen(View button) {
+        for (View view = button; view != null; view = getParentView(view)) {
+            Runnable action = clearScreenActions.get(view);
+            if (action != null) {
+                try {
+                    action.run();
+                } catch (Exception ex) {
+                    Logger.printException(() -> "Could not enter Shorts clear screen", ex);
+                }
+                return;
+            }
         }
-        Logger.printDebug(() -> "Turning on the clear screen");
-        fragment.patch_enterClearScreen();
+        Logger.printDebug(() -> "No watch fragment for this Shorts overlay");
     }
 
     private static void download() {
@@ -411,8 +403,64 @@ public final class ShortsActionButtonsPatch {
             }
         }
 
+        private void clearScreen(View button) {
+            ViewGroup overlay = overlayRef.get();
+            if (overlay == null) return;
+            String videoId = VideoInformation.getVideoId();
+            enterClearScreen(button);
+            // Some player configurations accept the native state without hiding the controls.
+            button.postDelayed(() -> {
+                if (!isDrawn(button) || !videoId.equals(VideoInformation.getVideoId())
+                        || !isDescendant(overlay, button)) return;
+                List<View> buttons = findActionButtons(overlay);
+                if (buttons.size() >= MIN_ACTION_BUTTONS && isDrawn(buttons.get(0))) {
+                    hideOverlayUntilTap(overlay, videoId);
+                }
+            }, 500);
+        }
+
+        private String clearedVideoId;
+        private float previousAlpha;
+        private View restoreTarget;
+
+        private void hideOverlayUntilTap(ViewGroup overlay, String videoId) {
+            if (restoreTarget != null) return;
+            // The video surface is outside reel_player_overlay_container. Keep the
+            // container touchable so a tap restores it and the pager can still intercept swipes.
+            View target = new View(overlay.getContext());
+            target.setTag(OWN_VIEW_TAG);
+            target.setOnClickListener(v -> restoreOverlay(overlay));
+            target.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View v) {}
+
+                @Override public void onViewDetachedFromWindow(View v) {
+                    if (restoreTarget == v) {
+                        restoreOverlayAlpha(overlay);
+                        overlay.post(() -> overlay.removeView(v));
+                    }
+                }
+            });
+            restoreTarget = target;
+            clearedVideoId = videoId;
+            previousAlpha = overlay.getAlpha();
+            overlay.addView(target, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            overlay.setAlpha(0f);
+        }
+
+        private void restoreOverlayAlpha(ViewGroup overlay) {
+            restoreTarget = null;
+            if (overlay.getAlpha() == 0f) overlay.setAlpha(previousAlpha);
+        }
+
+        private void restoreOverlay(ViewGroup overlay) {
+            View target = restoreTarget;
+            if (target == null) return;
+            restoreOverlayAlpha(overlay);
+            overlay.removeView(target);
+        }
+
         @Nullable
-        private static LinearLayout createLayout(Context context) {
+        private LinearLayout createLayout(Context context) {
             LinearLayout layout = new LinearLayout(context);
             layout.setOrientation(LinearLayout.VERTICAL);
             layout.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -422,7 +470,7 @@ public final class ShortsActionButtonsPatch {
             if (showClearScreenButton()) {
                 layout.addView(createCell(context, CLEAR_SCREEN_ICON,
                         str("morphe_shorts_clear_screen_button_label"),
-                        v -> enterClearScreen()));
+                        this::clearScreen));
             }
             if (showDownloadButton()) {
                 layout.addView(createCell(context, ShortsDownloadButton.DOWNLOAD_ICON,
@@ -488,6 +536,11 @@ public final class ShortsActionButtonsPatch {
                 return;
             }
 
+            if (restoreTarget != null) {
+                if (overlay.getAlpha() == 0f && clearedVideoId.equals(VideoInformation.getVideoId())) return;
+                restoreOverlay(overlay);
+            }
+
             List<View> buttons = getButtons(overlay);
             // Between scans, only if the app replaced the buttons.
             if (scan || buttons.size() != buttonRefs.size()) {
@@ -531,6 +584,9 @@ public final class ShortsActionButtonsPatch {
 
             if (layout == null) {
                 return;
+            }
+            if (overlay.indexOfChild(layout) != overlay.getChildCount() - 1) {
+                layout.bringToFront();
             }
             if (layout.getVisibility() != View.VISIBLE) {
                 layout.setVisibility(View.VISIBLE);

@@ -38,16 +38,11 @@ internal object ShortsFragmentViewCreatedFingerprint : Fingerprint(
     )
 )
 
-/**
- * Called when the Shorts watch fragment starts playback.
- */
-internal object ReelWatchFragmentStartPlaybackFingerprint : Fingerprint(
+/** Each watch fragment returns the root containing its own player overlay. */
+internal object ReelWatchFragmentCreateViewFingerprint : Fingerprint(
     classFingerprint = ReelWatchFragmentClassFingerprint,
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "V",
-    filters = listOf(
-        string("r_fs")
-    )
+    returnType = "Landroid/view/View;",
+    parameters = listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;")
 )
 
 /**

@@ -1,6 +1,6 @@
 package io.github.nexalloy
 
-import io.github.nexalloy.morphe.youtube.layout.shortsactionbuttons.ReelWatchFragmentStartPlaybackFingerprint
+import io.github.nexalloy.morphe.youtube.layout.shortsactionbuttons.ReelWatchFragmentCreateViewFingerprint
 import io.github.nexalloy.morphe.youtube.layout.shortsactionbuttons.SetClearScreenStateFingerprint
 import io.github.nexalloy.morphe.youtube.layout.shortsactionbuttons.ShortsFragmentViewCreatedFingerprint
 import io.github.nexalloy.morphe.youtube.layout.shortsactionbuttons.clearScreenActiveStateField
@@ -16,7 +16,9 @@ class ShortsActionButtonsTest {
             with(bridge) {
                 ShortsFragmentViewCreatedFingerprint()
                 val setter = SetClearScreenStateFingerprint()
-                assertEquals(ReelWatchFragmentStartPlaybackFingerprint().declaredClassName, setter.declaredClassName)
+                assertEquals(ReelWatchFragmentCreateViewFingerprint().declaredClassName, setter.declaredClassName)
+                assertEquals("Latoy;->ad(Lblty;)V", setter.descriptor)
+                assertEquals("Lblty;->c:Lblty;", clearScreenActiveStateField().descriptor)
                 assertEquals(clearScreenActiveStateField().typeName, setter.paramTypeNames.single())
             }
         }

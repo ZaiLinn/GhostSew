@@ -8,6 +8,7 @@
 package io.github.nexalloy.morphe.youtube.layout.shortsactionbuttons
 
 import android.view.View
+import java.lang.ref.WeakReference
 import app.morphe.extension.youtube.patches.ShortsActionButtonsPatch
 import de.robv.android.xposed.XC_MethodReplacement
 import io.github.nexalloy.hookMethod
@@ -55,16 +56,15 @@ val shortsActionButtonsPatch = patch(
         val setClearScreenStateMethod = SetClearScreenStateFingerprint.method
         val activeStateField = ::clearScreenActiveStateField.field.apply { isAccessible = true }
 
-        ReelWatchFragmentStartPlaybackFingerprint.hookMethod {
-            before {
-                val fragment = it.thisObject ?: return@before
-                // The extension keeps only a weak reference, so the fragment is held here.
-                reelWatchFragment = object : ShortsActionButtonsPatch.ReelWatchFragment {
-                    override fun patch_enterClearScreen() {
-                        setClearScreenStateMethod.invoke(fragment, activeStateField.get(null))
+        ReelWatchFragmentCreateViewFingerprint.hookMethod {
+            after {
+                val root = it.result as? View ?: return@after
+                val fragment = WeakReference(it.thisObject)
+                ShortsActionButtonsPatch.bindClearScreen(root) {
+                    fragment.get()?.let { owner ->
+                        setClearScreenStateMethod.invoke(owner, activeStateField.get(null))
                     }
                 }
-                ShortsActionButtonsPatch.setReelWatchFragment(reelWatchFragment!!)
             }
         }
     }
@@ -73,5 +73,3 @@ val shortsActionButtonsPatch = patch(
         SwitchPreference("morphe_shorts_download_action_button")
     )
 }
-
-private var reelWatchFragment: ShortsActionButtonsPatch.ReelWatchFragment? = null
