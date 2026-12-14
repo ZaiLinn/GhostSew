@@ -15,7 +15,7 @@ class MorpheStringResourcesTest {
     private val arrayDefRegex = Regex("""<string-array\s+name="([^"]+)"""")
     private val stringRefRegex = Regex("""\b(?:str|sf|sfc|StringRef)\(\s*"(morphe_[a-zA-Z0-9_]+)"""")
     private val arrayRefRegex = Regex("""\bgetStringArray\(\s*"(morphe_[a-zA-Z0-9_]+)"""")
-    private val drawableRefRegex = Regex("""ResourceType\.DRAWABLE\s*,\s*"(morphe_[a-zA-Z0-9_]+)"""")
+    private val drawableRefRegex = Regex("""(?:ResourceType\.DRAWABLE\s*,|\bCLEAR_SCREEN_ICON\s*=)\s*"(morphe_[a-zA-Z0-9_]+)"""")
 
     private fun activeExtensionFiles(): List<File> {
         val extensionsDir = File("../morphe-patches/extensions")
