@@ -63,6 +63,10 @@ class TwitchHermesPatchTest {
         verifyBundle(setOf(TwitchHermesFeature.CHAT_PIN))
     }
 
+    @Test fun `detailed moderation and timestamps coexist on the stock bundle`() {
+        verifyBundle(setOf(TwitchHermesFeature.DELETED_MESSAGES, TwitchHermesFeature.TIMESTAMPS))
+    }
+
     private fun verifyBundle(features: Set<TwitchHermesFeature>) {
         val apk = File(System.getenv("TWITCH_TEST_APK") ?: "binaries/tv.twitch.android.app_32.2.0.apk")
         assumeTrue(apk.isFile, "Supply Twitch 32.2.0 base APK through TWITCH_TEST_APK")
@@ -111,7 +115,7 @@ class TwitchHermesPatchTest {
 
     @Test
     fun `only the selected Twitch patches are toggleable`() {
-        assertEquals(22, TwitchPatches.count { it.isToggleable })
+        assertEquals(29, TwitchPatches.count { it.isToggleable })
         assertEquals(1, TwitchPatches.count { it.name == "Auto-claim channel points" })
         assertTrue(TwitchPatches.single { it.name == "Download clips" }.isToggleable)
     }

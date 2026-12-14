@@ -19,6 +19,16 @@ class TwitchChatFilterTest {
         assertEquals(privmsg, filterDeletedChatFrames(clearMsg + privmsg + clearChat))
     }
 
+    @Test fun `detailed moderation keeps targeted events and preserves the room on full clears`() {
+        val delete = "@target-msg-id=a :tmi.twitch.tv CLEARMSG #one :hey\r\n"
+        val timeout = "@ban-duration=30;target-user-id=17 :tmi.twitch.tv CLEARCHAT #one :bob\r\n"
+        val clear = ":tmi.twitch.tv CLEARCHAT #one\r\n"
+        assertEquals(delete + timeout, filterDeletedChatFrames(delete + clear + timeout, true))
+        assertNull(filterDeletedChatFrames(clear, true))
+        assertEquals(7, deletedBodyStart("Alice: hi", 5))
+        assertEquals(5, deletedBodyStart("Alice waves", 5))
+    }
+
     @Test fun `stripChatBadges clears badges and badge-info tags on PRIVMSG only`() {
         val privmsg = "@badge-info=subscriber/24;badges=subscriber/24,vip/1;color=#FF0000 :bob!bob@bob.tmi.twitch.tv PRIVMSG #test :hi badges=keep"
         val expected = "@badge-info=;badges=;color=#FF0000 :bob!bob@bob.tmi.twitch.tv PRIVMSG #test :hi badges=keep"

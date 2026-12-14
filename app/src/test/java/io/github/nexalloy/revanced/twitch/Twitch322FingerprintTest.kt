@@ -15,6 +15,8 @@ class Twitch322FingerprintTest {
             assertEquals("Lhs;->a(Lretrofit2/adapter/rxjava2/Result;Z)Lgs;", twitchAdResponse(bridge).descriptor)
             assertEquals("Lajj;->invoke(Ljava/lang/Object;)Ljava/lang/Object;", twitchBrowseAd(bridge).descriptor)
             assertEquals("Lcom/twitchrn/player/TwitchVideoAdView;->setVastXml(Ljava/lang/String;)V", twitchVideoAdVast(bridge).descriptor)
+            assertEquals("a300", twitchDeletedLine(bridge).declaredClassName)
+            assertEquals("v76", twitchChatGroupConstructor(bridge).declaredClassName)
             val inputMethods = bridge.findMethod { matcher { declaredClass(EMOTE_INPUT_VIEW) } }
             for (method in listOf("onAttachedToWindow()V", "handleUserEdit()V",
                 "applyEmoteSpans(Z)V", "onSelectionChanged(II)V",

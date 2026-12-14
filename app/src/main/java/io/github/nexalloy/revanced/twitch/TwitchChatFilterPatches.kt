@@ -35,12 +35,16 @@ internal fun ircPrivmsgBody(line: String): String? {
     return if (bodySep >= 0) trimmed.substring(bodySep + 2) else trimmed.substring(sep + 2)
 }
 
-internal fun filterDeletedChatFrames(frame: String): String? {
+internal fun filterDeletedChatFrames(frame: String, detailed: Boolean = false): String? {
     if ("CLEARMSG" !in frame && "CLEARCHAT" !in frame) return frame
     val lines = frame.split('\n')
     val kept = lines.filter { line ->
         val cmd = ircCommand(line)
-        cmd != "CLEARMSG" && cmd != "CLEARCHAT"
+        when (cmd) {
+            "CLEARMSG" -> detailed
+            "CLEARCHAT" -> detailed && line.substringAfter("CLEARCHAT #", "").substringAfter(" :", "").isNotBlank()
+            else -> true
+        }
     }
     if (kept.all { it.isEmpty() || it == "\r" }) return null
     return kept.joinToString("\n")
@@ -104,15 +108,16 @@ internal fun filterChatSpam(frame: String, extraKeywords: List<String> = emptyLi
 
 internal val TwitchShowDeletedMessages = twitch322Patch(
     "Show deleted messages",
-    "Prevent moderator CLEARMSG and CLEARCHAT events from removing messages in chat.",
+    "Keep deleted chat messages with a strikethrough and a status label. Preserve chat on full clears.",
 ) {
     ::twitchWebSocketTextMessage.hookMethod {
         before { param ->
             val frame = param.args[1] as? String ?: return@before
-            val filtered = filterDeletedChatFrames(frame)
+            val filtered = filterDeletedChatFrames(frame, twitchDetailedDeletes)
             if (filtered == null) param.result = null else param.args[1] = filtered
         }
     }
+    installDeletedLines()
 }
 
 internal val TwitchHideChatBadges = twitch322Patch(

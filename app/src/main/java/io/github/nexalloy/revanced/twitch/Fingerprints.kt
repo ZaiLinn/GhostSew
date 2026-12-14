@@ -44,3 +44,21 @@ internal val twitchWebSocketTextMessage = findMethodDirect {
         }
     }.single()
 }
+
+internal val twitchDeletedLine = findMethodDirect {
+    findMethod { matcher {
+        paramTypes("java.lang.String", "android.text.SpannedString", "android.content.Context",
+            "tv.twitch.android.core.mvp.viewdelegate.EventDispatcher", "boolean")
+        returnType("android.text.Spanned")
+    } }.single()
+}
+
+internal val twitchChatGroupConstructor = findMethodDirect {
+    val builder = findMethod { matcher {
+        paramCount(21)
+        usingStrings("<", ">")
+    } }.single()
+    builder.instructions.mapNotNull { it.methodRef }.single {
+        it.name == "<init>" && it.paramTypeNames == List(5) { "java.lang.CharSequence" } + "boolean"
+    }
+}

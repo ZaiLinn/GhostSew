@@ -102,6 +102,11 @@ fun main(args: Array<String>) {
             byteArrayOf(0x95.toByte(), showRegister, 0x95.toByte(), showRegister, 0x95.toByte(), showRegister))
         falseProperty("ChatMessageRowComponent", "hideTimestamp", "chat_timestamps")
         replace("useClipAutoAdvance", "autoplay_next_video_off", hex("44 0c 07 01 ${id8("enabled")}"), hex("96 0c 10 0c 0c"))
+        // Use the existing detailed rendering of targeted IRC moderation events.
+        // Keep the room-clear branch and the message ID / sender matching unchanged.
+        replace("applyModeration", "deleted_messages", hex("3b 04 01 2a b0 53 04"), hex("95 04 95 04 b0 53 04"))
+        replace("applyModeration", "deleted_messages", hex("3b 08 01 2b 91 07 ff 12 01 00"),
+            hex("91 08 25 1b 01 00 96 07 96 07"))
         val enqueue = matchingFunction(hex("34 05 00 89 08 01 34 06 01 3b 09 06"))
         check(enqueue.name == "enqueue")
         returnUndefined(enqueue, "disable_analytics")
@@ -124,6 +129,7 @@ fun main(args: Array<String>) {
     manifest = json.loads((work / "edits.json").read_text())
 
 groups = {
+    "deleted_messages": "DELETED_MESSAGES",
     "hide_extensions": "EXTENSIONS",
     "hide_display_ads": "DISPLAY_ADS",
     "hide_clips": "CLIPS",
@@ -152,7 +158,7 @@ internal const val TWITCH_HERMES_SIZE = {length}
 internal const val TWITCH_HERMES_SHA256 = "{manifest['sourceSha256']}"
 
 internal enum class TwitchHermesFeature {{
-    ANALYTICS, AUTOPLAY, BITS, CHAT_HIGHLIGHTS, CHAT_PIN, CLIPS, DISPLAY_ADS, EXTENSIONS, MATURE_WARNING, PLAYER_BUTTONS, SUBSCRIPTIONS, TIMESTAMPS,
+    ANALYTICS, AUTOPLAY, BITS, CHAT_HIGHLIGHTS, CHAT_PIN, CLIPS, DELETED_MESSAGES, DISPLAY_ADS, EXTENSIONS, MATURE_WARNING, PLAYER_BUTTONS, SUBSCRIPTIONS, TIMESTAMPS,
 }}
 
 internal data class TwitchHermesEdit(

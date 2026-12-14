@@ -14,6 +14,7 @@ import java.security.DigestInputStream
 import java.security.DigestOutputStream
 import java.security.MessageDigest
 
+@Volatile internal var twitchDetailedDeletes = false
 private const val TWITCH_BUNDLE_NAME = "index.android.bundle"
 private const val HERMES_FOOTER_BYTES = 20
 
@@ -38,6 +39,7 @@ internal val TwitchHermesSupport = patch("<Twitch React Native>", prewarmDexKit 
         TwitchHermesFeature.CHAT_HIGHLIGHTS to TwitchHideChatHighlights,
         TwitchHermesFeature.CHAT_PIN to TwitchAutoHideChatPin,
         TwitchHermesFeature.CLIPS to TwitchHideClips,
+        TwitchHermesFeature.DELETED_MESSAGES to TwitchShowDeletedMessages,
         TwitchHermesFeature.DISPLAY_ADS to TwitchHideDisplayAds,
         TwitchHermesFeature.EXTENSIONS to TwitchHideExtensions,
         TwitchHermesFeature.MATURE_WARNING to TwitchHideMatureWarning,
@@ -77,6 +79,7 @@ internal val TwitchHermesSupport = patch("<Twitch React Native>", prewarmDexKit 
                     false
                 }
             }
+            twitchDetailedDeletes = prepared && TwitchHermesFeature.DELETED_MESSAGES in enabled
             if (!prepared) return@before
             loadFile.invoke(param.thisObject, bundle.absolutePath, url, param.args[2])
             param.result = null
