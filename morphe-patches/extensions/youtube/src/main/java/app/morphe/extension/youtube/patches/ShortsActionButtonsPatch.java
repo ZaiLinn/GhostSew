@@ -13,6 +13,7 @@ import static app.morphe.extension.shared.ui.Dim.dp;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -101,11 +102,6 @@ public final class ShortsActionButtonsPatch {
     /** Tag of the views of this patch, which are not buttons or rows of the app. */
     private static final Object OWN_VIEW_TAG = new Object();
 
-    /** Menu button of the Shorts header that the buttons are placed below, found by the last scan. */
-    private static WeakReference<View> headerButtonRef = new WeakReference<>(null);
-    /** Rows right below the header, which the buttons are placed below while they are shown. */
-    private static List<WeakReference<View>> headerRowRefs = new ArrayList<>();
-
     // A neighboring Short may start playback before the visible one leaves the screen.
     private static final Map<View, Runnable> clearScreenActions = new WeakHashMap<>();
 
@@ -173,45 +169,89 @@ public final class ShortsActionButtonsPatch {
             }
 
             roots.put(root, Boolean.TRUE);
-            root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
-                /** Columns of buttons, by the overlay of the Short they are in. */
-                private final Map<ViewGroup, Column> columns = new WeakHashMap<>();
-                private long lastScan;
-
-                @Override
-                public boolean onPreDraw() {
-                    try {
-                        final long now = System.currentTimeMillis();
-                        final boolean scan = now - lastScan >= SCAN_INTERVAL_MILLISECONDS;
-                        if (scan) {
-                            lastScan = now;
-                            attachColumns(root, columns);
-                            if (showButtons) {
-                                findHeader(root.getRootView());
-                            }
-                        }
-                        for (Column column : columns.values()) {
-                            column.update(scan);
-                        }
-                    } catch (Exception ex) {
-                        Logger.printException(() -> "onPreDraw failure", ex);
-                    }
-                    return true;
-                }
-            });
+            Tracker tracker = new Tracker(root, showButtons);
+            root.addOnAttachStateChangeListener(tracker);
+            if (root.isAttachedToWindow()) tracker.onViewAttachedToWindow(root);
         } catch (Exception ex) {
             Logger.printException(() -> "onShortsViewCreated failure", ex);
         }
     }
 
-    private static void attachColumns(ViewGroup root, Map<ViewGroup, Column> columns) {
-        List<ViewGroup> overlays = new ArrayList<>();
-        findOverlays(root, overlays);
-        for (ViewGroup overlay : overlays) {
-            if (!columns.containsKey(overlay)) {
-                columns.put(overlay, new Column(overlay));
-                Logger.printDebug(() -> "Shorts action buttons added to an overlay, overlays: " + columns.size());
+    /** The tree observer belongs to the window, so unregister when leaving Shorts. */
+    private static final class Tracker implements View.OnAttachStateChangeListener,
+            ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnPreDrawListener {
+        private final ViewGroup root;
+        private final Header header;
+        private final List<Column> columns = new ArrayList<>();
+        private final List<ViewGroup> overlays = new ArrayList<>();
+        private boolean dirty;
+        private long nextScan;
+
+        Tracker(ViewGroup root, boolean showButtons) {
+            this.root = root;
+            header = showButtons ? new Header() : null;
+        }
+
+        @Override public void onViewAttachedToWindow(View view) {
+            dirty = true;
+            nextScan = 0;
+            ViewTreeObserver observer = root.getViewTreeObserver();
+            observer.addOnGlobalLayoutListener(this);
+            observer.addOnPreDrawListener(this);
+        }
+
+        @Override public void onViewDetachedFromWindow(View view) {
+            ViewTreeObserver observer = root.getViewTreeObserver();
+            if (observer.isAlive()) {
+                observer.removeOnGlobalLayoutListener(this);
+                observer.removeOnPreDrawListener(this);
             }
+        }
+
+        @Override public void onGlobalLayout() {
+            if (dirty) return;
+            dirty = true;
+            long delay = nextScan - SystemClock.uptimeMillis();
+            if (delay > 0) root.postInvalidateDelayed(delay);
+        }
+
+        @Override public boolean onPreDraw() {
+            if (!root.isAttachedToWindow() || !root.isShown()) return true;
+            try {
+                // Translation and alpha can change without a layout pass. Only read cached
+                // views on those frames, and coalesce bursts of layout changes during paging.
+                boolean scan = dirty && SystemClock.uptimeMillis() >= nextScan;
+                if (scan) {
+                    dirty = false;
+                    nextScan = SystemClock.uptimeMillis() + SCAN_INTERVAL_MILLISECONDS;
+                    refreshColumns();
+                    if (header != null && !columns.isEmpty()) header.findHeader(root.getRootView());
+                }
+                if (header != null && !columns.isEmpty()) header.updatePosition(root.getRootView());
+                for (int i = 0; i < columns.size(); i++) columns.get(i).update(scan);
+            } catch (Exception ex) {
+                Logger.printException(() -> "onPreDraw failure", ex);
+            }
+            return true;
+        }
+
+        private void refreshColumns() {
+            overlays.clear();
+            findOverlays(root, overlays);
+            for (int i = columns.size() - 1; i >= 0; i--) {
+                Column column = columns.get(i);
+                ViewGroup overlay = column.overlayRef.get();
+                if (!overlays.remove(overlay)) {
+                    columns.remove(i);
+                    column.restore();
+                    if (overlay != null) {
+                        column.restoreOverlay(overlay);
+                        if (column.layout != null) overlay.removeView(column.layout);
+                    }
+                }
+            }
+            for (int i = 0; i < overlays.size(); i++) columns.add(new Column(overlays.get(i), header));
+            overlays.clear();
         }
     }
 
@@ -226,31 +266,59 @@ public final class ShortsActionButtonsPatch {
         }
     }
 
-    /**
-     * Finds the menu button at the top right of the Shorts header, and the rows right below the header.
-     */
-    private static void findHeader(View window) {
-        final int width = window.getWidth();
-        final int height = window.getHeight();
-        if (width <= 0 || height <= 0 || !(window instanceof ViewGroup group)) {
-            return;
-        }
-        View[] button = new View[1];
-        int[] buttonBounds = new int[4];
-        findHeaderButton(group, 0, 0, width, height, button, buttonBounds);
-        headerButtonRef = new WeakReference<>(button[0]);
+    private static final class Header {
+        private WeakReference<View> headerButtonRef = new WeakReference<>(null);
+        private final List<WeakReference<View>> headerRowRefs = new ArrayList<>();
+        private final int[] location = new int[2];
+        private boolean visible;
+        private float centerX;
+        private int bottom;
 
-        List<WeakReference<View>> refs = new ArrayList<>();
-        if (button[0] != null) {
-            final int buttonBottom = buttonBounds[1] + buttonBounds[3];
-            List<View> rows = new ArrayList<>();
-            findHeaderRows(group, 0, 0, Math.round(width * MIN_HEADER_ROW_WIDTH_FRACTION),
-                    buttonBottom - HEADER_ROW_OVERLAP, buttonBottom + MAX_HEADER_ROW_GAP, rows);
-            for (View row : rows) {
-                refs.add(new WeakReference<>(row));
+        // All pages in the pager share the same window coordinates for the header.
+        private void updatePosition(View window) {
+            View button = headerButtonRef.get();
+            if (button == null || button.getRootView() != window || !isDrawn(button)) {
+                visible = false;
+                return;
+            }
+            button.getLocationInWindow(location);
+            centerX = location[0] + button.getWidth() / 2f;
+            bottom = location[1] + button.getHeight();
+            for (int i = 0; i < headerRowRefs.size(); i++) {
+                View row = headerRowRefs.get(i).get();
+                if (row != null && isDrawn(row)) {
+                    row.getLocationInWindow(location);
+                    bottom = Math.max(bottom, location[1] + row.getHeight());
+                }
+            }
+            visible = true;
+        }
+
+        /**
+         * Finds the menu button at the top right of the Shorts header, and the rows right below the header.
+         */
+        private void findHeader(View window) {
+            final int width = window.getWidth();
+            final int height = window.getHeight();
+            if (width <= 0 || height <= 0 || !(window instanceof ViewGroup group)) {
+                return;
+            }
+            View[] button = new View[1];
+            int[] buttonBounds = new int[4];
+            findHeaderButton(group, 0, 0, width, height, button, buttonBounds);
+            headerButtonRef = new WeakReference<>(button[0]);
+
+            headerRowRefs.clear();
+            if (button[0] != null) {
+                final int buttonBottom = buttonBounds[1] + buttonBounds[3];
+                List<View> rows = new ArrayList<>();
+                findHeaderRows(group, 0, 0, Math.round(width * MIN_HEADER_ROW_WIDTH_FRACTION),
+                        buttonBottom - HEADER_ROW_OVERLAP, buttonBottom + MAX_HEADER_ROW_GAP, rows);
+                for (View row : rows) {
+                    headerRowRefs.add(new WeakReference<>(row));
+                }
             }
         }
-        headerRowRefs = refs;
     }
 
     private static void findHeaderButton(ViewGroup group, int offsetX, int offsetY, int width, int height,
@@ -295,8 +363,7 @@ public final class ShortsActionButtonsPatch {
                                        int minTop, int maxTop, List<View> rows) {
         for (int i = 0, count = group.getChildCount(); i < count; i++) {
             View child = group.getChildAt(i);
-            if (child.getVisibility() != View.VISIBLE || child.getAlpha() <= MIN_VISIBLE_ALPHA
-                    || child.getTag() == OWN_VIEW_TAG) {
+            if (child.getVisibility() != View.VISIBLE || child.getTag() == OWN_VIEW_TAG) {
                 continue;
             }
             final int left = offsetX + child.getLeft() + Math.round(child.getTranslationX());
@@ -375,8 +442,11 @@ public final class ShortsActionButtonsPatch {
         @Nullable
         private final LinearLayout layout;
 
-        /** Action buttons from top to bottom, found by the last scan. The last one is the sound button. */
-        private List<WeakReference<View>> buttonRefs = new ArrayList<>();
+        // Only the last button's visibility is needed between layout passes.
+        private WeakReference<View> soundButton = new WeakReference<>(null);
+        private final Header header;
+        private final int[] overlayLocation = new int[2];
+
         /**
          * Children of the parent of the action buttons with the buttons above the sound button,
          * from top to bottom. Without labels, they are moved down closer together.
@@ -388,7 +458,8 @@ public final class ShortsActionButtonsPatch {
         /** Translations of the moved cells before they were moved, and the translations they were given. */
         private final Map<View, float[]> shifts = new WeakHashMap<>();
 
-        Column(ViewGroup overlay) {
+        Column(ViewGroup overlay, Header header) {
+            this.header = header;
             overlayRef = new WeakReference<>(overlay);
             layout = createLayout(overlay.getContext());
             if (layout != null) {
@@ -538,22 +609,15 @@ public final class ShortsActionButtonsPatch {
                 restoreOverlay(overlay);
             }
 
-            List<View> buttons = getButtons(overlay);
-            // Between scans, only if the app replaced the buttons.
-            if (scan || buttons.size() != buttonRefs.size()) {
-                // The buttons are found where the app placed them.
+            if (scan) {
                 restore();
-                buttons = findActionButtons(overlay);
-                List<WeakReference<View>> refs = new ArrayList<>(buttons.size());
-                for (View button : buttons) {
-                    refs.add(new WeakReference<>(button));
-                }
-                buttonRefs = refs;
-                findCells(overlay, buttons);
+                List<View> buttons = findActionButtons(overlay);
+                soundButton = new WeakReference<>(buttons.isEmpty() ? null : buttons.get(buttons.size() - 1));
+                if (HIDE_LABELS) findCells(overlay, buttons);
             }
 
-            final int count = buttons.size();
-            final float alpha = count < MIN_ACTION_BUTTONS ? 0 : getVisibleAlpha(overlay, buttons.get(count - 1));
+            View sound = soundButton.get();
+            final float alpha = sound == null ? 0 : getVisibleAlpha(overlay, sound);
             if (alpha <= MIN_VISIBLE_ALPHA) {
                 if (layout != null && layout.getVisibility() != View.INVISIBLE) {
                     layout.setVisibility(View.INVISIBLE);
@@ -580,13 +644,25 @@ public final class ShortsActionButtonsPatch {
             }
             // Keep measuring while hidden. A swiping page must never borrow the action
             // bar's coordinates while waiting for the fixed header to enter its bounds.
-            float[] headerPosition = getHeaderPosition(overlay, layout);
-            if (headerPosition == null) {
-                layout.setVisibility(View.INVISIBLE);
+            if (!positionBelowHeader(overlay, layout)) {
+                if (layout.getVisibility() != View.INVISIBLE) layout.setVisibility(View.INVISIBLE);
                 return;
             }
-            float x = headerPosition[0];
-            float y = headerPosition[1];
+            if ((scan || layout.getVisibility() != View.VISIBLE)
+                    && overlay.indexOfChild(layout) != overlay.getChildCount() - 1) {
+                layout.bringToFront();
+            }
+            if (layout.getAlpha() != alpha) layout.setAlpha(alpha);
+            if (layout.getVisibility() != View.VISIBLE) layout.setVisibility(View.VISIBLE);
+        }
+
+        private boolean positionBelowHeader(ViewGroup overlay, View layout) {
+            if (header == null || layout.getWidth() <= 0 || layout.getHeight() <= 0) return false;
+            if (!header.visible) return false;
+            overlay.getLocationInWindow(overlayLocation);
+            final float y = header.bottom + HEADER_GAP - overlayLocation[1];
+            if (y < 0 || y + layout.getHeight() > overlay.getHeight()) return false;
+            float x = header.centerX - overlayLocation[0] - layout.getWidth() / 2f;
             // A label can extend past the edge when centered under the header menu.
             x = Math.max(0, Math.min(x, overlay.getWidth() - layout.getWidth() - EDGE_MARGIN));
             if (layout.getX() != x) {
@@ -595,57 +671,7 @@ public final class ShortsActionButtonsPatch {
             if (layout.getY() != y) {
                 layout.setY(y);
             }
-            if (overlay.indexOfChild(layout) != overlay.getChildCount() - 1) {
-                layout.bringToFront();
-            }
-            if (layout.getAlpha() != alpha) layout.setAlpha(alpha);
-            layout.setVisibility(View.VISIBLE);
-        }
-
-        /**
-         * @return The position in the overlay below the menu button of the header and the rows below it,
-         *         or null if there is no menu button.
-         */
-        @Nullable
-        private static float[] getHeaderPosition(ViewGroup overlay, View layout) {
-            View button = headerButtonRef.get();
-            if (button == null || button.getRootView() != overlay.getRootView() || !isDrawn(button)) {
-                return null;
-            }
-            int[] overlayLocation = new int[2];
-            overlay.getLocationInWindow(overlayLocation);
-            int[] location = new int[2];
-            button.getLocationInWindow(location);
-            final float centerX = location[0] + button.getWidth() / 2f;
-            int bottom = location[1] + button.getHeight();
-            for (WeakReference<View> ref : headerRowRefs) {
-                View row = ref.get();
-                if (row != null && isDrawn(row)) {
-                    row.getLocationInWindow(location);
-                    bottom = Math.max(bottom, location[1] + row.getHeight());
-                }
-            }
-            final float y = bottom + HEADER_GAP - overlayLocation[1];
-            if (layout.getWidth() <= 0 || layout.getHeight() <= 0
-                    || y < 0 || y + layout.getHeight() > overlay.getHeight()) {
-                return null;
-            }
-            return new float[]{centerX - overlayLocation[0] - layout.getWidth() / 2f, y};
-        }
-
-        /**
-         * @return The action buttons of the last scan, or an empty list if any is no longer in the overlay.
-         */
-        private List<View> getButtons(ViewGroup overlay) {
-            List<View> buttons = new ArrayList<>(buttonRefs.size());
-            for (WeakReference<View> ref : buttonRefs) {
-                View button = ref.get();
-                if (button == null || !isDescendant(overlay, button)) {
-                    return new ArrayList<>();
-                }
-                buttons.add(button);
-            }
-            return buttons;
+            return true;
         }
 
         /**
@@ -661,10 +687,6 @@ public final class ShortsActionButtonsPatch {
             }
 
             View topButton = buttons.get(0);
-            if (!HIDE_LABELS) {
-                return;
-            }
-
             // Ancestors of the first button, from the button up to the overlay.
             List<View> chain = new ArrayList<>();
             for (View current = topButton; current != null && current != overlay; current = getParentView(current)) {
@@ -700,12 +722,12 @@ public final class ShortsActionButtonsPatch {
                 cells.add(cell);
             }
 
-            soundTop = getPositionInOverlay(overlay, cells.get(count - 1))[1];
+            soundTop = getTopInOverlay(overlay, cells.get(count - 1));
             int[] tops = new int[count - 1];
             List<WeakReference<View>> refs = new ArrayList<>(count - 1);
             for (int i = 0; i < count - 1; i++) {
                 View cell = cells.get(i);
-                tops[i] = getPositionInOverlay(overlay, cell)[1];
+                tops[i] = getTopInOverlay(overlay, cell);
                 refs.add(new WeakReference<>(cell));
             }
             cellTops = tops;
@@ -761,7 +783,7 @@ public final class ShortsActionButtonsPatch {
                 buttons.clear();
                 return buttons;
             }
-            buttons.sort(Comparator.comparingInt(button -> getPositionInOverlay(overlay, button)[1]));
+            buttons.sort(Comparator.comparingInt(button -> getTopInOverlay(overlay, button)));
             return buttons;
         }
 
@@ -823,21 +845,18 @@ public final class ShortsActionButtonsPatch {
             return current == overlay ? alpha : 0;
         }
 
-        private static int[] getPositionInOverlay(ViewGroup overlay, View view) {
-            float x = 0;
+        private static int getTopInOverlay(ViewGroup overlay, View view) {
             float y = 0;
             View current = view;
             while (current != null && current != overlay) {
-                x += current.getLeft() + current.getTranslationX();
                 y += current.getTop() + current.getTranslationY();
                 View parent = getParentView(current);
                 if (parent != null) {
-                    x -= parent.getScrollX();
                     y -= parent.getScrollY();
                 }
                 current = parent;
             }
-            return new int[]{Math.round(x), Math.round(y)};
+            return Math.round(y);
         }
     }
 }
