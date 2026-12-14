@@ -126,6 +126,7 @@ private val emoteMainHandler = Handler(Looper.getMainLooper())
 internal class ChatEmoteSpan(
     val layers: List<ChatEmote>,
     val overlayPrevious: Boolean = false,
+    val surface: EmoteSurface = EmoteSurface.CHAT,
 ) : ReplacementSpan(), Drawable.Callback {
     val emote get() = layers.first()
     private var target = WeakReference<TextView>(null)
@@ -225,18 +226,18 @@ internal class ChatEmoteSpan(
             val w = image.intrinsicWidth * scale / 2
             val h = image.intrinsicHeight * scale / 2
             image.setBounds((cx - w).roundToInt(), (cy - h).roundToInt(), (cx + w).roundToInt(), (cy + h).roundToInt())
-            if (image is Animatable && !image.isRunning) playback?.play(image)
+            if (image is Animatable && !image.isRunning) playback?.play(image, surface)
             image.draw(canvas)
         }
     }
 }
 
-internal fun applyRuns(text: Spannable, runs: List<EmoteRun>) {
+internal fun applyRuns(text: Spannable, runs: List<EmoteRun>, surface: EmoteSurface) {
     val existing = text.getSpans(0, text.length, ChatEmoteSpan::class.java)
     val keep = mutableSetOf<ChatEmoteSpan>()
     for (run in runs) {
         val span = existing.firstOrNull { text.getSpanStart(it) == run.start && text.getSpanEnd(it) == run.end &&
-            it.layers == run.layers && it.overlayPrevious == run.overlayPrevious }
+            it.surface == surface && it.layers == run.layers && it.overlayPrevious == run.overlayPrevious }
         if (span != null) keep.add(span)
     }
     for (span in existing) if (span !in keep) {
@@ -245,7 +246,7 @@ internal fun applyRuns(text: Spannable, runs: List<EmoteRun>) {
     }
     for (run in runs) {
         if (text.getSpans(run.start, run.end, ReplacementSpan::class.java).isEmpty()) {
-            text.setSpan(ChatEmoteSpan(run.layers, run.overlayPrevious), run.start, run.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            text.setSpan(ChatEmoteSpan(run.layers, run.overlayPrevious, surface), run.start, run.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
 }
@@ -275,7 +276,7 @@ internal fun installInlineEmotes(loader: ClassLoader, emotes: TwitchEmotes, thum
             val overlayNative = emote.zeroWidth && attachments && hasPrecedingNativeEmote(text, start)
             runs.appendEmote(text, start, end, emote, overlayPrevious = overlayNative)
         }
-        if (runs.isNotEmpty()) applyRuns(text, runs)
+        if (runs.isNotEmpty()) applyRuns(text, runs, EmoteSurface.CHAT)
         return waiting
     }
     val playback = object : View.OnAttachStateChangeListener {

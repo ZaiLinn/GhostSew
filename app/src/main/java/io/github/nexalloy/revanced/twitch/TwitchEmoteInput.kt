@@ -69,7 +69,7 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
                 runs.appendEmote(body, start, end, emote)
             }
         }
-        applyRuns(draft, runs)
+        applyRuns(draft, runs, EmoteSurface.INPUT)
         for (span in draft.getSpans(0, draft.length, ChatEmoteSpan::class.java)) span.bind(input, thumbs)
     }
     val update = Runnable {
@@ -235,8 +235,11 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
     }
     onDetachedFromWindow.hookMethod {
         before {
-            if (picker?.input === it.thisObject) picker?.dismiss()
-            clear(it.thisObject as EditText)
+            val input = it.thisObject as EditText
+            if (picker?.input === input) picker?.dismiss()
+            val text = input.text
+            for (span in text.getSpans(0, text.length, ChatEmoteSpan::class.java)) span.pause()
+            clear(input)
         }
     }
     return { main.post {

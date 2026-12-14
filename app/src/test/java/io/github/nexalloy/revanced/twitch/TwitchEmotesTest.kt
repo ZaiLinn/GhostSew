@@ -8,21 +8,40 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import kotlin.test.*
 
 class TwitchEmotesTest {
+    @Test fun `composer animations bypass both chat limits even when chat is static or full`() {
+        for (limit in listOf(0, 1, 8)) {
+            val budget = AnimationBudget<Any>(limit)
+            val chat = List(limit) { Any() }
+            for (image in chat) assertTrue(budget.acquire(image, EmoteSurface.CHAT))
+            for (surface in listOf(EmoteSurface.INPUT, EmoteSurface.PANEL)) {
+                repeat(40) {
+                    assertTrue(budget.beginDecode(surface))
+                    budget.endDecode(surface)
+                    assertTrue(budget.acquire(Any(), surface))
+                }
+            }
+            assertFalse(budget.beginDecode(EmoteSurface.CHAT))
+            assertFalse(budget.acquire(Any(), EmoteSurface.CHAT))
+            chat.forEach { budget.release(it) }
+            if (limit > 0) assertTrue(budget.beginDecode(EmoteSurface.CHAT))
+        }
+    }
+
     @Test fun `animation slots are bounded and reusable after detach`() {
         val budget = AnimationBudget<Any>(1)
         val first = Any()
         val second = Any()
-        assertTrue(budget.beginDecode())
-        assertFalse(budget.beginDecode())
-        budget.endDecode()
-        assertTrue(budget.acquire(first))
-        assertTrue(budget.acquire(first))
-        assertFalse(budget.acquire(second))
-        assertFalse(budget.beginDecode())
+        assertTrue(budget.beginDecode(EmoteSurface.CHAT))
+        assertFalse(budget.beginDecode(EmoteSurface.CHAT))
+        budget.endDecode(EmoteSurface.CHAT)
+        assertTrue(budget.acquire(first, EmoteSurface.CHAT))
+        assertTrue(budget.acquire(first, EmoteSurface.CHAT))
+        assertFalse(budget.acquire(second, EmoteSurface.CHAT))
+        assertFalse(budget.beginDecode(EmoteSurface.CHAT))
         budget.release(first)
-        assertTrue(budget.acquire(second))
-        assertFalse(AnimationBudget<Any>(0).beginDecode())
-        assertFalse(AnimationBudget<Any>(0).acquire(first))
+        assertTrue(budget.acquire(second, EmoteSurface.CHAT))
+        assertFalse(AnimationBudget<Any>(0).beginDecode(EmoteSurface.CHAT))
+        assertFalse(AnimationBudget<Any>(0).acquire(first, EmoteSurface.CHAT))
     }
 
     @Test fun `emote download uses decoded format and a safe filename`() {

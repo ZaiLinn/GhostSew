@@ -24,20 +24,26 @@ import java.util.concurrent.TimeUnit
 
 internal const val TWITCH_PREF_ANIMATION_LIMIT = "twitch_emote_animation_limit"
 
+internal enum class EmoteSurface { CHAT, INPUT, PANEL }
+
 // Main thread only. A drawable must not keep a recycled host row alive.
 internal class AnimationBudget<T : Any>(private val limit: Int) {
     private val playing = java.util.WeakHashMap<T, Boolean>()
     private var decoding = 0
 
-    fun beginDecode(): Boolean {
+    fun beginDecode(surface: EmoteSurface): Boolean {
+        if (surface != EmoteSurface.CHAT) return true
         if (playing.size + decoding >= limit) return false
         decoding++
         return true
     }
 
-    fun endDecode() { decoding-- }
+    fun endDecode(surface: EmoteSurface) {
+        if (surface == EmoteSurface.CHAT) decoding--
+    }
 
-    fun acquire(owner: T): Boolean {
+    fun acquire(owner: T, surface: EmoteSurface): Boolean {
+        if (surface != EmoteSurface.CHAT) return true
         if (owner in playing) return true
         if (playing.size >= limit) return false
         playing[owner] = true
@@ -51,8 +57,8 @@ internal class AnimationBudget<T : Any>(private val limit: Int) {
 internal class EmoteThumbnails(cache: File, animationLimit: Int) {
     private val budget = AnimationBudget<Animatable>(animationLimit)
 
-    fun play(image: Drawable?) {
-        if (image is Animatable && !image.isRunning && budget.acquire(image)) image.start()
+    fun play(image: Drawable?, surface: EmoteSurface) {
+        if (image is Animatable && !image.isRunning && budget.acquire(image, surface)) image.start()
     }
 
     fun stop(image: Drawable?) {
@@ -115,17 +121,17 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int) {
             private var complete = false
             override fun onViewAttachedToWindow(view: View) {
                 if (complete) {
-                    play((view as ImageView).drawable)
+                    play((view as ImageView).drawable, EmoteSurface.PANEL)
                     return
                 }
                 val request = ++generation
-                load(emote, { request == generation && target.get()?.isAttachedToWindow == true }) { drawable ->
+                load(emote, EmoteSurface.PANEL, { request == generation && target.get()?.isAttachedToWindow == true }) { drawable ->
                     val current = target.get() ?: return@load
                     if (drawable == null) return@load
                     current.setImageDrawable(drawable)
                     complete = drawable is Animatable || !emote.isAnimated
                     onLoaded?.invoke()
-                    play(drawable)
+                    play(drawable, EmoteSurface.PANEL)
                 }
             }
             override fun onViewDetachedFromWindow(view: View) {
@@ -141,14 +147,14 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int) {
 
     fun bind(span: ChatEmoteSpan, layer: Int) {
         val target = WeakReference(span)
-        load(span.layers[layer], { target.get()?.bound == true }) { drawable ->
+        load(span.layers[layer], span.surface, { target.get()?.bound == true }) { drawable ->
             if (drawable != null) target.get()?.display(layer, drawable)
         }
     }
 
     // Cache the source data, never a running drawable. Every layer gets its own
     // decoder and playback clock even when several layers share one download.
-    private fun load(emote: ChatEmote, visible: () -> Boolean, display: (Drawable?) -> Unit) {
+    private fun load(emote: ChatEmote, surface: EmoteSurface, visible: () -> Boolean, display: (Drawable?) -> Unit) {
         val urls = emote.playbackUrls()
         var previewed = false
         fun fetch(index: Int, retry: Int) {
@@ -177,14 +183,14 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int) {
                     return@Binding
                 }
                 // The bitmap above remains visible when the animation budget is exhausted.
-                if (!budget.beginDecode()) return@Binding
+                if (!budget.beginDecode(surface)) return@Binding
                 decoders.execute {
                     val animated = runCatching {
                         val source = ImageDecoder.createSource(ByteBuffer.wrap(bytes))
                         ImageDecoder.decodeDrawable(source) as? AnimatedImageDrawable
                     }.getOrNull()
                     main.post {
-                        budget.endDecode()
+                        budget.endDecode(surface)
                         if (!visible()) return@post
                         if (animated == null) {
                             fetch(index + 1, retry)

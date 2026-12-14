@@ -79,10 +79,10 @@ internal fun appExtraSettings(packageName: String): List<SettingItem> = when (pa
     } + listOf(
         ChoiceSetting(
             key = TWITCH_PREF_ANIMATION_LIMIT,
-            title = "Animated emote limit",
-            description = "Maximum simultaneous third-party animations in chat and the picker. Extra emotes show their first frame.",
+            title = "Chat animation limit",
+            description = "Limits animations in chat messages only. The input, suggestions and picker always play animated emotes.",
             defaultValue = "8",
-            options = listOf("0" to "Static only", "4" to "4", "8" to "8 (default)", "16" to "16", "32" to "32"),
+            options = listOf("0" to "Static chat only", "4" to "4", "8" to "8 (default)", "16" to "16", "32" to "32"),
         ),
         ChoiceSetting(
             key = TWITCH_PREF_EMOTE_SCALE,
