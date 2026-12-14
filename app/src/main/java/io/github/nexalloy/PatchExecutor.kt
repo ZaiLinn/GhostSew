@@ -61,17 +61,23 @@ fun patch(
     description: String = "",
     use: Boolean = true,
     prewarmDexKit: Boolean = true,
-    func: PatchExecutor.() -> Unit
-) =
-    Patch(name, description, use, prewarmDexKit, func)
+    supportedVersions: Set<String>? = null,
+    func: PatchExecutor.() -> Unit,
+) = Patch(name, description, use, prewarmDexKit, supportedVersions, func)
 
 class Patch(
     val name: String,
     val description: String,
     val use: Boolean,
     val prewarmDexKit: Boolean,
-    val run: PatchExecutor.() -> Unit
+    supportedVersions: Set<String>? = null,
+    val run: PatchExecutor.() -> Unit,
 ) {
+    // An unrestricted patch still has to resolve its own hook targets before installing.
+    val supportedVersions = supportedVersions?.toSet()
+    fun supportsVersion(version: String?): Boolean =
+        supportedVersions == null || (version != null && version in supportedVersions)
+
     /** Internal infrastructure patches (unnamed or `<...>` wrapped) cannot be toggled in UI. */
     val isToggleable: Boolean
         get() = name.isNotEmpty() && !name.startsWith("<")
@@ -393,8 +399,13 @@ class PatchExecutor(
         prefetchPool = null
     }
 
-    internal fun isPatchEnabled(patch: Patch): Boolean =
-        if (patch.isToggleable) patchPreferences.getBoolean(patch.name, patch.use) else patch.use
+    private fun compatible(patch: Patch) =
+        patch.supportedVersions == null || patch.supportsVersion(installedVersionName)
+
+    internal fun isPatchEnabled(patch: Patch): Boolean {
+        if (!compatible(patch)) return false
+        return if (patch.isToggleable) patchPreferences.getBoolean(patch.name, patch.use) else patch.use
+    }
 
     internal fun getPatchString(key: String, default: String = ""): String =
         patchPreferences.getString(key, default) ?: default
@@ -645,7 +656,10 @@ class PatchExecutor(
 
     fun dependsOn(vararg patches: Patch) {
         patches.forEach { hook ->
-            planRecorder.runDependency(hook) { it.run(this) }
+            planRecorder.runDependency(hook) {
+                check(compatible(it)) { "${it.name} does not support $installedVersionName" }
+                it.run(this)
+            }
         }
     }
 

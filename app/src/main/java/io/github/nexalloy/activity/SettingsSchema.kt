@@ -121,11 +121,15 @@ internal fun AppPatchInfo.availableSettings(
     installedPackage: PackageInfo?,
     prefs: SharedPreferences?,
 ): AppPatchInfo {
-    if (packageName != REDDIT_PACKAGE || installedPackage == null) return this
-    val forceAll = runCatching { prefs?.getBoolean("force_all_reddit_patches", false) }
-        .getOrNull() ?: false
+    if (installedPackage == null) return this
+    val version = installedPackage.versionName
+    val candidates = if (packageName == REDDIT_PACKAGE) {
+        val forceAll = runCatching { prefs?.getBoolean("force_all_reddit_patches", false) }.getOrNull() ?: false
+        redditPatchesForVersion(version, forceAllPatches = forceAll)
+    } else patches
+    if (candidates === patches && candidates.all { it.supportsVersion(version) }) return this
     return AppPatchInfo(appName, packageName) {
-        redditPatchesForVersion(installedPackage.versionName, forceAllPatches = forceAll)
+        candidates.filter { it.supportsVersion(version) }.toTypedArray()
     }
 }
 
