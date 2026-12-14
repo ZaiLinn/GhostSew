@@ -1,5 +1,7 @@
 package io.github.nexalloy.revanced.twitch
 
+import io.github.nexalloy.morphe.Opcode
+import io.github.nexalloy.morphe.findFieldDirect
 import io.github.nexalloy.morphe.findMethodDirect
 import io.github.nexalloy.morphe.findMethodListDirect
 
@@ -61,4 +63,34 @@ internal val twitchChatGroupConstructor = findMethodDirect {
     builder.instructions.mapNotNull { it.methodRef }.single {
         it.name == "<init>" && it.paramTypeNames == List(5) { "java.lang.CharSequence" } + "boolean"
     }
+}
+
+// React Native keeps this exported getter name even when R8 renames both classes.
+internal val twitchImageSourceGetter = findMethodDirect {
+    findMethod { matcher {
+        name("getImageSource\$ReactAndroid_release")
+        paramCount(0)
+    } }.single()
+}
+
+internal val twitchImageSourceConstructor = findMethodDirect {
+    val owner = twitchImageSourceGetter(this).returnTypeName
+    findMethod { matcher {
+        declaredClass(owner)
+        name("<init>")
+        paramTypes("android.content.Context", "java.lang.String", "double", "double", null)
+    } }.single { ctor ->
+        ctor.instructions.any { it.methodRef?.descriptor == "Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;" }
+    }
+}
+
+internal val twitchImageSourceUrl = findFieldDirect {
+    val ctor = twitchImageSourceConstructor(this)
+    val url = ctor.instructions.mapNotNull { instruction ->
+        instruction.fieldRef?.takeIf {
+            instruction.opcode == Opcode.IPUT_OBJECT.opCode &&
+                it.className == ctor.declaredClassName && it.typeName == "java.lang.String"
+        }?.descriptor
+    }.distinct().single()
+    ctor.declaredClass!!.fields.single { it.descriptor == url }
 }

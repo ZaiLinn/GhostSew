@@ -1,6 +1,5 @@
 package io.github.nexalloy.revanced.twitch
 
-import android.content.Context
 import io.github.nexalloy.hookMethod
 
 internal val TwitchThirdPartyEmotes = twitch322Patch(
@@ -9,10 +8,7 @@ internal val TwitchThirdPartyEmotes = twitch322Patch(
 ) {
     val enabled = EmoteProvider.entries.filterTo(linkedSetOf()) { getPatchString(it.preferenceKey, "on") != "off" }
     if (enabled.isEmpty()) return@twitch322Patch
-    val image = classLoader.loadClass("sil").getDeclaredConstructor(
-        Context::class.java, String::class.java, Double::class.javaPrimitiveType, Double::class.javaPrimitiveType,
-        classLoader.loadClass("xfl"),
-    )
+    val image = ::twitchImageSourceConstructor.constructor
     val limit = getPatchString(TWITCH_PREF_ANIMATION_LIMIT, "8").toIntOrNull()?.coerceIn(0, 32) ?: 8
     val thumbs = EmoteThumbnails(appContext.cacheDir, limit)
     val sets = EmoteSetCache(appContext.cacheDir)
@@ -31,7 +27,9 @@ internal val TwitchThirdPartyEmotes = twitch322Patch(
             thumbs.warm(emotes.picker(provider, "").take(32).map { it.value.playbackUrls().first() })
         }
     }
-    installEmoteDetails(classLoader, emotes, thumbs)
+    runCatching { installEmoteDetails(emotes, thumbs) }.onFailure {
+        de.robv.android.xposed.XposedBridge.log("NexAlloy Twitch: emote details unavailable ($it)")
+    }
     // React Native ImageSource. Only resolve IDs that we inserted into received messages.
     image.hookMethod {
         before { param ->

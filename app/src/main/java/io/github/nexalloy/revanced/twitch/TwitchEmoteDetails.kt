@@ -30,11 +30,11 @@ import android.widget.TextView
 import io.github.nexalloy.hookMethod
 import kotlin.math.abs
 
-internal fun installEmoteDetails(loader: ClassLoader, emotes: TwitchEmotes, thumbs: EmoteThumbnails) {
-    val landing = loader.loadClass(VIEWER_LANDING)
-    val imageView = loader.loadClass("x6w")
-    val source = imageView.getDeclaredField("k").apply { isAccessible = true }
-    val uri = loader.loadClass("sil").getDeclaredField("a").apply { isAccessible = true }
+internal fun io.github.nexalloy.PatchExecutor.installEmoteDetails(emotes: TwitchEmotes, thumbs: EmoteThumbnails) {
+    val landing = classLoader.loadClass(VIEWER_LANDING)
+    val source = ::twitchImageSourceGetter.method.apply { isAccessible = true }
+    val imageView = source.declaringClass
+    val uri = ::twitchImageSourceUrl.field.apply { isAccessible = true }
     val bounds = Rect()
     fun hit(view: View, x: Int, y: Int): Pair<ChatEmote, View>? {
         if (view.visibility != View.VISIBLE || view.alpha == 0f ||
@@ -49,7 +49,7 @@ internal fun installEmoteDetails(loader: ClassLoader, emotes: TwitchEmotes, thum
             return span.emote to view
         }
         if (imageView.isInstance(view)) {
-            val url = uri.get(source.get(view) ?: return null) as? String ?: return null
+            val url = uri.get(source.invoke(view) ?: return null) as? String ?: return null
             return emotes.details(url)?.let { it to view }
         }
         if (view is ViewGroup) {

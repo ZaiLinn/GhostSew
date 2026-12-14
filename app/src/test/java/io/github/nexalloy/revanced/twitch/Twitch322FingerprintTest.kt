@@ -31,24 +31,11 @@ class Twitch322FingerprintTest {
                 assertTrue(bridge.findMethod { matcher { declaredClass(owner) } }
                     .any { it.descriptor.endsWith("->$method") }, method)
             }
-            val imageSource = bridge.findMethod { matcher {
-                declaredClass("x6w")
-                name("getImageSource\$ReactAndroid_release")
-            } }.single()
-            assertEquals("Lx6w;->getImageSource\$ReactAndroid_release()Lsil;", imageSource.descriptor)
-            val incoming = bridge.findMethod { matcher {
-                declaredClass("mp90")
-                name("l")
-                paramTypes("agw", "java.lang.String")
-                usingStrings("websocketMessage", "data", "text")
-            } }.single()
-            assertEquals("Lmp90;->l(Lagw;Ljava/lang/String;)V", incoming.descriptor)
-            val source = bridge.findMethod { matcher {
-                declaredClass("sil")
-                name("<init>")
-                paramTypes("android.content.Context", "java.lang.String", "double", "double", "xfl")
-            } }.single()
-            assertTrue(source.instructions.any { it.methodRef?.descriptor == "Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;" })
+            assertEquals("Lx6w;->getImageSource\$ReactAndroid_release()Lsil;", twitchImageSourceGetter(bridge).descriptor)
+            assertEquals("Lsil;->a:Ljava/lang/String;", twitchImageSourceUrl(bridge).descriptor)
+            assertEquals("Lsil;-><init>(Landroid/content/Context;Ljava/lang/String;DDLxfl;)V",
+                twitchImageSourceConstructor(bridge).descriptor)
+            assertEquals("Lmp90;->l(Lagw;Ljava/lang/String;)V", twitchWebSocketTextMessage(bridge).descriptor)
             assertEquals(2, twitchAdMeasures(bridge).size)
             for (name in listOf("zr", "as", "bs", "fs", "gs")) {
                 assertEquals(1, bridge.findClass { matcher { className(name) } }.size, name)
