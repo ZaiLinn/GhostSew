@@ -201,6 +201,7 @@ public class PlayerOverlayButton {
             if (currentContainerView != null) {
                 // The container was found before but is no longer attached. The next search
                 // must run, and the margin must be applied again when a new one appears.
+                containerRef.clear();
                 lastMarginEnd = -1;
                 failedSearches = 0;
                 skippedSearches = 0;
@@ -259,11 +260,11 @@ public class PlayerOverlayButton {
          * overlay buttons using the globally calculated {@code widthPercentage}.
          * Skips the layout pass when the computed value hasn't changed.
          */
-        void updateMargin(int buttonWidth, int extraButtonSlots, float widthPercentage) {
+        void updateMargin(int buttonWidth, int extraButtonSlots, float widthPercentage, boolean refreshTitle) {
             View container = containerRef.get();
             if (container == null) return;
 
-            if (CHAPTER_TITLE_ID != 0) {
+            if (refreshTitle && CHAPTER_TITLE_ID != 0) {
                 if (container.findViewById(CHAPTER_TITLE_ID) instanceof TextView tv) {
                     if (tv.getMaxWidth() != Integer.MAX_VALUE) {
                         tv.setMaxWidth(Integer.MAX_VALUE);
@@ -273,7 +274,7 @@ public class PlayerOverlayButton {
 
             final int reservedWidth = (int) (extraButtonSlots * widthPercentage * buttonWidth);
 
-            if (lastMarginEnd == reservedWidth) return;
+            if (!refreshTitle && lastMarginEnd == reservedWidth) return;
             lastMarginEnd = reservedWidth;
 
             if (container.getLayoutParams() instanceof ViewGroup.MarginLayoutParams params) {
@@ -299,7 +300,9 @@ public class PlayerOverlayButton {
             isEnabled = enabledInterface;
         }
 
-        private void updateLayoutFromSourceButton(View source, @Nullable View muteButton, float spacingPercentage) {
+        private void updateLayoutFromSourceButton(View source, @Nullable View muteButton, float spacingPercentage,
+                                                  @Nullable Drawable sourceButtonBackground,
+                                                  @Nullable Drawable.ConstantState newConstantState) {
             View button = buttonRef.get();
             if (button == null) return;
             if (enabledIndex < 0) {
@@ -365,10 +368,6 @@ public class PlayerOverlayButton {
                 button.setY(positionY);
             }
 
-            Drawable sourceButtonBackground = source.getBackground();
-            Drawable.ConstantState newConstantState = sourceButtonBackground != null
-                    ? sourceButtonBackground.getConstantState()
-                    : null;
             if (sourceBackgroundSnapshot != newConstantState) {
                 // Use newDrawable() instead of mutate() so each button gets a
                 // fully independent Drawable instance with its own hotspot/ripple
@@ -473,7 +472,7 @@ public class PlayerOverlayButton {
         int totalUpperButtons = LegacyPlayerControlButton.getTotalUpperButtonCount();
         float spacingPercentage = getButtonWidthPercentage(totalUpperButtons, containerViewGroup);
 
-        videoHeadingContainer.updateMargin(BUTTON_WIDTH, totalUpperButtons, spacingPercentage);
+        videoHeadingContainer.updateMargin(BUTTON_WIDTH, totalUpperButtons, spacingPercentage, true);
     }
 
     @Nullable
@@ -688,26 +687,76 @@ public class PlayerOverlayButton {
         }
 
         View muteButton = ytMuteButtonRef.get();
-        if (muteButton == null || muteButton.getParent() != sourceParent) {
-            muteButton = sourceParent.findViewById(MUTE_TOGGLE_BUTTON_ID);
-            if (muteButton == null) {
-                return null;
-            }
-            ytMuteButtonRef = new WeakReference<>(muteButton);
+        if (muteLookupPending || (muteButton != null && !muteButton.isAttachedToWindow())) {
+            muteLookupPending = false;
+            View found = sourceParent.findViewById(MUTE_TOGGLE_BUTTON_ID);
+            if (found != muteButton) ytMuteButtonRef = new WeakReference<>(found);
+            muteButton = found;
         }
 
-        return muteButton.getVisibility() == View.VISIBLE ? muteButton : null;
+        return muteButton != null && muteButton.getVisibility() == View.VISIBLE ? muteButton : null;
     }
 
-    // All buttons share the same source and window. Resolve visibility, spacing
-    // and the chapter margin once per frame, including when no buttons are enabled.
+    private static boolean muteLookupPending = true;
+    static final class LayoutState {
+        private boolean layoutChanged = true;
+        private int hiddenVisibility = -1;
+        private int hiddenButtonCount = -1;
+
+        void invalidate() {
+            layoutChanged = true;
+        }
+
+        void reset() {
+            invalidate();
+            hiddenVisibility = -1;
+        }
+
+        boolean needsRefresh() {
+            return layoutChanged || hiddenVisibility != -1;
+        }
+
+        boolean canSkip(int visibility, float alpha, int count) {
+            return (visibility != View.VISIBLE || alpha == 0f)
+                    && hiddenVisibility == visibility && hiddenButtonCount == count;
+        }
+
+        void synced(int visibility, float alpha, int count) {
+            hiddenVisibility = visibility != View.VISIBLE || alpha == 0f ? visibility : -1;
+            hiddenButtonCount = count;
+            layoutChanged = false;
+        }
+    }
+
+    private static final LayoutState layoutState = new LayoutState();
+
+    // The native mute button and chapter title may be inflated after the source.
+    // Cache missing views too, but retry on the next layout or source replacement.
+    private static final ViewTreeObserver.OnGlobalLayoutListener onLayout = layoutState::invalidate;
+
+    // Synchronize the last frame of a fade, then wait for a change. Visible controls
+    // still follow translations, dynamic availability and alpha on every draw.
     private static final ViewTreeObserver.OnPreDrawListener layoutButtons = () -> {
         View source = ytSourceButtonRef.get();
         if (source == null || !source.isAttachedToWindow()) return true;
         try {
-            styleSourceButtonBackground(source);
-            int enabled = 0;
             int count = buttonControllers.size();
+            int visibility = source.getVisibility();
+            float alpha = source.getAlpha();
+            if (layoutState.canSkip(visibility, alpha, count)) return true;
+            if (source.getParent() instanceof View parent && (parent.getAlpha() == 0f || !parent.isShown())) {
+                return true;
+            }
+
+            boolean refresh = layoutState.needsRefresh();
+            if (refresh) {
+                muteLookupPending = true;
+                chapterTitleContainer.updateContainerRef(source);
+            }
+            styleSourceButtonBackground(source);
+            Drawable background = source.getBackground();
+            Drawable.ConstantState backgroundState = background == null ? null : background.getConstantState();
+            int enabled = 0;
             for (int i = 0; i < count; i++) {
                 PlayerOverlayButtonController controller = buttonControllers.get(i);
                 controller.enabledIndex = controller.buttonRef.get() != null
@@ -719,10 +768,11 @@ public class PlayerOverlayButton {
                     + (mute == null ? 0 : 1);
             float spacing = getButtonWidthPercentage(slots, source);
             int width = source.getWidth();
-            chapterTitleContainer.updateMargin(width > 0 ? width : BUTTON_WIDTH, slots, spacing);
+            chapterTitleContainer.updateMargin(width > 0 ? width : BUTTON_WIDTH, slots, spacing, refresh);
             for (int i = 0; i < count; i++) {
-                buttonControllers.get(i).updateLayoutFromSourceButton(source, mute, spacing);
+                buttonControllers.get(i).updateLayoutFromSourceButton(source, mute, spacing, background, backgroundState);
             }
+            layoutState.synced(visibility, alpha, count);
         } catch (Exception ex) {
             Logger.printDebug(() -> "Could not update overlay button layout", ex);
         }
@@ -732,11 +782,14 @@ public class PlayerOverlayButton {
     private static final View.OnAttachStateChangeListener sourceAttachment = new View.OnAttachStateChangeListener() {
         @Override
         public void onViewAttachedToWindow(View view) {
+            layoutState.reset();
+            view.getViewTreeObserver().addOnGlobalLayoutListener(onLayout);
             view.getViewTreeObserver().addOnPreDrawListener(layoutButtons);
         }
 
         @Override
         public void onViewDetachedFromWindow(View view) {
+            view.getViewTreeObserver().removeOnGlobalLayoutListener(onLayout);
             view.getViewTreeObserver().removeOnPreDrawListener(layoutButtons);
         }
     };
@@ -749,6 +802,12 @@ public class PlayerOverlayButton {
             if (previous.isAttachedToWindow()) sourceAttachment.onViewDetachedFromWindow(previous);
         }
         buttonControllers.clear();
+        chapterTitleContainer.containerRef.clear();
+        chapterTitleContainer.lastSearchRootRef.clear();
+        chapterTitleContainer.lastMarginEnd = -1;
+        ytMuteButtonRef.clear();
+        muteLookupPending = true;
+        sourceButtonBackgroundSnapshot = null;
         ytSourceButtonRef = new WeakReference<>(source);
         source.addOnAttachStateChangeListener(sourceAttachment);
         if (source.isAttachedToWindow()) sourceAttachment.onViewAttachedToWindow(source);
@@ -757,8 +816,8 @@ public class PlayerOverlayButton {
     public static void initializeButton(View controlsViewGroup) {
         Utils.verifyOnMainThread();
         try {
-            chapterTitleContainer.updateContainerRef(controlsViewGroup);
             observeSource(controlsViewGroup);
+            chapterTitleContainer.updateContainerRef(controlsViewGroup);
         } catch (Exception ex) {
             Logger.printException(() -> "Failed to initialize overlay button layout", ex);
         }
