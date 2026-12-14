@@ -94,6 +94,7 @@ object FingerprintTestReport {
             "fingerprints.report", "build/reports/fingerprints/results.json"
         )).toFile()
         file.parentFile?.mkdirs()
+        file.resolveSibling(file.nameWithoutExtension + ".md").writeText(compatibilitySummary(apks.values))
         file.writer().use {
             GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(report, it)
         }

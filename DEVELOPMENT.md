@@ -156,12 +156,29 @@ This module UI is separate from the ReVanced/Morphe-style **in-host** settings i
 Host APKs are never committed (`app/binaries/.gitignore` ignores `*.apk`, root `.gitignore` ignores `*.apks`/`*.apkm`). The test suite splits automatically at configuration time into two tiers:
 
 - **APK-free tier**: tests that do not reference `FilePathArgumentsProvider`, `ApkContext`, or a `binaries` path. Runs on stock GitHub runners (`.github/workflows/ci.yml`).
-- **Fingerprint tier**: tests that open host APKs in `app/binaries/` (including [FingerprintsKtTest.kt](app/src/test/java/io/github/nexalloy/FingerprintsKtTest.kt) for YouTube, YouTube Music, and Reddit, which writes matched descriptors to `app/build/reports/fingerprints/testDebugUnitTest.json`).
+- **Fingerprint tier**: tests that open host APKs in `app/binaries/` (including [FingerprintsKtTest.kt](app/src/test/java/io/github/nexalloy/FingerprintsKtTest.kt) for YouTube, YouTube Music, Reddit and X, which writes matched descriptors to `app/build/reports/fingerprints/testDebugUnitTest.json`).
 
 ### APK Placement & Skip Checks
 
 - `FingerprintsKtTest` expects plain `.apk` files in `app/binaries/` prefixed with the package name (e.g. `com.google.android.youtube_21.45.82.apk`). Split bundles (`.apks`/`.apkm`) are only supported by tests/audits that explicitly extract `base.apk`.
 - Fingerprint and hook tests silently skip (`assumeTrue`) when target APKs are missing. Always run `python3 tools/check_test_skips.py` after `:app:testDebugUnitTest` to verify nothing was silently skipped.
+
+### Comparing host releases
+
+Store both base APKs under their package names with an underscore before the version.
+Select one or more targets for the extended scan.
+
+```sh
+./gradlew :app:testDebugUnitTest --tests io.github.nexalloy.FingerprintsKtTest -Pnexalloy.fingerprintApps=twitch,instagram,threads
+./gradlew :app:testDebugUnitTest --tests io.github.nexalloy.FingerprintsKtTest -Pnexalloy.fingerprintApps=all
+python3 tools/check_test_skips.py
+```
+
+Explicit selections require at least one matching base APK per app. The `all` option scans available targets from `FingerprintTestReport.targets`. The extended scan also checks top-level DexKit queries declared beside hooks, including private fields. Keep optional diagnostic queries marked with `@field:OptionalFingerprint` only when empty results are valid.
+
+Open `app/build/reports/fingerprints/testDebugUnitTest.md` for adjacent version comparisons and the sibling JSON for descriptors, timings and errors. A descriptor change may be a normal R8 rename. Review lost matches and unvalidated entries before enabling an updated host. Version-gated skips are listed separately in JSON. For Twitch, the scan checks the full Hermes bundle identity and each feature's original byte offsets independently. A different bundle requires a fresh review even when some offsets still match.
+
+These checks cover static queries. Verify runtime version gates, reflection, UI behavior and server-driven changes separately.
 
 ### Static Toggleability Gate
 

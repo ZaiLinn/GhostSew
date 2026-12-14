@@ -317,6 +317,7 @@ tasks.withType<Test> {
         inputs.files(fileTree("binaries")).withPropertyName("fingerprintApks")
             .withPathSensitivity(PathSensitivity.RELATIVE)
         outputs.file(fingerprintReport)
+        outputs.file(layout.buildDirectory.file("reports/fingerprints/$name.md"))
     }
 }
 
