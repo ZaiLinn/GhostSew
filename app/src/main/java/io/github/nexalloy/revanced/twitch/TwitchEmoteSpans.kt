@@ -123,12 +123,16 @@ internal fun MutableList<EmoteRun>.appendEmote(
 private val emoteMainHandler = Handler(Looper.getMainLooper())
 @Volatile internal var twitchEmoteHeightScale: Float = 1.85f
 
+internal fun emoteHeightScale(surface: EmoteSurface, name: String, scale: Float): Float =
+    if (surface == EmoteSurface.INPUT && name == "om") minOf(scale, 1.2f) else scale
+
 internal class ChatEmoteSpan(
     val layers: List<ChatEmote>,
     val overlayPrevious: Boolean = false,
     val surface: EmoteSurface = EmoteSurface.CHAT,
 ) : ReplacementSpan(), Drawable.Callback {
     val emote get() = layers.first()
+    private val heightScale get() = emoteHeightScale(surface, emote.name, twitchEmoteHeightScale)
     private var target = WeakReference<TextView>(null)
     val bound get() = (target.get()?.text as? Spanned)?.let { it.getSpanStart(this) >= 0 } == true
     val destination = RectF()
@@ -195,7 +199,7 @@ internal class ChatEmoteSpan(
     }
 
     override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
-        val height = (paint.textSize * twitchEmoteHeightScale).roundToInt()
+        val height = (paint.textSize * heightScale).roundToInt()
         if (fm != null) {
             fm.ascent = minOf(fm.ascent, fm.descent - height)
             fm.top = minOf(fm.top, fm.ascent)
@@ -206,7 +210,7 @@ internal class ChatEmoteSpan(
 
     override fun draw(canvas: Canvas, text: CharSequence, start: Int, end: Int, x: Float,
                       top: Int, y: Int, bottom: Int, paint: Paint) {
-        val height = minOf(paint.textSize * twitchEmoteHeightScale, (bottom - top).toFloat())
+        val height = minOf(paint.textSize * heightScale, (bottom - top).toFloat())
         val width = if (overlayPrevious) height else height * measured
         val drawX = if (overlayPrevious) (x - width).coerceAtLeast(0f) else x
         if (images.first() == null) {

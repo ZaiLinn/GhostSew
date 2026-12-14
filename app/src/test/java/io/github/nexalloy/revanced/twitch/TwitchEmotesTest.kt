@@ -8,6 +8,15 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import kotlin.test.*
 
 class TwitchEmotesTest {
+    @Test fun `om has a smaller input footprint without changing chat or other emotes`() {
+        for (scale in listOf(1.5f, 1.85f, 2.1f)) {
+            assertEquals(1.2f, emoteHeightScale(EmoteSurface.INPUT, "om", scale))
+            assertEquals(scale, emoteHeightScale(EmoteSurface.CHAT, "om", scale))
+            assertEquals(scale, emoteHeightScale(EmoteSurface.INPUT, "Wave", scale))
+            assertEquals(scale, emoteHeightScale(EmoteSurface.INPUT, "omg", scale))
+        }
+    }
+
     @Test fun `composer animations bypass both chat limits even when chat is static or full`() {
         for (limit in listOf(0, 1, 8)) {
             val budget = AnimationBudget<Any>(limit)
