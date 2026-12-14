@@ -315,7 +315,9 @@ class PatchExecutor(
     // cache
     private val moduleRel = BuildConfig.COMMIT_HASH
     internal val cache by lazy { SharedPrefCache(appContext) }
-    internal val installedVersionName: String? get() = hostPackageInfo.versionName
+    internal val installedVersionName: String? by lazy {
+        runCatching { hostPackageInfo.versionName }.getOrNull()
+    }
     private val hostPackageInfo by lazy {
         appContext.packageManager.getPackageInfo(appContext.packageName, 0)
     }

@@ -184,6 +184,12 @@ These checks cover static queries. Verify runtime version gates, reflection, UI 
 
 `PatchExecutor` takes an `android.app.Application` whose stub `android.jar` throws `Stub!`, so `patch { ... }` bodies do not execute in JVM unit tests. Instead, `PatchPreferenceToggleabilityTest` statically checks that every top-level patch registering a preference is toggleable and ratchets the count of uncovered preference patches.
 
+### Host version limits
+
+Declare exact host versions on each patch with `supportedVersions = setOf("32.2.0")`. Add a release to that patch after checking its bindings. Unknown versions skip these patches before prefetch and installation. The settings screen uses the same rule and preserves saved preferences when a patch is unavailable. An incompatible dependency stops its dependent patch.
+
+Omit the version list for portable hooks that validate their targets independently. Resolve required methods and verify types before installing callbacks. For mixed patches, limit only the version-specific branch when the remaining feature works independently. Twitch uses this for native ad responses and Fabric emote rendering. Hermes still requires the supported release and the matching bundle hash. Reddit retains its existing Compose architecture check.
+
 ## Startup Cache & Prefetch
 
 - **Debug** resolves fingerprints on every process start without reusing persisted prefetch plans.
