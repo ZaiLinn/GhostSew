@@ -39,6 +39,7 @@ internal val TwitchHermesSupport = patch(
         TwitchHermesFeature.ANALYTICS to TwitchDisableAnalytics,
         TwitchHermesFeature.AUTOPLAY to TwitchDisableAutoplay,
         TwitchHermesFeature.BITS to TwitchHideBitsTipping,
+        TwitchHermesFeature.CHANNEL_POINTS to TwitchAutoClaimChannelPoints,
         TwitchHermesFeature.CHAT_HIGHLIGHTS to TwitchHideChatHighlights,
         TwitchHermesFeature.CHAT_PIN to TwitchAutoHideChatPin,
         TwitchHermesFeature.CLIPS to TwitchHideClips,

@@ -107,6 +107,13 @@ fun main(args: Array<String>) {
         replace("applyModeration", "deleted_messages", hex("3b 04 01 2a b0 53 04"), hex("95 04 95 04 b0 53 04"))
         replace("applyModeration", "deleted_messages", hex("3b 08 01 2b 91 07 ff 12 01 00"),
             hex("91 08 25 1b 01 00 96 07 96 07"))
+        // useClaimableBonus, Hermes v98. Reuse the mount effect's memoization area.
+        // Keep useEffect(t4, []) first. Then feed the existing useEffect at +0x219
+        // with t9 (claimBonus) and [channelId, availableClaimID] in r21 and r18.
+        // The callback runs after commit, when the mutation in environment slot 12 is ready.
+        replace("useClaimableBonus", "channel_points",
+            hex("5e 15 06 06 3d 12 48 17 12 0f 28 00 44 16 17 10 80 90 12 fc 23 6e 12 16 17 12 d3 0e 15 12 5e 15 06 06 5e 12 06 07 ae 1f 84 16 09 20 b7"),
+            hex("84 15 09 20 b7 08 12 00 00 44 16 11 11 ef 6f 16 16 01 15 12 84 16 09 22 b7 08 12 02 00 58 12 0e 00 58 12 05 01 10 15 16 af 1d 00 00 00"))
         val enqueue = matchingFunction(hex("34 05 00 89 08 01 34 06 01 3b 09 06"))
         check(enqueue.name == "enqueue")
         returnUndefined(enqueue, "disable_analytics")
@@ -129,6 +136,7 @@ fun main(args: Array<String>) {
     manifest = json.loads((work / "edits.json").read_text())
 
 groups = {
+    "channel_points": "CHANNEL_POINTS",
     "deleted_messages": "DELETED_MESSAGES",
     "hide_extensions": "EXTENSIONS",
     "hide_display_ads": "DISPLAY_ADS",
@@ -158,7 +166,7 @@ internal const val TWITCH_HERMES_SIZE = {length}
 internal const val TWITCH_HERMES_SHA256 = "{manifest['sourceSha256']}"
 
 internal enum class TwitchHermesFeature {{
-    ANALYTICS, AUTOPLAY, BITS, CHAT_HIGHLIGHTS, CHAT_PIN, CLIPS, DELETED_MESSAGES, DISPLAY_ADS, EXTENSIONS, MATURE_WARNING, PLAYER_BUTTONS, SUBSCRIPTIONS, TIMESTAMPS,
+    ANALYTICS, AUTOPLAY, BITS, CHANNEL_POINTS, CHAT_HIGHLIGHTS, CHAT_PIN, CLIPS, DELETED_MESSAGES, DISPLAY_ADS, EXTENSIONS, MATURE_WARNING, PLAYER_BUTTONS, SUBSCRIPTIONS, TIMESTAMPS,
 }}
 
 internal data class TwitchHermesEdit(

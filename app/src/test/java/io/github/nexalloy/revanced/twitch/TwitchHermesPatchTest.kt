@@ -86,6 +86,22 @@ class TwitchHermesPatchTest {
         verifyBundle(setOf(TwitchHermesFeature.CHAT_PIN))
     }
 
+    @Test fun `bonus chest effect uses the channel and claim IDs and preserves manual claiming`() {
+        assertFalse(TwitchAutoClaimChannelPoints.use)
+        val edit = twitchHermesEdits.single { it.feature == TwitchHermesFeature.CHANNEL_POINTS }
+        val start = 0x1641e18
+        assertEquals(start + 0x1d4, edit.offset)
+        val code = edit.replacement.hexToByteArray()
+        // Original mount callback with [], followed by the existing claim callback.
+        assertEquals("84150920b70812000044161111ef6f1616011512", code.toHexString(0, 20))
+        assertEquals("84160922b70812020058120e0058120501101516", code.toHexString(20, 40))
+        assertEquals(0xaf.toByte(), code[40])
+        val delta = java.nio.ByteBuffer.wrap(code).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt(41)
+        assertEquals(start + 0x219, edit.offset + 40 + delta)
+        verifyBundle(setOf(TwitchHermesFeature.CHANNEL_POINTS))
+        verifyBundle(TwitchHermesFeature.entries.toSet())
+    }
+
     @Test fun `detailed moderation and timestamps coexist on the stock bundle`() {
         verifyBundle(setOf(TwitchHermesFeature.DELETED_MESSAGES, TwitchHermesFeature.TIMESTAMPS))
     }
@@ -114,6 +130,12 @@ class TwitchHermesPatchTest {
                 val hex = if (edit.feature in features) edit.replacement else edit.original
                 val expected = hex.hexToByteArray()
                 assertContentEquals(expected, bytes.copyOfRange(edit.offset, edit.offset + expected.size))
+            }
+            if (TwitchHermesFeature.CHANNEL_POINTS in features) {
+                val start = 0x1641e18
+                assertEquals("44111111ef6f1111011512", bytes.toHexString(start + 0x219, start + 0x224))
+                assertEquals("84090922b7", bytes.toHexString(start + 0x353, start + 0x358))
+                assertEquals("3b070201b20a07", bytes.toHexString(0x1a1ec81, 0x1a1ec88))
             }
             if (TwitchHermesFeature.DISPLAY_ADS in features) {
                 assertEquals("96017601", bytes.toHexString(23933264, 23933268))

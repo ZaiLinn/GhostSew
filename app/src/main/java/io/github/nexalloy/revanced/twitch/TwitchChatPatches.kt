@@ -34,7 +34,7 @@ private class ClaimHistory {
 }
 
 internal val TwitchAutoClaimChannelPoints = patch(
-    "Auto-claim channel points", "Claim the bonus chest when Twitch publishes an eligible points update.",
+    "Auto-claim channel points", "Claim available channel point bonus chests in native and React Native chat.",
     use = false, prewarmDexKit = false,
     supportedVersions = setOf(TWITCH_322),
 ) {
