@@ -67,6 +67,7 @@ public final class ShortsActionButtonsPatch {
     private static final int ICON_SIZE = dp(28);
     private static final int MIN_CELL_WIDTH = dp(48);
     private static final int CELL_PADDING = dp(6);
+    private static final int EDGE_MARGIN = dp(6);
     private static final int LABEL_TOP_MARGIN = dp(2);
     private static final int LABEL_TEXT_SIZE_SP = 12;
     private static final int LABEL_SHADOW_RADIUS = dp(2);
@@ -546,6 +547,8 @@ public final class ShortsActionButtonsPatch {
                 x = headerPosition[0];
                 y = headerPosition[1];
             }
+            // A label can extend past the edge when centered under the header menu.
+            x = Math.max(0, Math.min(x, overlay.getWidth() - layout.getWidth() - EDGE_MARGIN));
             if (layout.getX() != x) {
                 layout.setX(x);
             }
