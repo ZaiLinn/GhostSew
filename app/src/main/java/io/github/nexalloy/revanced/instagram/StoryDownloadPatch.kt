@@ -30,13 +30,9 @@ val InstagramDownloadStory = patch(
     name = "Download any story",
     description = "Adds a Download row to the menu of anyone's story, saving the story's video at " +
         "its best quality or its photo at the largest size Instagram sent.",
+    supportedVersions = setOf(IGX_SUPPORTED_INSTAGRAM_VERSION),
 ) {
     val versionName = installedVersionName
-    if (versionName != IGX_SUPPORTED_INSTAGRAM_VERSION) {
-        Logger.printInfo { "Download any story: unsupported Instagram version $versionName, skipping" }
-        return@patch
-    }
-
     val bindings = runCatching { IgxStoryBindings.resolve(classLoader) }.getOrElse { t ->
         Logger.printException({ "Download any story: missing hook points on $versionName, installing nothing" }, t)
         return@patch

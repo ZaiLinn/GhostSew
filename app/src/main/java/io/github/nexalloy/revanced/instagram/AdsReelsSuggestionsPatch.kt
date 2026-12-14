@@ -55,15 +55,8 @@ val InstagramHideReelsSuggestions = patch(
         "reels, and the page of people to follow the Reels friends tab shows when it has no " +
         "reels. Every reel still plays. Instagram $SUPPORTED_INSTAGRAM_VERSION only.",
     use = false,
+    supportedVersions = setOf(SUPPORTED_INSTAGRAM_VERSION),
 ) {
-    val versionName = installedVersionName
-    if (versionName != SUPPORTED_INSTAGRAM_VERSION) {
-        Logger.printInfo {
-            "NexAlloy IG reels suggestions: unsupported Instagram version $versionName, skipping"
-        }
-        return@patch
-    }
-
     // 1. The converter: every return passes through the same filter the build-time patch
     //    injected at each of them.
     val converter = ::reelsItemConverter.memberOrNull

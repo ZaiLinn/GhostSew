@@ -14,7 +14,6 @@ package io.github.nexalloy.revanced.pixiv
 
 import app.morphe.extension.shared.Logger
 import de.robv.android.xposed.XposedBridge
-import io.github.nexalloy.PatchExecutor
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.findFieldDirect
 import io.github.nexalloy.morphe.findMethodDirect
@@ -55,12 +54,6 @@ internal val pixivSearchPagerUserState = findFieldDirect {
     }
 }
 
-/** VersionName of the patched host package, or null when it cannot be read. */
-internal val PatchExecutor.hostVersionName: String?
-    get() = runCatching {
-        installedVersionName
-    }.getOrNull()
-
 /**
  * Builds the Popular tab of illust/novel search without the pager's premium check.
  *
@@ -81,15 +74,8 @@ val PixivPopularSearchUnlock = patch(
         "account with date order; enable Search ranking preview to fill the tab. " +
         "Adapted for Pixiv 6.205.0.",
     use = false,
+    supportedVersions = setOf(PIXIV_POPULAR_SEARCH_SUPPORTED_VERSION),
 ) {
-    val hostVersion = hostVersionName
-    if (hostVersion != PIXIV_POPULAR_SEARCH_SUPPORTED_VERSION) {
-        Logger.printInfo {
-            "NexAlloy Pixiv: popular search unlock skipped, host is " +
-                "${hostVersion ?: "unknown"}, expected $PIXIV_POPULAR_SEARCH_SUPPORTED_VERSION"
-        }
-        return@patch
-    }
     val pagerMethod = runCatching { ::pixivSearchPagerAdapter.method }.getOrNull()
     if (pagerMethod == null) {
         Logger.printInfo { "NexAlloy Pixiv: search pager adapter not found, popular search unlock skipped" }

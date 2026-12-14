@@ -64,15 +64,8 @@ val ThreadsOpenLinksExternally = patch(
         "skips Threads' link tracking. Threads, Instagram and other Meta pages still open in " +
         "Threads. Threads $THREADS_SUPPORTED_VERSION.",
     use = false,
+    supportedVersions = setOf(THREADS_SUPPORTED_VERSION),
 ) {
-    val versionName = installedVersionName
-    if (versionName != THREADS_SUPPORTED_VERSION) {
-        Logger.printInfo {
-            "NexAlloy Threads external browser: unsupported Threads version $versionName, skipping"
-        }
-        return@patch
-    }
-
     // The launcher: asked first, before it picks how to show the link.
     val launcher = ::threadsExternalBrowserLauncher.memberOrNull
     if (launcher == null) {

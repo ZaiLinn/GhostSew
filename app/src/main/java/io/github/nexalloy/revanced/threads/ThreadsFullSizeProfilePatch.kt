@@ -42,13 +42,9 @@ val ThreadsFullSizeProfilePictures = patch(
     description = "Opens a profile picture full size when you tap it on a profile, so you can " +
         "zoom in and save it, instead of Threads' small circle.",
     use = false,
+    supportedVersions = setOf(THREADS_SUPPORTED_VERSION),
 ) {
     val versionName = installedVersionName
-    if (versionName != THREADS_SUPPORTED_VERSION) {
-        Logger.printInfo { "NexAlloy Threads full size profile pictures: unsupported Threads version $versionName, skipping" }
-        return@patch
-    }
-
     val bindings = runCatching { ThreadsProfileBindings.resolve(classLoader) }.getOrElse { t ->
         Logger.printException(
             { "NexAlloy Threads full size profile pictures: bindings missing on $versionName, installing nothing" },

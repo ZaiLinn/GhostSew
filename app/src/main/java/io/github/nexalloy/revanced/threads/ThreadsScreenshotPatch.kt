@@ -53,15 +53,8 @@ val ThreadsDisableScreenshotDetection = patch(
         "for new screenshots. Good if you want to screenshot without Threads noticing. " +
         "Threads $THREADS_SUPPORTED_VERSION.",
     use = false,
+    supportedVersions = setOf(THREADS_SUPPORTED_VERSION),
 ) {
-    val versionName = installedVersionName
-    if (versionName != THREADS_SUPPORTED_VERSION) {
-        Logger.printInfo {
-            "NexAlloy Threads screenshot detection: unsupported Threads version $versionName, skipping"
-        }
-        return@patch
-    }
-
     // The photo library watcher's onChange: skipped before it queries MediaStore, so the new
     // picture is never looked up.
     val observer = ::threadsScreenshotLibraryObserver.memberOrNull

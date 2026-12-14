@@ -18,9 +18,8 @@ internal val FacebookDownloadPhoto = patch(
     name = "Download photos",
     description = "Download photos from the viewer and post menus ($SUPPORTED_VERSION).",
     prewarmDexKit = false,
+    supportedVersions = setOf(SUPPORTED_VERSION),
 ) {
-    val version = installedVersionName
-    if (version != SUPPORTED_VERSION) return@patch
 
     val helper = classLoader.loadClass("X.0Bjg")
     val builder = classLoader.loadClass("X.0D2m")

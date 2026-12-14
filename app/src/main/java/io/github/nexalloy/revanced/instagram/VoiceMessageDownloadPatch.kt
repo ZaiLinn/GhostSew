@@ -48,15 +48,9 @@ val InstagramDownloadVoiceMessages = patch(
         "the recording as an audio file under Music/Instagram. Only a recording anyone in the " +
         "chat can play again gets Save. (Instagram $IGX_SUPPORTED_INSTAGRAM_VERSION only)",
     use = false,
+    supportedVersions = setOf(IGX_SUPPORTED_INSTAGRAM_VERSION),
 ) {
     val versionName = installedVersionName
-    if (versionName != IGX_SUPPORTED_INSTAGRAM_VERSION) {
-        Logger.printInfo {
-            "Download voice messages: unsupported Instagram version $versionName, skipping"
-        }
-        return@patch
-    }
-
     val reads = runCatching { IgxVoiceReads.resolve(classLoader) }.getOrElse { t ->
         Logger.printException(
             { "Download voice messages: missing hook points on $versionName, installing nothing" }, t,

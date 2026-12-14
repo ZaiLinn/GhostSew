@@ -60,15 +60,8 @@ val PixivPopularSearchTrial = patch(
         "trial version of the Popular tab instead of the paywall/preview once the trial " +
         "expires. Does nothing for accounts without the trial. Adapted for Pixiv 6.205.0.",
     use = false,
+    supportedVersions = setOf(PIXIV_POPULAR_SEARCH_SUPPORTED_VERSION),
 ) {
-    val hostVersion = hostVersionName
-    if (hostVersion != PIXIV_POPULAR_SEARCH_SUPPORTED_VERSION) {
-        Logger.printInfo {
-            "NexAlloy Pixiv: popular search trial skipped, host is " +
-                "${hostVersion ?: "unknown"}, expected $PIXIV_POPULAR_SEARCH_SUPPORTED_VERSION"
-        }
-        return@patch
-    }
     val pagerMethod = runCatching { ::pixivSearchPagerAdapter.method }.getOrNull()
     if (pagerMethod == null) {
         Logger.printInfo { "NexAlloy Pixiv: search pager adapter not found, popular search trial skipped" }

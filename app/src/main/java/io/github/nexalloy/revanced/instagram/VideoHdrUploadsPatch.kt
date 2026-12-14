@@ -38,15 +38,8 @@ val InstagramKeepHdrOnVideoUploads = patch(
     name = "Keep HDR on video uploads",
     description = "Encodes an HDR video you post in HDR on Android 13 and newer, on phones where Instagram " +
         "would make it SDR. Experimental. (Instagram $VIDEO_HDR_SUPPORTED_INSTAGRAM_VERSION only)",
+    supportedVersions = setOf(VIDEO_HDR_SUPPORTED_INSTAGRAM_VERSION),
 ) {
-    val versionName = installedVersionName
-    if (versionName != VIDEO_HDR_SUPPORTED_INSTAGRAM_VERSION) {
-        Logger.printInfo {
-            "Keep HDR on video uploads: unsupported Instagram version $versionName, skipping"
-        }
-        return@patch
-    }
-
     val candidateInit = runCatching {
         val candidateClass = Class.forName(VIDEO_HDR_CANDIDATE, false, classLoader)
         candidateClass.declaredConstructors.single { it.parameterCount == 6 }.apply {

@@ -25,13 +25,9 @@ val InstagramSaveProfilePicture = patch(
     name = "Save profile picture",
     description = "Adds a Save profile picture row to the menu on someone's profile, saving the " +
         "picture at the largest size Instagram has of it.",
+    supportedVersions = setOf(IGX_SUPPORTED_INSTAGRAM_VERSION),
 ) {
     val versionName = installedVersionName
-    if (versionName != IGX_SUPPORTED_INSTAGRAM_VERSION) {
-        Logger.printInfo { "Save profile picture: unsupported Instagram version $versionName, skipping" }
-        return@patch
-    }
-
     val bindings = runCatching { IgxProfilePictureBindings.resolve(classLoader) }.getOrElse { t ->
         Logger.printException({ "Save profile picture: missing hook points on $versionName, installing nothing" }, t)
         return@patch

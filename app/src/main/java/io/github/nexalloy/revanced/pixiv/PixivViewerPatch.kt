@@ -44,15 +44,8 @@ val PixivEnhancedViewer = patch(
         "full-resolution image loads in the fullscreen viewer, so pinch-to-zoom and panning work " +
         "right away and keep their position when the original replaces the placeholder. " +
         "(Pixiv $PIXIV_SUPPORTED_VERSION only)",
+    supportedVersions = setOf(PIXIV_SUPPORTED_VERSION),
 ) {
-    val versionName = installedVersionName
-    if (versionName != PIXIV_SUPPORTED_VERSION) {
-        Logger.printInfo {
-            "NexAlloy Pixiv enhanced viewer: unsupported Pixiv version $versionName, skipping"
-        }
-        return@patch
-    }
-
     // 1. The detail click: capture the visible bitmap before the fullscreen activity opens.
     val click = ::pixivDetailImageClick.memberOrNull
     if (click == null) {

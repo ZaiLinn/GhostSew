@@ -451,18 +451,8 @@ val PixivBrowseHistory = patch(
         "view-only; nothing is sent to Pixiv. Adapted for Pixiv 6.205.0.",
     use = false,
     prewarmDexKit = false,
+    supportedVersions = setOf(PIXIV_HISTORY_TARGET_VERSION),
 ) {
-    val versionName = runCatching {
-        installedVersionName
-    }.getOrNull()
-    if (versionName != PIXIV_HISTORY_TARGET_VERSION) {
-        Logger.printInfo {
-            "NexAlloy Pixiv: browsing history binds 6.205.0 anchors only, " +
-                "skipping (installed ${versionName ?: "unknown"})"
-        }
-        return@patch
-    }
-
     // Illustrations and manga (and novel details) arrive at the bottom bar as the
     // decoded work entity, right as the detail screen binds them.
     runCatching {

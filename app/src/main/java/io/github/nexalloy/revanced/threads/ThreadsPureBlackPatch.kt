@@ -46,15 +46,8 @@ val ThreadsPureBlack = patch(
         "and posts. It looks deeper and can save battery on OLED screens. " +
         "Threads $THREADS_SUPPORTED_VERSION.",
     use = false,
+    supportedVersions = setOf(THREADS_SUPPORTED_VERSION),
 ) {
-    val versionName = installedVersionName
-    if (versionName != THREADS_SUPPORTED_VERSION) {
-        Logger.printInfo {
-            "NexAlloy Threads pure black: unsupported Threads version $versionName, skipping"
-        }
-        return@patch
-    }
-
     // The color scheme the theme reads: the dark build's two backgrounds become black, each only
     // while it is still Threads' gray, so the light build's white backgrounds pass untouched.
     runCatching {

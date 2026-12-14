@@ -46,15 +46,8 @@ val InstagramHideInboxSuggestions = patch(
         "suggestions out of Messages search. Your chats and follow requests stay. " +
         "Instagram $SUPPORTED_INSTAGRAM_VERSION only.",
     use = false,
+    supportedVersions = setOf(SUPPORTED_INSTAGRAM_VERSION),
 ) {
-    val versionName = installedVersionName
-    if (versionName != SUPPORTED_INSTAGRAM_VERSION) {
-        Logger.printInfo {
-            "NexAlloy IG inbox suggestions: unsupported Instagram version $versionName, skipping"
-        }
-        return@patch
-    }
-
     // 1. The section builder: an empty units list in, so Accounts to follow isn't built.
     val sectionBuilder = ::inboxSuggestionsSectionBuilder.memberOrNull
     if (sectionBuilder == null) {

@@ -127,18 +127,8 @@ val PixivAiWorkFlagger = patch(
         "Adapted for Pixiv 6.205.0.",
     use = false,
     prewarmDexKit = false,
+    supportedVersions = setOf(PIXIV_AI_TARGET_VERSION),
 ) {
-    val versionName = runCatching {
-        installedVersionName
-    }.getOrNull()
-    if (versionName != PIXIV_AI_TARGET_VERSION) {
-        Logger.printInfo {
-            "NexAlloy Pixiv: AI work flagger binds 6.205.0 anchors only, " +
-                "skipping (installed ${versionName ?: "unknown"})"
-        }
-        return@patch
-    }
-
     val thumbnailClass = runCatching {
         classLoader.loadClass("jp.pxv.android.feature.commonlist.view.ThumbnailView")
     }.getOrNull()

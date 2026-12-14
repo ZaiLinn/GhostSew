@@ -68,15 +68,8 @@ val InstagramHideAds = patch(
     description = "Hides sponsored posts, reels, stories and the ad in comments, and leaves " +
         "no gap where an ad would have been. Instagram 457.0.0.55.73 only.",
     use = false,
+    supportedVersions = setOf(ADS_HIDE_SUPPORTED_VERSION),
 ) {
-    val versionName = installedVersionName
-    if (versionName != ADS_HIDE_SUPPORTED_VERSION) {
-        Logger.printInfo {
-            "NexAlloy IG hide ads: unsupported Instagram version $versionName, skipping"
-        }
-        return@patch
-    }
-
     // --- 1. Instagram's own ad insert ---
     runCatching {
         val injector = ::adsHideFeedInjector.memberOrNull

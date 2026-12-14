@@ -69,15 +69,8 @@ val InstagramUploadStoriesAtFullQuality = patch(
     description = "Sends the video stories you post at 1080p and a bitrate of at least 16 Mbps, as Instagram does " +
         "with its own Upload at highest quality setting on. Instagram still shrinks story videos on its servers, " +
         "so viewers see a small difference. (Instagram $STORY_UPLOAD_SUPPORTED_INSTAGRAM_VERSION only)",
+    supportedVersions = setOf(STORY_UPLOAD_SUPPORTED_INSTAGRAM_VERSION),
 ) {
-    val versionName = installedVersionName
-    if (versionName != STORY_UPLOAD_SUPPORTED_INSTAGRAM_VERSION) {
-        Logger.printInfo {
-            "Upload stories at full quality: unsupported Instagram version $versionName, skipping"
-        }
-        return@patch
-    }
-
     val bindings = runCatching { StoryUploadBindings.resolve(classLoader) }
         .getOrElse {
             Logger.printException({ "Upload stories at full quality: missing bindings, installing nothing" }, it)

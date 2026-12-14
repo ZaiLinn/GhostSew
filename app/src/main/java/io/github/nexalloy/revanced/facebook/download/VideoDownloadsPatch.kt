@@ -16,9 +16,9 @@ internal val FacebookDownloadFeedVideos = patch(
     name = "Download feed videos",
     description = "Add a Download video item to the menu of videos in the feed and Watch ($SUPPORTED_VERSION).",
     prewarmDexKit = false,
+    supportedVersions = setOf(SUPPORTED_VERSION),
 ) {
-    val version = installedVersionName
-    if (version != SUPPORTED_VERSION || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@patch
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@patch
 
     val models = FacebookMediaModels(classLoader.loadClass(TREE))
     val downloads = FacebookMediaDownloads(appContext)
@@ -59,9 +59,9 @@ internal val FacebookDownloadReels = patch(
     name = "Download reels",
     description = "Add a Download row to the More menu of reels ($SUPPORTED_VERSION).",
     prewarmDexKit = false,
+    supportedVersions = setOf(SUPPORTED_VERSION),
 ) {
-    val version = installedVersionName
-    if (version != SUPPORTED_VERSION || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@patch
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@patch
 
     val models = FacebookMediaModels(classLoader.loadClass(TREE))
     val downloads = FacebookMediaDownloads(appContext)

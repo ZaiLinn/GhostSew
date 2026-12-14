@@ -34,15 +34,8 @@ import java.util.concurrent.atomic.AtomicInteger
 val DownloadMedia = patch(
     name = "Download media",
     description = "Add a Download option to the feed post menu (Instagram $SUPPORTED_INSTAGRAM_VERSION only).",
+    supportedVersions = setOf(SUPPORTED_INSTAGRAM_VERSION),
 ) {
-    val versionName = installedVersionName
-    if (versionName != SUPPORTED_INSTAGRAM_VERSION) {
-        Logger.printInfo {
-            "Download media: unsupported Instagram version $versionName, skipping"
-        }
-        return@patch
-    }
-
     val bindings = try {
         SheetAndMediaBindings.resolve(classLoader)
     } catch (t: Throwable) {

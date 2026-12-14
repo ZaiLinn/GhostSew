@@ -21,13 +21,9 @@ import io.github.nexalloy.hookMethod
 val InstagramFullResolutionPhotos = patch(
     name = "Full resolution photos",
     description = "Loads feed photos at the largest size Instagram sends instead of one picked for your screen. Uses more data.",
+    supportedVersions = setOf(IGX_SUPPORTED_INSTAGRAM_VERSION),
 ) {
     val versionName = installedVersionName
-    if (versionName != IGX_SUPPORTED_INSTAGRAM_VERSION) {
-        Logger.printInfo { "Full resolution photos: unsupported Instagram version $versionName, skipping" }
-        return@patch
-    }
-
     val bindings = runCatching { IgxFullResBindings.resolve(classLoader) }.getOrElse {
         Logger.printException(
             { "Full resolution photos: missing hook points on $versionName, installing nothing" },

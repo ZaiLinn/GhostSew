@@ -46,13 +46,9 @@ val ThreadsSaveMedia = patch(
     description = "Adds a Save media row to a post's menu. It saves the photo or video to your " +
         "gallery, every page of a carousel too.",
     use = false,
+    supportedVersions = setOf(THREADS_SUPPORTED_VERSION),
 ) {
     val versionName = installedVersionName
-    if (versionName != THREADS_SUPPORTED_VERSION) {
-        Logger.printInfo { "NexAlloy Threads save media: unsupported Threads version $versionName, skipping" }
-        return@patch
-    }
-
     val bindings = runCatching { ThreadsSaveBindings.resolve(classLoader) }.getOrElse { t ->
         Logger.printException({ "NexAlloy Threads save media: media model bindings missing on $versionName, installing nothing" }, t)
         return@patch

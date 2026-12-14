@@ -47,15 +47,8 @@ val InstagramHideSeenReels = patch(
         "them again. Reels you open from a profile or a chat still play. " +
         "Instagram $SUPPORTED_INSTAGRAM_VERSION only.",
     use = false,
+    supportedVersions = setOf(SUPPORTED_INSTAGRAM_VERSION),
 ) {
-    val versionName = installedVersionName
-    if (versionName != SUPPORTED_INSTAGRAM_VERSION) {
-        Logger.printInfo {
-            "NexAlloy IG seen reels: unsupported Instagram version $versionName, skipping"
-        }
-        return@patch
-    }
-
     SeenReelsStore.init(appContext, classLoader)
 
     // 1. The record of a reel reached: keep its media id, whichever side of the batch it rides in.

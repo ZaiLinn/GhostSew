@@ -40,18 +40,8 @@ val PixivPremiumUnlock = patch(
         "premium features are not unlocked. Adapted for Pixiv 6.205.0.",
     use = false,
     prewarmDexKit = false,
+    supportedVersions = setOf(PIXIV_PREMIUM_TARGET_VERSION),
 ) {
-    val versionName = runCatching {
-        installedVersionName
-    }.getOrNull()
-    if (versionName != PIXIV_PREMIUM_TARGET_VERSION) {
-        Logger.printInfo {
-            "NexAlloy Pixiv: premium unlock binds 6.205.0 anchors only, " +
-                "skipping (installed ${versionName ?: "unknown"})"
-        }
-        return@patch
-    }
-
     // OAuthUser.isPremium (m0 on 6.205.0).
     runCatching {
         val method = classLoader.loadClass("jp.pxv.android.domain.auth.entity.OAuthUser")

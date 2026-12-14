@@ -46,15 +46,8 @@ val InstagramCallRecorder = patch(
     description = "Adds a record button to the call screen that saves both sides of the call to Music/Instagram. " +
         "Recording calls may require consent and may be illegal where you live; comply with local laws. " +
         "(Instagram $CALL_RECORD_SUPPORTED_INSTAGRAM_VERSION only)",
+    supportedVersions = setOf(CALL_RECORD_SUPPORTED_INSTAGRAM_VERSION),
 ) {
-    val versionName = installedVersionName
-    if (versionName != CALL_RECORD_SUPPORTED_INSTAGRAM_VERSION) {
-        Logger.printInfo {
-            "Record calls: unsupported Instagram version $versionName, skipping"
-        }
-        return@patch
-    }
-
     val audioApiClass = runCatching { Class.forName(AUDIO_API_PROXY, false, classLoader) }
         .getOrElse {
             Logger.printException({ "Record calls: no $AUDIO_API_PROXY, installing nothing" }, it)

@@ -42,15 +42,8 @@ val InstagramHidePlusPrompts = patch(
     description = "Takes Instagram's offers to try Plus out of chats, stories and menus. " +
         "Nothing that comes with Plus is turned on. Instagram 457.0.0.55.73 only.",
     use = false,
+    supportedVersions = setOf(ADS_PLUS_SUPPORTED_VERSION),
 ) {
-    val versionName = installedVersionName
-    if (versionName != ADS_PLUS_SUPPORTED_VERSION) {
-        Logger.printInfo {
-            "NexAlloy IG plus upsell: unsupported Instagram version $versionName, skipping"
-        }
-        return@patch
-    }
-
     // --- 1. the offer check ---
     runCatching {
         val check = ::adsPlusOfferCheck.memberOrNull as? Method

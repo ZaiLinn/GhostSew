@@ -52,15 +52,8 @@ val PixivNovelTextCopy = patch(
     description = "Re-enables long-press text selection in the novel body, caption and series " +
         "description, and adds reader menu items to copy the title, copy the author and save the " +
         "full text as a .txt in Downloads (Android 10+). (Pixiv $PIXIV_SUPPORTED_VERSION only)",
+    supportedVersions = setOf(PIXIV_SUPPORTED_VERSION),
 ) {
-    val versionName = installedVersionName
-    if (versionName != PIXIV_SUPPORTED_VERSION) {
-        Logger.printInfo {
-            "NexAlloy Pixiv novel copy: unsupported Pixiv version $versionName, skipping"
-        }
-        return@patch
-    }
-
     val readerCreated = ::pixivNovelReaderOnCreate.memberOrNull
     if (readerCreated == null) {
         Logger.printException { "NexAlloy Pixiv novel copy: novel reader onCreate not found, body/caption selection not restored" }

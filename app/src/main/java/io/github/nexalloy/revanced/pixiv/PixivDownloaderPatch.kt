@@ -34,15 +34,8 @@ val PixivDownloader = patch(
         "the original artwork to Pictures/Pixiv, named after the work id, title and author. " +
         "Multi page works get a page picker. Android 9 and older save into the app's private " +
         "folder. (Pixiv $PIXIV_SUPPORTED_VERSION only)",
+    supportedVersions = setOf(PIXIV_SUPPORTED_VERSION),
 ) {
-    val versionName = installedVersionName
-    if (versionName != PIXIV_SUPPORTED_VERSION) {
-        Logger.printInfo {
-            "NexAlloy Pixiv downloader: unsupported Pixiv version $versionName, skipping"
-        }
-        return@patch
-    }
-
     val setWork = ::pixivDetailBottomBarSetWork.memberOrNull
     if (setWork == null) {
         Logger.printException {

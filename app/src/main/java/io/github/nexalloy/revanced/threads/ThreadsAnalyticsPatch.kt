@@ -48,15 +48,8 @@ val ThreadsDisableAnalytics = patch(
     description = "Stops Threads from sending most of its usage reports to Meta. A few may still " +
         "get through. Threads $THREADS_SUPPORTED_VERSION.",
     use = false,
+    supportedVersions = setOf(THREADS_SUPPORTED_VERSION),
 ) {
-    val versionName = installedVersionName
-    if (versionName != THREADS_SUPPORTED_VERSION) {
-        Logger.printInfo {
-            "NexAlloy Threads analytics: unsupported Threads version $versionName, skipping"
-        }
-        return@patch
-    }
-
     // The Pigeon logger's address builder: every address it hands back goes nowhere.
     val pigeon = ::threadsAnalyticsPigeonAddress.memberOrNull
     if (pigeon == null) {

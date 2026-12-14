@@ -40,14 +40,16 @@ import java.util.zip.ZipFile
 val SimplifiedChineseFilter = patch(
     name = "Filter simplified Chinese posts",
     description = "Hide simplified-Chinese posts and replies (Threads $SUPPORTED_THREADS_VERSION only).",
+    supportedVersions = setOf(SUPPORTED_THREADS_VERSION),
 ) { dependsOn(threadsScriptFilter) }
 
 val TraditionalChineseFilter = patch(
     name = "Filter traditional Chinese posts",
     description = "Hide traditional-Chinese posts and replies (Threads $SUPPORTED_THREADS_VERSION only).",
+    supportedVersions = setOf(SUPPORTED_THREADS_VERSION),
 ) { dependsOn(threadsScriptFilter) }
 
-private val threadsScriptFilter: Patch = patch {
+private val threadsScriptFilter: Patch = patch(supportedVersions = setOf(SUPPORTED_THREADS_VERSION)) {
     installChineseScriptFilter(isPatchEnabled(SimplifiedChineseFilter), isPatchEnabled(TraditionalChineseFilter))
 }
 
@@ -56,15 +58,6 @@ private fun PatchExecutor.installChineseScriptFilter(blockSimplified: Boolean, b
         blockSimplified && blockTraditional -> "Simplified and traditional"
         blockSimplified -> "Simplified"
         else -> "Traditional"
-    }
-
-    // Version gate: the obfuscated X.* bindings are locked to this exact release.
-    val versionName = installedVersionName
-    if (versionName != SUPPORTED_THREADS_VERSION) {
-        Logger.printInfo {
-            "$label Chinese filter: unsupported Threads version $versionName, skipping"
-        }
-        return
     }
 
     // The OpenCC dictionary ships inside the module APK; read it straight from the APK.

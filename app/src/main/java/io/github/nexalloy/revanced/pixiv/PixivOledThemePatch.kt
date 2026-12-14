@@ -97,18 +97,8 @@ val PixivOledTheme = patch(
         "Only affects night mode. Adapted for Pixiv 6.205.0.",
     use = false,
     prewarmDexKit = false,
+    supportedVersions = setOf(PIXIV_OLED_TARGET_VERSION),
 ) {
-    val versionName = runCatching {
-        installedVersionName
-    }.getOrNull()
-    if (versionName != PIXIV_OLED_TARGET_VERSION) {
-        Logger.printInfo {
-            "NexAlloy Pixiv: OLED theme was verified for 6.205.0 colours only, " +
-                "skipping (installed ${versionName ?: "unknown"})"
-        }
-        return@patch
-    }
-
     // Resolve the resource ids up front; ids are stable within one APK build.
     val colorIds = PIXIV_OLED_COLOR_NAMES.mapNotNull { name ->
         runCatching {
