@@ -44,7 +44,7 @@ import app.morphe.extension.youtube.videoplayer.ShortsDownloadButton;
  * Adds buttons to the Shorts player: the clear screen of the Shorts player menu, and a download button.
  * <p>
  * The buttons are views on top of the overlay of the Short, placed below the menu button at the top right
- * of the Shorts header, or above the topmost action button if the header has no menu button.
+ * of the Shorts header once the menu button is visible.
  * <p>
  * Also hides the labels of the action buttons, other than the like and comment counts.
  * Without labels, the action buttons are moved closer together.
@@ -385,9 +385,6 @@ public final class ShortsActionButtonsPatch {
         /** Tops of the cells and of the sound button in the overlay, as laid out by the app. */
         private int[] cellTops = new int[0];
         private int soundTop;
-        /** Top and center of the topmost button in the overlay, as laid out by the app. */
-        private int topButtonTop;
-        private float centerX;
         /** Translations of the moved cells before they were moved, and the translations they were given. */
         private final Map<View, float[]> shifts = new WeakHashMap<>();
 
@@ -464,7 +461,7 @@ public final class ShortsActionButtonsPatch {
             LinearLayout layout = new LinearLayout(context);
             layout.setOrientation(LinearLayout.VERTICAL);
             layout.setGravity(Gravity.CENTER_HORIZONTAL);
-            layout.setVisibility(View.GONE);
+            layout.setVisibility(View.INVISIBLE);
             layout.setTag(OWN_VIEW_TAG);
 
             if (showClearScreenButton()) {
@@ -558,8 +555,8 @@ public final class ShortsActionButtonsPatch {
             final int count = buttons.size();
             final float alpha = count < MIN_ACTION_BUTTONS ? 0 : getVisibleAlpha(overlay, buttons.get(count - 1));
             if (alpha <= MIN_VISIBLE_ALPHA) {
-                if (layout != null && layout.getVisibility() != View.GONE) {
-                    layout.setVisibility(View.GONE);
+                if (layout != null && layout.getVisibility() != View.INVISIBLE) {
+                    layout.setVisibility(View.INVISIBLE);
                 }
                 restore();
                 return;
@@ -567,7 +564,6 @@ public final class ShortsActionButtonsPatch {
 
             // Without labels, the buttons are moved down to the sound button, the same distance apart.
             // Moving them down keeps them inside the bounds of their parent, which cuts off what is above it.
-            int top = topButtonTop;
             final int cellCount = cellRefs.size();
             for (int i = 0; i < cellCount; i++) {
                 View cell = cellRefs.get(i).get();
@@ -577,32 +573,20 @@ public final class ShortsActionButtonsPatch {
                 final int targetTop = soundTop - (cellCount - i) * LABELLESS_PITCH;
                 final int move = Math.max(0, targetTop - cellTops[i]);
                 shift(cell, move);
-                if (i == 0) {
-                    top = cellTops[0] + move;
-                }
             }
 
             if (layout == null) {
                 return;
             }
-            if (overlay.indexOfChild(layout) != overlay.getChildCount() - 1) {
-                layout.bringToFront();
-            }
-            if (layout.getVisibility() != View.VISIBLE) {
-                layout.setVisibility(View.VISIBLE);
-            }
-            if (layout.getAlpha() != alpha) {
-                layout.setAlpha(alpha);
-            }
-
-            // Below the menu button of the header, or above the topmost button.
-            float x = centerX - layout.getWidth() / 2f;
-            float y = top - layout.getHeight();
+            // Keep measuring while hidden. A swiping page must never borrow the action
+            // bar's coordinates while waiting for the fixed header to enter its bounds.
             float[] headerPosition = getHeaderPosition(overlay, layout);
-            if (headerPosition != null) {
-                x = headerPosition[0];
-                y = headerPosition[1];
+            if (headerPosition == null) {
+                layout.setVisibility(View.INVISIBLE);
+                return;
             }
+            float x = headerPosition[0];
+            float y = headerPosition[1];
             // A label can extend past the edge when centered under the header menu.
             x = Math.max(0, Math.min(x, overlay.getWidth() - layout.getWidth() - EDGE_MARGIN));
             if (layout.getX() != x) {
@@ -611,6 +595,11 @@ public final class ShortsActionButtonsPatch {
             if (layout.getY() != y) {
                 layout.setY(y);
             }
+            if (overlay.indexOfChild(layout) != overlay.getChildCount() - 1) {
+                layout.bringToFront();
+            }
+            if (layout.getAlpha() != alpha) layout.setAlpha(alpha);
+            layout.setVisibility(View.VISIBLE);
         }
 
         /**
@@ -620,7 +609,7 @@ public final class ShortsActionButtonsPatch {
         @Nullable
         private static float[] getHeaderPosition(ViewGroup overlay, View layout) {
             View button = headerButtonRef.get();
-            if (button == null || !isDrawn(button)) {
+            if (button == null || button.getRootView() != overlay.getRootView() || !isDrawn(button)) {
                 return null;
             }
             int[] overlayLocation = new int[2];
@@ -637,7 +626,8 @@ public final class ShortsActionButtonsPatch {
                 }
             }
             final float y = bottom + HEADER_GAP - overlayLocation[1];
-            if (y < 0) {
+            if (layout.getWidth() <= 0 || layout.getHeight() <= 0
+                    || y < 0 || y + layout.getHeight() > overlay.getHeight()) {
                 return null;
             }
             return new float[]{centerX - overlayLocation[0] - layout.getWidth() / 2f, y};
@@ -671,9 +661,6 @@ public final class ShortsActionButtonsPatch {
             }
 
             View topButton = buttons.get(0);
-            final int[] topPosition = getPositionInOverlay(overlay, topButton);
-            topButtonTop = topPosition[1];
-            centerX = topPosition[0] + topButton.getWidth() / 2f;
             if (!HIDE_LABELS) {
                 return;
             }
