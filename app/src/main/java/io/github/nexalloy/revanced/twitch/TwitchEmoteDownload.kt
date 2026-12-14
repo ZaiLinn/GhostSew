@@ -2,8 +2,9 @@ package io.github.nexalloy.revanced.twitch
 
 import android.content.ContentValues
 import android.content.Context
-import android.os.Environment
 import android.provider.MediaStore
+
+internal const val EMOTE_DIRECTORY = "Pictures/Twitch/Emotes"
 
 internal fun emoteFilename(name: String, mime: String): String {
     val ext = when (mime) {
@@ -22,10 +23,10 @@ internal fun saveEmote(context: Context, name: String, data: ByteArray, mime: St
     val values = ContentValues().apply {
         put(MediaStore.MediaColumns.DISPLAY_NAME, emoteFilename(name, mime))
         put(MediaStore.MediaColumns.MIME_TYPE, mime)
-        put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/Twitch/Emotes")
+        put(MediaStore.MediaColumns.RELATIVE_PATH, EMOTE_DIRECTORY)
         put(MediaStore.MediaColumns.IS_PENDING, 1)
     }
-    val uri = checkNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values))
+    val uri = checkNotNull(resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values))
     try {
         checkNotNull(resolver.openOutputStream(uri)).use { it.write(data) }
         values.clear()

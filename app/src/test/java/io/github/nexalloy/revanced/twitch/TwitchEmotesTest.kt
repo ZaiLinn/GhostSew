@@ -26,6 +26,7 @@ class TwitchEmotesTest {
     }
 
     @Test fun `emote download uses decoded format and a safe filename`() {
+        assertEquals("Pictures/Twitch/Emotes", EMOTE_DIRECTORY)
         assertEquals("Wave.gif", emoteFilename("../Wave", "image/gif"))
         assertEquals("emote.webp", emoteFilename("/..", "image/webp"))
         assertEquals("猫.png", emoteFilename("猫", "image/png"))

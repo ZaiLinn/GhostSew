@@ -266,7 +266,7 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int) {
                 saveEmote(app, emote.name, bytes, checkNotNull(bounds.outMimeType))
             }.isSuccess
             main.post {
-                val message = if (saved) "Saved to Download/Twitch/Emotes" else "Emote download failed"
+                val message = if (saved) "Saved to $EMOTE_DIRECTORY" else "Emote download failed"
                 android.widget.Toast.makeText(app, message, android.widget.Toast.LENGTH_SHORT).show()
             }
         }
