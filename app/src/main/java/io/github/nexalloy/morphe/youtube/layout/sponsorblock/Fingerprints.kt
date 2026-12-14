@@ -2,6 +2,7 @@ package io.github.nexalloy.morphe.youtube.layout.sponsorblock
 
 import io.github.nexalloy.morphe.AccessFlags
 import io.github.nexalloy.morphe.Fingerprint
+import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterWithin
 import io.github.nexalloy.morphe.InstructionLocation.MatchBeforeImmediately
 import io.github.nexalloy.morphe.Opcode
@@ -88,4 +89,23 @@ internal object AdProgressTextViewVisibilityFingerprint : Fingerprint(
 
 val AdProgressTextField = findFieldDirect {
     AdProgressTextViewVisibilityFingerprint.instructionMatches[0].instruction.fieldRef!!
+}
+
+// onDraw copies the horizontal bounds into the rendered track, whose height
+// includes the current expand/collapse animation. Match the first Rect.set.
+private object RenderedTrackFingerprint : Fingerprint(
+    classFingerprint = SeekbarFingerprint,
+    name = "onDraw",
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "this", type = "Landroid/graphics/Rect;"),
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "this", type = "Landroid/graphics/Rect;",
+            location = MatchAfterImmediately()),
+        fieldAccess(definingClass = "Landroid/graphics/Rect;", name = "left", location = MatchAfterImmediately()),
+        fieldAccess(definingClass = "Landroid/graphics/Rect;", name = "right", location = MatchAfterImmediately()),
+        methodCall(smali = "Landroid/graphics/Rect;->set(IIII)V", location = MatchAfterImmediately())
+    )
+)
+
+internal val renderedTrackField = findFieldDirect {
+    RenderedTrackFingerprint.instructionMatches.first().instruction.fieldRef!!
 }

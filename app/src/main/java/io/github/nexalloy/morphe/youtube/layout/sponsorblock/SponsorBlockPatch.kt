@@ -6,6 +6,7 @@ import android.os.Build
 import android.view.ViewGroup
 import android.widget.TextView
 import app.morphe.extension.shared.ResourceUtils
+import app.morphe.extension.shared.sponsorblock.SegmentPlaybackController
 import app.morphe.extension.shared.sponsorblock.objects.SegmentCategoryPreference
 import app.morphe.extension.shared.sponsorblock.ui.SponsorBlockAboutPreference
 import app.morphe.extension.youtube.settings.preference.ChannelWhitelistPreference
@@ -21,7 +22,11 @@ import app.morphe.extension.youtube.sponsorblock.ui.CreateSegmentButton
 import app.morphe.extension.youtube.sponsorblock.ui.SponsorBlockStatsPreferenceCategory
 import app.morphe.extension.youtube.sponsorblock.ui.SponsorBlockViewController
 import app.morphe.extension.youtube.sponsorblock.ui.VotingButton
+import io.github.nexalloy.MethodHookParam
 import io.github.nexalloy.R
+import io.github.nexalloy.ScopedScopeState
+import io.github.nexalloy.SwitchableHookGroup
+import io.github.nexalloy.addHook
 import io.github.nexalloy.morphe.shared.misc.settings.preference.BasePreference
 import io.github.nexalloy.morphe.shared.misc.settings.preference.InputType
 import io.github.nexalloy.morphe.shared.misc.settings.preference.ListPreference
@@ -197,42 +202,57 @@ val SponsorBlock = patch(
     }
     hookVideoId(YouTubeSponsorBlockConfig::setCurrentVideoId)
 
-    // Seekbar drawing
-    var rectSetOnce = false
-    ::seekbarOnDrawFingerprint.hookMethod {
-        val sponsorBarRectField = ::SponsorBarRect.field
-        before { param ->
-            // Get left and right of seekbar rectangle.
-            rectSetOnce = false
-            YouTubeSponsorBlockConfig.setSeekbarRectangle(sponsorBarRectField.get(param.thisObject) as Rect)
-        }
-    }
-    val drawCircle =
+    // Resolve before the DexKit bridge closes. Only older layouts need Rect.set.
+    val onDraw = ::seekbarOnDrawFingerprint.method
+    val track = runCatching { ::renderedTrackField.field.apply { isAccessible = true } }.getOrNull()
+    val legacyBounds = if (track == null) ::SponsorBarRect.field else null
+    val rectSet = if (track == null) DexMethod("Landroid/graphics/Rect;->set(IIII)V").toMethod() else null
+    val drawCircle = DexMethod(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
             "Landroid/view/DisplayListCanvas;->drawCircle(FFFLandroid/graphics/Paint;)V"
         else
             "Landroid/graphics/RecordingCanvas;->drawCircle(FFFLandroid/graphics/Paint;)V"
-    ::seekbarOnDrawFingerprint.hookMethod(
-        scopedHook(
-            // Set the thickness of the segment.
-            DexMethod("Landroid/graphics/Rect;->set(IIII)V").toMethod() to {
+    ).toMethod()
+
+    val drawing = SwitchableHookGroup {
+        val scope = ScopedScopeState<MethodHookParam>()
+        if (rectSet != null) {
+            addHook(rectSet) {
                 after { param ->
-                    // Only the first call to Rect.set from onDraw sets the segment thickness.
-                    if (rectSetOnce) return@after
+                    val outer = scope.outerParam.get() ?: return@after
+                    if (outer.getObjectExtra("sbThickness") != null) return@after
                     YouTubeSponsorBlockConfig.setSeekbarThickness((param.thisObject as Rect).height())
-                    rectSetOnce = true
+                    outer.setObjectExtra("sbThickness", true)
                 }
-            },
-            // Find the drawCircle call and draw the segment before it.
-            DexMethod(drawCircle).toMethod() to {
-                before { param ->
-                    YouTubeSponsorBlockConfig.drawSegmentTimeBars(
-                        param.thisObject as Canvas, param.args[1] as Float
-                    )
+            }
+        }
+        addHook(drawCircle) {
+            // Draw below a custom thumb even if its hook was installed first.
+            priority += 1
+            before { param ->
+                val outer = scope.outerParam.get() ?: return@before
+                if (param.thisObject !== outer.args[0]) return@before
+                if (track != null) {
+                    val rect = track.get(outer.thisObject) as Rect
+                    YouTubeSponsorBlockConfig.setSeekbarRectangle(rect)
+                    YouTubeSponsorBlockConfig.setSeekbarThickness(rect.height())
                 }
-            },
-        )
-    )
+                YouTubeSponsorBlockConfig.drawSegmentTimeBars(param.thisObject as Canvas, param.args[1] as Float)
+            }
+        }
+        addHook(onDraw) {
+            before { param ->
+                scope.enter(param)
+                if (legacyBounds != null) {
+                    YouTubeSponsorBlockConfig.setSeekbarRectangle(legacyBounds.get(param.thisObject) as Rect)
+                }
+            }
+            after { scope.exit() }
+        }
+    }
+    SegmentPlaybackController.setSegmentChangeListener {
+        drawing.setEnabled(!SegmentPlaybackController.getSegments().isNullOrEmpty())
+    }
 
     // Change visibility of the buttons.
     initializeTopControl(

@@ -99,6 +99,24 @@ public class SegmentPlaybackController {
     private static String currentVideoId;
     @Nullable
     private static SponsorSegment[] segments;
+
+    @Nullable
+    private static Runnable segmentChangeListener;
+
+    public static void setSegmentChangeListener(Runnable listener) {
+        segmentChangeListener = listener;
+        notifySegmentChange();
+    }
+
+    private static void notifySegmentChange() {
+        if (segmentChangeListener == null) return;
+        try {
+            segmentChangeListener.run();
+        } catch (Exception ex) {
+            // A failed drawing hook must never interrupt skipping or segment editing.
+            Logger.printException(() -> "Could not update SponsorBlock drawing hooks", ex);
+        }
+    }
     /**
      * Chapters of the current video, sorted by start time. Null if the video has no chapters.
      */
@@ -270,6 +288,7 @@ public class SegmentPlaybackController {
     private static void setSegments(SponsorSegment[] videoSegments) {
         Arrays.sort(videoSegments);
         segments = videoSegments;
+        notifySegmentChange();
         timeWithoutSegmentsVideoLength = -1;
 
         if (config().includesHighlight()
@@ -372,6 +391,7 @@ public class SegmentPlaybackController {
     private static void clearData() {
         currentVideoId = null;
         segments = null;
+        notifySegmentChange();
         chapters = null;
         highlightSegment = null;
         highlightSegmentInitialShowEndTime = 0;
