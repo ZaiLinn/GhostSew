@@ -152,7 +152,7 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
                     view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                     val activity = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
                         .filterIsInstance<Activity>().firstOrNull() ?: return@setOnLongClickListener true
-                    showDetails(activity, emote, null, thumbs)
+                    showDetails(activity, emote, null, thumbs, emotes)
                     true
                 }
             }

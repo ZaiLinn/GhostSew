@@ -93,7 +93,7 @@ internal class RecentEmoteStore(
         return runCatching {
             DataInputStream(file.inputStream().buffered()).use { data ->
                 val count = data.readInt()
-                require(count in 0..100)
+                require(count >= 0 && count <= file.length() / 18)
                 List(count) {
                     val name = data.readUTF()
                     ChatEmote(
@@ -113,7 +113,7 @@ internal class RecentEmoteStore(
     }
 
     fun save(items: List<ChatEmote>) {
-        val snapshot = items.take(100)
+        val snapshot = items.toList()
         val task = Runnable { write(snapshot) }
         if (async) writer.execute(task) else task.run()
     }

@@ -16,6 +16,7 @@ internal data class ChatEmote(
     val name: String = "", val originalName: String? = null, val owner: String? = null,
     val global: Boolean = false, val aspect: Float = 1f, val zeroWidth: Boolean = false,
 ) {
+    val identity = EmoteKey(id, name, global)
     val isAnimated get() = animated != still
 
     // Try another animated encoding or a smaller animation before retrying.

@@ -95,7 +95,7 @@ internal fun installEmoteDetails(loader: ClassLoader, emotes: TwitchEmotes, thum
                     param.setObjectExtra("emoteTap", true)
                     event.action = MotionEvent.ACTION_CANCEL
                     root.post {
-                        if (!activity.isFinishing && !activity.isDestroyed) showDetails(activity, emote, preview, thumbs)
+                        if (!activity.isFinishing && !activity.isDestroyed) showDetails(activity, emote, preview, thumbs, emotes)
                     }
                 }
             }
@@ -117,7 +117,12 @@ internal class EmoteColors(dark: Boolean) {
     val line = if (dark) 0xff37343c.toInt() else 0xffdedbe2.toInt()
 }
 
-internal fun showDetails(activity: Activity, emote: ChatEmote, preview: Bitmap?, thumbs: EmoteThumbnails) {
+private enum class ActionIcon { COPY, STAR, OPEN }
+
+internal fun showDetails(
+    activity: Activity, emote: ChatEmote, preview: Bitmap?, thumbs: EmoteThumbnails,
+    emotes: TwitchEmotes, onFavoriteChanged: () -> Unit = {},
+) {
     if (activity.isFinishing || activity.isDestroyed) return
     @Suppress("DEPRECATION")
     val theme = android.preference.PreferenceManager.getDefaultSharedPreferences(activity)
@@ -192,7 +197,7 @@ internal fun showDetails(activity: Activity, emote: ChatEmote, preview: Bitmap?,
     rows.addView(View(activity).apply { setBackgroundColor(colors.line) },
         LinearLayout.LayoutParams(-1, sheet.dp(1)).apply { setMargins(sheet.dp(16), sheet.dp(8), sheet.dp(16), sheet.dp(8)) })
 
-    fun action(title: String, external: Boolean = false, run: () -> Unit) {
+    fun action(title: String, iconType: ActionIcon = ActionIcon.COPY, run: () -> Unit) {
         rows.addView(TextView(activity).apply {
             text = title
             textSize = 16f
@@ -209,7 +214,19 @@ internal fun showDetails(activity: Activity, emote: ChatEmote, preview: Bitmap?,
             }
             Canvas(bitmap).apply {
                 scale(bitmap.width / 24f, bitmap.height / 24f)
-                if (external) {
+                if (iconType == ActionIcon.STAR) {
+                    val star = android.graphics.Path()
+                    for (i in 0..9) {
+                        val angle = (i * 0.2 - 0.5) * Math.PI
+                        val radius = if (i % 2 == 0) 10 else 5
+                        val x = 12f + radius * kotlin.math.cos(angle).toFloat()
+                        val y = 12f + radius * kotlin.math.sin(angle).toFloat()
+                        if (i == 0) star.moveTo(x, y) else star.lineTo(x, y)
+                    }
+                    star.close()
+                    if (emotes.isFavorite(emote)) paint.style = Paint.Style.FILL
+                    drawPath(star, paint)
+                } else if (iconType == ActionIcon.OPEN) {
                     drawLines(floatArrayOf(10f,14f,20f,4f, 14f,4f,20f,4f, 20f,4f,20f,10f,
                         9f,5f,4f,5f, 4f,5f,4f,20f, 4f,20f,19f,20f, 19f,20f,19f,15f), paint)
                 } else {
@@ -230,9 +247,13 @@ internal fun showDetails(activity: Activity, emote: ChatEmote, preview: Bitmap?,
     fun copy(value: String) {
         activity.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Emote", value))
     }
+    action(if (emotes.isFavorite(emote)) "Remove from favorites" else "Add to favorites", ActionIcon.STAR) {
+        emotes.toggleFavorite(emote)
+        onFavoriteChanged()
+    }
     action("Copy name") { copy(emote.name) }
     action("Copy image URL") { copy(emote.animated) }
-    action("Open in browser", external = true) {
+    action("Open in browser", ActionIcon.OPEN) {
         runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(emote.animated))) }
     }
 

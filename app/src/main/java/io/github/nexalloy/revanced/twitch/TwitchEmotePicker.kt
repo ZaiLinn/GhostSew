@@ -104,10 +104,34 @@ internal class TwitchEmotePicker(
     private val empty = TextView(context)
     private val grid = ListView(context)
     private val adapter = EmoteAdapter()
-    private var selected: EmoteProvider? = if (emotes.recentEmotes().isEmpty()) emotes.providers.firstOrNull() else null
+    private data class Page(val title: String, val provider: EmoteProvider? = null)
+    private val recent = Page("Recent")
+    private val favorites = Page("Favorites")
+    private val search = Page("Search")
+    private val pages = listOf(recent, favorites, search) + emotes.providers.map { Page(it.title, it) }
+    private var selected = if (emotes.recentEmotes().isEmpty()) pages.firstOrNull { it.provider != null } ?: recent else recent
+    private val keyboard = context.getSystemService(InputMethodManager::class.java)
+    private val query = EditText(context).apply {
+        hint = "Search emotes"
+        setSingleLine()
+        filters = arrayOf(android.text.InputFilter.LengthFilter(100))
+        imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+        inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        textSize = 14f
+        setPadding(dp(12), 0, dp(12), 0)
+        setTextColor(colors.ink)
+        setHintTextColor(colors.secondary)
+        setBackgroundColor(colors.surface)
+        addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                if (selected == search) showResults()
+            }
+        })
+    }
     private var global = false
     private var hasChannel = false
-    private val pages = listOf(null) + emotes.providers
 
     private val resize = Runnable {
         if (window.isShowing) adapter.entries = adapter.entries
@@ -130,7 +154,7 @@ internal class TwitchEmotePicker(
             val row = LinearLayout(context)
             val size = parent.width.coerceAtLeast(input.rootView.width) / columns
             val items = rows[position]
-            val inset = input.dp(if (selected == null) 8 else 5)
+            val inset = input.dp(5)
             for (item in items) {
                 val cell = ImageView(context).apply {
                     scaleType = ImageView.ScaleType.FIT_CENTER
@@ -144,7 +168,7 @@ internal class TwitchEmotePicker(
                 cell.setOnLongClickListener {
                     val activity = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
                         .filterIsInstance<Activity>().firstOrNull()
-                    if (activity != null) showDetails(activity, item.emote, null, thumbs)
+                    if (activity != null) showDetails(activity, item.emote, null, thumbs, emotes, ::refresh)
                     true
                 }
                 val columnsBefore = item.columns
@@ -180,29 +204,44 @@ internal class TwitchEmotePicker(
         }, -2, input.dp(48))
     }
 
-    private fun select(provider: EmoteProvider?) {
-        selected = provider
+    private fun select(page: Page) {
+        if (selected == search && page != search) {
+            keyboard?.hideSoftInputFromWindow(query.windowToken, 0)
+            query.clearFocus()
+        }
+        selected = page
         global = false
         refresh()
         grid.setSelection(0)
+        window.inputMethodMode = if (page == search) PopupWindow.INPUT_METHOD_NEEDED else PopupWindow.INPUT_METHOD_NOT_NEEDED
+        window.update()
+        if (page == search) {
+            query.requestFocus()
+            query.post { if (query.hasFocus()) keyboard?.showSoftInput(query, 0) }
+        }
+    }
+
+    private fun showResults() {
+        val matches = emotes.search(query.text.toString().trim())
+        display(matches.map { PickerItem(it.value) }, "No matching emotes")
     }
 
     fun refresh() {
         tabs.removeAllViews()
         scopes.removeAllViews()
-        for (provider in pages) {
-            val title = when (provider) {
-                null -> "Recent"
-                EmoteProvider.SEVEN -> "7TV"
-                else -> provider.name
-            }
-            tabs.tab(title, selected == provider) { select(provider) }
-        }
-        val provider = selected
-        val entries = if (provider == null) {
-            hasChannel = false
-            emotes.recentEmotes().also {
-                if (it.isNotEmpty()) {
+        for (page in pages) tabs.tab(page.title, selected == page) { select(page) }
+        val active = tabs.getChildAt(pages.indexOf(selected))
+        active.post { active.requestRectangleOnScreen(android.graphics.Rect(0, 0, active.width, active.height)) }
+        val provider = selected.provider
+        hasChannel = false
+        scopes.visibility = if (provider == null) View.GONE else View.VISIBLE
+        query.visibility = if (selected == search) View.VISIBLE else View.GONE
+        when (selected) {
+            search -> showResults()
+            favorites -> display(emotes.favoriteEmotes(), "Long press an emote to add it to favorites")
+            recent -> {
+                val items = emotes.recentEmotes()
+                if (items.isNotEmpty()) {
                     tabs.addView(ImageView(context).apply {
                         setImageResource(android.R.drawable.ic_menu_delete)
                         setColorFilter(colors.secondary)
@@ -211,20 +250,25 @@ internal class TwitchEmotePicker(
                         setOnClickListener { emotes.clearRecent(); refresh() }
                     }, input.dp(48), input.dp(48))
                 }
+                display(items, "No recent emotes")
             }
-        } else {
-            val all = emotes.picker(provider, "")
-            hasChannel = all.any { !it.value.global }
-            if (hasChannel) scopes.tab("Channel", !global) { global = false; refresh() }
-            scopes.tab("Global", global || !hasChannel) { global = true; refresh() }
-            all.filter { it.value.global == (global || !hasChannel) }.map { PickerItem(it.value) }
+            else -> {
+                val all = emotes.picker(provider ?: return, "")
+                hasChannel = all.any { !it.value.global }
+                if (hasChannel) scopes.tab("Channel", !global) { global = false; refresh() }
+                scopes.tab("Global", global || !hasChannel) { global = true; refresh() }
+                display(all.filter { it.value.global == (global || !hasChannel) }.map { PickerItem(it.value) },
+                    "No emotes loaded")
+            }
         }
-        scopes.visibility = if (provider == null) View.GONE else View.VISIBLE
+    }
+
+    private fun display(entries: List<PickerItem>, message: String) {
         if (adapter.entries != entries) {
             adapter.entries = entries
             grid.setSelection(0)
         }
-        empty.text = if (provider == null) "No recent emotes" else "No emotes loaded"
+        empty.text = message
         empty.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
         grid.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
     }
@@ -247,7 +291,7 @@ internal class TwitchEmotePicker(
             input.endBatchEdit()
         }
         emotes.remember(item.emote)
-        if (selected == null) refresh()
+        if (selected == recent) refresh()
     }
 
     fun dismiss() = window.dismiss()
@@ -265,7 +309,7 @@ internal class TwitchEmotePicker(
                     startY = event.y
                 }
                 val dx = event.x - startX
-                if (event.actionMasked == MotionEvent.ACTION_MOVE && startY > tabs.height &&
+                if (event.actionMasked == MotionEvent.ACTION_MOVE && startY > tabs.height + (if (selected == search) query.height else 0) &&
                     kotlin.math.abs(dx) > maxOf(dp(42).toFloat(), kotlin.math.abs(event.y - startY) * 2)
                 ) {
                     val next = dx < 0
@@ -292,6 +336,7 @@ internal class TwitchEmotePicker(
                 addView(tabs)
             }, -1, -2)
             addView(scopes, -1, -2)
+            addView(query, -1, input.dp(44))
         }
         adapter.columns = if (portrait) 8 else 16
         grid.divider = null
@@ -308,6 +353,7 @@ internal class TwitchEmotePicker(
             contentView = body
             width = root.width
             height = panelHeight
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
             isFocusable = true
             isOutsideTouchable = true
             inputMethodMode = PopupWindow.INPUT_METHOD_NOT_NEEDED

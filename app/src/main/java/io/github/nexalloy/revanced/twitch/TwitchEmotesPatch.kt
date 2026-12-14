@@ -19,7 +19,8 @@ internal val TwitchThirdPartyEmotes = twitch322Patch(
     val recentStore = RecentEmoteStore(java.io.File(appContext.filesDir, "nexalloy-recent-emotes-v1"))
     twitchEmoteHeightScale = getPatchString(TWITCH_PREF_EMOTE_SCALE, "1.85").toFloatOrNull()
         ?.coerceIn(1.2f, 2.5f) ?: 1.85f
-    val emotes = TwitchEmotes(catalog, recentStore, catalog::lookup)
+    val favoriteStore = RecentEmoteStore(java.io.File(appContext.filesDir, "nexalloy-favorite-emotes-v1"))
+    val emotes = TwitchEmotes(catalog, recentStore, favoriteStore, catalog::lookup)
     val update = installEmoteInput(classLoader, emotes, thumbs)
     val refreshChat = installInlineEmotes(classLoader, emotes, thumbs)
     catalog.onUpdate = { room, provider ->
@@ -54,6 +55,7 @@ private val nativeRange = Regex("(?:[:,])([0-9]+)-([0-9]+)")
 internal class TwitchEmotes(
     private val catalog: TwitchEmoteCatalog? = null,
     private val recentStore: RecentEmoteStore? = null,
+    private val favoriteStore: RecentEmoteStore? = null,
     private val lookup: (String) -> Map<String, ChatEmote>,
 ) {
     val providers = catalog?.enabled ?: EmoteProvider.entries.toSet()
@@ -64,7 +66,21 @@ internal class TwitchEmotes(
 
     private val recent = recentStore?.load()?.toMutableList() ?: mutableListOf()
 
+    private val favorites = favoriteStore?.load()?.associateByTo(linkedMapOf()) { it.identity } ?: linkedMapOf()
+    private var index: EmoteSearch? = null
+
+    @Synchronized fun isFavorite(emote: ChatEmote) = emote.identity in favorites
+
+    @Synchronized fun toggleFavorite(emote: ChatEmote) {
+        val key = emote.identity
+        if (favorites.remove(key) == null) favorites[key] = emote
+        favoriteStore?.save(favorites.values.toList())
+        index = null
+    }
+
     @Synchronized fun remember(emote: ChatEmote) {
+        if (recent.firstOrNull() == emote) return
+        index = null
         recent.removeAll { it.name == emote.name && it.platform == emote.platform && it.global == emote.global }
         recent.add(0, emote)
         if (recent.size > 100) recent.removeAt(recent.lastIndex)
@@ -72,6 +88,7 @@ internal class TwitchEmotes(
     }
 
     @Synchronized fun clearRecent() {
+        index = null
         recent.clear()
         recentStore?.save(emptyList())
     }
@@ -84,7 +101,10 @@ internal class TwitchEmotes(
         return source(room, old.provider)[old.name]?.takeIf { it.id == old.id }
     }
 
-    @Synchronized fun recentEmotes() = recent.filter { it.provider in providers }.map { old ->
+    @Synchronized fun recentEmotes() = savedItems(recent)
+    @Synchronized fun favoriteEmotes() = savedItems(favorites.values.reversed())
+
+    private fun savedItems(items: List<ChatEmote>) = items.filter { it.provider in providers }.map { old ->
         val current = available(old)
         PickerItem(current ?: old, current != null)
     }
@@ -108,38 +128,24 @@ internal class TwitchEmotes(
             .filter { it.key.contains(search, ignoreCase = true) }
     }
 
-    fun suggestions(query: String): List<Map.Entry<String, ChatEmote>> {
-        val room = inputRoom ?: return emptyList()
-        if (query.isBlank()) return emptyList()
-        if (catalog != null) {
-            return providers.asSequence().flatMap { provider ->
-                source(room, provider).asSequence() + source("", provider).asSequence()
-            }.filter { it.key.contains(query, ignoreCase = true) }
-                .sortedWith(compareBy(
-                    { !it.key.equals(query, ignoreCase = true) },
-                    { !it.key.startsWith(query, ignoreCase = true) },
-                    { it.value.global },
-                    { !it.key.startsWith(query) },
-                    { it.key.length },
-                    { it.key },
-                ))
-                .take(40).toList()
+    @Synchronized fun search(query: String): List<EmoteEntry> {
+        val room = inputRoom
+        val revision = catalog?.revision ?: 0L
+        val cached = index
+        if (cached != null && cached.room == room && cached.revision == revision) return cached.find(query)
+        val entries = if (catalog == null) {
+            (room?.let { lookup(it).entries }.orEmpty() + lookup("").entries).distinctBy { it.key }
+        } else providers.flatMap { provider ->
+            room?.let { source(it, provider).entries }.orEmpty().toList() + source("", provider).entries
         }
-        val channel = lookup(room)
-        val global = lookup("")
-        return (channel.asSequence() + global.asSequence())
-            .filter { it.key.contains(query, ignoreCase = true) }
-            .distinctBy { it.key }
-            .sortedWith(compareBy(
-                { !it.key.equals(query, ignoreCase = true) },
-                { !it.key.startsWith(query, ignoreCase = true) },
-                { it.key !in channel },
-                { !it.key.startsWith(query) },
-                { it.key.length },
-                { it.key },
-            ))
-            .take(40).toList()
+        val ranked = EmoteSearch(room, revision, entries, favorites.keys,
+            recent.mapIndexed { i, item -> item.identity to i }.toMap())
+        index = ranked
+        return ranked.find(query)
     }
+
+    fun suggestions(query: String): List<EmoteEntry> =
+        if (inputRoom == null || query.isBlank()) emptyList() else search(query).take(40)
 
     fun image(uri: String): String? {
         if (!uri.startsWith("${EMOTE_URL}nx")) return null

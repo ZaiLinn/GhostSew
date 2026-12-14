@@ -8,6 +8,36 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import kotlin.test.*
 
 class TwitchEmotesTest {
+    @Test fun `favorites survive restart and query cache tracks ranking and room`() {
+        val file = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            val store = RecentEmoteStore(File(file, "favorites"), async = false)
+            val items = (1..55).associate { "Wave$it" to seven.copy(id = "nx7_$it", name = "Wave$it") }
+            fun parser() = TwitchEmotes(favoriteStore = store) { if (it == "42") items else emptyMap() }
+            val chat = parser()
+            chat.receive("@room-id=42 :tmi.twitch.tv ROOMSTATE #room")
+            val all = chat.search("Wa")
+            assertSame(all, chat.search("Wa"))
+            assertEquals(55, chat.search("Wav").size)
+            assertEquals(40, chat.suggestions("Wa").size)
+            chat.remember(items.getValue("Wave53"))
+            assertEquals("Wave53", chat.search("Wa").first().key)
+            chat.toggleFavorite(items.getValue("Wave54"))
+            assertEquals("Wave54", chat.search("Wa").first().key)
+            assertEquals("Wave5", chat.search("Wave5").first().key)
+            val restarted = parser()
+            assertFalse(restarted.favoriteEmotes().single().available)
+            restarted.receive("@room-id=42 :tmi.twitch.tv ROOMSTATE #room")
+            assertTrue(restarted.favoriteEmotes().single().available)
+            restarted.toggleFavorite(items.getValue("Wave54"))
+            assertTrue(parser().favoriteEmotes().isEmpty())
+            chat.receive("@room-id=43 :tmi.twitch.tv ROOMSTATE #other")
+            assertTrue(chat.search("Wa").isEmpty())
+        } finally {
+            file.deleteRecursively()
+        }
+    }
+
     @Test fun `disabled providers never fetch or hold up loading`() {
         val requested = java.util.concurrent.ConcurrentLinkedQueue<EmoteProvider>()
         val done = CountDownLatch(2)
