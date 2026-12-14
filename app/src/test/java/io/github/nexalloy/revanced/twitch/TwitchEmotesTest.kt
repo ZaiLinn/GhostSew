@@ -8,6 +8,24 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import kotlin.test.*
 
 class TwitchEmotesTest {
+    @Test fun `disabled providers never fetch or hold up loading`() {
+        val requested = java.util.concurrent.ConcurrentLinkedQueue<EmoteProvider>()
+        val done = CountDownLatch(2)
+        val catalog = TwitchEmoteCatalog(enabled = setOf(EmoteProvider.BTTV)) { provider, _ ->
+            requested.add(provider)
+            emptyMap()
+        }
+        catalog.onUpdate = { _, _ -> done.countDown() }
+        catalog.lookup("")
+        catalog.lookup("42")
+        assertTrue(done.await(3, TimeUnit.SECONDS))
+        assertFalse(catalog.loading("42"))
+        assertEquals(listOf(EmoteProvider.BTTV, EmoteProvider.BTTV), requested.toList())
+        val off = TwitchEmoteCatalog(enabled = emptySet()) { _, _ -> error("Unexpected fetch") }
+        assertTrue(off.lookup("42").isEmpty())
+        assertFalse(off.loading("42"))
+    }
+
     private val seven = ChatEmote("nx7_abc", "still", "animated")
     private val bttv = ChatEmote("nxb_xyz", "png", "gif")
     private val chat = TwitchEmotes { room ->

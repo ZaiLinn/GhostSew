@@ -104,10 +104,10 @@ internal class TwitchEmotePicker(
     private val empty = TextView(context)
     private val grid = ListView(context)
     private val adapter = EmoteAdapter()
-    private var selected: EmoteProvider? = if (emotes.recentEmotes().isEmpty()) EmoteProvider.SEVEN else null
+    private var selected: EmoteProvider? = if (emotes.recentEmotes().isEmpty()) emotes.providers.firstOrNull() else null
     private var global = false
     private var hasChannel = false
-    private val pages = listOf(null) + EmoteProvider.entries
+    private val pages = listOf(null) + emotes.providers
 
     private val resize = Runnable {
         if (window.isShowing) adapter.entries = adapter.entries

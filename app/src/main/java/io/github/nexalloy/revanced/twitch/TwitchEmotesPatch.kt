@@ -7,13 +7,15 @@ internal val TwitchThirdPartyEmotes = twitch322Patch(
     "Third-party emotes",
     "Show 7TV, BetterTTV and FrankerFaceZ emotes in chat. Tap the input grid to browse or type a prefix. Fetches public sets by channel ID.",
 ) {
+    val enabled = EmoteProvider.entries.filterTo(linkedSetOf()) { getPatchString(it.preferenceKey, "on") != "off" }
+    if (enabled.isEmpty()) return@twitch322Patch
     val image = classLoader.loadClass("sil").getDeclaredConstructor(
         Context::class.java, String::class.java, Double::class.javaPrimitiveType, Double::class.javaPrimitiveType,
         classLoader.loadClass("xfl"),
     )
     val thumbs = EmoteThumbnails(appContext.cacheDir)
     val sets = EmoteSetCache(appContext.cacheDir)
-    val catalog = TwitchEmoteCatalog(cache = sets)
+    val catalog = TwitchEmoteCatalog(cache = sets, enabled = enabled)
     val recentStore = RecentEmoteStore(java.io.File(appContext.filesDir, "nexalloy-recent-emotes-v1"))
     twitchEmoteHeightScale = getPatchString(TWITCH_PREF_EMOTE_SCALE, "1.85").toFloatOrNull()
         ?.coerceIn(1.2f, 2.5f) ?: 1.85f
@@ -54,6 +56,7 @@ internal class TwitchEmotes(
     private val recentStore: RecentEmoteStore? = null,
     private val lookup: (String) -> Map<String, ChatEmote>,
 ) {
+    val providers = catalog?.enabled ?: EmoteProvider.entries.toSet()
     private val images = LinkedHashMap<String, ChatEmote>(128, 0.75f, true)
 
     @Volatile var inputRoom: String? = null
@@ -81,7 +84,7 @@ internal class TwitchEmotes(
         return source(room, old.provider)[old.name]?.takeIf { it.id == old.id }
     }
 
-    @Synchronized fun recentEmotes() = recent.map { old ->
+    @Synchronized fun recentEmotes() = recent.filter { it.provider in providers }.map { old ->
         val current = available(old)
         PickerItem(current ?: old, current != null)
     }
@@ -109,7 +112,7 @@ internal class TwitchEmotes(
         val room = inputRoom ?: return emptyList()
         if (query.isBlank()) return emptyList()
         if (catalog != null) {
-            return EmoteProvider.entries.asSequence().flatMap { provider ->
+            return providers.asSequence().flatMap { provider ->
                 source(room, provider).asSequence() + source("", provider).asSequence()
             }.filter { it.key.contains(query, ignoreCase = true) }
                 .sortedWith(compareBy(

@@ -9,6 +9,7 @@ import io.github.nexalloy.R
 import io.github.nexalloy.morphe.reddit.REDDIT_PACKAGE
 import io.github.nexalloy.morphe.reddit.redditPatchesForVersion
 import io.github.nexalloy.revanced.twitch.TWITCH_PACKAGE
+import io.github.nexalloy.revanced.twitch.EmoteProvider
 import io.github.nexalloy.revanced.twitch.TWITCH_PREF_EMOTE_SCALE
 import io.github.nexalloy.revanced.twitch.TWITCH_PREF_MAX_QUALITY
 import io.github.nexalloy.revanced.twitch.TWITCH_PREF_SPAM_KEYWORDS
@@ -66,7 +67,15 @@ internal fun AppPatchInfo.userPatches(): List<Patch> =
     patches.filter { it.isToggleable }
 
 internal fun appExtraSettings(packageName: String): List<SettingItem> = when (packageName) {
-    TWITCH_PACKAGE -> listOf(
+    TWITCH_PACKAGE -> EmoteProvider.entries.map { provider ->
+        ChoiceSetting(
+            key = provider.preferenceKey,
+            title = "${provider.title} emotes",
+            description = "Load global and channel emotes from ${provider.title}.",
+            defaultValue = "on",
+            options = listOf("on" to "Enabled", "off" to "Disabled"),
+        )
+    } + listOf(
         ChoiceSetting(
             key = TWITCH_PREF_EMOTE_SCALE,
             title = "Third-party emote size",

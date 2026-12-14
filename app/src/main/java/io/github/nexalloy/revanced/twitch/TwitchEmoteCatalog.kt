@@ -64,6 +64,9 @@ internal enum class EmoteProvider(val global: String, val channel: String) {
     BTTV("https://api.betterttv.net/3/cached/emotes/global", "https://api.betterttv.net/3/cached/users/twitch/"),
     FFZ("https://api.frankerfacez.com/v1/set/global", "https://api.frankerfacez.com/v1/room/id/");
 
+    val preferenceKey get() = "twitch_emotes_" + name.lowercase()
+    val title get() = if (this == SEVEN) "7TV" else name
+
     fun parse(reader: Reader, globalSet: Boolean): Map<String, ChatEmote> = buildMap {
         fun add(item: JsonObject) {
             val name = item.string(if (this@EmoteProvider == BTTV) "code" else "name") ?: return
@@ -184,8 +187,11 @@ internal enum class EmoteProvider(val global: String, val channel: String) {
 
 internal class TwitchEmoteCatalog(
     private val cache: EmoteSetCache? = null,
+    val enabled: Set<EmoteProvider> = EmoteProvider.entries.toSet(),
     private val fetch: (EmoteProvider, String) -> Map<String, ChatEmote> = { provider, room -> provider.fetch(room) },
 ) {
+    @Volatile var revision = 0L
+        private set
     var onUpdate: ((String, EmoteProvider) -> Unit)? = null
 
     private class Room {
@@ -204,12 +210,16 @@ internal class TwitchEmoteCatalog(
     // Only immutable snapshots leave the lock. Never block the WebSocket thread on HTTP.
     @Synchronized
     fun lookup(room: String): Map<String, ChatEmote> {
+        if (enabled.isEmpty()) return emptyMap()
         val entry = rooms.getOrPut(room) { Room() }
-        if (rooms.size > 12) rooms.remove(rooms.keys.first())
+        if (rooms.size > 12) {
+            rooms.remove(rooms.keys.first())
+            revision++
+        }
         if (entry.loading == 0 && System.nanoTime() >= entry.refreshAt) {
-            entry.loading = EmoteProvider.entries.size
+            entry.loading = enabled.size
             entry.failed = false
-            for (provider in EmoteProvider.entries) {
+            for (provider in enabled) {
                 try {
                     workers.execute {
                         val result = try {
@@ -230,12 +240,13 @@ internal class TwitchEmoteCatalog(
 
     @Synchronized
     fun source(room: String, provider: EmoteProvider): Map<String, ChatEmote> {
+        if (provider !in enabled) return emptyMap()
         lookup(room)
         return rooms[room]?.sources?.get(provider).orEmpty()
     }
 
     @Synchronized
-    fun loading(room: String) = rooms[room]?.loading != 0
+    fun loading(room: String) = (rooms[room]?.loading ?: 0) > 0
 
     @Synchronized
     private fun publishCached(entry: Room, provider: EmoteProvider, stale: Map<String, ChatEmote>): Boolean {
@@ -250,6 +261,7 @@ internal class TwitchEmoteCatalog(
             // Stable priority regardless of network completion order.
             for (source in EmoteProvider.entries.reversed()) entry.sources[source]?.let { putAll(it) }
         }
+        revision++
     }
 
     @Synchronized
