@@ -58,9 +58,19 @@ internal class EmoteThumbnails(cache: File) {
         }
     }
 
+    // Only module-owned ImageViews are bound. Invalidate pending callbacks on every reuse.
+    fun unbind(icon: ImageView) {
+        val listener = icon.tag as? View.OnAttachStateChangeListener ?: return
+        icon.removeOnAttachStateChangeListener(listener)
+        listener.onViewDetachedFromWindow(icon)
+        icon.tag = null
+        icon.setImageDrawable(null)
+    }
+
     fun bind(icon: ImageView, emote: ChatEmote, preservePreview: Boolean = false, onLoaded: (() -> Unit)? = null) {
         // ListView also asks for rows just to measure them. Only a mounted
         // image should allocate a decoder or occupy a download slot.
+        unbind(icon)
         val target = WeakReference(icon)
         val playback = object : View.OnAttachStateChangeListener {
             private var generation = 0
@@ -86,6 +96,7 @@ internal class EmoteThumbnails(cache: File) {
             }
         }
         if (!preservePreview) icon.setImageDrawable(null)
+        icon.tag = playback
         icon.addOnAttachStateChangeListener(playback)
         if (icon.isAttachedToWindow) playback.onViewAttachedToWindow(icon)
     }

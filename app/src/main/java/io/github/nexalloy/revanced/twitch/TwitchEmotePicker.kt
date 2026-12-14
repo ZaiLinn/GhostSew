@@ -146,21 +146,24 @@ internal class TwitchEmotePicker(
                 notifyDataSetChanged()
             }
         private var rows = emptyList<List<PickerItem>>()
-        override fun getItemViewType(position: Int) = android.widget.Adapter.IGNORE_ITEM_VIEW_TYPE
         override fun getCount() = rows.size
         override fun getItem(position: Int) = rows[position]
         override fun getItemId(position: Int) = position.toLong()
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val row = LinearLayout(context)
-            val size = parent.width.coerceAtLeast(input.rootView.width) / columns
+            val row = convertView as? LinearLayout ?: LinearLayout(context)
+            val size = (parent.width.takeIf { it > 0 } ?: input.rootView.width) / columns
             val items = rows[position]
             val inset = input.dp(5)
-            for (item in items) {
-                val cell = ImageView(context).apply {
+            for ((index, item) in items.withIndex()) {
+                val cell = row.getChildAt(index) as? ImageView ?: ImageView(context).apply {
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     row.addView(this)
                 }
-                cell.layoutParams = LinearLayout.LayoutParams(size * item.columns, size)
+                cell.visibility = View.VISIBLE
+                cell.layoutParams.apply {
+                    width = size * item.columns
+                    height = size
+                }
                 cell.setPadding(inset, inset, inset, inset)
                 cell.contentDescription = item.emote.name
                 cell.alpha = if (item.available) 1f else 0.5f
@@ -178,6 +181,13 @@ internal class TwitchEmotePicker(
                         grid.postOnAnimation(resize)
                     }
                 })
+            }
+            for (index in items.size until row.childCount) {
+                val cell = row.getChildAt(index) as ImageView
+                thumbs.unbind(cell)
+                cell.visibility = View.GONE
+                cell.setOnClickListener(null)
+                cell.setOnLongClickListener(null)
             }
             return row
         }
@@ -340,6 +350,9 @@ internal class TwitchEmotePicker(
         }
         adapter.columns = if (portrait) 8 else 16
         grid.divider = null
+        grid.setRecyclerListener { row ->
+            if (row is LinearLayout) for (i in 0 until row.childCount) thumbs.unbind(row.getChildAt(i) as ImageView)
+        }
         grid.adapter = adapter
         empty.gravity = Gravity.CENTER
         empty.setTextColor(colors.secondary)
