@@ -208,7 +208,7 @@ private val seenReelsPageFetchers = findMethodListDirect {
                 returnType("java.util.List")
             }
         }
-    }
+    }.filterNot { Modifier.isAbstract(it.modifiers) }
 }
 
 /** The data source's granular insert (X.0AO2.A0c(int, List) on 457): the one method loading its trace name. */

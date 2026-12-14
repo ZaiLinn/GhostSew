@@ -165,7 +165,7 @@ private val partnershipPageFetchers = findMethodListDirect {
                 returnType("java.util.List")
             }
         }
-    }
+    }.filterNot { Modifier.isAbstract(it.modifiers) }
 }
 
 /**

@@ -204,5 +204,5 @@ private val voiceMessageCanSaveImpls = findMethodListDirect {
             paramTypes("com.instagram.common.session.UserSession", IGX_VOICE_MESSAGE_CLASS)
             returnType("boolean")
         }
-    }
+    }.filterNot { Modifier.isAbstract(it.modifiers) }
 }

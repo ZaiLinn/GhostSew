@@ -296,5 +296,5 @@ private val profileRowTypeCollectors = findMethodListDirect {
                 returnType("void")
             }
         }
-    }
+    }.filterNot { Modifier.isAbstract(it.modifiers) }
 }
