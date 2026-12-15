@@ -5,6 +5,9 @@ import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
 import de.robv.android.xposed.XposedBridge
+import io.github.nexalloy.requireField
+import io.github.nexalloy.requireSignature
+import io.github.nexalloy.requireSubtypeOf
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
 import kotlin.math.abs
@@ -27,9 +30,11 @@ internal val TwitchFixPlayerLayout = patch(
     use = true, prewarmDexKit = false, supportedVersions = setOf(TWITCH_322),
 ) {
     val tagKey = appContext.resources.getIdentifier("react_test_id", "id", TWITCH_PACKAGE)
-    val owner = classLoader.loadClass(IVS_VIEW)
-    val carrying = owner.getDeclaredField("carryOnDraw").apply { isAccessible = true }
-    val bridge = owner.getDeclaredField("surfaceBridge").apply { isAccessible = true }
+    val owner = classLoader.loadClass(IVS_VIEW).requireSubtypeOf(ViewGroup::class.java)
+    val carrying = owner.getDeclaredField("carryOnDraw")
+        .requireField(android.view.ViewTreeObserver.OnPreDrawListener::class.java, receiver = owner).apply { isAccessible = true }
+    val bridge = owner.getDeclaredField("surfaceBridge")
+        .requireField(classLoader.loadClass("com.twitchrn.player.PlaybackSurfaceBridge"), receiver = owner).apply { isAccessible = true }
     fun View.testId() = (if (tagKey != 0) getTag(tagKey) as? String else null) ?: tag as? String
     fun View.atRest() = matrix.isIdentity && animation == null && alpha == 1f
     fun View.staleIn(container: View) =
@@ -80,7 +85,9 @@ internal val TwitchFixPlayerLayout = patch(
         }, 450)
     }
     val int = Int::class.javaPrimitiveType
-    owner.getDeclaredMethod("onLayout", Boolean::class.javaPrimitiveType, int, int, int, int).hookMethod {
+    val args = arrayOf(Boolean::class.javaPrimitiveType, int, int, int, int)
+    val layout = owner.getDeclaredMethod("onLayout", *args).requireSignature(*args, returns = Void.TYPE, static = false)
+    layout.hookMethod {
         after { param -> if (!param.hasThrowable()) schedule(param.thisObject as ViewGroup) }
     }
 }

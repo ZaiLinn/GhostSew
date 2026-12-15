@@ -1,7 +1,14 @@
 package io.github.nexalloy.revanced.twitch
 
+import io.github.nexalloy.PatchExecutor
+import io.github.nexalloy.hookMethod
+import io.github.nexalloy.requireHookable
+import io.github.nexalloy.requireSignature
 import io.github.nexalloy.patch
 import java.io.File
+
+internal fun PatchExecutor.chatMessageTarget() = ::twitchWebSocketTextMessage.method.requireHookable()
+    .requireSignature(null, String::class.java, returns = Void.TYPE)
 
 internal fun ircCommand(line: String): String? {
     val trimmed = line.removeSuffix("\r")
@@ -113,14 +120,15 @@ internal val TwitchShowDeletedMessages = patch(
     use = false, prewarmDexKit = false,
     supportedVersions = setOf(TWITCH_322),
 ) {
-    ::twitchWebSocketTextMessage.hookMethod {
+    val incoming = chatMessageTarget()
+    installDeletedLines()
+    incoming.hookMethod {
         before { param ->
             val frame = param.args[1] as? String ?: return@before
             val filtered = filterDeletedChatFrames(frame, twitchDetailedDeletes)
             if (filtered == null) param.result = null else param.args[1] = filtered
         }
     }
-    installDeletedLines()
 }
 
 internal val TwitchHideChatBadges = patch(
@@ -128,7 +136,7 @@ internal val TwitchHideChatBadges = patch(
     "Strip subscriber, VIP, and other user badges from live chat messages.",
     use = false, prewarmDexKit = false,
 ) {
-    ::twitchWebSocketTextMessage.hookMethod {
+    chatMessageTarget().hookMethod {
         before { param ->
             val frame = param.args[1] as? String ?: return@before
             param.args[1] = stripChatBadges(frame)
@@ -150,7 +158,7 @@ internal val TwitchFilterChatSpam = patch(
         if (filterFile.isFile) filterFile.readLines().map(String::trim).filter(String::isNotEmpty) else emptyList()
     }.getOrDefault(emptyList())
     val customKeywords = (prefKeywords + fileKeywords).distinct()
-    ::twitchWebSocketTextMessage.hookMethod {
+    chatMessageTarget().hookMethod {
         before { param ->
             val frame = param.args[1] as? String ?: return@before
             val filtered = filterChatSpam(frame, customKeywords)

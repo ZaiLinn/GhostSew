@@ -38,7 +38,23 @@ class Twitch322FingerprintTest {
             assertEquals("Lmp90;->l(Lagw;Ljava/lang/String;)V", twitchWebSocketTextMessage(bridge).descriptor)
             val player = bridge.getClassData(IVS_VIEW)!!
             assertTrue(player.methods.any { it.descriptor.endsWith("->onLayout(ZIIII)V") })
-            assertTrue(player.fields.map { it.name }.containsAll(listOf("carryOnDraw", "surfaceBridge")))
+            fun instanceField(owner: String, name: String): String {
+                val field = bridge.getClassData(owner)!!.fields.single { it.name == name }
+                assertFalse(java.lang.reflect.Modifier.isStatic(field.modifiers), field.descriptor)
+                return field.typeName
+            }
+            assertEquals("android.view.ViewTreeObserver\$OnPreDrawListener", instanceField(IVS_VIEW, "carryOnDraw"))
+            assertEquals("com.twitchrn.player.PlaybackSurfaceBridge", instanceField(IVS_VIEW, "surfaceBridge"))
+            assertEquals("int", instanceField("ajj", "a"))
+            assertEquals("java.lang.Object", instanceField("tv.twitch.android.util.Optional", "a"))
+            val ad = twitchVideoAdVast(bridge).declaredClassName
+            assertEquals("java.lang.String", instanceField(ad, "adSessionId"))
+            assertEquals("boolean", instanceField(ad, "generatedAdContracts"))
+            for ((field, event) in listOf("generatedEvents" to "emitOnAdComplete", "legacyEvents" to "emitAdComplete")) {
+                val emitter = bridge.getClassData(instanceField(ad, field))!!
+                val callback = emitter.methods.single { it.name == event && it.paramTypeNames.isEmpty() }
+                assertFalse(java.lang.reflect.Modifier.isStatic(callback.modifiers), callback.descriptor)
+            }
             val ivs = bridge.getClassData("com.amazonaws.ivs.player.CorePlayerImpl")!!
             assertEquals("java.util.Set", ivs.methods.toList().single {
                 it.name == "getQualities" && it.paramTypeNames.isEmpty()

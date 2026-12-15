@@ -1,5 +1,6 @@
 package io.github.nexalloy.revanced.twitch
 
+import io.github.nexalloy.requireSignature
 import io.github.nexalloy.patch
 import io.github.nexalloy.hookMethod
 
@@ -10,8 +11,10 @@ internal val TwitchThirdPartyEmotes = patch(
 ) {
     val enabled = EmoteProvider.entries.filterTo(linkedSetOf()) { getPatchString(it.preferenceKey, "on") != "off" }
     if (enabled.isEmpty()) return@patch
-    val incoming = ::twitchWebSocketTextMessage.method
-    val image = ::twitchImageSourceConstructor.constructor
+    val incoming = chatMessageTarget()
+    val image = ::twitchImageSourceConstructor.constructor.requireSignature(
+        android.content.Context::class.java, String::class.java, Double::class.javaPrimitiveType, Double::class.javaPrimitiveType, null,
+    )
     val limit = chatAnimationLimit(getPatchString(TWITCH_PREF_ANIMATION_LIMIT, TWITCH_ANIMATION_DEFAULT))
     val thumbs = EmoteThumbnails(appContext.cacheDir, limit)
     val sets = EmoteSetCache(appContext.cacheDir)

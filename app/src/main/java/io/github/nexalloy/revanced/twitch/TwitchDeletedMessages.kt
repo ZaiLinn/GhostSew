@@ -4,6 +4,9 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.SpannedString
 import android.text.style.StrikethroughSpan
+import io.github.nexalloy.requireField
+import io.github.nexalloy.requireHookable
+import io.github.nexalloy.requireSignature
 import io.github.nexalloy.PatchExecutor
 import io.github.nexalloy.hookMethod
 
@@ -25,10 +28,18 @@ internal fun PatchExecutor.installDeletedLines() {
     val label = if (appContext.resources.configuration.locales[0].language == "zh") "已删除" else "Deleted"
     val nameSpan = classLoader.loadClass("ea7")
     val revealSpan = classLoader.loadClass("pgd")
-    val original = revealSpan.declaredFields.single { it.type == SpannedString::class.java }.apply { isAccessible = true }
+    val original = revealSpan.declaredFields.single { it.type == SpannedString::class.java }
+        .requireField(receiver = revealSpan).apply { isAccessible = true }
+    val text = CharSequence::class.java
+    val group = ::twitchChatGroupConstructor.constructor.requireSignature(text, text, text, text, text, Boolean::class.javaPrimitiveType)
+    val formatter = ::twitchDeletedLine.method.requireHookable().requireSignature(
+        String::class.java, SpannedString::class.java, android.content.Context::class.java,
+        classLoader.loadClass("tv.twitch.android.core.mvp.viewdelegate.EventDispatcher"), Boolean::class.javaPrimitiveType,
+        returns = Spanned::class.java,
+    )
 
     // The native formatter replaces only the body when building an already deleted row.
-    ::twitchChatGroupConstructor.dexMethod.toConstructor().hookMethod {
+    group.hookMethod {
         before { param ->
             val body = param.args[4] as? Spanned ?: return@before
             val reveal = body.getSpans(0, body.length, revealSpan).firstOrNull() ?: return@before
@@ -37,7 +48,7 @@ internal fun PatchExecutor.installDeletedLines() {
         }
     }
     // For an existing row Twitch passes the complete original line, including the name span.
-    ::twitchDeletedLine.hookMethod {
+    formatter.hookMethod {
         before { param ->
             val line = param.args[1] as? Spanned ?: return@before
             val sender = line.getSpans(0, line.length, nameSpan).firstOrNull() ?: return@before
