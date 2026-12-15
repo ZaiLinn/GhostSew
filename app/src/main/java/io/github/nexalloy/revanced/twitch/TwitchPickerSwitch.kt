@@ -9,69 +9,76 @@ import android.widget.EditText
 
 internal data class PickerSpace(val height: Int, val extra: Int)
 
-internal fun pickerSpace(preferred: Int, reserved: Int): PickerSpace =
-    PickerSpace(maxOf(preferred, reserved), (preferred - reserved).coerceAtLeast(0))
+// The measured gap includes padding we applied on the previous layout. Count
+// only Twitch's contribution, even if its tray has already been unmounted.
+internal fun pickerSpace(preferred: Int, gap: Int, applied: Int = 0): PickerSpace {
+    val reserved = (gap - applied).coerceAtLeast(0)
+    return PickerSpace(maxOf(preferred, reserved), (preferred - reserved).coerceAtLeast(0))
+}
 
-// React Native sets testID on the ordinary tag or the keyed tag when the
-// ordinary one is occupied. Only look for the chat tray, never a generic Back.
+// An outside gesture belongs to the panel present at DOWN. A tap that
+// opens or replaces a picker must never immediately dismiss the new one.
+internal class PickerGesture<T : Any> {
+    private var initial: T? = null
+    var consume = false
+        private set
+
+    fun begin(panel: T?, reveal: Boolean) {
+        initial = panel
+        consume = panel != null && reveal
+    }
+
+    fun finish(current: T?, cancelled: Boolean): Boolean {
+        val dismiss = !cancelled && initial != null && initial === current
+        initial = null
+        consume = false
+        return dismiss
+    }
+}
+
 internal class TwitchPickerSwitch(val input: EditText) {
     private val root = input.rootView
     private val tagKey = input.resources.getIdentifier("react_test_id", "id", TWITCH_PACKAGE)
     private val bounds = Rect()
-    private var bar: View? = null
     private var keyboard: View? = null
     private var toggle: View? = null
     private var tray: View? = null
-    private var reserve: View? = null
 
     private fun find(view: View) {
         if (view.visibility != View.VISIBLE || view.alpha == 0f) return
         val id = if (tagKey != 0) view.getTag(tagKey) as? String else null
         when (id ?: view.tag as? String) {
-            "chat-input-bar" -> bar = view
             "emote-nav-keyboard" -> keyboard = view
             "chat-tray-button-emote" -> toggle = view
             "emote-picker-tray" -> tray = view
-            "emote-overlay-reserve", "emote-overlay-reserve-backing" -> reserve = view
         }
         if (view is ViewGroup) for (i in 0 until view.childCount) find(view.getChildAt(i))
     }
 
     private fun View?.visible() = this != null && isShown && alpha > 0f && getGlobalVisibleRect(bounds)
 
-    private fun reservedHeight(): Int {
-        val editorBottom = when {
-            bar.visible() -> bounds.bottom
-            input.visible() -> bounds.bottom
-            else -> return 0
-        }
-        val top = when {
-            reserve.visible() || tray.visible() -> maxOf(bounds.top, editorBottom)
-            keyboard.visible() -> editorBottom
-            else -> return 0
-        }
-        val bottom = root.height - (root.rootWindowInsets?.stableInsetBottom ?: 0)
-        return (bottom - top).coerceAtLeast(0)
+    // If Twitch kept the tray mounted underneath us, reveal it on a smiley tap.
+    // Sending that tap to the already selected toggle would close both panels.
+    fun revealOnTap(x: Int, y: Int): Boolean {
+        find(root)
+        return (keyboard.visible() || tray.visible()) && toggle.visible() && bounds.contains(x, y)
     }
 
-    fun open(current: () -> Boolean, show: (Int) -> Unit) {
+    fun open(current: () -> Boolean, show: () -> Unit) {
         find(root)
-        // A spacer alone is not evidence that pressing the smiley will close
-        // anything. Only toggle it when the actual tray is on screen.
         val button = when {
             keyboard.visible() -> keyboard
             tray.visible() && toggle.visible() -> toggle
             else -> null
         }
         if (button?.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null) != true) {
-            show(reservedHeight())
+            show()
             return
         }
         val deadline = SystemClock.uptimeMillis() + 500
         fun waitForTray() {
             if (!current()) return
-            val height = reservedHeight()
-            if (height == 0 || SystemClock.uptimeMillis() >= deadline) show(height)
+            if ((!keyboard.visible() && !tray.visible()) || SystemClock.uptimeMillis() >= deadline) show()
             else input.postOnAnimation { waitForTray() }
         }
         input.postOnAnimation { waitForTray() }

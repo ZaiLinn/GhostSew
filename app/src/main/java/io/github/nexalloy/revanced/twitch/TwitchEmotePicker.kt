@@ -16,6 +16,8 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
+import android.os.Build
 import android.view.WindowManager
 import android.view.inputmethod.BaseInputConnection
 import android.widget.BaseAdapter
@@ -306,10 +308,10 @@ internal class TwitchEmotePicker(
 
     fun dismiss() = window.dismiss()
 
-    fun show(reserved: Int, onClose: () -> Unit) {
+    fun show(passThrough: Boolean, onClose: () -> Unit) {
         val root = input.rootView
         val portrait = root.height >= root.width
-        val space = pickerSpace(root.height / (if (portrait) 3 else 2), reserved)
+        val preferred = root.height / (if (portrait) 3 else 2)
         val body = object : LinearLayout(context) {
             private var startX = 0f
             private var startY = 0f
@@ -362,25 +364,55 @@ internal class TwitchEmotePicker(
         context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(input.windowToken, 0)
         val content = root.findViewById<View>(android.R.id.content)
         val bottom = content?.paddingBottom ?: 0
+        val inset = root.rootWindowInsets?.stableInsetBottom ?: 0
+        val location = IntArray(2)
+        var applied = 0
+        fun measureSpace(): PickerSpace {
+            input.getLocationInWindow(location)
+            val editorBottom = location[1] + input.height
+            root.getLocationInWindow(location)
+            return pickerSpace(preferred, location[1] + root.height - inset - editorBottom, applied)
+        }
+        fun reserve(extra: Int) {
+            if (content == null || applied == extra || content.paddingBottom != bottom + applied) return
+            applied = extra
+            content.setPadding(content.paddingLeft, content.paddingTop, content.paddingRight, bottom + extra)
+        }
+        // Twitch updates the editor position asynchronously as the tray/IME
+        // animates. Reconcile even when no official testID survives the switch.
+        val layout = ViewTreeObserver.OnPreDrawListener {
+            if (window.isShowing && input.isShown && selected != search && content?.isLayoutRequested == false) {
+                val next = measureSpace()
+                if (window.height != next.height) window.update(-1, next.height)
+                reserve(next.extra)
+            }
+            true
+        }
+        val space = measureSpace()
         window.apply {
             contentView = body
             width = root.width
             height = space.height
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
             isFocusable = true
-            isOutsideTouchable = true
+            val nonModal = passThrough && runCatching {
+                if (Build.VERSION.SDK_INT >= 29) setTouchModal(false)
+                else PopupWindow::class.java.getDeclaredMethod("setTouchModal", Boolean::class.javaPrimitiveType)
+                    .apply { isAccessible = true }.invoke(this, false)
+            }.isSuccess
+            isOutsideTouchable = !nonModal
             inputMethodMode = PopupWindow.INPUT_METHOD_NOT_NEEDED
             setBackgroundDrawable(ColorDrawable(colors.surface))
             animationStyle = android.R.style.Animation_InputMethod
             setOnDismissListener {
-                if (content != null && content.paddingBottom == bottom + space.extra) {
-                    content.setPadding(content.paddingLeft, content.paddingTop, content.paddingRight, bottom)
-                }
+                root.viewTreeObserver.takeIf { it.isAlive }?.removeOnPreDrawListener(layout)
+                reserve(0)
                 onClose()
             }
             try {
-                showAtLocation(input, Gravity.BOTTOM, 0, root.rootWindowInsets?.stableInsetBottom ?: 0)
-                content?.setPadding(content.paddingLeft, content.paddingTop, content.paddingRight, bottom + space.extra)
+                showAtLocation(input, Gravity.BOTTOM, 0, inset)
+                reserve(space.extra)
+                root.viewTreeObserver.addOnPreDrawListener(layout)
             } catch (_: WindowManager.BadTokenException) {
                 onClose()
             }

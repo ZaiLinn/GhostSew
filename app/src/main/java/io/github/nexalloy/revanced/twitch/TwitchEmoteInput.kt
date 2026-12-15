@@ -10,6 +10,7 @@ import android.graphics.drawable.RippleDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
@@ -68,6 +69,40 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
     var popup: PopupWindow? = null
     var picker: TwitchEmotePicker? = null
     var switching: TwitchPickerSwitch? = null
+    // Allow a real host gesture to finish at its original coordinates before
+    // restoring the content padding. Never close a picker opened by that UP.
+    val passThrough = runCatching {
+        val landing = loader.loadClass(VIEWER_LANDING)
+        val gesture = PickerGesture<TwitchEmotePicker>()
+        landing.getMethod("dispatchTouchEvent", MotionEvent::class.java).hookMethod {
+            before { param ->
+                if (!landing.isInstance(param.thisObject)) return@before
+                val event = param.args[0] as MotionEvent
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                    val activity = param.thisObject as Activity
+                    val touched = picker?.takeIf { it.input.rootView === activity.window.decorView }
+                    val editor = touched?.input
+                    gesture.begin(touched, editor != null &&
+                        TwitchPickerSwitch(editor).revealOnTap(event.x.toInt(), event.y.toInt()))
+                    val pending = switching
+                    if (pending != null && pending.input.rootView === activity.window.decorView) {
+                        val rect = Rect()
+                        if (!pending.input.getGlobalVisibleRect(rect) || !rect.contains(event.x.toInt(), event.y.toInt())) {
+                            switching = null
+                        }
+                    }
+                }
+                if (gesture.consume) param.result = true
+            }
+            after { param ->
+                if (!landing.isInstance(param.thisObject)) return@after
+                val event = param.args[0] as MotionEvent
+                if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+                    if (gesture.finish(picker, event.actionMasked == MotionEvent.ACTION_CANCEL)) picker?.dismiss()
+                }
+            }
+        }
+    }.isSuccess
     fun dismiss() {
         popup?.dismiss()
         popup = null
@@ -247,12 +282,12 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
                 }
                 val transition = TwitchPickerSwitch(input)
                 switching = transition
-                transition.open({ switching === transition }) { reserved ->
+                transition.open({ switching === transition }) {
                     switching = null
                     if (!input.isAttachedToWindow || !input.isShown) return@open
                     val panel = TwitchEmotePicker(input, emotes, thumbs)
                     picker = panel
-                    panel.show(reserved) { if (picker === panel) picker = null }
+                    panel.show(passThrough) { if (picker === panel) picker = null }
                 }
             }
         }
