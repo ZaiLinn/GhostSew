@@ -128,7 +128,10 @@ android {
             .find(rootProject.file("gradle/libs.versions.toml").readText())?.groupValues?.get(1) ?: ""
         stampDigest.update(dexkitVersion.toByteArray())
         val fingerprintSharedDirs = listOf("io/github/nexalloy/morphe")
-        val fingerprintSharedFiles = setOf("io/github/nexalloy/PatchExecutor.kt")
+        val fingerprintSharedFiles = setOf(
+            "io/github/nexalloy/PatchExecutor.kt",
+            "io/github/nexalloy/HookTargets.kt",
+        )
         sourceRoot.walkTopDown().filter { it.isFile }.sortedBy { it.path }.forEach {
             val rel = it.relativeTo(sourceRoot).invariantSeparatorsPath
             if (appDirPaths.any { dir -> rel.startsWith("$dir/") }) return@forEach
