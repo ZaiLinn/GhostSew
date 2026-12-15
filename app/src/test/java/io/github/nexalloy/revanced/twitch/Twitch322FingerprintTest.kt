@@ -36,6 +36,9 @@ class Twitch322FingerprintTest {
             assertEquals("Lsil;-><init>(Landroid/content/Context;Ljava/lang/String;DDLxfl;)V",
                 twitchImageSourceConstructor(bridge).descriptor)
             assertEquals("Lmp90;->l(Lagw;Ljava/lang/String;)V", twitchWebSocketTextMessage(bridge).descriptor)
+            val player = bridge.getClassData(IVS_VIEW)!!
+            assertTrue(player.methods.any { it.descriptor.endsWith("->onLayout(ZIIII)V") })
+            assertTrue(player.fields.map { it.name }.containsAll(listOf("carryOnDraw", "surfaceBridge")))
             val ivs = bridge.getClassData("com.amazonaws.ivs.player.CorePlayerImpl")!!
             assertEquals("java.util.Set", ivs.methods.toList().single {
                 it.name == "getQualities" && it.paramTypeNames.isEmpty()

@@ -134,6 +134,7 @@ val TwitchPatches = arrayOf(
     TwitchDisableLowLatency,
     TwitchDownloadClips,
     TwitchFixHomeTheme,
+    TwitchFixPlayerLayout,
     TwitchHideBitsTipping,
     TwitchHideClips,
     TwitchHideChatHighlights,
