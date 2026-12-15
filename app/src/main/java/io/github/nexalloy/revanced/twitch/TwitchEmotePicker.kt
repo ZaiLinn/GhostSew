@@ -16,7 +16,6 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewTreeObserver
 import android.os.Build
 import android.view.WindowManager
 import android.view.inputmethod.BaseInputConnection
@@ -52,9 +51,9 @@ internal fun View.dp(value: Int) = (value * resources.displayMetrics.density + 0
 
 // Only the Twitch emote editor gets the grid. Leave normal taps and the host smiley untouched.
 @SuppressLint("ClickableViewAccessibility")
-internal fun attachPickerButton(input: EditText, open: () -> Unit) {
+internal fun attachPickerButton(input: EditText, open: () -> Unit): Boolean {
     val icons = input.compoundDrawablesRelative
-    if (icons[2] != null) return
+    if (icons[2] != null) return icons[2] is GridIcon
     val size = input.dp(36)
     val icon = GridIcon(input.currentTextColor).apply { setBounds(0, 0, size, size) }
     input.setCompoundDrawablesRelative(icons[0], icons[1], icon, icons[3])
@@ -73,6 +72,7 @@ internal fun attachPickerButton(input: EditText, open: () -> Unit) {
         }
         true
     }
+    return true
 }
 
 internal data class PickerItem(val emote: ChatEmote, val available: Boolean = true) {
@@ -101,6 +101,9 @@ internal class TwitchEmotePicker(
     private val context = input.context
     private val colors = EmoteColors(Color.luminance(input.currentTextColor) > 0.5f)
     private val window = PopupWindow(context)
+    var sharingTray = false
+        private set
+    private var focusForSearchOnly = false
     private val tabs = LinearLayout(context)
     private val scopes = LinearLayout(context)
     private val empty = TextView(context)
@@ -225,11 +228,18 @@ internal class TwitchEmotePicker(
         global = false
         refresh()
         grid.setSelection(0)
+        if (focusForSearchOnly) window.isFocusable = page == search
+        window.softInputMode = if (page == search) WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            else WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
         window.inputMethodMode = if (page == search) PopupWindow.INPUT_METHOD_NEEDED else PopupWindow.INPUT_METHOD_NOT_NEEDED
         window.update()
         if (page == search) {
             query.requestFocus()
-            query.post { if (query.hasFocus()) keyboard?.showSoftInput(query, 0) }
+            query.post {
+                if (window.isShowing && selected == search && query.isAttachedToWindow && query.hasFocus()) {
+                    keyboard?.showSoftInput(query, 0)
+                }
+            }
         }
     }
 
@@ -361,61 +371,56 @@ internal class TwitchEmotePicker(
         body.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))
         body.addView(empty, LinearLayout.LayoutParams(-1, 0, 1f))
         refresh()
-        context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(input.windowToken, 0)
         val content = root.findViewById<View>(android.R.id.content)
         val bottom = content?.paddingBottom ?: 0
         val inset = root.rootWindowInsets?.stableInsetBottom ?: 0
-        val location = IntArray(2)
-        var applied = 0
-        fun measureSpace(): PickerSpace {
-            input.getLocationInWindow(location)
-            val editorBottom = location[1] + input.height
-            root.getLocationInWindow(location)
-            return pickerSpace(preferred, location[1] + root.height - inset - editorBottom, applied)
-        }
-        fun reserve(extra: Int) {
-            if (content == null || applied == extra || content.paddingBottom != bottom + applied) return
-            applied = extra
-            content.setPadding(content.paddingLeft, content.paddingTop, content.paddingRight, bottom + extra)
-        }
-        // Twitch updates the editor position asynchronously as the tray/IME
-        // animates. Reconcile even when no official testID survives the switch.
-        val layout = ViewTreeObserver.OnPreDrawListener {
-            if (window.isShowing && input.isShown && selected != search && content?.isLayoutRequested == false) {
-                val next = measureSpace()
-                if (window.height != next.height) window.update(-1, next.height)
-                reserve(next.extra)
-            }
-            true
-        }
-        val space = measureSpace()
+        val space = TwitchPickerSwitch(input).space(preferred, inset)
+        sharingTray = space.extra == 0
         window.apply {
             contentView = body
             width = root.width
             height = space.height
-            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-            isFocusable = true
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
             val nonModal = passThrough && runCatching {
                 if (Build.VERSION.SDK_INT >= 29) setTouchModal(false)
                 else PopupWindow::class.java.getDeclaredMethod("setTouchModal", Boolean::class.javaPrimitiveType)
                     .apply { isAccessible = true }.invoke(this, false)
             }.isSuccess
+            focusForSearchOnly = nonModal
+            isFocusable = !nonModal
             isOutsideTouchable = !nonModal
             inputMethodMode = PopupWindow.INPUT_METHOD_NOT_NEEDED
             setBackgroundDrawable(ColorDrawable(colors.surface))
-            animationStyle = android.R.style.Animation_InputMethod
+            animationStyle = 0
+            val unregisterBack = if (nonModal && Build.VERSION.SDK_INT >= 33) registerPickerBack(input, ::dismiss) else null
             setOnDismissListener {
-                root.viewTreeObserver.takeIf { it.isAlive }?.removeOnPreDrawListener(layout)
-                reserve(0)
+                unregisterBack?.invoke()
+                if (selected == search && query.isAttachedToWindow) {
+                    keyboard?.hideSoftInputFromWindow(query.windowToken, 0)
+                }
+                if (space.extra > 0 && content != null && content.paddingBottom == bottom + space.extra) {
+                    content.setPadding(content.paddingLeft, content.paddingTop, content.paddingRight, bottom)
+                }
                 onClose()
             }
             try {
                 showAtLocation(input, Gravity.BOTTOM, 0, inset)
-                reserve(space.extra)
-                root.viewTreeObserver.addOnPreDrawListener(layout)
+                if (space.extra > 0 && content != null) {
+                    content.setPadding(content.paddingLeft, content.paddingTop, content.paddingRight, bottom + space.extra)
+                }
             } catch (_: WindowManager.BadTokenException) {
+                unregisterBack?.invoke()
                 onClose()
             }
         }
     }
+}
+
+
+@android.annotation.TargetApi(33)
+private fun registerPickerBack(view: View, close: () -> Unit): (() -> Unit)? {
+    val dispatcher = view.findOnBackInvokedDispatcher() ?: return null
+    val callback = android.window.OnBackInvokedCallback { close() }
+    dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback)
+    return { dispatcher.unregisterOnBackInvokedCallback(callback) }
 }

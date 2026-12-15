@@ -9,15 +9,11 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import kotlin.test.*
 
 class TwitchEmotesTest {
-    @Test fun `late Twitch tray layout removes double padding and restores it on collapse`() {
-        // Screenshot: editor ends at 792, picker starts at 1584, panel height 800.
-        val doubled = pickerSpace(800, 2384 - 792, applied = 800)
-        assertEquals(PickerSpace(800, 8), doubled)
-        assertEquals(doubled, pickerSpace(800, 800, applied = doubled.extra))
-        val collapsed = pickerSpace(800, 8, applied = doubled.extra)
-        assertEquals(PickerSpace(800, 800), collapsed)
-        assertEquals(collapsed, pickerSpace(800, 800, applied = collapsed.extra))
-        assertEquals(PickerSpace(920, 0), pickerSpace(800, 1720, applied = 800))
+    @Test fun `official tray remains the only reservation during repeated switches`() {
+        repeat(50) {
+            assertEquals(PickerSpace(771, 0), pickerSpace(792, 771, tray = true, ime = false))
+            assertEquals(PickerSpace(771, 0), pickerSpace(792, 771, tray = true, ime = true))
+        }
     }
 
     @Test fun `official and third party picker switches preserve the opening tap`() {
@@ -38,11 +34,10 @@ class TwitchEmotesTest {
         assertFalse(gesture.finish(Any(), false))
     }
 
-    @Test fun `picker only reserves space missing below the editor`() {
-        assertEquals(PickerSpace(600, 600), pickerSpace(600, 0))
-        assertEquals(PickerSpace(600, 120), pickerSpace(600, 480))
-        assertEquals(PickerSpace(600, 0), pickerSpace(600, 600))
-        assertEquals(PickerSpace(720, 0), pickerSpace(600, 720))
+    @Test fun `standalone picker ignores temporary keyboard height and uses fixed space`() {
+        assertEquals(PickerSpace(792, 792), pickerSpace(792, 20, false, false))
+        assertEquals(PickerSpace(792, 792), pickerSpace(792, 800, false, true))
+        assertEquals(PickerSpace(800, 0), pickerSpace(792, 800, false, false))
     }
 
     @Test fun `composer redraws animated overlays and restores only its own layer changes`() {

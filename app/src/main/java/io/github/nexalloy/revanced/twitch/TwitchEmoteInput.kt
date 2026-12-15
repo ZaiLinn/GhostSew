@@ -69,21 +69,34 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
     var popup: PopupWindow? = null
     var picker: TwitchEmotePicker? = null
     var switching: TwitchPickerSwitch? = null
+    val editors = WeakHashMap<EditText, Boolean>()
+    var openGrid: (EditText) -> Unit = {}
     // Allow a real host gesture to finish at its original coordinates before
     // restoring the content padding. Never close a picker opened by that UP.
     val passThrough = runCatching {
         val landing = loader.loadClass(VIEWER_LANDING)
         val gesture = PickerGesture<TwitchEmotePicker>()
+        var grid: EditText? = null
+        val hit = Rect()
+        fun onGrid(input: EditText, event: MotionEvent): Boolean {
+            if (!input.isShown || !input.isEnabled || !input.getGlobalVisibleRect(hit) ||
+                !hit.contains(event.x.toInt(), event.y.toInt())) return false
+            return if (input.layoutDirection == View.LAYOUT_DIRECTION_RTL) event.x <= hit.left + input.compoundPaddingLeft
+                else event.x >= hit.right - input.compoundPaddingRight
+        }
         landing.getMethod("dispatchTouchEvent", MotionEvent::class.java).hookMethod {
             before { param ->
                 if (!landing.isInstance(param.thisObject)) return@before
                 val event = param.args[0] as MotionEvent
                 if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                     val activity = param.thisObject as Activity
+                    // Consume the grid gesture before React Native can interpret it
+                    // as a tap on the text field and request the software keyboard.
+                    grid = editors.keys.firstOrNull { it.rootView === activity.window.decorView && onGrid(it, event) }
                     val touched = picker?.takeIf { it.input.rootView === activity.window.decorView }
                     val editor = touched?.input
                     gesture.begin(touched, editor != null &&
-                        TwitchPickerSwitch(editor).revealOnTap(event.x.toInt(), event.y.toInt()))
+                        TwitchPickerSwitch(editor).revealOnTap(event.x.toInt(), event.y.toInt(), touched.sharingTray))
                     val pending = switching
                     if (pending != null && pending.input.rootView === activity.window.decorView) {
                         val rect = Rect()
@@ -92,13 +105,18 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
                         }
                     }
                 }
-                if (gesture.consume) param.result = true
+                if (grid != null || gesture.consume) param.result = true
             }
             after { param ->
                 if (!landing.isInstance(param.thisObject)) return@after
                 val event = param.args[0] as MotionEvent
                 if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
-                    if (gesture.finish(picker, event.actionMasked == MotionEvent.ACTION_CANCEL)) picker?.dismiss()
+                    val target = grid
+                    grid = null
+                    val close = gesture.finish(picker, event.actionMasked == MotionEvent.ACTION_CANCEL)
+                    if (target != null) {
+                        if (event.actionMasked == MotionEvent.ACTION_UP && onGrid(target, event)) openGrid(target)
+                    } else if (close) picker?.dismiss()
                 }
             }
         }
@@ -266,30 +284,31 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
     applySpans.hookMethod {
         after { preview(it.thisObject as EditText) }
     }
+    openGrid = openGridTap@{ input ->
+        dismiss()
+        if (picker != null) {
+            picker?.dismiss()
+            return@openGridTap
+        }
+        if (switching != null) {
+            switching = null
+            return@openGridTap
+        }
+        val transition = TwitchPickerSwitch(input)
+        switching = transition
+        transition.open({ switching === transition }) {
+            switching = null
+            if (!input.isAttachedToWindow || !input.isShown) return@open
+            val panel = TwitchEmotePicker(input, emotes, thumbs)
+            picker = panel
+            panel.show(passThrough) { if (picker === panel) picker = null }
+        }
+    }
     onAttachedToWindow.hookMethod {
         after { param ->
             val input = param.thisObject as EditText
             if (input.length() > 0) preview(input)
-            attachPickerButton(input) {
-                dismiss()
-                if (picker != null) {
-                    picker?.dismiss()
-                    return@attachPickerButton
-                }
-                if (switching != null) {
-                    switching = null
-                    return@attachPickerButton
-                }
-                val transition = TwitchPickerSwitch(input)
-                switching = transition
-                transition.open({ switching === transition }) {
-                    switching = null
-                    if (!input.isAttachedToWindow || !input.isShown) return@open
-                    val panel = TwitchEmotePicker(input, emotes, thumbs)
-                    picker = panel
-                    panel.show(passThrough) { if (picker === panel) picker = null }
-                }
-            }
+            if (attachPickerButton(input) { openGrid(input) }) editors[input] = true
         }
     }
     handleUserEdit.hookMethod {
@@ -304,6 +323,7 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
     onDetachedFromWindow.hookMethod {
         before {
             val input = it.thisObject as EditText
+            editors.remove(input)
             if (switching?.input === input) switching = null
             if (picker?.input === input) picker?.dismiss()
             val text = input.text
