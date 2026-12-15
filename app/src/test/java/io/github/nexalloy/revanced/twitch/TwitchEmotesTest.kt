@@ -9,6 +9,20 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import kotlin.test.*
 
 class TwitchEmotesTest {
+    @Test fun `typed exact emote completes once and backspacing its space does not restore it`() {
+        val spacing = EmoteSpacing()
+        spacing.onTextChanged("Wave", 3, 0, 1)
+        assertTrue(spacing.takeCompletion(4, 4))
+        assertFalse(spacing.takeCompletion(4, 4))
+        spacing.onTextChanged("Wave ", 4, 0, 1)
+        spacing.onTextChanged("Wave", 4, 1, 0)
+        assertFalse(spacing.takeCompletion(4, 4))
+        spacing.onTextChanged("Wave", 0, 3, 4)
+        assertTrue(spacing.takeCompletion(4, 4))
+        spacing.onTextChanged("Wave", 1, 0, 1)
+        assertFalse(spacing.takeCompletion(2, 4))
+    }
+
     @Test fun `official tray remains the only reservation during repeated switches`() {
         repeat(50) {
             assertEquals(PickerSpace(771, 0), pickerSpace(792, 771, tray = true, ime = false))
