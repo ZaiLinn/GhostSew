@@ -8,7 +8,7 @@ Repository guide for AI coding agents working on **NexAlloy** (an LSPosed/Xposed
 # Fast local iteration APK (same release signing & applicationId, R8 disabled -> ~15s)
 ./gradlew assembleFastRelease
 
-# Production release APK (R8 enabled, arm64-v8a + en only)
+# Production release APK (R8 disabled, arm64-v8a + en only)
 ./gradlew assembleRelease
 
 # APK-free unit tests (fast, no host APKs required)

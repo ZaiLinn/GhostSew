@@ -407,7 +407,7 @@ Application patches live under `app/src/main/java/io/github/nexalloy/`. The upst
 Requirements: Android SDK, JDK 17+.
 
 ```bash
-# Production release APK (R8 enabled)
+# Production release APK (R8 disabled)
 ./gradlew assembleRelease
 
 # Fast local iteration APK (same release signing, R8 disabled)
