@@ -5,6 +5,7 @@ import io.github.nexalloy.hookMethod
 import java.util.concurrent.atomic.AtomicBoolean
 import io.github.nexalloy.MethodHookParam
 import io.github.nexalloy.patch
+import io.github.nexalloy.requireHookable
 
 /**
  * The video carousel uses this feature switch. The Home live/Spaces pill has a
@@ -25,10 +26,11 @@ val XHideLiveVideoCarousel = patch(
     name = "Hide live video carousel",
     description = "Removes the Home live/Spaces banner and live video carousel.",
 ) {
-    XFeatureSwitchesGetBooleanFingerprint.hookMethod {
-        before { overrideCarouselFlag(it) }
-    }
-    XFeatureSwitchesPeekBooleanFingerprint.hookMethod {
+    val switches = listOf(
+        XFeatureSwitchesGetBooleanFingerprint.method.requireHookable(),
+        XFeatureSwitchesPeekBooleanFingerprint.method.requireHookable(),
+    )
+    for (method in switches) method.hookMethod {
         before { overrideCarouselFlag(it) }
     }
     val banner = XHomeLiveBannerFingerprint.memberOrNull

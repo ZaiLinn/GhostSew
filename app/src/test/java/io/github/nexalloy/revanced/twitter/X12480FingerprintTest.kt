@@ -17,6 +17,7 @@ class X12480FingerprintTest {
         assumeTrue(apk.isFile, "Supply X 12.48.0 base APK through X_12480_TEST_APK")
         System.loadLibrary("dexkit")
         DexKitBridge.create(apk.absolutePath).use { bridge ->
+            verifyXContracts(bridge)
             val methods = mapOf(
                 XBroadcastPillFingerprint to "Lcom/x/spaces/ui/home/m;->h(Lcom/x/spaces/model/a;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V",
                 XCommentStateConstructorFingerprint to "Lcom/x/urt/v3;-><init>(Lcom/x/models/timelines/v;Lkotlinx/collections/immutable/c;Lcom/x/urt/u3;ZZ)V",

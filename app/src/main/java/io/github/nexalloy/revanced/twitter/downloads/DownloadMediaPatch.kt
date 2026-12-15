@@ -4,6 +4,10 @@ import app.morphe.extension.shared.Utils
 import de.robv.android.xposed.XposedBridge
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
+import io.github.nexalloy.requireField
+import io.github.nexalloy.requireHookable
+import io.github.nexalloy.requireSignature
+import io.github.nexalloy.requireSubtypeOf
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.net.URI
@@ -14,6 +18,14 @@ private class HostMediaSource(
     private val videoVariants: Method, private val gifVariants: Method,
     private val url: Field, private val bitrate: Field, private val mime: Field,
 ) {
+    init {
+        videoVariants.requireSignature(receiver = video).returnType.requireSubtypeOf(Iterable::class.java)
+        gifVariants.requireSignature(receiver = gif).returnType.requireSubtypeOf(Iterable::class.java)
+        url.requireField(String::class.java, static = false)
+        bitrate.requireField(Int::class.javaObjectType, receiver = url.declaringClass)
+        mime.requireField(String::class.java, receiver = url.declaringClass)
+    }
+
     fun supports(value: Any?) = value != null && (video.isInstance(value) || gif.isInstance(value))
 
     fun source(value: Any): URI? {
@@ -35,13 +47,24 @@ val XDownloadMedia = patch(
     val source = HostMediaSource(XVideoMediaFingerprint.declaredClass, XGifMediaFingerprint.declaredClass,
         XVideoVariantsFingerprint.method, XGifVariantsFingerprint.method,
         ::xVariantUrl.field, ::xVariantBitrate.field, ::xVariantMime.field)
-    val gallerySave = XGallerySaveFingerprint.method
-    val playerAction = XVideoActionDispatcherFingerprint.method
+    val gallerySave = XGallerySaveFingerprint.method.requireHookable().requireSignature(null, returns = Void.TYPE)
+    val playerAction = XVideoActionDispatcherFingerprint.method.requireHookable()
+        .requireSignature(null, returns = Void.TYPE, static = false)
     val downloadAction = XVideoDownloadActionFingerprint.declaredClass
-    val playerProgress = ::xPlayerProgress.field
-    val progressEvent = ::xProgressEvent.field
-    val progressMedia = ::xProgressMedia.field
+        .requireSubtypeOf(playerAction.parameterTypes.single())
+    val playerProgress = ::xPlayerProgress.field.requireField(receiver = playerAction.declaringClass)
+    val progressEvent = ::xProgressEvent.field.requireField(receiver = playerProgress.type)
+    val progressMedia = ::xProgressMedia.field.requireField(receiver = progressEvent.type)
     val closeMenu = XVideoCloseMenuFingerprint.method
+        .requireSignature(returns = Void.TYPE, receiver = playerAction.declaringClass)
+    val downloadable = listOf(
+        XVideoDownloadableFingerprint.method.requireSignature(returns = Boolean::class.javaPrimitiveType, receiver = source.video),
+        XGifDownloadableFingerprint.method.requireSignature(returns = Boolean::class.javaPrimitiveType, receiver = source.gif),
+    ).onEach { it.requireHookable() }
+    for (media in listOf(source.video, source.gif)) {
+        media.requireSubtypeOf(gallerySave.parameterTypes.single())
+        media.requireSubtypeOf(progressMedia.type)
+    }
     val downloads = MediaDownloads(appContext)
     val failures = AtomicInteger()
     fun report(error: Throwable) {
@@ -80,7 +103,7 @@ val XDownloadMedia = patch(
 
     // Gallery builds its native Download menu from this semantic property. GIFs
     // with a playable MP4 can now use that existing menu even when it was absent.
-    for (method in listOf(XVideoDownloadableFingerprint.method, XGifDownloadableFingerprint.method)) {
+    for (method in downloadable) {
         method.hookMethod {
             before { param ->
                 runCatching { if (source.source(param.thisObject) != null) param.result = true }.onFailure(::report)

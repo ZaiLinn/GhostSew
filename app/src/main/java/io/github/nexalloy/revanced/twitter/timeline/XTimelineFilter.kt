@@ -4,6 +4,9 @@ import io.github.nexalloy.common.changedFeedOrNull
 import app.morphe.extension.shared.Logger
 import io.github.nexalloy.PatchExecutor
 import io.github.nexalloy.hookMethod
+import io.github.nexalloy.requireField
+import io.github.nexalloy.requireHookable
+import io.github.nexalloy.requireSignature
 import java.lang.reflect.Constructor
 import java.lang.reflect.Field
 import java.lang.reflect.Member
@@ -145,7 +148,8 @@ internal object XTimelineFilter {
         val moduleCtor = ::xTimelineModuleConstructor.constructor.apply { isAccessible = true }
         moduleClass = moduleCtor.declaringClass
         moduleConstructor = moduleCtor
-        moduleFields = ::xTimelineModuleFields.fieldList.onEach { it.isAccessible = true }
+        moduleFields = ::xTimelineModuleFields.fieldList.onEach { it.requireField(receiver = moduleCtor.declaringClass) }
+        moduleCtor.requireSignature(*moduleFields.map { it.type }.toTypedArray())
 
         val wrapperClazz = XModuleItemToStringFingerprint.declaredClass
         wrapperClass = wrapperClazz
@@ -164,7 +168,8 @@ internal object XTimelineFilter {
         check(stateListIndex == 1) { "Unexpected X state list parameter index $stateListIndex" }
         stateScopeField = stateFields[0]
 
-        val boundary = ::xCommentBoundaryMethod.member
+        val boundary = ::xCommentBoundaryMethod.method.requireHookable()
+            .requireSignature(stateCtor.declaringClass, returns = stateCtor.declaringClass, static = false)
         stateBoundaryClass = boundary.declaringClass
         val postIdType = postIdMethod?.returnType
         stateRootIdField = postIdType?.let { idType ->
@@ -174,7 +179,8 @@ internal object XTimelineFilter {
 
         // The home batch boundary reads its scope from the unique repository field whose
         // type exposes a zero-argument scope getter (12.46.1: w0.c of type p2 with b()).
-        val homeBoundary = XHomeBatchFingerprint.method
+        val homeBoundary = XHomeBatchFingerprint.method.requireHookable()
+            .requireSignature(List::class.java, returns = List::class.java, static = false)
         val scopeGetter = { owner: Class<*> ->
             owner.declaredMethods.firstOrNull {
                 it.parameterCount == 0 && it.returnType == scopeClass
