@@ -4,7 +4,7 @@ import android.content.ClipData
 import android.content.Intent
 import app.morphe.extension.shared.patches.SanitizeSharingLinksPatch
 import de.robv.android.xposed.XC_MethodHook
-import de.robv.android.xposed.XposedHelpers
+import io.github.nexalloy.hookMethod
 import io.github.nexalloy.PatchExecutor
 import io.github.nexalloy.morphe.shared.misc.settings.preference.BasePreference
 import io.github.nexalloy.morphe.shared.misc.settings.preference.BasePreferenceScreen
@@ -39,21 +39,10 @@ fun PatchExecutor.SanitizeSharingLinks(
         }
     }
 
-    XposedHelpers.findAndHookMethod(
-        ClipData::class.java.name,
-        lpparam.classLoader,
-        "newPlainText",
-        CharSequence::class.java,
-        CharSequence::class.java,
-        sanitizeArg1
+    val plainText = ClipData::class.java.getDeclaredMethod(
+        "newPlainText", CharSequence::class.java, CharSequence::class.java,
     )
-
-    XposedHelpers.findAndHookMethod(
-        Intent::class.java.name,
-        lpparam.classLoader,
-        "putExtra",
-        String::class.java,
-        String::class.java,
-        sanitizeArg1
-    )
+    val extra = Intent::class.java.getDeclaredMethod("putExtra", String::class.java, String::class.java)
+    plainText.hookMethod(sanitizeArg1)
+    extra.hookMethod(sanitizeArg1)
 }

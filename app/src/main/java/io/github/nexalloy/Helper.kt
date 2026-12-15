@@ -71,7 +71,7 @@ class HookDsl<TCallback>(emptyCallback: TCallback) {
 }
 
 fun Member.hookMethod(cb: XC_MethodHook) {
-    XposedBridge.hookMethod(this, cb)
+    XposedBridge.hookMethod(requireHookable(), cb)
 }
 
 inline fun Member.hookMethod(
@@ -84,7 +84,7 @@ inline fun Member.hookMethod(
 inline fun Member.hookMethodInternal(
     crossinline before: IHookCallback, crossinline after: IHookCallback, priority: Int
 ) {
-    XposedBridge.hookMethod(this, object : XC_MethodHook(priority) {
+    XposedBridge.hookMethod(requireHookable(), object : XC_MethodHook(priority) {
         override fun beforeHookedMethod(param: MethodHookParam) {
             before(param)
         }
@@ -104,6 +104,7 @@ data class ScopedHookParam(
 internal val emptyScopedCallback: IScopedHookCallback = {}
 
 fun scopedHook(vararg pairs: Pair<Member, HookDsl<IScopedHookCallback>.() -> Unit>): XC_MethodHook {
+    pairs.forEach { it.first.requireHookable() }
     val hook = ScopedHook()
     pairs.forEach { (member, block) ->
         val builder = HookDsl(emptyScopedCallback).apply(block)

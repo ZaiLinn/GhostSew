@@ -257,7 +257,10 @@ class FingerprintsKtTest(val apkPath: Path) {
             if (shouldSkip(name, cls.annotations, app)) continue
 
             runTest(name, cls.annotations) {
-                instance.run()
+                instance.run().also { method ->
+                    instance.validateDescriptor(org.luckypray.dexkit.wrap.DexMethod(method.descriptor))
+                    instance.validateModifiers(method.modifiers)
+                }
             }
         }
     }

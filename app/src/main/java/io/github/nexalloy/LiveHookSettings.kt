@@ -37,7 +37,7 @@ internal fun watchHookSettings(label: String, vararg settings: Setting<*>, updat
 
 internal fun MutableList<() -> Unit>.addHook(member: Member, block: HookDsl<IHookCallback>.() -> Unit) {
     val callback = HookDsl<IHookCallback> {}.apply(block)
-    val handle = XposedBridge.hookMethod(member, object : XC_MethodHook(callback.priority) {
+    val handle = XposedBridge.hookMethod(member.requireHookable(), object : XC_MethodHook(callback.priority) {
         override fun beforeHookedMethod(param: MethodHookParam) = callback.before(param)
         override fun afterHookedMethod(param: MethodHookParam) = callback.after(param)
     })
@@ -50,6 +50,8 @@ internal fun MutableList<() -> Unit>.addScopedHook(
     inner: Member,
     block: HookDsl<IScopedHookCallback>.() -> Unit,
 ) {
+    outer.requireHookable()
+    inner.requireHookable()
     val state = ScopedScopeState<MethodHookParam>()
     val callback = HookDsl(emptyScopedCallback).apply(block)
     val dispatcher = ScopedInnerDispatcher<MethodHookParam>()

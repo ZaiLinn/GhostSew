@@ -5,6 +5,9 @@ import io.github.nexalloy.FindFieldFunc
 import io.github.nexalloy.FindFieldListFunc
 import io.github.nexalloy.FindMethodFunc
 import io.github.nexalloy.FindMethodListFunc
+import io.github.nexalloy.HookTargetMismatch
+import org.luckypray.dexkit.util.DexSignUtil.getTypeSign
+import org.luckypray.dexkit.wrap.DexMethod
 import java.lang.reflect.Modifier
 import java.util.BitSet
 import org.luckypray.dexkit.DexAccessFlags
@@ -981,9 +984,44 @@ open class Fingerprint private constructor(
         custom = custom,
     )
 
+    // Keep fixed declarations available when a warm cache hit bypasses DexKit.
+    // Dynamic suppliers can depend on other queries and must never run on this path.
+    private class Fixed<T>(val value: T) : (DexKitBridge) -> T {
+        override fun invoke(bridge: DexKitBridge): T = value
+    }
+
+    internal fun validateDescriptor(target: DexMethod) {
+        fun mismatch(expected: String): Nothing =
+            throw HookTargetMismatch("${javaClass.simpleName} $expected", target.toString())
+        fun checkType(declaration: Any?, actual: String, label: String) {
+            val type = (declaration as? Fixed<*>)?.value as? String ?: return
+            if (!StringComparisonType.typeDeclarationToComparison(type).compare(getTypeSign(actual), type)) {
+                mismatch("$label $type")
+            }
+        }
+        if (name != null && target.name != name) mismatch("method $name")
+        checkType(declaredDefiningClass, target.className, "owner")
+        checkType(declaredReturnType, target.returnTypeName, "return")
+        val params = (declaredParameters as? Fixed<*>)?.value as? List<*> ?: return
+        if (params.size != target.paramTypeNames.size) mismatch("${params.size} parameters $params")
+        for (i in params.indices) {
+            val type = params[i] as String
+            if (!StringComparisonType.typeDeclarationToComparison(type).compare(getTypeSign(target.paramTypeNames[i]), type)) {
+                mismatch("parameter $i of type $type")
+            }
+        }
+    }
+
+    internal fun validateModifiers(modifiers: Int) {
+        val expected = isStatic ?: accessFlags?.contains(AccessFlags.STATIC) ?: return
+        if (Modifier.isStatic(modifiers) != expected) {
+            throw HookTargetMismatch("${javaClass.simpleName} static=$expected", Modifier.toString(modifiers))
+        }
+    }
+
     companion object {
         private fun <T> constantOrNull(value: T?): (DexKitBridge.() -> T)? =
-            value?.let { { it } }
+            value?.let { Fixed(it) }
 
         private fun constantInterfacesOrNull(value: List<String>?): (DexKitBridge.() -> List<String>)? {
             require(value == null || value.isNotEmpty()) { "Interfaces cannot be empty" }

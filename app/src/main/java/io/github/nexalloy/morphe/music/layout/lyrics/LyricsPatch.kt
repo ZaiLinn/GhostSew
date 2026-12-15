@@ -35,6 +35,7 @@ import de.robv.android.xposed.XC_MethodReplacement
 import de.robv.android.xposed.XposedBridge
 import de.robv.android.xposed.XposedHelpers
 import io.github.nexalloy.hookMethod
+import io.github.nexalloy.requireHookable
 import io.github.nexalloy.morphe.findClassDirect
 import io.github.nexalloy.morphe.findFieldDirect
 import io.github.nexalloy.morphe.findMethodDirect
@@ -571,7 +572,7 @@ val lyricsPatch = patch(
         val installingProviders = ThreadLocal.withInitial { false }
 
         val loadClassMethod = ClassLoader::class.java.getDeclaredMethod("loadClass", String::class.java)
-        val unhook = XposedBridge.hookMethod(loadClassMethod, object : XC_MethodHook() {
+        val unhook = XposedBridge.hookMethod(loadClassMethod.requireHookable(), object : XC_MethodHook() {
             override fun beforeHookedMethod(param: XC_MethodHook.MethodHookParam) {
                 if (param.args[0] == providerName) {
                     param.result = LyricsShareImageProvider::class.java

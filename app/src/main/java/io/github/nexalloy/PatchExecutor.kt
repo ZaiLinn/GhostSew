@@ -175,33 +175,18 @@ abstract class IHook(val xposed: XposedInterface) : XposedInterface by xposed {
     }
 
     fun DexClass.toClass() = getInstance(classLoader)
-    fun DexMethod.toMethod(): Method {
-        var clz = classLoader.loadClass(className)
-        do {
-            return XposedHelpers.findMethodExactIfExists(clz, name, *paramTypeNames.toTypedArray())
-                ?: continue
-        } while (clz.superclass.also { clz = it } != null)
-        throw NoSuchMethodException("Method $this not found")
-    }
-
-    fun DexMethod.toConstructor(): Constructor<*> {
-        var clz = classLoader.loadClass(className)
-        do {
-            return XposedHelpers.findConstructorExactIfExists(clz, *paramTypeNames.toTypedArray())
-                ?: continue
-        } while (clz.superclass.also { clz = it } != null)
-        throw NoSuchMethodException("Method $this not found")
-    }
+    fun DexMethod.toMethod(): Method = resolveMethod(classLoader)
+    fun DexMethod.toConstructor(): Constructor<*> = resolveConstructor(classLoader)
 
     fun DexMethod.toMember(): Member {
         return when {
             isMethod -> toMethod()
             isConstructor -> toConstructor()
-            else -> throw NotImplementedError()
+            else -> throw HookTargetMismatch("method or constructor", toString())
         }
     }
 
-    fun DexField.toField() = getFieldInstance(classLoader)
+    fun DexField.toField() = resolveField(classLoader)
 
     override fun getApiVersion(): Int = xposed.apiVersion
 }
@@ -618,7 +603,12 @@ class PatchExecutor(
              * @see io.github.nexalloy.activity.readSettingsState
              * */
             Logger.printDebug { "Applying patch: ${hook.name}" }
-            planRecorder.runTopLevel(hook, onError = { XposedBridge.log(it) }) {
+            planRecorder.runTopLevel(hook, onError = { error ->
+                val mismatch = generateSequence(error) { it.cause }.take(16).filterIsInstance<HookTargetMismatch>().firstOrNull()
+                if (mismatch != null) {
+                    XposedBridge.log("NexAlloy ${lpparam.packageName} $installedVersionName [${hook.name}] ${mismatch.message}")
+                } else XposedBridge.log(error)
+            }) {
                 it.run(this)
             }
         }
@@ -677,8 +667,15 @@ class PatchExecutor(
     val KProperty0<FindMethodFunc>.member
         get() = dexMethod.toMember()
 
+    private inline fun optionalMember(resolve: () -> Member): Member? =
+        runCatching(resolve).onFailure { error ->
+            if (error is HookTargetMismatch) {
+                XposedBridge.log("NexAlloy ${lpparam.packageName} $installedVersionName [optional] ${error.message}")
+            }
+        }.getOrNull()
+
     val KProperty0<FindMethodFunc>.memberOrNull
-        get() = runCatching { this.member }.getOrNull()
+        get() = optionalMember { this.member }
 
     fun KProperty0<FindMethodFunc>.hookMethod(block: HookDsl<IHookCallback>.() -> Unit) {
         dexMethod.hookMethod(block)
@@ -717,24 +714,24 @@ class PatchExecutor(
     // Fingerprint object extensions
 
     fun Fingerprint.hookMethod(block: HookDsl<IHookCallback>.() -> Unit) {
-        getDexMethod(cacheKey) { this@hookMethod.run() }.hookMethod(block)
+        member.hookMethod(block)
     }
 
     fun Fingerprint.hookMethod(callback: XC_MethodHook) {
-        getDexMethod(cacheKey) { this@hookMethod.run() }.hookMethod(callback)
+        member.hookMethod(callback)
     }
 
-    val Fingerprint.dexMethod get() = getDexMethod(cacheKey) { this@dexMethod.run() }
+    val Fingerprint.dexMethod get() = getDexMethod(cacheKey) { this@dexMethod.run() }.also(::validateDescriptor)
 
-    val Fingerprint.member get() = dexMethod.toMember()
+    val Fingerprint.member get() = dexMethod.toMember().also { validateModifiers(it.modifiers) }
 
-    val Fingerprint.memberOrNull get() = runCatching { this.member }.getOrNull()
+    val Fingerprint.memberOrNull get() = optionalMember { this.member }
 
-    val Fingerprint.method get() = dexMethod.toMethod()
+    val Fingerprint.method get() = dexMethod.toMethod().also { validateModifiers(it.modifiers) }
 
     val Fingerprint.declaredClass get() = classLoader.loadClass(dexMethod.declaredClassName)
 
-    val Fingerprint.constructor get() = dexMethod.toConstructor()
+    val Fingerprint.constructor get() = dexMethod.toConstructor().also { validateModifiers(it.modifiers) }
 
     private inline fun <reified T : Any> wrapFind(
         key: String,
