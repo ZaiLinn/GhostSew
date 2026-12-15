@@ -3,6 +3,9 @@ package io.github.nexalloy.revanced.twitch
 import kotlin.test.*
 
 class EmoteDecodeQueueTest {
+    private val workers = EmoteDecodeQueue.WORKERS
+    private val firstOverflow = workers + EmoteDecodeQueue.CAPACITY
+
     @Test fun `burst limits workers and backlog then resumes every live layer once`() {
         val queue = EmoteDecodeQueue()
         val slots = List(100) { EmoteDecodeSlot() }
@@ -11,13 +14,13 @@ class EmoteDecodeQueueTest {
         fun submit(index: Int) {
             queue.submit(slots[index], { true }, { submit(index) }) {
                 assertTrue(started.add(index))
-                assertTrue(started.size - completed <= 2)
+                assertTrue(started.size - completed <= workers)
                 true
             }
         }
         slots.indices.forEach(::submit)
-        assertEquals(2, started.size)
-        assertEquals(66, slots.count { it.retry != null })
+        assertEquals(4, started.size)
+        assertEquals(slots.size - firstOverflow, slots.count { it.retry != null })
         repeat(slots.size) {
             assertTrue(completed < started.size)
             completed++
@@ -29,29 +32,29 @@ class EmoteDecodeQueueTest {
 
     @Test fun `full queue drops stale rows and respects cancelled overflow`() {
         val queue = EmoteDecodeQueue()
-        val slots = List(36) { EmoteDecodeSlot() }
+        val slots = List(firstOverflow + 2) { EmoteDecodeSlot() }
         val started = mutableListOf<Int>()
         var attached = true
-        for (index in 0..34) {
+        for (index in 0..firstOverflow) {
             queue.submit(slots[index], { attached }, { fail("cancelled retry") }) {
                 started.add(index)
                 true
             }
         }
-        assertNotNull(slots[34].retry)
+        assertNotNull(slots[firstOverflow].retry)
         attached = false
-        slots[34].cancel()
-        queue.submit(slots[35], { true }, { fail("stale rows should free space") }) {
-            started.add(35)
+        slots[firstOverflow].cancel()
+        queue.submit(slots.last(), { true }, { fail("stale rows should free space") }) {
+            started.add(slots.lastIndex)
             true
         }
         queue.complete()
-        assertEquals(listOf(0, 1, 35), started)
+        assertEquals((0 until workers).toList() + slots.lastIndex, started)
     }
 
     @Test fun `scrolling back resumes a layer without decoding its stale request`() {
         val queue = EmoteDecodeQueue()
-        repeat(2) { queue.submit(EmoteDecodeSlot(), { true }, {}) { true } }
+        repeat(workers) { queue.submit(EmoteDecodeSlot(), { true }, {}) { true } }
         val slot = EmoteDecodeSlot()
         val started = mutableListOf<Int>()
         fun bind() {
@@ -76,7 +79,7 @@ class EmoteDecodeQueueTest {
             queue.submit(slot, { true }, {}) { started++; true }
             false
         }
-        queue.submit(EmoteDecodeSlot(), { true }, {}) { started++; true }
-        assertEquals(2, started)
+        repeat(workers - 1) { queue.submit(EmoteDecodeSlot(), { true }, {}) { started++; true } }
+        assertEquals(workers, started)
     }
 }

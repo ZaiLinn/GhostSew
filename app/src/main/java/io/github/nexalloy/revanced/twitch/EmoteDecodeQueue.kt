@@ -17,7 +17,7 @@ internal class EmoteDecodeSlot {
 
 internal class EmoteDecodeQueue {
     companion object {
-        const val WORKERS = 2
+        const val WORKERS = 4
         const val CAPACITY = 32
     }
 
