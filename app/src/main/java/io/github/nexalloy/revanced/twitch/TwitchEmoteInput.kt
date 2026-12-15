@@ -9,8 +9,6 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Handler
 import android.os.Looper
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.HapticFeedbackConstants
@@ -45,24 +43,6 @@ internal fun emoteQuery(text: CharSequence, cursor: Int): EmoteQuery? {
     return EmoteQuery(start, end, text.subSequence(start, cursor).toString())
 }
 
-// A selection change or a catalog refresh can also trigger the preview.
-// Only a fresh edit ending at the caret may complete a token.
-internal class EmoteSpacing : TextWatcher {
-    private var insertedEnd = -1
-
-    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-    override fun afterTextChanged(s: Editable?) = Unit
-    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-        insertedEnd = if (count > 0 && count >= before) start + count else -1
-    }
-
-    fun takeCompletion(cursor: Int, tokenEnd: Int): Boolean {
-        val complete = insertedEnd == cursor && cursor == tokenEnd
-        insertedEnd = -1
-        return complete
-    }
-}
-
 // EditText can replay a cached text block containing the preview bitmap even after
 // invalidate(). Use the drawable's software frame callbacks only for animated drafts.
 internal class ComposerLayers<T : Any> {
@@ -90,7 +70,6 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
     var picker: TwitchEmotePicker? = null
     var switching: TwitchPickerSwitch? = null
     val editors = WeakHashMap<EditText, Boolean>()
-    val spacing = WeakHashMap<EditText, EmoteSpacing>()
     var openGrid: (EditText) -> Unit = {}
     // Allow a real host gesture to finish at its original coordinates before
     // restoring the content padding. Never close a picker opened by that UP.
@@ -175,24 +154,11 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
             !input.hasWindowFocus() || input.selectionStart != input.selectionEnd
         ) return@Runnable
         val query = emoteQuery(input.text, input.selectionEnd) ?: return@Runnable
-        val complete = spacing[input]?.takeCompletion(input.selectionEnd, query.end) == true
         val matches = emotes.suggestions(query.prefix)
         if (matches.isEmpty()) return@Runnable
         val token = input.text.subSequence(query.start, query.end).toString()
         if (matches.any { it.key == token }) {
             preview(input, includeComposing = true)
-            val draft = input.text
-            if (complete && draft.getSpans(query.start, query.end, ChatEmoteSpan::class.java)
-                    .any { draft.getSpanEnd(it) == query.end }) {
-                input.beginBatchEdit()
-                try {
-                    BaseInputConnection.removeComposingSpans(draft)
-                    if (query.end == draft.length) draft.append(' ')
-                    if (draft.getOrNull(query.end) == ' ') input.setSelection(query.end + 1)
-                } finally {
-                    input.endBatchEdit()
-                }
-            }
             return@Runnable
         }
         val context = input.context
@@ -341,7 +307,6 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
     onAttachedToWindow.hookMethod {
         after { param ->
             val input = param.thisObject as EditText
-            input.addTextChangedListener(spacing.getOrPut(input) { EmoteSpacing() })
             if (input.length() > 0) preview(input)
             if (attachPickerButton(input) { openGrid(input) }) editors[input] = true
         }
@@ -359,7 +324,6 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
         before {
             val input = it.thisObject as EditText
             editors.remove(input)
-            spacing.remove(input)?.let(input::removeTextChangedListener)
             if (switching?.input === input) switching = null
             if (picker?.input === input) picker?.dismiss()
             val text = input.text
