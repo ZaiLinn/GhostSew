@@ -36,6 +36,18 @@ class TwitchEmotesTest {
         }
     }
 
+    @Test fun `failed animation bypasses stale memory and disk but shares a fresh download`() {
+        for (fromDisk in listOf(true, false)) {
+            val failed = EmoteAssetVersion(fromDisk)
+            assertTrue(failed.needsRefresh(failed))
+            assertTrue(failed.needsRefresh(null))
+            assertTrue(failed.needsRefresh(EmoteAssetVersion(fromDisk = true)))
+            val replacement = EmoteAssetVersion(fromDisk = false)
+            assertFalse(failed.needsRefresh(replacement))
+            assertTrue(replacement.needsRefresh(replacement))
+        }
+    }
+
     @Test fun `default chat plays every layer even beyond the largest manual limit`() {
         val budget = AnimationBudget<Any>(chatAnimationLimit(TWITCH_ANIMATION_DEFAULT))
         val layers = List(64) { Any() }

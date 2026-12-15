@@ -57,6 +57,12 @@ internal class AnimationBudget<T : Any>(private val limit: Int?) {
     fun release(owner: T) { playing.remove(owner) }
 }
 
+// Identity only. A failed candidate must not keep the bitmap or bytes alive.
+internal class EmoteAssetVersion(val fromDisk: Boolean) {
+    fun needsRefresh(current: EmoteAssetVersion?): Boolean =
+        current == null || current === this || current.fromDisk
+}
+
 /** Shared by picker, suggestions and detail cards. The main thread owns the queue and bindings. */
 internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
     private val budget = AnimationBudget<Animatable>(animationLimit)
@@ -77,7 +83,7 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
         val RETRY_DELAYS = longArrayOf(1000, 4000, 15000)
     }
     private val directory = File(cache, "nexalloy-emote-thumbs")
-    private class Asset(val first: Bitmap, val animation: ByteArray?)
+    private class Asset(val first: Bitmap, val animation: ByteArray?, val version: EmoteAssetVersion)
     private val memory = object : LruCache<String, Asset>(12 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Asset) = value.first.allocationByteCount + (value.animation?.size ?: 0)
     }
@@ -85,7 +91,7 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
     private val workers = Executors.newFixedThreadPool(6)
     private val decoders = Executors.newFixedThreadPool(EmoteDecodeQueue.WORKERS)
     private val decodeQueue = EmoteDecodeQueue()
-    private class Binding(val visible: () -> Boolean, val display: (Asset?) -> Unit)
+    private class Binding(val visible: () -> Boolean, val refresh: Boolean, val display: (Asset?) -> Unit)
     private val waiting = mutableMapOf<String, MutableList<Binding>>()
     private val pending = ArrayDeque<String>()
     private var active = 0
@@ -166,6 +172,7 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
         visible: () -> Boolean, display: (Drawable?) -> Unit,
     ) {
         val urls = emote.playbackUrls()
+        val failed = arrayOfNulls<EmoteAssetVersion>(urls.size)
         var previewed = false
         fun fetch(index: Int, retry: Int) {
             if (!visible()) return
@@ -176,7 +183,9 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
                 return
             }
             val url = urls[index]
-            val binding = Binding(visible) { asset ->
+            val cached = memory.get(url)
+            val refresh = failed[index]?.needsRefresh(cached?.version) == true
+            val binding = Binding(visible, refresh) { asset ->
                 if (asset == null) {
                     fetch(index + 1, retry)
                     return@Binding
@@ -187,8 +196,10 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
                     display(BitmapDrawable(android.content.res.Resources.getSystem(), asset.first))
                 }
                 if (!emote.isAnimated || Build.VERSION.SDK_INT < 28) return@Binding
+                val version = asset.version
                 val bytes = asset.animation
                 if (bytes == null) {
+                    failed[index] = version
                     fetch(index + 1, retry)
                     return@Binding
                 }
@@ -212,6 +223,7 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
                             try {
                                 if (!visible()) return@post
                                 if (animated == null) {
+                                    failed[index] = version
                                     fetch(index + 1, retry)
                                 } else {
                                     animated.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
@@ -225,8 +237,7 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
                     true
                 }
             }
-            val asset = memory.get(url)
-            if (asset != null) binding.display(asset) else request(url, binding)
+            if (cached != null && !refresh) binding.display(cached) else request(url, binding)
         }
         fetch(0, 0)
     }
@@ -250,13 +261,19 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
                 waiting.remove(url)
                 continue
             }
+            val refresh = waiting[url]?.any { it.refresh && it.visible() } == true
             active++
             workers.execute {
-                val image = runCatching { readBytes(url)?.second }.getOrNull()
+                val image = runCatching { readBytes(url, refresh)?.second }.getOrNull()
                 main.post {
                     active--
                     if (image != null) memory.put(url, image)
-                    waiting.remove(url)?.forEach { if (it.visible()) it.display(image) }
+                    waiting.remove(url)?.forEach { binding ->
+                        if (!binding.visible()) return@forEach
+                        // A retry can join an ordinary disk read already in flight.
+                        if (binding.refresh && image?.version?.fromDisk == true) request(url, binding)
+                        else binding.display(image)
+                    }
                     drain()
                 }
             }
@@ -272,13 +289,13 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
             (data[20].toInt() and 0x02) != 0
     }
 
-    private fun decode(data: ByteArray): Asset? {
+    private fun decode(data: ByteArray, fromDisk: Boolean): Asset? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
         if (bounds.outWidth !in 1..1024 || bounds.outHeight !in 1..1024) return null
         val image = BitmapFactory.decodeByteArray(data, 0, data.size) ?: return null
         val animated = isAnimatedContainer(data, bounds.outMimeType)
-        return Asset(image, if (animated) data else null)
+        return Asset(image, if (animated) data else null, EmoteAssetVersion(fromDisk))
     }
 
     fun download(context: android.content.Context, emote: ChatEmote) {
@@ -302,17 +319,21 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
         }
     }
 
-    private fun readBytes(url: String): Pair<ByteArray, Asset>? {
+    private fun readBytes(url: String, refresh: Boolean = false): Pair<ByteArray, Asset>? {
         val key = MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).toHexString()
         val file = File(directory, key)
-        if (file.isFile && System.currentTimeMillis() - file.lastModified() < TimeUnit.DAYS.toMillis(7)) {
+        if (!refresh && file.isFile && System.currentTimeMillis() - file.lastModified() < TimeUnit.DAYS.toMillis(7)) {
             if (file.length() in 1..MAX_BYTES.toLong()) {
                 val bytes = file.readBytes()
-                decode(bytes)?.let { return bytes to it }
+                decode(bytes, fromDisk = true)?.let { return bytes to it }
             }
         }
         val connection = URL(url).openConnection() as HttpURLConnection
         val data = try {
+            if (refresh) {
+                connection.useCaches = false
+                connection.setRequestProperty("Cache-Control", "no-cache")
+            }
             connection.connectTimeout = 4000
             connection.readTimeout = 6000
             connection.instanceFollowRedirects = false
@@ -331,7 +352,7 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
         } finally {
             connection.disconnect()
         }
-        val image = decode(data) ?: return null
+        val image = decode(data, fromDisk = false) ?: return null
         runCatching {
             directory.mkdirs()
             file.writeBytes(data)
