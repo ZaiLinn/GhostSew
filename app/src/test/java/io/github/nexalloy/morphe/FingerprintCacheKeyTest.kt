@@ -60,6 +60,8 @@ class FingerprintCacheKeyTest {
             Fingerprint(name = "first"), Fingerprint(name = "second"),
             ParameterizedFingerprint("first"), ParameterizedFingerprint("second")
         )
+        queries.forEach { assertEquals(null, it.persistentKey) }
+        assertEquals(RedgifsDownload.cacheKey, RedgifsDownload.persistentKey)
         assertFalse(FingerprintRegistry.all.any { registered -> queries.any { it === registered } })
     }
 }

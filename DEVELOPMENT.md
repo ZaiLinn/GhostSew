@@ -262,6 +262,10 @@ Evidence (screenshot, foreground activity, module identity, host version) is sav
 
 ## Runtime Hook & Fingerprint Discipline
 
+### Parameterized fingerprint caching
+
+Singleton fingerprints use the fully qualified class name. For queries whose arguments vary, implement `ParameterizedFingerprintKey` and include every variable input in `cacheArgument`. A dynamic query without this key is resolved on demand and only cached by instance within the active DexKit bridge. Test distinct queries against the host APK, then recreate them in reverse order and verify their cached descriptors.
+
 ### Hook target validation
 
 1. Resolve required targets together before registering the first callback. DEX instruction references may name a subclass that inherits the target. The shared resolver walks superclasses for methods and fields, then checks the nearest declaration for the exact parameter order and return or field type, including on cache hits. Constructors must be declared on the referenced class. Fixed fingerprint constraints are checked again. Dynamic suppliers stay on the DexKit discovery path.

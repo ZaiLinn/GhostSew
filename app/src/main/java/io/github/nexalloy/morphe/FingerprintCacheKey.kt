@@ -5,13 +5,28 @@ import kotlin.jvm.internal.ClassBasedDeclarationContainer
 import kotlin.reflect.KProperty0
 
 // Increment when persisted query identities or their encoding change.
-internal const val FINGERPRINT_CACHE_SCHEMA = 2
+internal const val FINGERPRINT_CACHE_SCHEMA = 3
 
 /** Shared by registration, prefetch and on-demand resolution. */
 internal val Fingerprint.cacheKey: String
     get() {
         check(!javaClass.isAnonymousClass) { "Anonymous Fingerprint has no cache key" }
         return "fingerprint:${javaClass.name}"
+    }
+
+/** The argument must identify all variable parts of this query within its class. */
+internal interface ParameterizedFingerprintKey {
+    val cacheArgument: String
+}
+
+// A class name identifies a singleton, but cannot distinguish instances created
+// by a factory. Unknown dynamic queries use only the per-bridge query cache.
+internal val Fingerprint.persistentKey: String?
+    get() = when {
+        this is ParameterizedFingerprintKey -> "parameterized:${javaClass.name}#$cacheArgument"
+        javaClass.isAnonymousClass -> null
+        FingerprintRegistry.isRegistered(this) -> cacheKey
+        else -> null
     }
 
 /** Include the declaring JVM class (including the file facade for top-level properties).

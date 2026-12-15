@@ -48,7 +48,7 @@ internal val PermanentNsfw = patch(
 
     listOf("getOver18", "getSearchIncludeOver18").forEach { name ->
         runCatching {
-            accountPreferencesFingerprint(name, "Z").method.hookMethod {
+            AccountPreferenceGetterFingerprint(name).method.hookMethod {
                 before {
                     if (PermanentNsfwPatch.isEnabled()) {
                         it.result = false
@@ -99,7 +99,7 @@ internal val PermanentNsfw = patch(
     listOf("label_over18", "label_blur_nsfw_images").forEach { name ->
         runCatching {
             if (hasResourceId(ResourceType.STRING, name)) {
-                stringResourceFingerprint(name, "V").method.hookMethod {
+                NsfwSettingFingerprint(name).method.hookMethod {
                     before {
                         if (PermanentNsfwPatch.isEnabled()) {
                             it.result = Unit

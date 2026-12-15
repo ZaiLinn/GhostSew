@@ -1,6 +1,11 @@
 package io.github.nexalloy.morphe.reddit
 
 import io.github.nexalloy.ApkContext
+import io.github.nexalloy.morphe.persistentKey
+import io.github.nexalloy.morphe.reddit.nsfw.AccountPreferenceGetterFingerprint
+import io.github.nexalloy.morphe.reddit.nsfw.NsfwSettingFingerprint
+import org.luckypray.dexkit.wrap.DexMethod
+import kotlin.test.assertEquals
 import io.github.nexalloy.morphe.reddit.layout.collapsedheaders.SubredditHeaderCollapseFingerprint
 import io.github.nexalloy.morphe.reddit.layout.collapsedheaders.TopAppBarStateConstructorFingerprint
 import io.github.nexalloy.morphe.reddit.layout.posttext.FeedPostSectionContentFingerprint
@@ -79,6 +84,33 @@ import kotlin.test.assertTrue
 
 class RedditNewFingerprintsTest {
     private fun redditApk(): File = File("binaries/com.reddit.frontpage_2026.39.1.apk")
+
+    @Test
+    fun `Reddit preference and setting queries keep distinct targets on cold and warm starts`() {
+        val apk = redditApk()
+        assumeTrue(apk.isFile, "Reddit 2026.39.1 APK not present at ${apk.path}")
+        val cache = mutableMapOf<String, String>()
+        fun queries() = listOf(
+            AccountPreferenceGetterFingerprint("getOver18"),
+            AccountPreferenceGetterFingerprint("getSearchIncludeOver18"),
+            NsfwSettingFingerprint("label_over18"),
+            NsfwSettingFingerprint("label_blur_nsfw_images"),
+        )
+        ApkContext(apk.absolutePath).use { ctx ->
+            ctx.setupCurrentThread()
+            for (query in queries()) {
+                val key = assertNotNull(query.persistentKey)
+                val descriptor = with(ctx.dexkit) { query.run().descriptor }
+                query.validateDescriptor(DexMethod(descriptor))
+                assertEquals(null, cache.put(key, descriptor))
+            }
+        }
+        assertEquals(4, cache.values.distinct().size)
+        for (query in queries().reversed()) {
+            val descriptor = cache.getValue(assertNotNull(query.persistentKey))
+            query.validateDescriptor(DexMethod(descriptor))
+        }
+    }
 
     @Test
     fun `all five ported Reddit patches resolve against Reddit 2026_39_1`() {

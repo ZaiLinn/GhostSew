@@ -1,6 +1,7 @@
 package io.github.nexalloy.morphe.reddit.misc.settings
 
 import io.github.nexalloy.morphe.Fingerprint
+import io.github.nexalloy.morphe.ParameterizedFingerprintKey
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
 import io.github.nexalloy.morphe.Opcode
 import io.github.nexalloy.morphe.StrictQuery
@@ -142,11 +143,11 @@ internal object IconDataToStringFingerprint : Fingerprint(
  * Icon composable of the Reddit icon set:
  * (icon, content description, modifier, tint, auto mirrored, composer, changed, defaults).
  */
-internal class IconComposableFingerprint(iconDataType: String) : Fingerprint(
+internal class IconComposableFingerprint(override val cacheArgument: String) : Fingerprint(
     isStatic = true,
     returnType = "V",
     parameters = listOf(
-        iconDataType,
+        cacheArgument,
         "Ljava/lang/String;",
         "L",
         "J",
@@ -155,4 +156,4 @@ internal class IconComposableFingerprint(iconDataType: String) : Fingerprint(
         "I",
         "I",
     ),
-)
+), ParameterizedFingerprintKey

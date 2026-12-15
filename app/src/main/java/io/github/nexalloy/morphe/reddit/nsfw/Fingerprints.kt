@@ -10,6 +10,7 @@ package io.github.nexalloy.morphe.reddit.nsfw
 import io.github.nexalloy.AllowAbstract
 import io.github.nexalloy.SkipTest
 import io.github.nexalloy.morphe.Fingerprint
+import io.github.nexalloy.morphe.ParameterizedFingerprintKey
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterWithin
 import io.github.nexalloy.morphe.InstructionLocation.MatchBeforeWithin
@@ -34,12 +35,10 @@ internal const val NSFW_BOTTOM_SHEET_CLASS = "Lcom/reddit/agegating/impl/nsfw/co
 internal const val POST_DETAIL_VIEW_MODEL_CLASS = "Lcom/reddit/postdetail/refactor/RedditPostDetailViewModel;"
 internal const val PROFILE_DETAILS_VIEW_MODEL_CLASS = "Lcom/reddit/profile/viewmodel/ProfileDetailsViewModel;"
 
-internal fun stringResourceFingerprint(name: String, returnType: String? = null) = Fingerprint(
-    returnType = returnType,
-    filters = listOf(
-        resourceLiteral(ResourceType.STRING, name),
-    ),
-)
+internal class NsfwSettingFingerprint(override val cacheArgument: String) : Fingerprint(
+    returnType = "V",
+    filters = listOf(resourceLiteral(ResourceType.STRING, cacheArgument)),
+), ParameterizedFingerprintKey
 
 internal fun constructorFieldFingerprint(definingClass: String, fieldType: String) = Fingerprint(
     definingClass = definingClass,
@@ -426,12 +425,12 @@ internal fun feedImageClickFingerprint(eventHandler: String) = Fingerprint(
     ),
 )
 
-internal fun accountPreferencesFingerprint(name: String, returnType: String) = Fingerprint(
+internal class AccountPreferenceGetterFingerprint(override val cacheArgument: String) : Fingerprint(
     definingClass = ACCOUNT_PREFERENCES_CLASS,
-    name = name,
-    returnType = returnType,
+    name = cacheArgument,
+    returnType = "Z",
     parameters = listOf(),
-)
+), ParameterizedFingerprintKey
 
 @AllowAbstract
 internal object SafeSearchGetValueFingerprint : Fingerprint(

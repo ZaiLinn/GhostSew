@@ -129,6 +129,9 @@ internal object FingerprintRegistry {
 
     val all: Collection<Fingerprint> get() = instances.values
 
+    fun isRegistered(fingerprint: Fingerprint): Boolean =
+        instances[fingerprint.cacheKey] === fingerprint
+
     fun register(fingerprint: Fingerprint) {
         // Only singleton objects have a class name that uniquely identifies their query.
         // Parameterized instances of the same class must resolve on demand instead.

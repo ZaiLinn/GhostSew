@@ -26,6 +26,7 @@ import io.github.nexalloy.BuildConfig.DEBUG
 import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.FingerprintQueryCache
 import io.github.nexalloy.morphe.cacheKey
+import io.github.nexalloy.morphe.persistentKey
 import io.github.nexalloy.morphe.fingerprintCacheIdentity
 import io.github.nexalloy.morphe.canReuseFingerprintCache
 import io.github.nexalloy.morphe.FingerprintPrefetchPlan
@@ -721,7 +722,21 @@ class PatchExecutor(
         member.hookMethod(callback)
     }
 
-    val Fingerprint.dexMethod get() = getDexMethod(cacheKey) { this@dexMethod.run() }.also(::validateDescriptor)
+    val Fingerprint.dexMethod: DexMethod
+        get() {
+            val key = persistentKey
+            val result = if (key != null) {
+                getDexMethod(key) { this@dexMethod.run() }
+            } else {
+                lateinit var uncached: DexMethod
+                dexkit().withBridge { bridge ->
+                    uncached = with(bridge) { DexMethod(this@dexMethod.run().descriptor) }
+                }
+                uncached
+            }
+            validateDescriptor(result)
+            return result
+        }
 
     val Fingerprint.member get() = dexMethod.toMember().also { validateModifiers(it.modifiers) }
 
