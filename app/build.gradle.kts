@@ -321,6 +321,37 @@ tasks.withType<Test> {
     }
 }
 
+// Reuse the debug test runtime but keep the extended scan separate from the normal
+// suite. A failed scan must never execute the task that writes reviewed snapshots.
+val baselineScan = tasks.register<Test>("scanFingerprintBaselines") {
+    val debugTests = providers.provider { tasks.getByName("testDebugUnitTest") as Test }
+    testClassesDirs = files(debugTests.map { it.testClassesDirs })
+    classpath = files(debugTests.map { it.classpath })
+    filter.includeTestsMatching("io.github.nexalloy.FingerprintsKtTest")
+    val selection = providers.gradleProperty("nexalloy.fingerprintApps").orNull.orEmpty().ifBlank { "all" }
+    systemProperty("fingerprints.apps", selection)
+    inputs.property("fingerprintSelection", selection)
+    val disabled = skipApkTests
+    doFirst { require(!disabled) { "Fingerprint baselines require host APKs" } }
+    // Reports refer to local APK paths. Never reuse a report from a different checkout.
+    outputs.doNotCacheIf("Local host APK paths") { true }
+    outputs.upToDateWhen { false }
+}
+
+for (action in listOf("check", "update")) {
+    tasks.register<Exec>("${action}FingerprintBaselines") {
+        group = "verification"
+        description = if (action == "check") "Compare host fingerprint targets with reviewed snapshots"
+            else "Record current host fingerprint targets after a successful scan"
+        dependsOn(baselineScan)
+        workingDir(rootDir)
+        commandLine(
+            "python3", "tools/fingerprint_baselines.py", action,
+            layout.buildDirectory.file("reports/fingerprints/scanFingerprintBaselines.json").get().asFile,
+        )
+    }
+}
+
 dependencies {
 //    implementation(libs.dexkit)
 

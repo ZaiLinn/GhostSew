@@ -36,6 +36,9 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
 
+      - name: Test fingerprint baseline comparison
+        run: python3 tools/test_fingerprint_baselines.py
+
       # --no-daemon: the runner is single-use, so a warm daemon saves nothing and
       # can linger after the step.
       - name: Run APK-free unit tests
@@ -75,7 +78,7 @@ jobs:
         run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: Run fingerprint unit tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+        run: ./gradlew :app:testDebugUnitTest :app:checkFingerprintBaselines --stacktrace
 
       - name: Upload test reports
         if: always()

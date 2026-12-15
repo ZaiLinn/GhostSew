@@ -27,6 +27,7 @@ object FingerprintTestReport {
         val app: String,
         var version: String? = null,
         val groups: MutableList<Group> = mutableListOf(),
+        var versionName: String? = null,
     )
 
     private val apks = linkedMapOf<String, Apk>()

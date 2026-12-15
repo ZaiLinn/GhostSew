@@ -180,6 +180,42 @@ Open `app/build/reports/fingerprints/testDebugUnitTest.md` for adjacent version 
 
 These checks cover static queries. Verify runtime version gates, reflection, UI behavior and server-driven changes separately.
 
+### Comparing the same APK across NexAlloy changes
+
+Run the extended scan before and after changing a fingerprint. Python 3 compares
+the results with the snapshots in `testing/fingerprint-baselines/<app>/`. The default
+selection includes all supported base APKs present locally. To require specific apps,
+pass the same comma-separated selection as the extended scan.
+
+```sh
+./gradlew :app:checkFingerprintBaselines
+./gradlew :app:checkFingerprintBaselines -Pnexalloy.fingerprintApps=twitter,instagram
+```
+
+Review `app/build/reports/fingerprints/baselines.txt` for changes. A new version or
+fingerprint is advisory. Changes to a known target, match count, skip status or reason,
+missing checks and a changed APK SHA-256 for the same version fail the check. Keep
+one build per app and full version name in the selection. A missing local APK is
+outside the scan. Missing targets in an explicit app selection fail discovery.
+Scan failures stop the Gradle task before comparison. See the test report and
+`scanFingerprintBaselines.json` for diagnostics.
+
+Verify intentional changes on the host, including the provenance of a replacement
+APK, then record the reviewed selection explicitly. This updates every local version
+of the selected apps. Omitting the property records all available supported APKs.
+
+```sh
+./gradlew :app:updateFingerprintBaselines -Pnexalloy.fingerprintApps=twitter
+git diff -- testing/fingerprint-baselines
+git status --short testing/fingerprint-baselines
+```
+
+The updater rejects duplicate keys, incomplete scans, failures and unvalidated
+results before writing. Review new files as well as diffs. Commit only the reviewed
+JSON. Baselines describe static scans and do not certify UI behavior. The self-hosted
+CI job only checks snapshots. Run `python3 tools/test_fingerprint_baselines.py` to
+exercise the comparator without APKs.
+
 ### Static Toggleability Gate
 
 `PatchExecutor` takes an `android.app.Application` whose stub `android.jar` throws `Stub!`, so `patch { ... }` bodies do not execute in JVM unit tests. Instead, `PatchPreferenceToggleabilityTest` statically checks that every top-level patch registering a preference is toggleable and ratchets the count of uncovered preference patches.

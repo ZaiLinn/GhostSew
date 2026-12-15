@@ -325,6 +325,7 @@ class FingerprintsKtTest(val apkPath: Path) {
     fun fingerprintTest(): Iterator<DynamicTest> {
         val app = FingerprintTestReport.appFor(apkPath) ?: return emptyList<DynamicTest>().iterator()
         val report = FingerprintTestReport.forApk(apkPath, appVersion)
+        report.versionName = context.versionName
 
         fun findFingerprintPackages(rootPackage: String): MutableList<String> =
             Files.walk(Path(rootPackage)).use { paths ->
