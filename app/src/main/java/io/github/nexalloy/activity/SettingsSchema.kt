@@ -10,6 +10,7 @@ import io.github.nexalloy.morphe.reddit.REDDIT_PACKAGE
 import io.github.nexalloy.morphe.reddit.redditPatchesForVersion
 import io.github.nexalloy.revanced.twitch.TWITCH_PACKAGE
 import io.github.nexalloy.revanced.twitch.EmoteProvider
+import io.github.nexalloy.revanced.twitch.TWITCH_ANIMATION_DEFAULT
 import io.github.nexalloy.revanced.twitch.TWITCH_PREF_ANIMATION_LIMIT
 import io.github.nexalloy.revanced.twitch.TWITCH_PREF_EMOTE_SCALE
 import io.github.nexalloy.revanced.twitch.TWITCH_PREF_MAX_QUALITY
@@ -81,8 +82,11 @@ internal fun appExtraSettings(packageName: String): List<SettingItem> = when (pa
             key = TWITCH_PREF_ANIMATION_LIMIT,
             title = "Chat animation limit",
             description = "Limits animations in chat messages only. The input, suggestions and picker always play animated emotes.",
-            defaultValue = "8",
-            options = listOf("0" to "Static chat only", "4" to "4", "8" to "8 (default)", "16" to "16", "32" to "32"),
+            defaultValue = TWITCH_ANIMATION_DEFAULT,
+            options = listOf(
+                TWITCH_ANIMATION_DEFAULT to "All animated emotes (default)",
+                "0" to "Static chat only", "4" to "4", "8" to "8", "16" to "16", "32" to "32",
+            ),
         ),
         ChoiceSetting(
             key = TWITCH_PREF_EMOTE_SCALE,

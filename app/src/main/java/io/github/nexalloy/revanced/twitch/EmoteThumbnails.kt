@@ -24,26 +24,30 @@ import java.util.concurrent.TimeUnit
 
 internal const val TWITCH_PREF_ANIMATION_LIMIT = "twitch_emote_animation_limit"
 
+internal const val TWITCH_ANIMATION_DEFAULT = "all"
+
+internal fun chatAnimationLimit(value: String): Int? = value.toIntOrNull()?.coerceIn(0, 32)
+
 internal enum class EmoteSurface { CHAT, INPUT, PANEL }
 
 // Main thread only. A drawable must not keep a recycled host row alive.
-internal class AnimationBudget<T : Any>(private val limit: Int) {
+internal class AnimationBudget<T : Any>(private val limit: Int?) {
     private val playing = java.util.WeakHashMap<T, Boolean>()
     private var decoding = 0
 
     fun beginDecode(surface: EmoteSurface): Boolean {
-        if (surface != EmoteSurface.CHAT) return true
+        if (limit == null || surface != EmoteSurface.CHAT) return true
         if (playing.size + decoding >= limit) return false
         decoding++
         return true
     }
 
     fun endDecode(surface: EmoteSurface) {
-        if (surface == EmoteSurface.CHAT) decoding--
+        if (limit != null && surface == EmoteSurface.CHAT) decoding--
     }
 
     fun acquire(owner: T, surface: EmoteSurface): Boolean {
-        if (surface != EmoteSurface.CHAT) return true
+        if (limit == null || surface != EmoteSurface.CHAT) return true
         if (owner in playing) return true
         if (playing.size >= limit) return false
         playing[owner] = true
@@ -54,7 +58,7 @@ internal class AnimationBudget<T : Any>(private val limit: Int) {
 }
 
 /** Shared by picker, suggestions and detail cards. The main thread owns the queue and bindings. */
-internal class EmoteThumbnails(cache: File, animationLimit: Int) {
+internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
     private val budget = AnimationBudget<Animatable>(animationLimit)
 
     fun play(image: Drawable?, surface: EmoteSurface) {
@@ -160,7 +164,7 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int) {
         fun fetch(index: Int, retry: Int) {
             if (!visible()) return
             if (index >= urls.size) {
-                if (!previewed && retry < RETRY_DELAYS.size) {
+                if (retry < RETRY_DELAYS.size) {
                     main.postDelayed({ if (visible()) fetch(0, retry + 1) }, RETRY_DELAYS[retry])
                 } else if (!previewed) display(null)
                 return

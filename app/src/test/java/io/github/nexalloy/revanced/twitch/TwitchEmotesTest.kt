@@ -36,6 +36,17 @@ class TwitchEmotesTest {
         }
     }
 
+    @Test fun `default chat plays every layer even beyond the largest manual limit`() {
+        val budget = AnimationBudget<Any>(chatAnimationLimit(TWITCH_ANIMATION_DEFAULT))
+        val layers = List(64) { Any() }
+        for (layer in layers) assertTrue(budget.beginDecode(EmoteSurface.CHAT))
+        for (layer in layers) {
+            budget.endDecode(EmoteSurface.CHAT)
+            assertTrue(budget.acquire(layer, EmoteSurface.CHAT))
+        }
+        for (limit in listOf(0, 4, 8, 16, 32)) assertEquals(limit, chatAnimationLimit(limit.toString()))
+    }
+
     @Test fun `composer animations bypass both chat limits even when chat is static or full`() {
         for (limit in listOf(0, 1, 8)) {
             val budget = AnimationBudget<Any>(limit)

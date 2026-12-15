@@ -12,7 +12,7 @@ internal val TwitchThirdPartyEmotes = patch(
     if (enabled.isEmpty()) return@patch
     val incoming = ::twitchWebSocketTextMessage.method
     val image = ::twitchImageSourceConstructor.constructor
-    val limit = getPatchString(TWITCH_PREF_ANIMATION_LIMIT, "8").toIntOrNull()?.coerceIn(0, 32) ?: 8
+    val limit = chatAnimationLimit(getPatchString(TWITCH_PREF_ANIMATION_LIMIT, TWITCH_ANIMATION_DEFAULT))
     val thumbs = EmoteThumbnails(appContext.cacheDir, limit)
     val sets = EmoteSetCache(appContext.cacheDir)
     val catalog = TwitchEmoteCatalog(cache = sets, enabled = enabled)
