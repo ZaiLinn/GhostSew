@@ -262,6 +262,24 @@ Evidence (screenshot, foreground activity, module identity, host version) is sav
 
 ## Runtime Hook & Fingerprint Discipline
 
+### Hook target validation
+
+1. Resolve required targets together before registering the first callback. The shared resolver verifies the exact DEX owner, parameter order and return or field type even on cache hits. Fixed fingerprint constraints are checked again. Dynamic suppliers stay on the DexKit discovery path.
+2. Declare assumptions made by the callback using the helpers in `HookTargets.kt`. Shared hook entry points reject fields and abstract methods. Abstract methods remain available as discovery anchors.
+3. Keep optional features independent. Use `memberOrNull` for optional discovery and preflight each required group before installation. A mismatch stops the affected patch and its dependents. Other top-level patches continue. Preflight cannot undo registrations if the hook backend itself fails during installation.
+
+```kotlin
+val setter = ::twitchVideoAdVast.method.requireHookable()
+    .requireSignature(String::class.java, returns = Void.TYPE, static = false)
+val owner = setter.declaringClass.requireSubtypeOf(View::class.java)
+val session = owner.getDeclaredField("adSessionId")
+    .requireField(String::class.java, receiver = owner).apply { isAccessible = true }
+```
+
+`requireSignature` checks exact arity, including zero. A null parameter matches one unknown type. Use primitive class tokens for DEX primitives. A receiver requires an instance member usable on that class. Use `requireSubtypeOf` for assignability. Keep checks out of hot callbacks.
+
+Search LSPosed logs for `Incompatible hook target`. Compare the expected and actual signatures against the host APK. Cover incompatible shapes in `HookTargetsTest`, verify host-specific relationships in the app's APK tests, and run `:app:checkFingerprintBaselines` to detect discovery changes. Matching signatures alone cannot establish callback behavior.
+
 ### Global Rules
 
 1. **Narrow Base DexKit Queries (Heap & Stack Safety)**

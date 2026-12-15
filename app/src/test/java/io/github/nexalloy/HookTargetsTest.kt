@@ -42,6 +42,30 @@ class HookTargetsTest {
         assertFailsWith<HookTargetMismatch> { host.getDeclaredConstructor().requireSignature(String::class.java) }
     }
 
+    @Test fun `receiver contracts allow a subclass but reject an unrelated instance`() {
+        assertSame(host, host.requireSubtypeOf(Parent::class.java))
+        Parent::class.java.getDeclaredMethod("inherited").requireSignature(receiver = host)
+        assertFailsWith<HookTargetMismatch> { host.requireSubtypeOf(String::class.java) }
+    }
+
+    @Test fun `a failed group preflight leaves independent patches available`() {
+        val recorder = PatchPlanRecorder()
+        val incompatible = patch(name = "Incompatible") {}
+        val independent = patch(name = "Independent") {}
+        val installed = mutableListOf<String>()
+        var failure: Throwable? = null
+        recorder.runTopLevel(incompatible, onError = { failure = it }) {
+            read.requireHookable().requireSignature(String::class.java, IntArray::class.java)
+            text.requireField(Int::class.javaPrimitiveType)
+            installed += it.name
+        }
+        recorder.runTopLevel(independent) { installed += it.name }
+        assertIs<HookTargetMismatch>(failure)
+        assertEquals(listOf(incompatible), recorder.failedPatches)
+        assertEquals(listOf(independent.name), installed)
+        assertEquals(setOf(independent), recorder.appliedPatches)
+    }
+
     @Test fun `fields check owner type and staticness`() {
         assertEquals(text, DexField(text).resolveField(loader).requireField(String::class.java, receiver = host))
         assertFailsWith<HookTargetMismatch> { text.requireField(static = true) }
