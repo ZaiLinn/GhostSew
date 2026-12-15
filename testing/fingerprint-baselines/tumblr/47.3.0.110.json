@@ -1,0 +1,40 @@
+{
+  "app": "tumblr",
+  "checks": {
+    "io.github.nexalloy.revanced.tumblr.TumblrBlogNotifyEnabled": [
+      "Lhu2;->l()Z"
+    ],
+    "io.github.nexalloy.revanced.tumblr.TumblrFeatureValueGetter": [
+      "Lnm5;->c(Ljo8;Z)Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.tumblr.TumblrGiftMessagePopup": [
+      "Lut9;->h(Landroid/app/Activity;Landroid/view/View;FLandroid/view/View$OnClickListener;)V"
+    ],
+    "io.github.nexalloy.revanced.tumblr.TumblrInterstitialSlots": [
+      "Lcom/tumblr/rumblr/response/WrappedTimelineResponse;->getInterstitialAd()Lcom/tumblr/rumblr/model/TimelineObject;"
+    ],
+    "io.github.nexalloy.revanced.tumblr.TumblrPremiumPrompts": [
+      "Lcom/tumblr/premiumprompt/AdFreePromptView;->show()V",
+      "Lcom/tumblr/premiumprompt/PremiumPromptView;->show()V"
+    ],
+    "io.github.nexalloy.revanced.tumblr.TumblrPremiumUserPref": [
+      "Lcom/tumblr/UserInfo;->G()Z"
+    ],
+    "io.github.nexalloy.revanced.tumblr.TumblrTimelineBatches": [
+      "Lcom/tumblr/rumblr/model/Timeline;->getTimelineObjects()Ljava/util/List;",
+      "Lcom/tumblr/rumblr/model/memberships/SubscriptionsTimeline;->getTimelineObjects()Ljava/util/List;",
+      "Lcom/tumblr/rumblr/response/WrappedTimelineResponse;->getTimelineObjects()Ljava/util/List;",
+      "Lcom/tumblr/rumblr/response/timeline/BlogSearchResponse;->getTimelineObjects()Ljava/util/List;",
+      "Lcom/tumblr/rumblr/response/timeline/LikesResponse;->getTimelineObjects()Ljava/util/List;",
+      "Lcom/tumblr/rumblr/response/timeline/PostsResponse;->getTimelineObjects()Ljava/util/List;",
+      "Lcom/tumblr/rumblr/response/timeline/TakeoverResponse;->getTimelineObjects()Ljava/util/List;",
+      "Lcom/tumblr/rumblr/response/timeline/TimelineResponse;->getTimelineObjects()Ljava/util/List;"
+    ],
+    "io.github.nexalloy.revanced.tumblr.TumblrToolbarHost": [
+      "Lcom/tumblr/ui/activity/RootActivity;->onCreate(Landroid/os/Bundle;)V"
+    ]
+  },
+  "schema": 1,
+  "sha256": "94d6248081649c2665763e9179d216000f405574d5141d6fdd47b6cba7eb0330",
+  "version": "47.3.0.110"
+}

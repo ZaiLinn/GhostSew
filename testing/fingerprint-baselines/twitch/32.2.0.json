@@ -1,0 +1,155 @@
+{
+  "app": "twitch",
+  "checks": {
+    "io.github.nexalloy.revanced.twitch.TwitchAdMeasures": [
+      "Ltv/twitch/android/shared/display/ads/DisplayAdContainer;->onMeasure(II)V",
+      "Ltv/twitch/android/shared/in_feed_ads/InFeedAdDisplayAdContainer;->onMeasure(II)V"
+    ],
+    "io.github.nexalloy.revanced.twitch.TwitchAdResponse": [
+      "Lhs;->a(Lretrofit2/adapter/rxjava2/Result;Z)Lgs;"
+    ],
+    "io.github.nexalloy.revanced.twitch.TwitchBrowseAd": [
+      "Lajj;->invoke(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.revanced.twitch.TwitchChatGroupConstructor": [
+      "Lv76;-><init>(Ljava/lang/CharSequence;Ljava/lang/CharSequence;Ljava/lang/CharSequence;Ljava/lang/CharSequence;Ljava/lang/CharSequence;Z)V"
+    ],
+    "io.github.nexalloy.revanced.twitch.TwitchDeletedLine": [
+      "La300;->k(Ljava/lang/String;Landroid/text/SpannedString;Landroid/content/Context;Ltv/twitch/android/core/mvp/viewdelegate/EventDispatcher;Z)Landroid/text/Spanned;"
+    ],
+    "io.github.nexalloy.revanced.twitch.TwitchImageSourceConstructor": [
+      "Lsil;-><init>(Landroid/content/Context;Ljava/lang/String;DDLxfl;)V"
+    ],
+    "io.github.nexalloy.revanced.twitch.TwitchImageSourceGetter": [
+      "Lx6w;->getImageSource$ReactAndroid_release()Lsil;"
+    ],
+    "io.github.nexalloy.revanced.twitch.TwitchImageSourceUrl": [
+      "Lsil;->a:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitch.TwitchVideoAdVast": [
+      "Lcom/twitchrn/player/TwitchVideoAdView;->setVastXml(Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.revanced.twitch.TwitchWebSocketTextMessage": [
+      "Lmp90;->l(Lagw;Ljava/lang/String;)V"
+    ],
+    "twitch.hermes.ANALYTICS": [
+      "26315618",
+      "26316717"
+    ],
+    "twitch.hermes.AUTOPLAY": [
+      "24947053"
+    ],
+    "twitch.hermes.BITS": [
+      "22287765",
+      "23510290",
+      "23638095",
+      "23751757",
+      "23774629",
+      "24379730",
+      "24406826"
+    ],
+    "twitch.hermes.Bundle": [
+      "c846adc35d6068ca3527cbcd75bf014ea87e32f23ed1f73ba934514a13265cb1"
+    ],
+    "twitch.hermes.CHANNEL_POINTS": [
+      "23338988"
+    ],
+    "twitch.hermes.CHAT_HIGHLIGHTS": [
+      "22495111",
+      "22720066",
+      "22982487",
+      "22992047",
+      "23360757",
+      "23367283",
+      "23485639",
+      "23654142",
+      "23814611",
+      "23855669",
+      "23987449",
+      "27106662",
+      "27106985",
+      "27107442",
+      "27107748",
+      "27108034",
+      "27108272",
+      "27108473",
+      "27108661",
+      "27108879",
+      "27109079",
+      "27109327",
+      "27109839",
+      "27110082",
+      "27110316",
+      "27110501",
+      "27110704",
+      "27110893",
+      "27111441",
+      "27112926"
+    ],
+    "twitch.hermes.CHAT_PIN": [
+      "22675112",
+      "27287941",
+      "27288861"
+    ],
+    "twitch.hermes.CLIPS": [
+      "19669226",
+      "24489926",
+      "24491171",
+      "24688858",
+      "24688870",
+      "24859187",
+      "24859345",
+      "24879810",
+      "24880343",
+      "27733851",
+      "27751513",
+      "27751563"
+    ],
+    "twitch.hermes.DELETED_MESSAGES": [
+      "28287881",
+      "28288016"
+    ],
+    "twitch.hermes.DISPLAY_ADS": [
+      "22182850",
+      "22552418",
+      "23933264",
+      "23958510",
+      "24561995",
+      "24944592",
+      "25242146"
+    ],
+    "twitch.hermes.EXTENSIONS": [
+      "20975986"
+    ],
+    "twitch.hermes.MATURE_WARNING": [
+      "21790756"
+    ],
+    "twitch.hermes.PLAYER_BUTTONS": [
+      "23912861",
+      "23918680",
+      "23923675",
+      "23971033",
+      "27080277"
+    ],
+    "twitch.hermes.SUBSCRIPTIONS": [
+      "22192889",
+      "22606428",
+      "22607378",
+      "22607515",
+      "22607754",
+      "22607855",
+      "22607928",
+      "22608014",
+      "22612364",
+      "24450351",
+      "25269353"
+    ],
+    "twitch.hermes.TIMESTAMPS": [
+      "21880444",
+      "21880450"
+    ]
+  },
+  "schema": 1,
+  "sha256": "2beac790fccaf56f1d6312e98cb7913ca2443f8dba55e8cdc39a30e5070277aa",
+  "version": "32.2.0"
+}

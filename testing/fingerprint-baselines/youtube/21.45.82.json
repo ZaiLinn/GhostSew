@@ -1,0 +1,3286 @@
+{
+  "app": "youtube",
+  "checks": {
+    "io.github.nexalloy.morphe.shared.FormatStreamModelToStringFingerprint": [
+      "Lallc;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.MediaSessionSetMetadataFingerprint": [
+      "Lfm;->j(Lem;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.SpannableStringBuilderFingerprint": [
+      "Lvza;->k(Lwze;Landroid/content/Context;Lwdy;Lwyr;Lxeg;Lxat;Ljava/util/Map;Lwzv;Ltfk;ZZZZI)Ljava/lang/CharSequence;"
+    ],
+    "io.github.nexalloy.morphe.shared.SpannableStringBuilderGetSpannedMethod": [
+      "Lwdy;->u()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.ad.CustomDialogOnBackPressedFingerprint": [
+      "Lri;->onBackPressed()V"
+    ],
+    "io.github.nexalloy.morphe.shared.ad.LithoDialogBuilderFingerprint": [
+      "Laugz;->d([BLvmu;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.ad.LithoDialogField": [
+      "Laugz;->c:Lgd;"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.ComponentHostSetContentDescriptionFingerprint": [
+      "Lcom/facebook/litho/ComponentHost;->setContentDescription(Ljava/lang/CharSequence;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.DislikeFingerprint": [
+      "Lalwy;-><init>(Lardm;Laqjw;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.EndpointServiceNameField": [
+      "Lalos;->u:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.EndpointServiceNameFingerprint": [
+      "Lalos;->K()Lcl;"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.LikeEndpointParserFingerprint": [
+      "Lalwx;->e(Lbegh;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.VotePayloadPresenceField": [
+      "Lbiml;->c:I"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.VotePayloadTargetField": [
+      "Lbiml;->g:Lbimr;"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.VotePayloadUnpackMethod": [
+      "Lbbxs;->d(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.VoteTargetField": [
+      "Lalwx;->a:Lbimr;"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.VoteVideoIdField": [
+      "Lbimr;->c:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.YogaNodePointerField": [
+      "Lcom/facebook/yoga/YogaNodeJNIBase;->c:J"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.YogaSetWidthFingerprint": [
+      "Lcom/facebook/yoga/YogaNodeJNIBase;->i(F)V"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.theme.LithoOnBoundsChangeFingerprint": [
+      "Lvxp;->onBoundsChange(Landroid/graphics/Rect;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.theme.LithoOnBoundsChangeLegacyFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.shared.layout.theme.LithoPaintField": [
+      "Lvxp;->f:Landroid/graphics/Paint;"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.theme.LithoPaintLegacyField": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.shared.misc.audio.tracks.FormatStringModelClass": [
+      "Lallc;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.audio.tracks.GetFormatStreamModelGetter": [
+      "Lallc;->O()Z",
+      "Lallc;->u()Ljava/lang/String;",
+      "Lallc;->v()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.audio.tracks.VideoFormatsMaxFrameRateFlagFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.shared.misc.auth.AccountIdentityToStringFingerprint": [
+      "Lacqq;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.auth.AccountIncognitoField": [
+      "Lacqq;->d:Z"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.auth.AccountIncognitoMethods": [
+      "Lacqq;->h()Z",
+      "Lacqq;->m()Z"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.auth.AccountIsEmptyPageIdMethod": [
+      "Lacqq;->d()Z"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.auth.AccountPageIdField": [
+      "Lacqq;->c:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.auth.AccountPageIdMethod": [
+      "Lacqq;->l()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.debugging.BootstrapStoreReadFingerprint": [
+      "Lafqz;->b(I)J"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.debugging.BootstrapStoreSerializeFingerprint": [
+      "Lafqz;->r()V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.debugging.ExperimentFlagUtilFingerprint": [
+      "Lalbv;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.debugging.ExperimentalBooleanFeatureFlagFingerprint": [
+      "Lalbv;->l(JZ)Z"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.debugging.ExperimentalDoubleFeatureFlagFingerprint": [
+      "Lalbv;->a(IJD)D"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.debugging.ExperimentalIndexedBooleanFeatureFlagFingerprint": [
+      "Lalbv;->m(IJZ)Z"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.debugging.ExperimentalLongFeatureFlagFingerprint": [
+      "Lalbv;->c(IJJ)J"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.debugging.ExperimentalStringFeatureFlagFingerprint": [
+      "Lalbv;->j(IJLjava/lang/String;)Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.debugging.FeatureFlag": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.shared.misc.downloads.FormatStreamHeightMethod": [
+      "Lallc;->d()I"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.downloads.FormatStreamItagMethod": [
+      "Lallc;->e()I"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.downloads.FormatStreamMimeTypeMethod": [
+      "Lallc;->z()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.downloads.FormatStreamModelConstructorFingerprint": [
+      "Lallc;-><init>(Lbgdh;Ljava/lang/String;ZLactr;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.downloads.FormatStreamVideoIdField": [
+      "Lallc;->c:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.downloads.FormatStreamWidthMethod": [
+      "Lallc;->i()I"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.downloads.FormatStreamXtagsMethod": [
+      "Lallc;->C()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideRequestBuilderLoadGenericFingerprint": [
+      "Lgpz;->k(Ljava/lang/Object;)Lgpz;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.initialization.GlobalConfigGroupFingerprint": [
+      "Lalpy;->a(Lalqj;Lbhbw;Laqjw;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.initialization.HandleColdFingerprint": [
+      "Laozx;->ck(Lbefl;)Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.context.ConversionContextToStringFingerprint": [
+      "Lwze;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.context.HeightConstraintData": [
+      "Lwze;->d:Ljava/lang/Integer;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.context.HorizontalSwipeFieldData": [
+      "Lwze;->k:Lon;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.context.IdentifierFieldData": [
+      "Lwze;->o:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.context.StringBuilderFieldData": [
+      "Lwze;->m:Ljava/lang/StringBuilder;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.AccessibilityIdFingerprint": [
+      "Lwxa;->a(Lhgv;Lwze;Ljava/lang/Object;Ljava/lang/String;Lwko;Lvpo;Ljava/util/List;)Lhgn;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.AccessibilityIdMethod": [
+      "Lwdk;->i()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.AccessibilityTextMethod": [
+      "Lwdk;->h()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ButtonViewModelReceiver": [
+      "Lvvs;->b(Lwdk;Lxah;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.CommandEventDataDecoratorFingerprint": [
+      "Laryg;->N(Ljava/lang/Object;Lbiat;Ljava/util/Map;)Lwyn;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.CommandEventDataDecoratorsFingerprint": [
+      "Lwze;->c()Laznl;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ComponentCreateFingerprint": [
+      "Lvru;->a(Lhgv;Lwze;Lwhu;Ljava/util/List;Lwzy;Z)Lhgq;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.DividerInfoLookupFingerprint": [
+      "Laveb;->a(Ljava/lang/Object;)Lavea;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.DividerInfoToStringFingerprint": [
+      "Lavea;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ElementItemConstructorFingerprint": [
+      "Lauao;-><init>(Lbfqx;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.EmptyComponentClass": [
+      "Lhql;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.GridElementBytesField": [
+      "Lauao;->c:[B"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ListItemDataField": [
+      "Laudy;->a:Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ListItemDecoratorDataField": [
+      "Laudz;->b:Laudy;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ListSectionIsGridMethod": [
+      "Lavcp;->ol()Z"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ListSectionItemsField": [
+      "Lavcp;->n:Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ListSectionLayOutRowsMethod": [
+      "Lavcp;->y()V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ListSectionReleaseFingerprint": [
+      "Lavcp;->ni()V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ListSectionRemoveItemFingerprint": [
+      "Lavcp;->C(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ListSectionUpdateMethod": [
+      "Lavcp;->z()V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ListSectionUpdateRowsFingerprint": [
+      "Lavcp;->B(Laznl;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.LithoThreadExecutorFingerprint": [
+      "Lhjf;-><init>(III)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ObservableListConstructorFingerprint": [
+      "Lafbt;-><init>(Ljava/util/List;Ltfk;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ProtobufBufferEncodeFingerprint": [
+      "Lvlm;->f()[B"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ReorderedListItemCountMethod": [
+      "Lauqh;->iH()I"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ReorderedListSectionFingerprint": [
+      "Lause;->e()V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ReorderedListSectionRemoveListFingerprint": [
+      "Lause;->p(Lauqh;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ReorderedSectionListField": [
+      "Lauqz;->a:Lauqh;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ReorderedSectionListsField": [
+      "Laura;->c:Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeaderAlphaField": [
+      "Lavsw;->z:F"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeaderCreateFingerprint": [
+      "Lho;->run()V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeaderEntriesField": [
+      "Lavso;->a:Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeaderIndexField": [
+      "Lavso;->b:I"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeaderListField": [
+      "Lavsw;->d:Lavso;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeaderOwnerField": [
+      "Lho;->b:Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeaderPositionField": [
+      "Lavsn;->b:I"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeaderRestoreItemFingerprint": [
+      "Lavsw;->s()V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeaderSavedPositionField": [
+      "Lho;->a:I"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeadersFingerprint": [
+      "Lavsw;->i()V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.node.TreeNodeResultListFingerprint": [
+      "Lvle;->f(Lhgv;Lwze;Lwhu;Lwzy;Ljava/util/List;Z)Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.relayout.ComponentTreeSetRootAndSizeSpecFingerprint": [
+      "Lcom/facebook/litho/ComponentTree;->E(Lhgq;IIZLhkv;ILjava/lang/String;Lhlv;ZZ)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.relayout.LithoComponentTreeField": [
+      "Lhjv;->w:Lcom/facebook/litho/ComponentTree;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.relayout.LithoForceLayoutField": [
+      "Lhjv;->J:Z"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.relayout.LithoMountedTextField": [
+      "Lhtm;->f:Ljava/lang/CharSequence;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.relayout.LithoTextDrawableDrawFingerprint": [
+      "Lhtm;->draw(Landroid/graphics/Canvas;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.relayout.LithoTextDrawableGetTextItemsFingerprint": [
+      "Lhtm;->getTextItems()Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.relayout.LithoTextMountFingerprint": [
+      "Lhtj;->L(Lhgv;Ljava/lang/Object;Lhiy;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.relayout.LithoViewOnMeasureFingerprint": [
+      "Lhjv;->onMeasure(II)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.relayout.LithoViewUnmountAllItemsFingerprint": [
+      "Lhjv;->P()V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.proto.ElementConverterFingerprint": [
+      "Lauas;->a(Lbfqx;)Lauao;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.proto.NewElementProtoParserFingerprint": [
+      "Lauaw;->b(Lbbwp;)[B"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.proto.RenderNextEnablementCheckFingerprint": [
+      "Lxaq;->c([B)Z"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.proto.ResourceBytesFingerprint": [
+      "Lauca;->r(Lbbwp;Z)[B"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.request.BuildRequestFingerprint": [
+      "Lagcm;->bA(Lafoe;Ljava/util/Map;[BLaflr;Lorg/chromium/net/UrlRequest$Callback;Lafre;Lafkv;)Lorg/chromium/net/UrlRequest$Builder;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.request.RequestUrlMethod": [
+      "Lafoe;->x()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spans.CustomCharacterStyleClass": [
+      "Lvyv;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spans.CustomCharacterStyleFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.shared.misc.spans.SetTextStyleMethod": [
+      "Lafva;->ak(Landroid/text/SpannableString;Ljava/lang/Object;IZI)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetCreateRequestMethods": [
+      "Lbxwg;->b(Ljava/lang/String;Lorg/chromium/net/UrlRequest$Callback;Ljava/util/concurrent/Executor;ILjava/util/Collection;ZZZZIZILorg/chromium/net/RequestFinishedInfo$Listener;IJLjava/lang/String;Ljava/util/ArrayList;Lorg/chromium/net/UploadDataProvider;Ljava/util/concurrent/Executor;[BLjava/nio/ByteBuffer;Ljava/lang/String;)Lorg/chromium/net/ExperimentalUrlRequest;",
+      "Lbxzn;->b(Ljava/lang/String;Lorg/chromium/net/UrlRequest$Callback;Ljava/util/concurrent/Executor;ILjava/util/Collection;ZZZZIZILorg/chromium/net/RequestFinishedInfo$Listener;IJLjava/lang/String;Ljava/util/ArrayList;Lorg/chromium/net/UploadDataProvider;Ljava/util/concurrent/Executor;[BLjava/nio/ByteBuffer;Ljava/lang/String;)Lorg/chromium/net/ExperimentalUrlRequest;",
+      "Lorg/chromium/net/impl/CronetUrlRequestContext;->b(Ljava/lang/String;Lorg/chromium/net/UrlRequest$Callback;Ljava/util/concurrent/Executor;ILjava/util/Collection;ZZZZIZILorg/chromium/net/RequestFinishedInfo$Listener;IJLjava/lang/String;Ljava/util/ArrayList;Lorg/chromium/net/UploadDataProvider;Ljava/util/concurrent/Executor;[BLjava/nio/ByteBuffer;Ljava/lang/String;)Lorg/chromium/net/ExperimentalUrlRequest;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetDataSourceReadBufferFingerprint": [
+      "Ldks;->n(Ljava/nio/ByteBuffer;)I"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetDataSourceReadFingerprint": [
+      "Ldks;->a([BII)I"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetDataSpecField": [
+      "Ldks;->f:Ldiq;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetHttpMethodField": [
+      "Lbyaj;->e:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetReadResponseMethod": [
+      "Ldks;->v(Ljava/nio/ByteBuffer;Ldiq;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetRemainingBytesField": [
+      "Ldks;->q:J"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetUploadField": [
+      "Lbyaj;->k:Lorg/chromium/net/UploadDataProvider;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetUrlField": [
+      "Lbyaj;->b:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetUrlRequestBuildFingerprint": [
+      "Lbyaj;->build()Lorg/chromium/net/ExperimentalUrlRequest;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetUrlRequestSetHttpMethodFingerprint": [
+      "Lbyaj;->setHttpMethod(Ljava/lang/String;)Lorg/chromium/net/ExperimentalUrlRequest$Builder;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.InvalidResponseCodeExceptionFingerprint": [
+      "Ldjf;-><init>(ILjava/io/IOException;Ljava/util/Map;Ldiq;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.PriorityDataSourceOpenFingerprint": [
+      "Ldjj;->b(Ldiq;)J"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.PriorityTaskProceedFingerprint": [
+      "Lafhb;->h(I)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.PriorityTooLowExceptionFingerprint": [
+      "Ldct;-><init>(II)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.textcomponent.LithoSpannableStringCreationFingerprint": [
+      "Lvzj;->L(Lhgv;Ljava/lang/Object;Lhiy;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.textcomponent.LithoTextConversionContextField": [
+      "Lvzj;->c:Lwze;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.textcomponent.LithoTextHolderConstructor": [
+      "Lapyh;-><init>()V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.textcomponent.LithoTextHolderTextField": [
+      "Lapyh;->d:Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.textcomponent.TextComponentConstructorFingerprint": [
+      "Lvzg;-><init>()V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.textcomponent.TextComponentConversionContextField": [
+      "Lvzg;->c:Lwze;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.textcomponent.TextComponentDataFingerprint": [
+      "Lhth;-><init>(Lhgv;Lhtj;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.textcomponent.TextComponentLookupFingerprint": [
+      "Lvzg;->aC(Lhgv;)Lhgq;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.textcomponent.TextComponentTextField": [
+      "Lhtj;->y:Ljava/lang/CharSequence;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.videoinformation.PlaybackParametersSetterFingerprint": [
+      "Ldqa;->H(Ldcm;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.videoinformation.PlaybackParametersToStringFingerprint": [
+      "Ldcm;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.ad.AdTriggerCategoryField": [
+      "Ladyz;->a:I"
+    ],
+    "io.github.nexalloy.morphe.youtube.ad.BuildClientContextIsAutomotive": [
+      "Lagcj;->c(Landroid/content/Context;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.ad.FullScreenEngagementAdContainerFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.ad.LoadVideoAdsFingerprint": [
+      "Ladbd;->t(Ljava/util/List;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.ad.PlayerBytesAdLayoutFingerprint": [
+      "Ladjp;->b(Lalno;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.ad.PlayerBytesAdSchedulingFingerprint": [
+      "Ladjp;->a(Lalno;Lateh;Ljava/lang/String;)Lj$/util/Optional;"
+    ],
+    "io.github.nexalloy.morphe.youtube.ad.PlayerOverlayEventType": [
+      "Lbfzg;"
+    ],
+    "io.github.nexalloy.morphe.youtube.ad.PlayerOverlayIdField": [
+      "Lbfzg;->d:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.ad.PlayerOverlayTimelyShelfFingerprint": [
+      "Loxy;->a(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.chapterskip.DoubleTapChapterSkipConfigFingerprint": [
+      "Liyz;->f(Lbwls;Lashf;Landroid/os/Handler;Latbz;Lhax;Lalbo;Lasts;Lalbv;)Lashb;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.chapterskip.DoubleTapInfoCtorFingerprint": [
+      "Lashe;-><init>(Landroid/view/MotionEvent;IZLj$/time/Duration;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.chapterskip.SeekTypeEnumFingerprint": [
+      "Lbmkf;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.continuewatching.AutoplayBlockedCheckMethods": [
+      "Ljrz;->d()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.continuewatching.AutoplayConfirmDialogEnabledFingerprint": [
+      "Lode;->D()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.continuewatching.AutoplayConfirmDialogEnabledLegacyFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.interaction.continuewatching.AutoplayInactivityLimitFingerprint": [
+      "Laroa;->O()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.continuewatching.AutoplayInactivityLimitMethod": [
+      "Laroa;->O()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.continuewatching.InactivityLimitFingerprint": [
+      "Lasja;->a(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.continuewatching.InactivityLimitMethod": [
+      "Lasja;->a(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.copytext.ComponentHostDispatchTouchEventFingerprint": [
+      "Lcom/facebook/litho/ComponentHost;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.CopyOfflineFormatListMethod": [
+      "Laznl;->n(Ljava/util/Collection;)Laznl;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.FormatTypeLabelFingerprint": [
+      "Larhz;->b(Lbkoa;)I"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.FormatTypeMapsFingerprint": [
+      "Larhz;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.GeneratedRegistryFingerprint": [
+      "Lcom/google/protobuf/ExtensionRegistryLite;->getGeneratedRegistry()Lcom/google/protobuf/ExtensionRegistryLite;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.InteractionLoggerClass": [
+      "Lanos;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.NoOpInteractionLogger": [
+      "Lanos;->k:Lanos;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.OfflineCommandDefaultInstance": [
+      "Lbegh;->a:Lbegh;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.OfflinePlayerResponseFactoryMethods": [
+      "Lasnv;->a(Laspj;)Lalno;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.OfflinePlayerResponseFingerprint": [
+      "Larhx;->b(Larhv;)Lalno;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.OfflinePlaylistEndpointFingerprint": [
+      "Ljdk;->e(Lbklj;Ljava/util/Map;Ljava/lang/String;Lbkli;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.OfflineSettingCategoryConstructorFingerprint": [
+      "Lambe;-><init>(ZZZZLaznl;Laznl;Lbkoa;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.OfflineSettingCategoryDefaultInstance": [
+      "Lbecx;->c:Lbecx;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.OfflineSettingCategoryFromProtoFingerprint": [
+      "Laozx;->bW(Lbecx;)Lambe;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.OfflineSettingCategoryToStringFingerprint": [
+      "Lambe;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.OfflineSettingsConstructorFingerprint": [
+      "Lardj;-><init>(Landroid/content/SharedPreferences;Lalco;ILarhr;Layhc;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.OfflineSettingsFingerprint": [
+      "Lardj;->w(Ljava/lang/Throwable;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.OfflineStateDefaultInstance": [
+      "Lbkmc;->a:Lbkmc;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.OfflineUpsellCommandField": [
+      "Lnpu;->b:Lbegh;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.OfflineUpsellDefaultInstance": [
+      "Lbhxa;->a:Lbhxa;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.OfflineUpsellResponseFingerprint": [
+      "Lnpu;->a(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.OfflineVideoEndpointFingerprint": [
+      "Ljdl;->e(Ljava/util/Map;Lbkmr;Ljava/lang/String;Lbkmq;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.OfflineabilityDefaultInstance": [
+      "Lbkof;->a:Lbkof;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.PlayerResponseGetterFingerprint": [
+      "Lalns;->x()Lbhoi;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.PlayerResponseModelFromBytesFingerprint": [
+      "Lalns;->as([BJ)Lalno;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.ProtobufClassParseByteArrayFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.ProtobufClassParseByteArrayWithRegistryFingerprint": [
+      "Lbbxu;->parseFrom(Lbbxu;[BLcom/google/protobuf/ExtensionRegistryLite;)Lbbxu;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.ResolveCommandFingerprint": [
+      "Lalar;->h(Lbegh;Ljava/util/Map;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.SaveOfflineVideoCallFingerprint": [
+      "Ljdl;->e(Ljava/util/Map;Lbkmr;Ljava/lang/String;Lbkmq;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.SaveOfflineVideoMethod": [
+      "Lnwk;->s(Ljava/lang/String;Lbkof;Lnol;Lanos;Lbkiz;I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.SettingCategoriesFingerprint": [
+      "Lambd;->d([Ljava/lang/Object;Lazhe;)Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.UpdateOfflineVideoPolicyFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.UpdateOfflineVideoPolicyMethods": [
+      "Laqxe;->b(Lardn;JLbkmc;Laqzx;)V",
+      "Larcu;->g(Lardn;JLbkmc;Laqzx;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.haptic.MarkerHapticsFingerprint": [
+      "Laryn;->b(Landroid/os/VibrationEffect;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.haptic.ScrubbingHapticsFingerprint": [
+      "Losh;->a()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.haptic.SeekUndoHapticsFingerprint": [
+      "Ljtz;->a()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.haptic.TapAndHoldHapticsHandlerFingerprint": [
+      "Loig;-><init>(Landroid/content/Context;Landroid/os/Handler;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.haptic.ZoomHapticsFingerprint": [
+      "Lowb;->a(I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.onthego.OnTheGoSkipToNextActionConstructorFingerprint": [
+      "Llkj;-><init>(Lqyh;Lbveq;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.onthego.OnTheGoSkipToNextActionFingerprint": [
+      "Llkt;->g()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.onthego.OnTheGoStateConstructorFingerprint": [
+      "Lqyh;-><init>(Lvgh;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.onthego.OnTheGoStateGetterFingerprint": [
+      "Lqyh;->h()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.onthego.OnTheGoStateSetterFingerprint": [
+      "Lqyh;->f(Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.playlistautoplay.NativeNavigationStateFingerprint": [
+      "Larmi;-><init>(ZZIZ)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.playlistautoplay.PreviousNavigationIntentField": [
+      "Lasrz;->b:Lasrz;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.playlistautoplay.PreviousNavigationRequestField": [
+      "Lassa;->b:Lassa;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.playlistautoplay.QueueNavigationIntentField": [
+      "Lassa;->e:Lasrz;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.playlistautoplay.QueueNavigationItemMethod": [
+      "Lasft;->C(Lassa;)Ljuz;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.posttranslate.ComponentHostGetTextContentFingerprint": [
+      "Lcom/facebook/litho/ComponentHost;->getTextContent()Lcom/facebook/litho/TextContent;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.posttranslate.PostDrawableLayoutField": [
+      "Lhtm;->a:Landroid/text/Layout;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.posttranslate.PostDrawableTextField": [
+      "Lhtm;->f:Ljava/lang/CharSequence;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.posttranslate.PostEnsureMountItems": [
+      "Lcom/facebook/litho/ComponentHost;->f()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.posttranslate.PostMountItemAt": [
+      "Lbrh;->d(I)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.posttranslate.PostMountItemsField": [
+      "Lcom/facebook/litho/ComponentHost;->a:Lbrh;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.posttranslate.PostMountItemsSize": [
+      "Lbrh;->c()I"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.posttranslate.PostMountedContentField": [
+      "Lagvm;->e:Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.BigBoardImageField": [
+      "Loue;->h:Landroid/widget/ImageView;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.BigBoardVisibilityMethod": [
+      "Laxvg;->h(Landroid/view/View;Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.FastForwardGestureCheckMethod": [
+      "Loso;->j()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.FastForwardGestureCheckMethodLegacy": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.FastForwardGestureControllerFieldLegacy": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.FastForwardGestureValueFieldLegacy": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.SeekbarBoundsField": [
+      "Ljta;->W:Landroid/graphics/Rect;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.SeekbarDrawStateField": [
+      "Ljta;->i:Ljtk;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.SeekbarDurationField": [
+      "Ljtl;->d:J"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.SeekbarDurationHolderField": [
+      "Ljta;->d:Ljtl;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.SeekbarHandlerOnTouchMethod": [
+      "Ljta;->onTouchEvent(Landroid/view/MotionEvent;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.SeekbarPlayedRectCopyField": [
+      "Ljtk;->f:Landroid/graphics/Rect;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.SeekbarPlayedTimeMethod": [
+      "Lasdr;->P()J"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.SeekbarThumbDraggedMethod": [
+      "Lasdr;->hY()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.SeekbarThumbXField": [
+      "Ljta;->w:I"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.SlideSeekbarControllerField": [
+      "Lokw;->n:Loku;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.SlideSeekbarModelField": [
+      "Loku;->a:Loif;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.SlideSeekbarViewField": [
+      "Loif;->a:Ljtp;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.SlideToSeekCheckCallers": [
+      "Lokw;->b(Landroid/view/View;F)V",
+      "Lokw;->d(Landroid/view/View;Landroid/view/MotionEvent;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.SlideToSeekCheckMethod": [
+      "Loku;->L()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.StoryboardFrameRectMethod": [
+      "Lasjr;->g(I)Landroid/graphics/Rect;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.TapSeekPointField": [
+      "Ljta;->ak:Lj$/util/Optional;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.TapSeekStartMethod": [
+      "Lasdr;->W(I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.TapSeekTouchDownMethod": [
+      "Lasdr;->U()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.TapSeekUpdateMethod": [
+      "Lasdr;->X(I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.TimeBarCompleteScrubMethod": [
+      "Lasdr;->r()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.TimeBarIsScrubbingMethod": [
+      "Lasdr;->hY()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.seekbar.UpdateSeekbarPointMethod": [
+      "Ljtp;->g(Landroid/graphics/Point;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.swipecontrols.PlayerOverlayNameField": [
+      "Ljsk;->a:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.swipecontrols.ScrubberBoundsField": [
+      "Loif;->e:Landroid/graphics/Rect;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.swipecontrols.ScrubberPointField": [
+      "Loif;->d:Landroid/graphics/Point;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.swipecontrols.ScrubberTimeBarMethods": [
+      "Ljtp;->b()J",
+      "Ljtp;->f(Landroid/graphics/Rect;)V",
+      "Ljtp;->i(I)V",
+      "Ljtp;->j(I)V",
+      "Ljtp;->l(I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.viewerdiscretion.AdultContentRunnableFingerprint": [
+      "Lasqi;->a(Lcl;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.viewerdiscretion.AdultContentSetPropertiesFingerprint": [
+      "Lamcr;->ls()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.branding.header.DrawerConstructorFingerprint": [
+      "Lvaa;-><init>(Lgf;Lalbv;Laubx;Lauav;Lalbv;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.branding.header.DrawerContentViewField": [
+      "Lvaa;->e:Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.branding.header.DrawerHeaderRenderFingerprint": [
+      "Lvaa;->f(Lbfqx;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.branding.header.HeaderDrawableMethod": [
+      "Lagei;->q(Landroid/content/Context;I)Landroid/graphics/drawable/Drawable;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.branding.header.HeaderLogoFingerprint": [
+      "Lpyi;->l(Landroid/widget/ImageView;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.AutoHideNavigationBarOnDismissMiniplayerFingerprint": [
+      "Lkhn;->b(F)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.AutoHideNavigationBarOnFeedScrollingFingerprint": [
+      "Lmxf;->gf(Landroid/support/v7/widget/RecyclerView;II)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.BottomUiEnumFingerprint": [
+      "Lavct;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.BrowseResponseTabsFingerprint": [
+      "Lalki;->g()Laznl;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.BrowseResponseTabsStreamMethod": [
+      "Lj$/util/Collection$-EL;->stream(Ljava/util/Collection;)Lj$/util/stream/Stream;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.CreatePivotBarFingerprint": [
+      "Lavpv;-><init>(Lcom/google/android/libraries/youtube/rendering/ui/pivotbar/PivotBar;Landroid/widget/TextView;Ljava/lang/CharSequence;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.FeedScrollBehaviorMethod": [
+      "La;->bo(I)I"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.ListScrolledFingerprint": [
+      "Landroid/support/v7/widget/RecyclerView;->I(II)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.NavigationBarBlurDrawFingerprint": [
+      "Lavei;->draw(Landroid/graphics/Canvas;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.NavigationBarBottomPaddingField": [
+      "Lcom/google/android/libraries/youtube/rendering/ui/pivotbar/PivotBar;->s:I"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.NavigationBarBottomPaddingFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.NavigationBarBottomPaddingMethods": [
+      "Lrzq;->accept(Ljava/lang/Object;)V",
+      "Lrzx;->L(Lafxw;Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.NavigationBarRelayoutMethods": [
+      "Lcom/google/android/libraries/youtube/rendering/ui/pivotbar/PivotBar;->i()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.PivotBarIconTypeLookupFingerprint": [
+      "Lbgrj;->a(I)Lbgrj;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.PivotBarItemDefaultInstance": [
+      "Lbkxa;->a:Lbkxa;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.PivotBarItemMessageField": [
+      "Lavqd;->a:Lcom/google/protobuf/MessageLite;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.PivotBarItemProtoFactoryFingerprint": [
+      "Lndv;->b(Ljava/lang/String;Ljava/lang/String;Lbgrj;Z)Lbkxa;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.PivotBarItemRendererClass": [
+      "Lbkww;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.PivotBarRendererFingerprint": [
+      "Lavqd;->a(Lbkxa;)Lj$/util/Optional;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.PivotBarRendererListBuilderFingerprint": [
+      "Laznl;->n(Ljava/util/Collection;)Laznl;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.PivotBarRendererListFingerprint": [
+      "Lrzx;->G(Lalwi;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.PivotBarRendererListMethod": [
+      "Lsaw;->e(Lalwi;)Laznl;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.SearchResultsAutoHideNavigationBarFingerprint": [
+      "Lpdu;->gf(Landroid/support/v7/widget/RecyclerView;II)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.SearchScrollHideControllerMethods": [
+      "Lrzx;->p(ZZ)V",
+      "Lsan;->p(ZZ)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.SearchScrollNewControllerMethod": [
+      "Lkhn;->a(ZZ)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.SetBottomUiHeightFingerprint": [
+      "Lavcu;->g(Lavct;I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.ShortsBottomRoomConstructor": [
+      "Lmqm;-><init>(Lkey;Lcl;Lkvc;Lrsk;Latyt;Lalbv;Landroid/view/View;I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.buttons.navigation.ToolbarButtonConstructor": [
+      "Lpwd;-><init>(Lalax;Lavep;Lavug;Landroid/content/Context;Lavcu;Laswm;Laqpb;Lavrh;Lalbv;Lalbv;Lanos;Lbdqb;Ljava/util/List;Lcl;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.CaptionSelectionReasonField": [
+      "Larmo;->d:I"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.ForcedCaptionOwnerFields": [
+      "Lasyt;->p:Latao;",
+      "Latao;->b:Lbkzw;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.ForcedCaptionTrackField": [
+      "Lbkzw;->h:Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.SubtitleManagerFingerprint": [
+      "Lasyt;->n(Larmo;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.SubtitleManagerForcedTrackFingerprint": [
+      "Lasyt;->n(Larmo;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.SubtitleTrackIsDisableOptionMethod": [
+      "Latam;->h()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.AddCueRangesFingerprint": [
+      "Latem;->h(Ljava/util/List;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.AddCueRangesMethod": [
+      "Latem;->h(Ljava/util/List;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionChunkLoaderMethod": [
+      "Lasyu;->c(J)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionChunkTimesField": [
+      "Laszz;->b:Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionChunkWindowsField": [
+      "Lasyu;->c:Laszz;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionCueRangeClass": [
+      "Laszx;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionCueToStringFingerprint": [
+      "Latau;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionFileParserFingerprint": [
+      "Larcl;->a(Ljava/lang/Object;Laeuo;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionFontSizeFingerprint": [
+      "Lasdg;->l(FII)F"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionFontSizeMethod": [
+      "Lasdg;->l(FII)F"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTimelineConstructor": [
+      "Laszz;-><init>(Ljava/util/List;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTimelineSamplerMethod": [
+      "Laszz;->c(J)Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTimelineWindowsField": [
+      "Laszz;->a:Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackBuilderBuildFingerprint": [
+      "Latal;->a()Latam;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackBuilderBuildMethod": [
+      "Latal;->a()Latam;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackBuilderCopyConstructor": [
+      "Latal;-><init>(Latam;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackBuilderCopyConstructorFingerprint": [
+      "Latal;-><init>(Latam;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackBuilderLabelField": [
+      "Latal;->c:Ljava/lang/CharSequence;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackBuilderSetLanguageCodeMethod": [
+      "Latal;->i(Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackBuilderSetUrlMethod": [
+      "Latal;->m(Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackBuilderSetVssIdMethod": [
+      "Latal;->o(Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackClass": [
+      "Latam;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackHandlerErrorFingerprint": [
+      "Lascx;->qI(Ljava/lang/Object;Ljava/lang/Exception;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackHandlerResultMethod": [
+      "Lascx;->e(Ljava/lang/Object;Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackHandlerSelectMethod": [
+      "Lascx;->h(Latam;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackHandlerSubtitleManagerField": [
+      "Lascx;->g:Lasdf;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackHandlerTimeFingerprint": [
+      "Lascx;->f(JF)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackHandlerTimeMethod": [
+      "Lascx;->f(JF)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackIsAutoTranslatedFingerprint": [
+      "Latam;->f()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackIsDisableOptionFingerprint": [
+      "Latam;->h()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackLanguageCodeField": [
+      "Latam;->a:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackLoaderField": [
+      "Lascx;->a:Laszc;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackLoaderRequestMethod": [
+      "Laszc;->a(Laszb;Laeuo;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackRequestClass": [
+      "Laszb;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackRequestTrackField": [
+      "Laszb;->a:Latam;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackUrlField": [
+      "Latam;->m:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTrackVssIdField": [
+      "Latam;->k:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTracksManagerAutoTranslateTracksFingerprint": [
+      "Latao;->g()Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionTracksManagerDirectTracksFingerprint": [
+      "Latao;->h()Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionWindowFontSizeFingerprint": [
+      "Lcom/google/android/libraries/youtube/player/subtitles/ui/SubtitleWindowView;->g(F)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionWindowFontSizeMethod": [
+      "Lcom/google/android/libraries/youtube/player/subtitles/ui/SubtitleWindowView;->g(F)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionWindowMeasureFingerprint": [
+      "Lcom/google/android/libraries/youtube/player/subtitles/ui/SubtitleWindowView;->onMeasure(II)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionWindowMeasureMethod": [
+      "Lcom/google/android/libraries/youtube/player/subtitles/ui/SubtitleWindowView;->onMeasure(II)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionWindowsConstructorFingerprint": [
+      "Laszz;-><init>(Ljava/util/List;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionsBottomSheetListFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CaptionsBottomSheetListMethods": [
+      "Lqud;->O(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;",
+      "Lquq;->O(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.CueRangeManagerSeekFingerprint": [
+      "Latem;->e(JJZ)J"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.EnterCueRangeOnAddFeatureFlagFingerprint": [
+      "Laskp;->ck()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.EnterCueRangeOnAddFlagMethod": [
+      "Laskp;->ck()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.core.SubtitleManagerSelectedTrackField": [
+      "Lasdf;->h:Latam;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.AutoTranslateRowCountFingerprint": [
+      "Latao;->h()Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.AutoTranslateTracksCallFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.AutoTranslateTracksCallers": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.CaptionDefaultSelectionFingerprint": [
+      "Larmu;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.CaptionDefaultSelectionReasonField": [
+      "Larmu;->b:Larmu;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.CaptionEventSetTrackMethod": [
+      "Lasdf;->p(Latam;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.CaptionPenLookupMethod": [
+      "Latab;->c(I)Latae;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.CaptionPresenterTrackField": [
+      "Lasdf;->h:Latam;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.CaptionRequestTrackField": [
+      "Laszb;->a:Latam;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.CaptionSelectionFingerprint": [
+      "Lasyt;->l(Latam;Larmu;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.CaptionSubtitleManagerClassFingerprint": [
+      "Lasyt;->p(Lasvk;Landroid/view/accessibility/CaptioningManager;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.CaptionTrackBuilderDefaultsFingerprint": [
+      "Latam;->a()Latal;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.CaptionTrackBuilderDefaultsMethod": [
+      "Latam;->a()Latal;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.CaptionTrackEventFingerprint": [
+      "Lasdf;->j(Larmo;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.CaptionTracksManagerDefaultSourceFingerprint": [
+      "Latao;->b()Latam;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.CaptionTracksManagerTranslationSourceFingerprint": [
+      "Latao;->g()Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.CaptionsOverlayNameFingerprint": [
+      "Louq;->mz()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.CaptionsOverlayNameMethod": [
+      "Louq;->mz()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.CronetUrlRequestBuilderMethod": [
+      "Lorg/chromium/net/CronetEngine;->newUrlRequestBuilder(Ljava/lang/String;Lorg/chromium/net/UrlRequest$Callback;Ljava/util/concurrent/Executor;)Lorg/chromium/net/UrlRequest$Builder;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.DefaultCaptionTrackFingerprint": [
+      "Lasyt;->s()Latam;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.EngagementPanelHeaderFingerprint": [
+      "Laksd;->a(Landroid/view/ViewGroup;Lakqo;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.EngagementPanelHeaderMethod": [
+      "Laksd;->a(Landroid/view/ViewGroup;Lakqo;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.LanguageCaptionBridgeCaptionTrackBuilderBuildMethod": [
+      "Latal;->a()Latam;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.LanguageCaptionBridgeCaptionTrackBuilderCopyConstructor": [
+      "Latal;-><init>(Latam;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.LanguageCaptionBridgeCaptionTrackBuilderLabelField": [
+      "Latal;->c:Ljava/lang/CharSequence;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.LanguageCaptionBridgeCaptionTrackLanguageCodeField": [
+      "Latam;->a:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.LanguageCaptionBridgeCaptionTrackUrlField": [
+      "Latam;->m:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.LanguageCaptionBridgeCaptionTrackVssIdField": [
+      "Latam;->k:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.LanguageCaptionFileParserFingerprint": [
+      "Larcl;->a(Ljava/lang/Object;Laeuo;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.LanguageCaptionTrackBuilderBuildFingerprint": [
+      "Latal;->a()Latam;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.LanguageCaptionTrackBuilderCopyConstructorFingerprint": [
+      "Latal;-><init>(Latam;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.LanguageCaptionTrackIsAutoTranslatedFingerprint": [
+      "Latam;->f()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.LanguageCaptionTrackIsDisableOptionFingerprint": [
+      "Latam;->h()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.LanguageCaptionTracksManagerAutoTranslateTracksFingerprint": [
+      "Latao;->g()Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.LanguageCaptionTracksManagerDirectTracksFingerprint": [
+      "Latao;->h()Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.OverlayVisibilityCallers": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.OverlayVisibilityImplementationMethods": [
+      "Ljuf;->lk(Ljuq;)Z",
+      "Ljug;->lk(Ljuq;)Z",
+      "Ljuh;->lk(Ljuq;)Z",
+      "Ljui;->lk(Ljuq;)Z",
+      "Ljuj;->lk(Ljuq;)Z",
+      "Ljuk;->lk(Ljuq;)Z",
+      "Ljul;->lk(Ljuq;)Z",
+      "Ljum;->lk(Ljuq;)Z",
+      "Ljus;->lk(Ljuq;)Z",
+      "Ljut;->lk(Ljuq;)Z",
+      "Lneu;->lk(Ljuq;)Z",
+      "Lodc;->lk(Ljuq;)Z",
+      "Logn;->lk(Ljuq;)Z",
+      "Lohl;->lk(Ljuq;)Z",
+      "Lojf;->lk(Ljuq;)Z",
+      "Lokk;->lk(Ljuq;)Z",
+      "Lolu;->lk(Ljuq;)Z",
+      "Loly;->lk(Ljuq;)Z",
+      "Lopf;->lk(Ljuq;)Z",
+      "Lopj;->lk(Ljuq;)Z",
+      "Lopn;->lk(Ljuq;)Z",
+      "Loqc;->lk(Ljuq;)Z",
+      "Loqs;->lk(Ljuq;)Z",
+      "Lors;->lk(Ljuq;)Z",
+      "Lorv;->lk(Ljuq;)Z",
+      "Lotp;->lk(Ljuq;)Z",
+      "Lqvg;->lk(Ljuq;)Z",
+      "Lqvo;->lk(Ljuq;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.OverlayVisibilityMethod": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.PlayerOverlayPipField": [
+      "Ljuq;->d:Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.PlayerOverlayStateToStringFingerprint": [
+      "Ljuq;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.PlayerOverlayVisibilityFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.PreferredCaptionsTrackFingerprint": [
+      "Lasyt;->j(Lalno;Lbkzy;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.RequestResponseParserFingerprint": [
+      "Laqma;->run()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.RequestResponseRequestField": [
+      "Laqma;->b:Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.SetSubtitleTrackFingerprint": [
+      "Lasyt;->m(Latam;Larmu;I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.SetTrackLanguageCodeFingerprint": [
+      "Latal;->i(Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.SetTrackLanguageCodeMethod": [
+      "Latal;->i(Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.SetTrackUrlFingerprint": [
+      "Latal;->m(Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.SetTrackUrlMethod": [
+      "Latal;->m(Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.SetTrackVideoIdFingerprint": [
+      "Latal;->n(Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.SetTrackVideoIdMethod": [
+      "Latal;->n(Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.SetTrackVssIdFingerprint": [
+      "Latal;->o(Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.SetTrackVssIdMethod": [
+      "Latal;->o(Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.SubtitleManagerDefaultTrackMethod": [
+      "Lasyt;->s()Latam;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.SubtitleManagerDirectTracksFingerprint": [
+      "Lasyt;->d()Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.SubtitleManagerSelectTrackMethod": [
+      "Lasyt;->l(Latam;Larmu;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.SubtitleManagerTracksField": [
+      "Lasyt;->p:Latao;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.TimedTextParseMethod": [
+      "Lageq;->a(Ljava/io/InputStream;Ltfk;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.TimedTextSegmentElementFingerprint": [
+      "Laszh;->k(Ljava/util/Deque;Lorg/xml/sax/Attributes;Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.TimedTextUrlFingerprint": [
+      "Lafic;->a(Lafgp;)Lafgy;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.TracksManagerAudioCaptionIndicesField": [
+      "Lbkzw;->d:Lbbyd;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.TracksManagerAudioTrackField": [
+      "Latao;->b:Lbkzw;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.TracksManagerAutoTranslateTracksMethod": [
+      "Latao;->g()Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.TracksManagerCaptionTracksField": [
+      "Lbkzy;->b:Lbbym;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.TracksManagerConvertTrackMethod": [
+      "Latao;->i(Lbkzx;)Latam;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.TracksManagerDefaultSourceMethod": [
+      "Latao;->b()Latam;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.TracksManagerDirectTracksMethod": [
+      "Latao;->h()Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.TracksManagerMetadataField": [
+      "Latao;->a:Lbkzy;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.TracksManagerOptionLabelField": [
+      "Latao;->g:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.TracksManagerSourceIndicesField": [
+      "Lbkzy;->f:Lbbyd;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.captions.language.TracksManagerVideoIdField": [
+      "Latao;->d:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.disableupdates.CronetHeaderFingerprint": [
+      "Lbyaj;->a(Ljava/lang/String;Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.feedrefresh.FeedExpirationFields": [
+      "Lmyc;->aY:J",
+      "Lmyc;->aZ:J"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.feedrefresh.FeedExpirationFingerprint": [
+      "Lmyc;->dL(Lmxo;Lmxs;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.feedrefresh.FeedRefreshScheduleMethod": [
+      "Lmyc;->cd(Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.ContextualMenuItemStyleMethod": [
+      "Laozx;->bL(Lbjsi;)I"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.EnumIntField": [
+      "Lbgrk;->c:I"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.EnumMethodCall": [
+      "Lbgrj;->a(I)Lbgrj;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.FeedBottomSheetFlyoutFingerprint": [
+      "Lavjj;->mX(Landroid/os/Bundle;)Landroid/app/Dialog;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.FeedFlyoutBufferObjectFingerprint": [
+      "Llaw;->c(Lbegh;Ljava/util/Map;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.FeedFlyoutButtonRunnableField": [
+      "Laviu;->i:Ljava/lang/Runnable;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.FeedFlyoutButtonTextMethod": [
+      "Laozx;->bI(Lbjsi;)Ljava/lang/CharSequence;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.FeedFlyoutButtonsInitializerFingerprint": [
+      "Laxfi;->af(Lavjf;)Lj$/util/Optional;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.FeedFlyoutButtonsInitializerOnItemClickFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.flyout.FeedFlyoutMenuItemOptionalMethod": [
+      "Lj$/util/Optional;->of(Ljava/lang/Object;)Lj$/util/Optional;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.FeedPopupWindowFlyout": [
+      "Lacof;->b()V",
+      "Lavjp;->e()V",
+      "Lavjs;->e()V",
+      "Lavve;->f()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.FeedPopupWindowFlyoutFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.flyout.FlyoutMenuItemMessageFingerprint": [
+      "Lnsh;->h(Ljava/lang/String;Lcom/google/protobuf/MessageLite;)Lanpj;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.FlyoutMenuVideoIdClass": [
+      "Lbenr;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.FlyoutMenuVideoIdField": [
+      "Lbenr;->e:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.FullHistoryFlyoutBufferObjectFingerprint": [
+      "Lavew;->onClick(Landroid/view/View;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.GetSubMessageReference": [
+      "Laozx;->bG(Lbjsi;)Lbgrk;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.InteractiveStickerRendererGetEditViewFingerprint": [
+      "Lakga;->d()Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.LocalQueueOnUserLeaveHintFingerprint": [
+      "Lcom/google/android/apps/youtube/app/watchwhile/MainActivity;->onUserLeaveHint()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.PlaylistFlyoutMenuVideoIdClass": [
+      "Lblhn;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.PlaylistFlyoutMenuVideoIdField": [
+      "Lblhn;->f:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.ProtocolBufferField": [
+      "Lauao;->c:[B"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.ProtocolBufferFieldClass": [
+      "Lauao;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.flyout.SingularGeneratedExtensionFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.glassmenus.AddToPlaylistCreateViewFingerprint": [
+      "Lmyi;->O(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.glassmenus.BottomSheetDialogClassFingerprint": [
+      "Laxdu;->i()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.glassmenus.BottomSheetDialogOnAttachedToWindowFingerprint": [
+      "Laxdu;->onAttachedToWindow()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.glassmenus.DialogFragmentOnStartFingerprint": [
+      "Lbr;->l()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.glassmenus.DownloadProgressDialogFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.glassmenus.DownloadProgressDialogShowMethods": [
+      "Lawrv;->g(Landroid/content/Context;Lbkof;Ljava/lang/String;Ljava/util/List;Laeuo;)V",
+      "Lnoj;->w(Ljava/lang/String;Lbkof;Lanos;Larho;I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.glassmenus.MenuListPopupWindowShowFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.glassmenus.MenuListPopupWindowShowMethods": [
+      "Lavew;->h(Lbjsl;Landroid/view/View;Ljava/lang/Object;Lanos;)V",
+      "Lavgq;->h(Lbjsl;Landroid/view/View;Ljava/lang/Object;Lanos;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.glassmenus.TouchFeedbackDrawableConstructorFingerprint": [
+      "Lcom/google/android/libraries/youtube/rendering/ui/spec/motion/TouchFeedbackDrawable;-><init>(Landroid/graphics/drawable/Drawable;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.ambientmode.AmbientControlsOverlayFingerprint": [
+      "Lopf;->I()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.ambientmode.AmbientModeToggleFingerprint": [
+      "Lrms;->a(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.ambientmode.AmbientModeToggleStateMethod": [
+      "Lcjx;->an(Ljava/lang/String;Ljava/lang/Boolean;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.ambientmode.CinematicContainerConfigField": [
+      "Lbebf;->g:Lbeax;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.ambientmode.CinematicContainerEnabledByDefaultField": [
+      "Lbeax;->m:Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.ambientmode.CinematicContainerRendererFingerprint": [
+      "Lbebf;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.ambientmode.CinematicPresentationStyleGetter": [
+      "Lkkq;->g(Lbebf;)Lbeba;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.ambientmode.PowerSaveModeBroadcastReceiverFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.hide.ambientmode.PowerSaveModeInitialValueAsyncFingerprint": [
+      "Lfji;->A(Lbwkf;Landroid/content/Context;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.ambientmode.PowerSaveModeInitialValueFingerprint": [
+      "Lbxhl;->h()Lbvdu;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.ambientmode.PowerSaveModeReaderMethods": [
+      "Ljbb;->accept(Ljava/lang/Object;)V",
+      "Lrjl;->accept(Ljava/lang/Object;)V",
+      "Lrzu;->accept(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.ambientmode.PowerSaveModeReceiverRegisterFingerprint": [
+      "Lfji;->B(Landroid/content/Context;Lrlz;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.ambientmode.RendererWithStateClass": [
+      "Lrnt;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.ambientmode.RendererWithStateFingerprint": [
+      "Lrnt;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.ambientmode.SetFullScreenBackgroundColorFingerprint": [
+      "Lcom/google/android/apps/youtube/app/player/YouTubePlayerViewNotForReflection;->onLayout(ZIIII)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.ambientmode.TouchFeedbackDrawableDrawFingerprint": [
+      "Lcom/google/android/libraries/youtube/rendering/ui/spec/motion/TouchFeedbackDrawable;->draw(Landroid/graphics/Canvas;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.endscreencards.EndscreenCircleInflateMethod": [
+      "Landroid/view/LayoutInflater;->inflate(ILandroid/view/ViewGroup;Z)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.endscreencards.EndscreenIconInflateMethod": [
+      "Landroid/view/LayoutInflater;->inflate(ILandroid/view/ViewGroup;Z)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.endscreencards.EndscreenVideoInflateMethod": [
+      "Landroid/view/LayoutInflater;->inflate(ILandroid/view/ViewGroup;Z)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.endscreencards.LayoutCircleFingerprint": [
+      "Larxf;->f()Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.endscreencards.LayoutIconFingerprint": [
+      "Larxl;->f()Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.endscreencards.LayoutVideoFingerprint": [
+      "Larxd;->f()Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.endscreencards.ShowEndscreenCardsFingerprint": [
+      "Larxb;->b(Larmw;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.endscreensuggested.AutoNavStatusFingerprint": [
+      "Lodg;->j()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.endscreensuggested.AutoNavStatusMethod": [
+      "Lodg;->j()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.endscreensuggested.EndScreenShowMethod": [
+      "Laroa;->O()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.endscreensuggested.RemoveOnLayoutChangeListenerFingerprint": [
+      "Loch;->d()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.ActionBarMenuAddMethods": [
+      "Lji;->add(IIILjava/lang/CharSequence;)Landroid/view/MenuItem;",
+      "Ljw;->add(IIILjava/lang/CharSequence;)Landroid/view/MenuItem;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.ActionBarMenuBuilderFingerprint": [
+      "Lpkh;->p(Landroid/view/Menu;Landroid/view/MenuInflater;Lafwa;Landroid/util/SparseArray;ILandroid/content/Context;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.AddTimelineMarkersFingerprint": [
+      "Laryx;->p(Ljava/lang/String;Lased;Larym;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.BottomSheetMenuItemBuilderFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.BottomSheetMenuItemBuilders": [
+      "Lavjd;->aV(Lbjsi;)Lazhq;",
+      "Laxfi;->af(Lavjf;)Lj$/util/Optional;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.BottomSheetMenuItemTextFingerprint": [
+      "Laozx;->bI(Lbjsi;)Ljava/lang/CharSequence;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.ContextualMenuItemBuilderFingerprint": [
+      "Lavfp;->rO(Laurl;Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.ContextualMenuItemBuilderOnClickFingerprint": [
+      "Lavfp;->onClick(Landroid/view/View;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.ContextualMenuItemMessageField": [
+      "Lavfp;->f:Lbbxu;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.ContextualMenuItemTextFingerprint": [
+      "Laozx;->bI(Lbjsi;)Ljava/lang/CharSequence;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.ContextualMenuItemTextViewField": [
+      "Lavfp;->e:Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.EngagementPanelHeaderButtonFingerprint": [
+      "Lakrz;->u(Landroid/widget/ImageView;Lbdqb;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.EngagementPanelHeaderIconTypeMethod": [
+      "Lbgrj;->a(I)Lbgrj;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.EntityMutationBytesMethod": [
+      "Lbbwp;->G()[B"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.EntityMutationPayloadFingerprint": [
+      "Lagei;->ae(Lbbwp;)[B"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.HideShowMoreButtonFingerprint": [
+      "Lqfm;->rO(Laurl;Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.HideShowMoreButtonGetParentViewFingerprint": [
+      "Lqfm;->no()Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.HideShowMoreButtonSetViewFingerprint": [
+      "Lqfm;->rO(Laurl;Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.InformationButtonFingerprint": [
+      "Lakrz;->H(Landroid/content/Context;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.ListMenuItemViewOnMeasureFingerprint": [
+      "Landroid/support/v7/view/menu/ListMenuItemView;->onMeasure(II)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.LiveChatJewelsButtonOverlayFeatureFlagFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.MenuItemListBuilderFingerprint": [
+      "Lavqr;->r(Lbjsl;Ljava/lang/Object;Lqof;Laupu;)Laznl;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.MenuItemsCollectorMethod": [
+      "Lazng;->j(Ljava/lang/Iterable;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.MetadataHighlightsColumnMeasureFingerprint": [
+      "Lcom/google/android/apps/youtube/app/player/overlay/fullscreenengagement/layout/MetadataHighlightsColumnLinearLayout;->onMeasure(II)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.MoreCommentsIconFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.MoreCommentsIconMethods": [
+      "Lamer;->e()Landroid/view/View;",
+      "Lamiz;->e()Landroid/view/View;",
+      "Lamno;->e()Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.ParseElementFromBufferFingerprint": [
+      "Lvle;->b(Lhgv;Lwze;[BLwzy;Lbvfb;)Lhgq;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.ShowControlsOnRelatedPanelDragFingerprint": [
+      "Lopf;->ab(F)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.ShowMoreButtonContainerField": [
+      "Lqfm;->j:Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.ShowMoreTextViewField": [
+      "Lqfm;->g:Landroid/widget/TextView;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.ShowWatermarkFingerprint": [
+      "Lofr;->e(Landroid/content/Context;Landroid/view/View;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.ShowWatermarkSubFingerprint": [
+      "Laxvg;->h(Landroid/view/View;Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.TapAndHoldAlreadySpeedingUpField": [
+      "Loku;->h:Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.TapAndHoldCanStartMethod": [
+      "Lasts;->aq()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.TapAndHoldEndFingerprint": [
+      "Loob;->c()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.TapAndHoldRunnableOwnerField": [
+      "Loho;->a:Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.TimeBarChapterSetVisibleMethod": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.TimeBarChapterTitleVisibilityLegacyFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.TimeBarEntryPointField": [
+      "Loid;->B:Lafuw;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.TimeBarEntryPointVisibilityFingerprint": [
+      "Loid;->I(Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.TimeBarIsChapterMethod": [
+      "Loid;->L(Z)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.TimeBarSetVisibleMethod": [
+      "Lafuw;->k(ZZ)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.TimeBarTimelineSetVisibleMethod": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.TimeBarTimelineVisibilityMethod": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.TimelineMarkerTypeFingerprint": [
+      "Lased;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.infocards.InfoCardsIncognitoFingerprint": [
+      "Lofo;->i(Lbgvc;J)Ljava/lang/Boolean;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.infocards.InfoCardsMethodCallFingerprint": [
+      "Lakze;->s(Lakys;Ljava/lang/String;Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.infocards.InfoCardsMethodCallTargetMethod": [
+      "Lofo;->j()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.infocards.InfoCardsTeaserSetVisibilityMethod": [
+      "Landroid/view/View;->setVisibility(I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.playerflyoutmenu.CaptionsOldBottomSheetFooterFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.hide.playerflyoutmenu.CaptionsOldBottomSheetFooterMethods": [
+      "Lqud;->O(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;",
+      "Lquq;->O(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.playerflyoutmenu.CaptionsOldBottomSheetHeaderFingerprint": [
+      "Lrsw;->V(Landroid/view/View;Landroid/content/Context;Lavrh;Lvub;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.playerflyoutmenu.CaptionsOldBottomSheetLayoutInflaterFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.hide.playerflyoutmenu.CaptionsOldBottomSheetLayoutInflaterMethods": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.hide.playerflyoutmenu.QualityOldBottomSheetLayoutInflaterFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.hide.playerflyoutmenu.QualityOldBottomSheetLayoutInflaterMethods": [
+      "Lquf;->O(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;",
+      "Lqut;->a(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;",
+      "Lquw;->O(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.playeroverlaybuttons.AutoplayToggleShowMethod": [
+      "Lkeu;->g(Landroid/view/ViewStub;I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.playeroverlaybuttons.CastVisibilityLegacySetMethod": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.hide.playeroverlaybuttons.CastVisibilitySetMethod": [
+      "Landroid/view/View;->setVisibility(I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.playeroverlaybuttons.CollapseButtonViewMethod": [
+      "Landroid/view/View;->findViewById(I)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.playeroverlaybuttons.ControlsGroupInflateMethod": [
+      "Landroid/view/ViewStub;->inflate()Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.playeroverlaybuttons.FullscreenButtonFingerprint": [
+      "Loir;->a(Landroid/view/View;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.playeroverlaybuttons.FullscreenButtonViewMethod": [
+      "Landroid/view/View;->findViewById(I)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.playeroverlaybuttons.InflateControlsGroupLayoutStubFingerprint": [
+      "Lopf;->F()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.playeroverlaybuttons.LayoutConstructorFingerprint": [
+      "Lopf;->F()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.playeroverlaybuttons.OverlayCastButtonVisibilityFingerprint": [
+      "Laoaw;->d()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.playeroverlaybuttons.OverlayCastButtonVisibilityLegacy2135Fingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.hide.playeroverlaybuttons.OverlayCastButtonVisibilityLegacyFingerprint": [
+      "Laoaw;->d()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.playeroverlaybuttons.PlayerControlsFindViewMethod": [
+      "Lolt;->e(Landroid/view/View;I)Lafuw;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.playeroverlaybuttons.SubtitleButtonControllerFingerprint": [
+      "Lohw;->G(Latam;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.playeroverlaybuttons.SubtitleButtonViewField": [
+      "Lohw;->x:Lcom/google/android/libraries/youtube/common/ui/TouchImageView;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.playeroverlaybuttons.TitleAnchorFingerprint": [
+      "Looh;-><init>(Landroid/view/View;IZ)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.playeroverlaybuttons.TitleAnchorViewMethod": [
+      "Landroid/view/View;->findViewById(I)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.playerpopup.PlayerPopupPanelsFingerprint": [
+      "Lpgd;->x(Lbegh;Ljava/util/Map;Lbhws;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.relatedvideooverlay.RelatedEndScreenResultsFingerprint": [
+      "Lasic;->p(IZI)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.relatedvideos.EmptyProtobufListMethod": [
+      "Lbmju;->emptyProtobufList()Lbbym;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.relatedvideos.RelatedContinuationsField": [
+      "Lbmju;->j:Lbbym;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.relatedvideos.RelatedItemSectionRendererField": [
+      "Lbmkb;->m:Lbige;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.relatedvideos.RelatedShelfRendererField": [
+      "Lbmkb;->F:Lbmsk;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.rollingnumber.RollingNumberSetSpanMethod": [
+      "Landroid/text/SpannableString;->setSpan(Ljava/lang/Object;III)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.rollingnumber.RollingNumberTextViewAnimationUpdateFingerprint": [
+      "Lakpf;->f(Landroid/graphics/Bitmap;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.settingsmenu.GetPreferenceScreenMethod": [
+      "Lpkv;->mS()Landroidx/preference/PreferenceScreen;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.settingsmenu.PreferenceScreenSyntheticFingerprint": [
+      "Lpkt;->run()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.settingsmenu.PreferenceSetTitleFingerprint": [
+      "Landroidx/preference/Preference;->Q(Ljava/lang/CharSequence;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.settingsmenu.PreferenceSetVisibleFingerprint": [
+      "Landroidx/preference/Preference;->R(Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.settingsmenu.PreferenceSetVisibleMethod": [
+      "Landroidx/preference/Preference;->R(Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.settingsmenu.PreferenceVisibleField": [
+      "Landroidx/preference/Preference;->y:Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.settingsmenu.SettingsFragmentField": [
+      "Lpkt;->a:Lpkv;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.shorts.DoubleTapToLikeLogicFingerprint": [
+      "Lmpn;->c(Landroid/view/MotionEvent;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.shorts.RenderNextUIFeatureFlagFingerprint": [
+      "Latyt;->bu()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.shorts.ShortsBottomBarContainerFingerprint": [
+      "Lmrj;->kG(Landroid/view/View;Landroid/os/Bundle;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.shorts.ShortsExperimentalPlayerFeatureFlagFingerprint": [
+      "Latyt;->bu()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.shorts.oubleTapField": [
+      "Lmpn;->d:Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.signintotvpopup.HandoffPromoCommandResolverFingerprint": [
+      "Lnhf;->c(Lbegh;Ljava/util/Map;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.signintotvpopup.SignInToTVPopupDismissFingerprint": [
+      "Lzze;->aR()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.signintotvpopup.SignInToTVPopupDismissMethod": [
+      "Lzze;->aR()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.signintotvpopup.SignInToTVPopupFingerprint": [
+      "Lzze;->O(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.time.TimeCounterFingerprint": [
+      "Ljtc;->mo()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.originaltitles.CompactVideoBindFingerprint": [
+      "Lqfa;->rO(Laurl;Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.originaltitles.CompactVideoIdField": [
+      "Lbenr;->e:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.originaltitles.CompactVideoTitleSetter": [
+      "Lqdo;->A(Ljava/lang/CharSequence;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.originaltitles.CompactVideoTitleViewField": [
+      "Lqdo;->j:Landroid/widget/TextView;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.originaltitles.FullscreenEngagementOverlayFingerprint": [
+      "Losx;->k()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.originaltitles.LoadingVideoInformationBindFingerprint": [
+      "Lqqt;->rO(Laurl;Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.originaltitles.MinimalMiniplayerTitleViewFingerprint": [
+      "Lrap;-><init>(Lcl;Lbakb;Lbvdu;Lbvdu;Landroid/view/ViewGroup;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.originaltitles.NextVideoTitleViewFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.originaltitles.NextVideoTitleViewMethods": [
+      "Lrjp;-><init>(Lastj;Ljre;Lavbr;Laumh;Lavep;Laoqe;Lalbv;Lalbv;Lalbv;Lbxhl;Lbveq;Landroid/view/View;)V",
+      "Lrkh;-><init>(Lastj;Ljre;Lavbr;Laumh;Lavep;Laoqe;Lalbv;Lalbv;Lalbv;Lbxhl;Lbveq;Landroid/view/View;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.originaltitles.PlaylistPanelTitleFields": [
+      "Lqoo;->p:Landroid/widget/TextView;",
+      "Lqpc;->f:Landroid/widget/TextView;",
+      "Lqpn;->f:Landroid/widget/TextView;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.originaltitles.PlaylistPanelVideoBindFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.originaltitles.PlaylistPanelVideoBindMethods": [
+      "Lqoo;->rO(Laurl;Ljava/lang/Object;)V",
+      "Lqpc;->rO(Laurl;Ljava/lang/Object;)V",
+      "Lqpn;->rO(Laurl;Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.originaltitles.PlaylistPanelVideoIdFields": [
+      "Lqoo;->S:Ljava/lang/String;",
+      "Lqpc;->t:Ljava/lang/String;",
+      "Lqpn;->t:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.originaltitles.SuggestedVideoEndScreenBindFingerprint": [
+      "Locw;->e(Landroid/content/Context;Landroid/view/View;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.originaltitles.SuggestedVideoIdField": [
+      "Lblce;->t:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.originaltitles.SuggestedVideoRendererGetter": [
+      "Locm;->a()Lblce;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.originaltitles.SuggestedVideoTitleField": [
+      "Locm;->e:Lcom/google/android/libraries/youtube/common/ui/YouTubeTextView;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.playbackinfeeds.EnableSeekingUiGetter": [
+      "Lkyb;->D()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.playbackinfeeds.PlaybackInFeedsControllerConstructorFingerprint": [
+      "Lkni;-><init>(Lafbz;Lafgb;Lalco;Lafqe;Lbvdu;Ljava/util/concurrent/Executor;Lbveq;Lbveq;Lafre;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.playbackinfeeds.PlaybackInFeedsGetModeFingerprint": [
+      "Lkni;->b()I"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.playbackinfeeds.PlaybackInFeedsSetModeFingerprint": [
+      "Lkni;->d(I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.playbackinfeeds.PlaybackInFeedsSettingFingerprint": [
+      "Lpka;->c(Landroidx/preference/ListPreference;Lalco;Lpjz;Lafre;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.playbackinfeeds.SeekBackwardsToggleInflateFingerprint": [
+      "Lokk;->W()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.playbackinfeeds.SimpleAutoplayableToStringFingerprint": [
+      "Lkyb;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.playbackinfeeds.ess$getPlaybackInFeedsControllerClass$p": [
+      "Lkni;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.player.buttons.ExploderUIFullscreenButtonFingerprint": [
+      "Lopx;->a(Landroid/view/View;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.player.buttons.ExploderUIFullscreenButtonParentFingerprint": [
+      "Lopx;->a(Landroid/view/View;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.player.fullscreen.YouTubePlayerOverlaysLayoutConstructorFingerprint": [
+      "Lcom/google/android/apps/youtube/app/common/player/overlay/YouTubePlayerOverlaysLayout;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.player.fullscreen.YouTubePlayerOverlaysLayoutConstructors": [
+      "Lcom/google/android/apps/youtube/app/common/player/overlay/YouTubePlayerOverlaysLayout;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.player.fullscreen.YouTubePlayerViewOnLayoutFingerprint": [
+      "Lcom/google/android/apps/youtube/app/player/YouTubePlayerViewNotForReflection;->onLayout(ZIIII)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.playlistautoplay.NavigationIntentEnumFingerprint": [
+      "Lasrz;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.playlistautoplay.NavigationIntentField": [
+      "Lassa;->e:Lasrz;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.playlistautoplay.NavigationIntentMethods": [
+      "Lastg;->i(Lassa;)V",
+      "Lowv;->i(Lassa;)V",
+      "Lowy;->i(Lassa;)V",
+      "Loxg;->i(Lassa;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.playlistautoplay.NavigationIntentWrapperConstructorFingerprint": [
+      "Lassa;-><init>(Lasrz;Lasli;Laslm;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.playlistautoplay.NavigationPlayerButtonsFingerprint": [
+      "Lqza;->e(Lassa;Ljava/lang/Runnable;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.scrolling.SnappyRecyclerViewFlingLimitField": [
+      "Lcom/google/android/apps/youtube/app/common/rendering/SnappyRecyclerView;->ah:Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.scrolling.SnappyRecyclerViewSetFlingLimitFingerprint": [
+      "Lqaf;-><init>(Landroid/support/v7/widget/RecyclerView;Ljvv;Lkvz;Laftw;Lafty;Lalbv;Lalbo;Lawoq;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.seekbar.LithoLinearGradientFingerprint": [
+      "Lvud;->a(FFFF[I[F)Landroid/graphics/LinearGradient;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.seekbar.PlayerLinearGradientFingerprint": [
+      "Lavrr;->a(IIIILandroid/content/Context;I)Landroid/graphics/LinearGradient;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.seekbar.WatchHistoryMenuUseProgressDrawableFingerprint": [
+      "Lagzu;->e(Lbnyb;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.seekbar.WatchHistoryProgressDrawableCheckMethods": [
+      "Lavrg;->f()Z",
+      "Lkox;->f()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.sharesheet.DismissActionSheetMethod": [
+      "Lauba;->f(Lj$/util/Optional;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.sharesheet.ShareEndpointCommandFingerprint": [
+      "Laweb;->c(Lbegh;Ljava/util/Map;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.sharesheet.ShareEndpointExtensionFields": [
+      "Lboqy;->b:Lbbxs;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.sharesheet.ShareEndpointExtensionNumberMethod": [
+      "Lbbxs;->a()I"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.sharesheet.ShareEntityEndpointCommandFingerprint": [
+      "Lawdp;->a(Lbmqr;Ljava/util/Map;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.sharesheet.ShareEntityEndpointType": [
+      "Lbmqr;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.sharesheet.ShowActionSheetCommandFingerprint": [
+      "Lauba;->j(Lbrqm;Lwyo;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.shortsactionbuttons.ClearScreenActiveStateField": [
+      "Lblty;->c:Lblty;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.shortsactionbuttons.ClearScreenControllerFingerprint": [
+      "Latxl;->g(ZLaqjw;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.shortsactionbuttons.ClearScreenStateEnumFingerprint": [
+      "Lblty;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.shortsactionbuttons.ReelWatchFragmentClassFingerprint": [
+      "Latoy;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.shortsactionbuttons.ReelWatchFragmentCreateViewFingerprint": [
+      "Latoy;->O(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.shortsactionbuttons.SetClearScreenStateFingerprint": [
+      "Latoy;->ad(Lblty;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.shortsactionbuttons.ShortsFragmentViewCreatedFingerprint": [
+      "Lmrj;->kG(Landroid/view/View;Landroid/os/Bundle;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.shortsautoplay.ReelBehaviorLookupMethod": [
+      "Latoy;->bw(Lbhgu;Lbegh;)Lbluf;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.shortsautoplay.ReelEnumConstructorFingerprint": [
+      "Lbluf;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.shortsautoplay.ReelPlaybackRepeatFingerprint": [
+      "Latox;->a(Larnb;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.shortsautoplay.ReelPlaybackRepeatParentFingerprint": [
+      "Latox;->d(Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.shortsincognito.ReelSoftRefreshFingerprint": [
+      "Latoy;->X()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.shortsnoresume.UserWasInShortsEvaluateAnchorFingerprint": [
+      "Lavug;->m(Lsbl;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.shortsnoresume.UserWasInShortsEvaluateFingerprint": [
+      "Lavug;->i(Ljava/util/function/Supplier;Lbdef;Ljava/lang/String;)Lpqr;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.shortsnoresume.UserWasInShortsEvaluateLegacy2103Fingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.shortsnoresume.UserWasInShortsEvaluateLegacy2130Fingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.shortsnoresume.UserWasInShortsListenerFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.layout.shortsplayer.FullscreenPortraitCondition": [
+      "Lktb;->b()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.shortsplayer.FullscreenPortraitFlagAccessor": [
+      "Lalbv;->m(IJZ)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.shortsplayer.OpenVideosFullscreenPortraitFingerprint": [
+      "Lrpv;->f(Ljlb;Lj$/util/Optional;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.snackbar.AppSnackbarFingerprint": [
+      "Lcom/google/android/apps/youtube/app/common/ui/bottomui/AppSnackbar;-><init>(Landroid/content/Context;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.snackbar.LithoSnackbarFingerprint": [
+      "Lkiy;->a(Lkin;Lolh;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.snackbar.MaterialSnackbarFingerprint": [
+      "Lcom/google/android/material/snackbar/Snackbar$SnackbarLayout;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.snackbar.MealbarFingerprint": [
+      "Lcom/google/android/apps/youtube/app/common/ui/bottomui/Mealbar;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.snackbar.QuantumSnackbarFingerprint": [
+      "Lcom/google/android/libraries/quantum/snackbar/Snackbar;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.snackbar.SnackbarDisplayCall": [
+      "Lcom/google/android/apps/youtube/app/common/ui/bottomui/BottomUiContainer;->r(Lkin;Lkio;Lolh;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.snackbar.SnackbarDisplayFingerprint": [
+      "Lkhv;->i(Lavua;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.snackbar.YouTubeSnackbarFingerprint": [
+      "Lcom/google/android/apps/youtube/app/common/ui/bottomui/YouTubeSnackbar;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.sponsorblock.AdProgressTextField": [
+      "Laeci;->f:Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.sponsorblock.AdProgressTextViewVisibilityFingerprint": [
+      "Laeck;->b(Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.sponsorblock.AppendTimeFingerprint": [
+      "Loid;->e(Ljava/lang/CharSequence;Ljava/lang/CharSequence;Ljava/lang/CharSequence;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.sponsorblock.ControlsOverlayFingerprint": [
+      "Lopf;->I()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.sponsorblock.RectangleFieldInvalidatorFingerprint": [
+      "Ljta;->G()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.sponsorblock.RenderedTrackField": [
+      "Ljta;->ab:Landroid/graphics/Rect;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.sponsorblock.SeekbarOnDrawFingerprint": [
+      "Ljta;->onDraw(Landroid/graphics/Canvas;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.sponsorblock.SponsorBarRect": [
+      "Ljta;->l:Landroid/graphics/Rect;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.startpage.BrowseIdFingerprint": [
+      "Lavbr;->t(Lawgk;)Lkqz;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.startpage.BrowserIdProtoBuilder": [
+      "Lalbb;->a(Ljava/lang/String;)Lbegh;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.startpage.GuideMilestoneMethod": [
+      "Lafqz;->a(I)I"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.startpage.GuideRequestFingerprint": [
+      "Lndr;->d()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.startpage.IntentActionFingerprint": [
+      "Lruk;->e(Landroid/content/Intent;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.statusbar.PlayerStableInsetsFingerprint": [
+      "Lrhr;->a(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.statusbar.StableInsetsHolder": [
+      "Lafxw;->a:Lafwg;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.statusbar.StableInsetsSource": [
+      "Lafwg;->c:Landroid/graphics/Rect;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.statusbar.StatusBarBackgroundShowClassFingerprint": [
+      "Lkfs;->a()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.statusbar.StatusBarBackgroundShowFingerprint": [
+      "Lkfs;->i(I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.statusbar.SystemWindowInsetsChangedFingerprint": [
+      "Lafvs;->c()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.updatescreen.AppBlockingCheckResultConstructorFingerprint": [
+      "Lrwo;-><init>(Landroid/content/Intent;Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.updatescreen.AppBlockingCheckResultToStringFingerprint": [
+      "Lrwo;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.widesearchbar.ActionbarRingoViewFingerprint": [
+      "Lpyi;->k(Lbjyp;Lazhq;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.widesearchbar.ToolbarLeadingAccessoriesFingerprint": [
+      "Lpvi;->b(Lkgc;Lkfx;ILkfx;ILkfx;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.widesearchbar.YouTubeDoodlesImageViewFingerprint": [
+      "Lpyi;->k(Lbjyp;Lazhq;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.backgesture.PredictiveGesturesOnBackInvokedFingerprint": [
+      "Lfdv;->onBackInvoked()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.backgesture.YouTubeMainActivityOnBackPressedFingerprint": [
+      "Lcom/google/android/apps/youtube/app/watchwhile/MainActivity;->onBackPressed()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.backgroundplayback.BackgroundPlaybackManagerFingerprint": [
+      "Laquz;->C(Lbhnz;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.backgroundplayback.BackgroundPlaybackManagerShortsFingerprint": [
+      "Laquz;->E(Lbhnz;)Z",
+      "Laquz;->H(Lbhnz;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.backgroundplayback.BackgroundPlaybackSettingAllowedFingerprint": [
+      "Lfdn;->y(Ljbi;Lcxy;Ljbi;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.backgroundplayback.BackgroundPlaybackSettingConstructor": [
+      "Lfdn;-><init>(Lafqe;Lcxy;Lkgs;Lbwls;Lafre;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.backgroundplayback.BackgroundPlaybackSettingFingerprint": [
+      "Lfdn;->j()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.backgroundplayback.BackgroundPlaybackSettingsFingerprint": [
+      "Loto;->a(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.backgroundplayback.BackgroundPlaybackSettingsLegacyFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.backgroundplayback.BackgroundPlaybackSettingsLegacySubFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.backgroundplayback.BackgroundPlaybackSettingsSubFingerprint": [
+      "Lvaa;->r()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.backgroundplayback.KidsBackgroundPlaybackPolicyControllerFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.backgroundplayback.KidsBackgroundPlaybackPolicyControllerLegacyFingerprint": [
+      "Lrpz;->g(ILjlg;Lbjwl;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.backgroundplayback.MediaSessionArtworkStateFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.backgroundplayback.MediaSessionArtworkStateMethod": [
+      "Latce;->m(Landroid/graphics/Bitmap;Landroid/graphics/Bitmap;)I"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.backgroundplayback.PlayingWhenBackgroundedMethods": [
+      "Lobi;-><init>(Landroid/app/Activity;Lavbr;Laaxg;Lasag;Lbwls;Larvg;Lbwls;Lbtxt;Ljkk;Lrtp;Ljrm;Lobn;Lruk;Lanvs;Lawql;Laxaq;Ljav;Lqyy;Ljhk;Lalbv;Lasts;Lbwls;Laoli;Lbtxt;Lbtxt;Ljava/util/concurrent/Executor;Lbtxt;Lafre;Laskz;Landroid/view/ViewGroup;Lcom/google/android/apps/youtube/app/player/YouTubePlayerViewNotForReflection;Lcf;Landroid/os/Bundle;)V",
+      "Lobi;->a(Z)V",
+      "Lobi;->b(ZZ)V",
+      "Lobi;->c()Z",
+      "Lobi;->d()Z",
+      "Lobi;->e(Z)V",
+      "Lobi;->h(Z)V",
+      "Lobi;->k()V",
+      "Lobv;-><init>(Laymw;Lqyy;Lafbz;Lobh;Laxaq;Lbtxt;Laroe;Lakyv;Laoaw;Lbwls;Lqzw;Lcjx;Lobj;Lawql;Laxaq;Larqs;Lobn;Lobf;Lbwls;Lbwls;Lafvs;Lasag;Ljqx;Ljkk;Lalbv;Lj$/util/Optional;Lalbv;Lbwls;Lafre;Laskp;)V",
+      "Lobv;->a()Landroid/view/View;",
+      "Lobv;->b()Ljqv;",
+      "Lobv;->c()V",
+      "Lobv;->d()V",
+      "Lobv;->e(Landroid/os/Bundle;)V",
+      "Lobv;->f()V",
+      "Lobv;->g()V",
+      "Lobv;->h(Landroid/view/ViewGroup;Lcom/google/android/apps/youtube/app/player/YouTubePlayerViewNotForReflection;Landroid/os/Bundle;)V",
+      "Lobv;->l(Ljlg;Ljlg;)V",
+      "Lobv;->lx(Ljlg;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.bypasslinkredirects.DescriptionAndPostUriFingerprint": [
+      "Laeus;->l(Landroid/content/Context;Landroid/net/Uri;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.bypasslinkredirects.VideoCommentsUriFingerprint": [
+      "Ljjq;->c(Lbegh;Ljava/util/Map;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.chapters.HeatMapPeakPointFingerprint": [
+      "Lotw;->a(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.chapters.HeatMapPeakPointIsPresentMethod": [
+      "Lj$/util/Optional;->isPresent()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.chapters.TimelineMarkerEndMillisField": [
+      "Lasee;->b:J"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.chapters.TimelineMarkerFingerprint": [
+      "Lasee;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.chapters.TimelineMarkerStartMillisField": [
+      "Lasee;->a:J"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.chapters.TimelineMarkerTitleField": [
+      "Lasee;->d:Ljava/lang/CharSequence;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.chapters.TimelineMarkersArrayMethod": [
+      "Laryx;->n(Lased;)[Lasee;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.chapters.TimelineMarkersToArrayMethod": [
+      "Laznb;->toArray([Ljava/lang/Object;)[Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.commandrouter.CommandDefaultInstance": [
+      "Lbegh;->a:Lbegh;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.commandrouter.CommandRouterConstructorFingerprint": [
+      "Lalal;-><init>(Landroid/app/Activity;Lalap;Ljava/util/concurrent/Executor;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.commandrouter.CommandRouterExecuteCommandFingerprint": [
+      "Lalal;->c(Lbegh;Ljava/util/Map;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.commandrouter.CommandRouterFragmentFingerprint": [
+      "Lalal;->f(Lgf;)Lalai;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.AuthenticationChangeListenerFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.BrowseEndpointParentFingerprint": [
+      "Lalte;->b()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.BrowseRequestIdField": [
+      "Lalte;->c:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.BrowseRequestIdFingerprint": [
+      "Lalte;->ls()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.BuildClientContextBodyFingerprint": [
+      "Lalpb;->e()Lbbxm;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.BuildDummyClientContextBodyFingerprint": [
+      "Larhx;->n(Lbbwp;Lapdl;Lafoe;Laobo;Lalne;Lsgr;ZLapcn;)Lbbxm;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.ClientDevicePlatformField": [
+      "Lcom/google/protos/youtube/api/innertube/InnertubeContext$ClientInfo;->N:I"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.ClientFormFactorEnumOrdinalFingerprint": [
+      "Lbhbr;->a(I)Lbhbr;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.ClientFormFactorField": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.ClientInfoField": [
+      "Lcom/google/protos/youtube/api/innertube/InnertubeContext$InnerTubeContext;->c:Lcom/google/protos/youtube/api/innertube/InnertubeContext$ClientInfo;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.ClientVersionField": [
+      "Lcom/google/protos/youtube/api/innertube/InnertubeContext$ClientInfo;->u:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.GetWatchEndpointConstructor": [
+      "Lasom;->b()V",
+      "Laspb;->b()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.GuideEndpointConstructorFingerprint": [
+      "Lalwk;->b()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.MessageLiteBuilderField": [
+      "Lbbxm;->instance:Lbbxu;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.MessageLiteBuilderMethod": [
+      "Lalos;->I()Lbbxm;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.MessageLiteBuilderMethodLegacy": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.NextEndpointParentFingerprint": [
+      "Lamcr;->b()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.OsNameField": [
+      "Lcom/google/protos/youtube/api/innertube/InnertubeContext$ClientInfo;->z:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.PlayerEndpointParentFingerprint": [
+      "Laspj;->b()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.ReelCreateItemsEndpointConstructorFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.ReelItemWatchEndpointConstructorFingerprint": [
+      "Latwv;->b()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.ReelWatchSequenceEndpointConstructorFingerprint": [
+      "Latwy;->b()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.SearchRequestBuildParametersFingerprint": [
+      "Lamau;->b()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.TranscriptEndpointConstructorFingerprint": [
+      "Lamcb;->b()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.UserIncognitoField": [
+      "Lbhby;->e:Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.contexthook.UserInfoField": [
+      "Lcom/google/protos/youtube/api/innertube/InnertubeContext$InnerTubeContext;->e:Lbhby;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.debugging.HotBooleanFeatureFlag": [
+      "Lalbv;->n(IJ)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.debugging.HotDoubleFeatureFlag": [
+      "Lalbv;->b(IJ)D"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.debugging.HotLongFeatureFlag": [
+      "Lalbv;->d(IJ)J"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.debugging.HotStringFeatureFlag": [
+      "Lalbv;->k(IJ)Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.engagement.EngagementPanelUpdateFingerprint": [
+      "Lakrh;->Y(Lakrj;Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.engagement.PanelClass": [
+      "Lakrj;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.engagement.PanelIdField": [
+      "Lakrj;->a:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.engagement.PanelInitFingerprint": [
+      "Lakrj;-><init>(Ljava/lang/String;Lakqs;Lalbv;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.feedcards.FeedCardComponentHostLayoutFingerprint": [
+      "Lcom/facebook/litho/ComponentHost;->onLayout(ZIIII)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.accessibility.CaptionTextViewConstructorFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.fix.accessibility.TouchDelegateConstructorFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.fix.accessibility.TouchExplorationHoverEventFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.fix.backtoexitgesture.BackToRefreshFeatureFlagFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.fix.backtoexitgesture.RecyclerViewTopScrollingCallingMethodFingerprint": [
+      "Lmyc;->bI()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.backtoexitgesture.ScrollPositionFingerprint": [
+      "Lavgm;->af(Landroid/os/Bundle;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.backtoexitgesture.ScrollingRecyclerViewCall": [
+      "Landroid/support/v7/widget/RecyclerView;->ae(I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.backtoexitgesture.ScrollingViewsCaller": [
+      "Lavgm;->u()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.delayedping.DelayedPingResponseListenerFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.fix.guidecache.GuideAccountCheckMethods": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.fix.guidecache.GuideResponseAccountFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.fix.imagegradient.BorderImageProcessorDrawShapesFingerprint": [
+      "Lvuc;->e(Landroid/graphics/Canvas;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.imagegradient.BorderImageProcessorDrawableFingerprint": [
+      "Lvuc;->draw(Landroid/graphics/Canvas;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.imagegradient.GradientField": [
+      "Lvud;->a:Landroid/graphics/LinearGradient;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.imagegradient.GradientHolderField": [
+      "Lvuc;->j:Lvud;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.likebutton.LottieAnimationUrlMethods": [
+      "Lwmw;->i()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.likebutton.LottieAnimationUrlProtoMethods": [
+      "Lvzz;->i()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.likebutton.LottieAnimationViewTagFingerprint": [
+      "Lvom;->L(Lhgv;Ljava/lang/Object;Lhiy;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.litholayout.ComponentTreeUpdateStateFingerprint": [
+      "Lcom/facebook/litho/ComponentTree;->x(ZLjava/lang/String;Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.litholayout.ItemMeasureListenerFingerprint": [
+      "Lhrz;->a(IIIZ)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.litholayout.RecyclerBinderConstructorFingerprint": [
+      "Lhsq;-><init>(Lhsm;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.litholayout.RecyclerBinderFingerprint": [
+      "Lhsq;->x(I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.litholayout.RecyclerItemHeightsField": [
+      "Lhsq;->r:Ljava/util/Map;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.litholayout.StateUpdateLoopMessageMethod": [
+      "La;->cu(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.mediasessionstop.BackgroundPlaybackAppStateField": [
+      "Lariz;->b:Laskz;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.mediasessionstop.BackgroundPlaybackConstructorFingerprint": [
+      "Lariz;-><init>(Landroid/content/Context;Lbwls;Laskz;Lbwls;Lbwls;Lasrr;Laspw;Lasuz;Lalco;Lbtxt;Lbtxt;Laskp;Lasux;Latcz;Lalbv;Ljava/util/concurrent/Executor;Lbwls;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.mediasessionstop.BackgroundPlaybackIsInBackgroundField": [
+      "Laskz;->h:Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.mediasessionstop.BackgroundPlaybackIsPlayingField": [
+      "Lariz;->j:Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.mediasessionstop.BackgroundPlaybackPrepareFingerprint": [
+      "Lariz;->b()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.mediasessionstop.BackgroundPlaybackStopCallers": [
+      "Lasts;->aQ(Z)V",
+      "Lasts;->x()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.mediasessionstop.BackgroundPlaybackStopFingerprint": [
+      "Lariz;->i()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.mediasessionstop.BackgroundPlaybackToForegroundFingerprint": [
+      "Lariz;->r()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.mediasessionstop.BackgroundPlaybackTransitionStateField": [
+      "Lariz;->n:I"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.mediasessionstop.MainActivityOnPauseFingerprint": [
+      "Lcom/google/android/apps/youtube/app/watchwhile/MainActivity;->onPause()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.mediasessionstop.MainActivityOnStopFingerprint": [
+      "Lcom/google/android/apps/youtube/app/watchwhile/MainActivity;->onStop()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.mediasessionstop.MediaSessionPlayerFields": [
+      "Lasts;->B:Latcz;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.mediasessionstop.MediaSessionStartFingerprint": [
+      "Latcz;->i()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.mediasessionstop.MediaSessionStopFingerprint": [
+      "Latcz;->j(Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.mediasessionstop.SessionStartCallers": [
+      "Lasts;->ab()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.mediasessionstop.SessionStopCallers": [
+      "Laspr;->l(Z)V",
+      "Lasts;->aT(Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.padding.BrowseListBottomPaddingFingerprint": [
+      "Lmxh;->a(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.padding.BrowseListSetPaddingMethod": [
+      "Landroid/support/v7/widget/RecyclerView;->setPadding(IIII)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.padding.FeedListPaddingFingerprint": [
+      "Lavci;->az()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.padding.PageBottomMarginConstructor": [
+      "Lagcv;-><init>(II[B)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.padding.PageBottomMarginFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.fix.padding.PageBottomMarginLegacyFingerprint": [
+      "Lpte;->b(Landroid/graphics/Rect;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.padding.PageKeyboardHeightMethod": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.fix.padding.PageKeyboardInsetsMethod": [
+      "Lalcl;->g(Landroid/view/View;)I"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.pipchatbar.PipModeChangedFingerprint": [
+      "Lcom/google/android/apps/youtube/app/watchwhile/MainActivity;->onPictureInPictureModeChanged(ZLandroid/content/res/Configuration;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.playbackspeedwhileplaying.PlaybackSpeedField": [
+      "Latea;->c:F"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.playbackspeedwhileplaying.PlaybackSpeedInFeedsFingerprint": [
+      "Latea;->h(Larnb;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.videoactionbar.ColdConfigDataField": [
+      "Lbhbt;->c:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.videoactionbar.ColdHashDataField": [
+      "Lbhbt;->d:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.videoactionbar.ConfigInfoBuildMethod": [
+      "Lbbxm;->build()Lbbxu;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.videoactionbar.ConfigInfoField": [
+      "Lcom/google/protos/youtube/api/innertube/InnertubeContext$ClientInfo;->D:Lbhbt;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.videoactionbar.InnerTubeEndpointFields": [
+      "Lalos;->u:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.videoactionbar.InnerTubeRequestBodyMethods": [
+      "Lalqt;->a(Lbbyz;)Lcom/google/protobuf/MessageLite;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.videoactionbar.InnerTubeRequestFields": [
+      "Lalqt;->a:Lalqj;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.videoactionbar.ProtobufListIsModifiableMethod": [
+      "Lbbym;->c()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.videoactionbar.ProtobufListMakeImmutableFingerprint": [
+      "Lbbym;->b()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.videoactionbar.ProtobufListMutableCopyMethod": [
+      "Lbbxu;->mutableCopy(Lbbym;)Lbbym;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.videoactionbar.RelatedItemSectionFingerprint": [
+      "Lrkq;->E(Lalkk;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.videoactionbar.StreamingDataOuterClassFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.fix.videoactionbar.WatchNextResponseModelClassResolverFingerprint": [
+      "Lasoc;->run()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.videoactionbar.WatchNextRowsMethod": [
+      "Lalks;->h(Lbmju;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.fix.videoactionbar.WatchNextSectionsField": [
+      "Lbmju;->i:Lbbym;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.imageurlhook.MessageDigestImageUrlFingerprint": [
+      "Lgwa;-><init>(Ljava/lang/String;Lgwb;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.imageurlhook.OnFailureFingerprint": [
+      "Lafkp;->onFailed(Lorg/chromium/net/UrlRequest;Lorg/chromium/net/UrlResponseInfo;Lorg/chromium/net/CronetException;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.imageurlhook.OnSucceededFingerprint": [
+      "Lafkp;->onSucceeded(Lorg/chromium/net/UrlRequest;Lorg/chromium/net/UrlResponseInfo;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.imageurlhook.RequestFingerprint": [
+      "Lorg/chromium/net/impl/CronetUrlRequest;-><init>(Lorg/chromium/net/impl/CronetUrlRequestContext;Ljava/lang/String;ILorg/chromium/net/UrlRequest$Callback;Ljava/util/concurrent/Executor;Ljava/util/Collection;ZZZZIZILorg/chromium/net/RequestFinishedInfo$Listener;IJLjava/lang/String;Ljava/util/ArrayList;Lorg/chromium/net/UploadDataProvider;Ljava/util/concurrent/Executor;[BLjava/nio/ByteBuffer;Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.imageurlhook.UrlField": [
+      "Lorg/chromium/net/impl/CronetUrlRequest;->n:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.PageFragmentRouteFingerprint": [
+      "Lavbr;->s(Lbegh;ZZZ)Lkqz;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.PageFragmentRouteFlagMethod": [
+      "Lafqz;->f(I)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextConfigField": [
+      "Lbfqy;->k:Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextConfigFieldReadFingerprint": [
+      "Lauas;->a(Lbfqx;)Lauao;",
+      "Lauaw;->a(Lbfqx;)Z",
+      "Lauds;->a(Lbfqx;)Lauao;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextConfigParentField": [
+      "Lbfqx;->d:Lbfqy;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextEnablementCheckCallerFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextEnablementCheckCallers": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextEnablementCheckFingerprint": [
+      "Lxaq;->c([B)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextProtoReaderMethod": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextTemplateCheckFingerprint": [
+      "Lvpv;->e(Lazoo;Ljava/lang/String;Ljava/lang/String;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.loadvideo.AppWatchDescriptorToStringFingerprint": [
+      "Ljlb;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.loadvideo.BackButtonFinishActivityOnNewVideoIntentFingerprint": [
+      "Lryc;->c(Ljlb;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.loadvideo.BlockInlinePlaybackFingerprint": [
+      "Lknk;->l(I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.loadvideo.DismissPlayerMethod": [
+      "Lryd;->h()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.loadvideo.InlinePlaybackConstructor": [
+      "Lknk;-><init>(Landroid/content/Context;Laoli;Lkya;Lker;Lafbz;Lkni;Ljqx;Lafre;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.loadvideo.MiniAppOpenYtContentCommandEndpointFingerprint": [
+      "Llij;->c(Lbegh;Ljava/util/Map;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.loadvideo.OpenNewVideoIntentParcelableFingerprint": [
+      "Lasma;->a(Landroid/content/Intent;)Lasma;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.loadvideo.PlayerControllerConstructor": [
+      "Lryd;-><init>(Lizd;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lalbo;Lalco;Lbwls;Lbtxt;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lafbz;Lbwls;Lbtxt;Lbwls;Lbtxt;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbtxt;Loaw;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbtxt;Lbwls;Lbtxt;Lbtxt;Lbtxt;Lbtxt;Lbtxt;Lafsz;Lj$/util/Optional;Lbwls;Lj$/util/Optional;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbwls;Lbveq;Lalbv;Lrup;Lbtxt;Lafre;Lbwls;Lcl;Lbwls;Lbwls;Lbwls;Lbwls;Lalbv;Lalbv;Lcl;Lbwls;Lbwls;Lkuv;Lalbv;Lalbv;Lbwls;Lbtxt;Lbwls;Lbwls;Laexy;Lalbv;Lbtxt;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.loadvideo.UnblockInlinePlaybackFingerprint": [
+      "Lknk;->s(I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.navigation.AppCompatToolbarBackButtonFingerprint": [
+      "Landroid/support/v7/widget/Toolbar;->e()Landroid/graphics/drawable/Drawable;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.navigation.BottomBarContainerListenerMethod": [
+      "Landroid/view/View;->addOnLayoutChangeListener(Landroid/view/View$OnLayoutChangeListener;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.navigation.BrowseFragmentOnCreateViewFingerprint": [
+      "Lmyc;->O(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.navigation.BrowseFragmentTargetFingerprint": [
+      "Lmyc;->cB(Lbegh;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.navigation.BrowserIdMethod": [
+      "Laobt;->s(Lbegh;)Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.navigation.EndpointField": [
+      "Lmyc;->as:Lbegh;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.navigation.GetNavIconResIdFingerprint": [
+      "Lanbx;->b(Lbgrj;Z)I",
+      "Lawfw;->b(Lbgrj;Z)I",
+      "Lkms;->b(Lbgrj;Z)I",
+      "Lkmu;->b(Lbgrj;Z)I"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.navigation.GetNavigationEnumMethod": [
+      "Lbgrj;->a(I)Lbgrj;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.navigation.InitializeBottomBarContainerFingerprint": [
+      "Lrwj;->run()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.navigation.InitializeButtonsFingerprint": [
+      "Lrzx;->O(Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.navigation.NavigationEnumClass": [
+      "Lbgrj;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.navigation.NavigationEnumFingerprint": [
+      "Lbgrj;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.navigation.PivotBarButtonsCreateDrawableViewFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.navigation.PivotBarButtonsCreateResourceStyledViewFingerprint": [
+      "Lcom/google/android/libraries/youtube/rendering/ui/pivotbar/PivotBar;->c(Lavps;ZILbkwy;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.navigation.PivotBarButtonsViewSetSelectedFingerprint": [
+      "Lcom/google/android/libraries/youtube/rendering/ui/pivotbar/PivotBar;->m(IZ)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.navigation.PivotBarButtonsViewSetSelectedSubFingerprint": [
+      "Landroid/view/View;->setSelected(Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.navigation.PivotBarConstructorFingerprint": [
+      "Lrzx;-><init>(Landroid/app/Activity;Lavbr;Laumh;Lbtxt;Lalax;Lpww;Laqpb;Lkqa;Lkrh;Lkqv;Lbwls;Lbxuw;Lalak;Lafvs;Lbvef;Lbvdu;Lndr;Lcl;Lbveq;Lalbo;Lcxy;Lcl;Lcxy;Lqdp;Layqg;Lbvef;Lqdp;Lsaz;Lbtxt;Lbtxt;Lbtxt;Lkim;Lalbv;Lkey;Lalbv;Lalbv;Lalbv;Lalbv;Lalbv;Lalbv;Lalbv;Lkvc;Laftb;Lbwls;Lbwls;Lanor;Lavrh;Lafre;Lalbv;Lalbv;Lcxy;Lbtxt;Lbwls;Lalbv;Lalbv;Lbwls;Lbtxt;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.navigation.PivotBarDispatchTouchEventFingerprint": [
+      "Lcom/google/android/libraries/youtube/rendering/ui/pivotbar/PivotBar;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.navigation.SearchResultsFragmentOnCreateViewFingerprint": [
+      "Lpdz;->O(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.navigation.ToolbarLayoutFingerprint": [
+      "Lpvg;-><init>(Lgf;Lavbr;Landroid/view/ViewGroup;ILcl;Lcl;Lkhg;Lpww;Lbwls;Lbwls;Lanor;Lalbo;Lrwy;Laxaq;Lxyb;Lvub;Lbxhl;Lcxy;Lkfs;Lcl;Lbtxt;Lalco;Lrdz;Lcl;Lkrs;Lruv;Lafvs;Lalbv;Lalbv;Lalbv;Lalbv;Ljkk;Lalbv;Lalbv;Lafre;Laexy;Litl;Latyt;Lavhq;Lalbv;Laftb;Lbwls;Lbtxt;Lngq;Lpyk;Lalbv;Lalbv;Lvub;Lavrh;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.playercontrols.AutonavEndscreenFlagCallers": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.playercontrols.AutonavEndscreenOverlayFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.playercontrols.ElementsImageComponentFingerprint": [
+      "Lwwy;->L(Lhgv;Ljava/lang/Object;Lhiy;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.playercontrols.ElementsImageTintFingerprint": [
+      "Lwxo;->i(Landroid/graphics/drawable/Drawable;Lwje;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.playercontrols.ImageComponentConversionContextField": [
+      "Lwwy;->e:Lwze;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.playercontrols.ImageComponentImageFields": [
+      "Lwwy;->f:Lwje;",
+      "Lwwy;->r:Lwje;",
+      "Lwwy;->t:Lwje;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.playercontrols.ImageComponentPrepareMethod": [
+      "Lwwy;->ag(Lhgv;Lhjh;Lhiy;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.playercontrols.ImageTintColorMethod": [
+      "Lwxo;->c(Lwje;)I"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.playercontrols.NewPlayerOverlaysFeatureFlagFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.playercontrols.PlayerControlsVisibilityEntityModelFingerprint": [
+      "Lblal;->getPlayerControlsVisibility()Lblan;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.playercontrols.PlayerControlsVisibilityEntityModelInit": [
+      "Lblal;-><init>(Lblam;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.playertype.ControlsStateToStringFingerprint": [
+      "Lasbf;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.playertype.PlayerTypeFingerprint": [
+      "Lcom/google/android/apps/youtube/app/player/YouTubePlayerViewNotForReflection;->lx(Ljlg;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.playertype.ReelPlayerViewField": [
+      "Latoy;->cC:Lcom/google/android/libraries/youtube/reel/internal/player/ReelPlayerView;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.playertype.ReelWatchPagerFingerprint": [
+      "Latoy;->O(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.playertype.VideoStateEnumFingerprint": [
+      "Lasbe;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.playertype.VideoStateFingerprint": [
+      "Lasbl;->a(Lasbf;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.playertype.VideoStateParameterField": [
+      "Lasbf;->a:Lasbe;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.recyclerviewtree.RecyclerViewTreeObserver2149Fingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.recyclerviewtree.RecyclerViewTreeObserverFingerprint": [
+      "Lavov;-><init>(Lavom;Landroid/support/v7/widget/RecyclerView;Laurz;Lvsg;Lanos;Lxao;Lxal;Layea;Lbwls;Lbwls;Lkxe;Lavqw;Lavgx;I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.recyclerviewtree.RecyclerView_addOnScrollListener": [
+      "Landroid/support/v7/widget/RecyclerView;->aH(Lrb;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.settings.BottomUiContainerOnLayoutFingerprint": [
+      "Lcom/google/android/apps/youtube/app/common/ui/bottomui/BottomUiContainer;->onLayout(ZIIII)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.settings.BottomUiShownTopField": [
+      "Lcom/google/android/apps/youtube/app/common/ui/bottomui/BottomUiContainer;->k:I"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.settings.BottomUiShownViewField": [
+      "Lcom/google/android/apps/youtube/app/common/ui/bottomui/BottomUiContainer;->f:Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.settings.LicenseActivityClass": [
+      "Lcom/google/android/libraries/social/licenses/LicenseActivity;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.settings.LicenseActivityNOTonCreate": [
+      "Lcom/google/android/libraries/social/licenses/LicenseActivity;->onOptionsItemSelected(Landroid/view/MenuItem;)Z",
+      "Lcom/google/android/libraries/social/licenses/LicenseActivity;->onRestoreInstanceState(Landroid/os/Bundle;)V",
+      "Lcom/google/android/libraries/social/licenses/LicenseActivity;->onSaveInstanceState(Landroid/os/Bundle;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.settings.LicenseActivityOnCreateFingerprint": [
+      "Lcom/google/android/libraries/social/licenses/LicenseActivity;->onCreate(Landroid/os/Bundle;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.settings.LicenseActivitySuperOnCreate": [
+      "Lgf;->onCreate(Landroid/os/Bundle;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.settings.PreferenceFragmentCompatClass": [
+      "Lfez;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.settings.PreferenceFragmentCompat_addPreferencesFromResource": [
+      "Lfez;->q(I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.settings.SetThemeFingerprint": [
+      "Lavbr;->B()Lkxk;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.spoof.devicedimensions.DeviceDimensionsModelConstructorFingerprint": [
+      "Lapwa;-><init>(IIII)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.spoof.devicedimensions.DeviceDimensionsModelToStringFingerprint": [
+      "Lapwa;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.toolbar.ToolBarButtonFingerprint": [
+      "Lpwd;->h(Landroid/view/MenuItem;Landroid/content/Context;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.toolbar.ToolbarIconEnumMethod": [
+      "Lbgrj;->a(I)Lbgrj;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.toolbar.ToolbarImageViewField": [
+      "Lpwd;->m:Landroid/widget/ImageView;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.verticalscroll.CanScrollVerticallyFingerprint": [
+      "Landroidx/swiperefreshlayout/widget/SwipeRefreshLayout;->n()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.verticalscroll.CanScrollVerticallyMethod": [
+      "Landroid/view/View;->canScrollVertically(I)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.verticalscroll.FullscreenMoreVideosButtonFingerprint": [
+      "Lizl;->c(Lbegh;Ljava/util/Map;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.verticalscroll.FullscreenMoreVideosPanelStateMethod": [
+      "Lasie;->f()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.verticalscroll.ScrollToRelatedItemsOnVideoEndFingerprint": [
+      "Locq;->e()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.BuildClientContextBodyConstructorFingerprint": [
+      "Lalpb;-><init>(Landroid/content/Context;Lbhbs;Landroid/telephony/TelephonyManager;Lvgh;Lbwls;Lbwls;Lalbo;Lalbv;Lalpo;Lafgb;Lanvs;Laygc;Lj$/util/Optional;Lafre;Lalbv;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.EngagementPanelControllerFingerprint": [
+      "Lakrh;->V(Lbegh;Lakqq;ZZ)Lakqs;"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.InitializePlaybackSpeedValuesFingerprint": [
+      "Loec;->c([Lbowt;I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.MainActivityClass": [
+      "Lcom/google/android/apps/youtube/app/watchwhile/MainActivity;"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.PlaybackSpeedOnItemClickParentFingerprint": [
+      "Lqul;->aW(Lci;Ljava/lang/String;)Lqul;"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.PlaybackStartDescriptorToStringFingerprint": [
+      "Lasli;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.PlaybackStartVideoIdMethod": [
+      "Lasli;->x()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.PushNotificationReceivedFingerprint": [
+      "Lphh;->f(Landroid/content/Context;Lblrs;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.RegularVideoPlaybackStartDescriptorGetter": [
+      "Laslh;->a()Lasli;"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.SeekbarFingerprint": [
+      "Ljta;->onDraw(Landroid/graphics/Canvas;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.ShortsPlaybackIntentFingerprint": [
+      "Llbb;->f(Lasli;Ljava/util/Map;JLjava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.ShortsPlaybackIntentFingerprintLegacy": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.shared.SpeedLimiterFingerprint": [
+      "Lapfj;->z(FLalne;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.SpeedLimiterParentFingerprint": [
+      "Lapfj;->l(Lapir;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.StartVideoInformerFingerprint": [
+      "Lasvd;->d(Lalno;Lasli;Lanqz;Latdi;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.VideoPlaybackIntentFingerprint": [
+      "Lkzt;->c(Lbegh;Ljava/util/Map;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.VideoQualityChangedFingerprint": [
+      "Larpa;->g(Lbqrl;)Lbbxb;"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.VideoQualityClass": [
+      "Lalng;"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.VideoQualityReceiver": [
+      "Lasts;->Y(Lalng;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.VideoStreamingDataToStringFingerprint": [
+      "Lalnj;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.WatchNextResponseParserFingerprint": [
+      "Laldl;->a(Ljava/lang/Object;)Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.YouTubeActivityOnCreateFingerprint": [
+      "Lcom/google/android/apps/youtube/app/watchwhile/MainActivity;->onCreate(Landroid/os/Bundle;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.shared.YouTubeMainActivityConstructorFingerprint": [
+      "Lcom/google/android/apps/youtube/app/watchwhile/MainActivity;-><init>()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.audio.AudioTrackSessionIdFingerprint": [
+      "Ldur;->G(Ljava/nio/ByteBuffer;JI)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.audio.VideoFormatsMaxFrameRateFlagField": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.video.audio.VideoFormatsMaxFrameRateGetterFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.video.buffer.AllocatorGetterMethod": [
+      "Laplc;->o()Lefa;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.buffer.AllocatorTargetMethod": [
+      "Lefa;->i(I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.buffer.BufferedDurationField": [
+      "Ldqh;->e:J"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.buffer.ByteLimitFields": [
+      "Laplc;->l:I",
+      "Laplc;->m:I"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.buffer.ShouldContinueLoadingFingerprint": [
+      "Laplc;->e(Ldqh;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.buffer.TracksSelectedFingerprint": [
+      "Laplc;->h(Ldqh;[Leem;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.codecs.CodecSupportCheckFingerprint": [
+      "Lapvm;->fw(Ljava/lang/String;Ljava/lang/String;ZLjava/util/Set;Ljava/util/Set;Lazns;I)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.codecs.Vp9CapabilityFingerprint": [
+      "Lapvm;->fH(Ljava/util/Set;Ljava/util/Set;Lazns;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.drc.PlaybackAgnosticUserPreferencesFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.video.drc.VolumeNormalizationConfigFingerprint": [
+      "Lcjx;->aI(Lapnz;Lapvm;FZ)Laphs;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.drc.VolumeNormalizationConfigLegacyFingerprint": [
+      "Lcjx;->aI(Lapnz;Lapvm;FZ)Laphs;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.drc.VolumeNormalizationConfigMethod": [
+      "Lcjx;->aI(Lapnz;Lapvm;FZ)Laphs;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.drc.rcAudioEnabledMethod": [
+      "Lapax;->c()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.format.AdaptiveFormatsField": [
+      "Lcom/google/protos/youtube/api/innertube/StreamingDataOuterClass$StreamingData;->f:Lbbym;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.format.CurrentFormatItagMethod": [
+      "Lallc;->e()I"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.format.FormatHeightField": [
+      "Lbgdh;->k:I"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.format.FormatItagField": [
+      "Lbgdh;->e:I"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.format.FormatMimeTypeField": [
+      "Lbgdh;->g:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.format.FormatWidthField": [
+      "Lbgdh;->j:I"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.format.StreamingVideoIdField": [
+      "Lalnj;->f:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.format.VideoStreamingDataConstructorFingerprint": [
+      "Lalnj;-><init>(Lcom/google/protos/youtube/api/innertube/StreamingDataOuterClass$StreamingData;Lbhom;[BLbkts;JJLalnf;Ljava/lang/String;IZZLactr;ZZ)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.format.VideoStreamingDataToStringFingerprint": [
+      "Lalnj;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.ChannelInformationFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.video.information.ChannelInformationMethods": [
+      "Latdn;->A(Lalno;Lalno;)V",
+      "Latdn;->C(Lalno;Lasli;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.CurrentPlaybackApplyResponseMethod": [
+      "Layea;->N(Lalno;Lathb;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.CurrentPlaybackFingerprint": [
+      "Latdn;->aN(Lated;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.GetVideoTime": [
+      "Latdn;->d()J"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.GetVideoTimeFingerprint": [
+      "Latdn;->s()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.MdxGetVideoTime": [
+      "Laogn;->d()J"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.MdxPlayerDirectorSetVideoStageFingerprint": [
+      "Laogn;->bv(ILadxw;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.MdxSeekFingerprint": [
+      "Laogn;->ar(JLbmkf;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.MdxSeekRelativeFingerprint": [
+      "Laogn;->ap(JLbmkf;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.MdxSeekSourceType": [
+      "Lbmkf;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.MdxSeekSourceUnknown": [
+      "Lbmkf;->a:Lbmkf;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.OnItemClickListenerClassReference": [
+      "Loel;->f:Lquv;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.PlaybackSpeedMenuSpeedChangedFingerprint": [
+      "Larpa;->h(Lbqrm;)Lbbxb;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.PlaybackSpeedOnItemClickFingerprint": [
+      "Lqul;->onItemClick(Landroid/widget/AdapterView;Landroid/view/View;IJ)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.PlayerControllerClass": [
+      "Lasts;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.PlayerControllerSetTimeReferenceFingerprint": [
+      "Latdn;->bU(Lathb;JJJJZII)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.PlayerInitFingerprint": [
+      "Latdn;-><init>(Lvgh;Lapfj;Lapvc;Lardm;Lasmf;Layea;Laskz;Lasmh;Lalnc;Lagbz;Laumt;Latdp;Lalco;Lalbo;Latha;Latdw;Lbtxt;Lateb;Lj$/util/Optional;Laskp;Laprn;Lj$/util/Optional;Lasjh;Lalbv;Lalbv;Lasux;Lbxyd;Lbtxt;Lbwls;Laumt;Lapax;Lbyew;Lbtxt;Ljava/util/concurrent/Executor;Lbwls;Laslx;Lasuk;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.PlayerResponseChannelIdMethod": [
+      "Lalno;->H()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.PlayerResponseChannelNameMethod": [
+      "Lalno;->G()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.PlayerResponseIsLiveMethod": [
+      "Lalno;->ac()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.PlayerResponseVideoTitleMethod": [
+      "Lalno;->L()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.PlayerStatusEnumFingerprint": [
+      "Laslz;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.PlayerStatusFingerprint": [
+      "Latdn;->aK(Laslz;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.SeekFingerprint": [
+      "Latdn;->ar(JLbmkf;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.SeekRelativeFingerprint": [
+      "Latdn;->ap(JLbmkf;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.SeekSourceType": [
+      "Lbmkf;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.SeekSourceUnknown": [
+      "Lbmkf;->a:Lbmkf;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.SetPlaybackSpeedMethodReference": [
+      "Lasts;->U(F)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.SetQualityFieldReference": [
+      "Lquv;->aw:Lasej;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.SetQualityMenuIndexMethod": [
+      "Lasej;->b(Lalng;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.SetVideoQualityFingerprint": [
+      "Loel;->o(Lasej;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.TimeMethod": [
+      "Larmx;-><init>(JJJJJJJZLjava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.VideoLengthField": [
+      "Ljtl;->d:J"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.VideoLengthFingerprint": [
+      "Ljta;->G()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.VideoLengthHolderField": [
+      "Ljta;->d:Ljtl;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.VideoQualityFormatIdsField": [
+      "Lalng;->d:Lazoo;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.information.VideoQualitySetterFingerprint": [
+      "Loel;->l([Lalng;IZ)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.playerresponse.OldPlayerParameterBuilderFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.video.playerresponse.PlayerParameterBuilderClass": [
+      "Lasph;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.playerresponse.PlayerParameterBuilderFingerprint": [
+      "Lasph;->c(Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;IZILblzs;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;Lanqz;ZZZLj$/time/Duration;)Laspj;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.AdvancedVideoQualitySettingField": [
+      "Lbpcy;->d:Lbpcy;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.AsyncMediaFetchControllerSetVideoFormatsFingerprint": [
+      "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/AsyncMediaFetchControllerWrapper;->k(Lapnz;Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.BufferManagerGetMediaSegmentHolderFingerprint": [
+      "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/mediapush/BufferManagerImpl;->l(Lsfx;)Lcom/google/android/libraries/youtube/media/player/exo2/platypus/mediapush/MediaSegmentHolder;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.ClientAbrStateFingerprint": [
+      "Lapqe;->a(Lalne;IIJLjava/lang/String;FLaznl;Lcom/google/android/apps/youtube/proto/streaming/MediaCapabilitiesOuterClass$MediaCapabilities;)Lcom/google/android/apps/youtube/proto/ClientAbrStateOuterClass$ClientAbrState;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.CurrentAudioVideoFormatToStringFingerprint": [
+      "Lapho;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.CurrentVideoFormatConstructorFingerprint": [
+      "Lapho;-><init>(Lallc;Lallc;Lallc;[Lalng;[Lalky;Lapao;IJILaphn;Ljava/lang/String;Ljava/lang/String;Laphp;Laphs;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.CurrentVideoFormatField": [
+      "Lapho;->c:Lallc;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.FirstSegmentEndTimeField": [
+      "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/mediapush/MediaSegmentHolder;->s:J"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.FixedVideoQualityConstraintFingerprint": [
+      "Lapak;->a(I)Lapak;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.GetVideoQualityConstraintFingerprint": [
+      "Lapax;->d(ZLalne;Ljava/lang/String;Lapwg;)Lapak;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.GetVideoQualitySettingFingerprint": [
+      "Lapvz;->f(Ljava/lang/String;)Lbpcy;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.InitialResolutionField": [
+      "Laslm;->j:Lj$/util/Optional;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.LastSelectedVideoQualityConstructorFingerprint": [
+      "Lapvy;-><init>(Lbsrd;ILalbv;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.LastSelectedVideoQualityFields": [
+      "Lapvy;->a:Ljava/lang/String;",
+      "Lapvy;->b:I",
+      "Lapvy;->c:I",
+      "Lapvy;->d:J",
+      "Lapvy;->e:J"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.LastSelectedVideoQualityGetter": [
+      "Lapvz;->n(I)Lapvy;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.MediaPushMediaSourceDiscardBufferFingerprint": [
+      "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/mediapush/MediaPushMediaSource;->r(J)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.MediaSegmentHolderDiscardBufferAfterSegmentFingerprint": [
+      "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/PlaybackControllerWrapper;->t()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.MediaSegmentHolderDiscardBufferAfterSegmentMethod": [
+      "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/mediapush/MediaSegmentHolder;->y(J)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.MediaSegmentHolderSetFirstSegmentEndTimeFingerprint": [
+      "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/mediapush/MediaSegmentHolder;->P()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.MediaSourceBufferManagerField": [
+      "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/mediapush/MediaPushMediaSource;->a:Lcom/google/android/libraries/youtube/media/player/exo2/platypus/mediapush/BufferManagerImpl;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.MediaSourcePrepareDiscardMethod": [
+      "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/mediapush/MediaPushMediaSource;->Q(J)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.ObfuscatedMediaDiscardFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.video.quality.PlaybackBufferManagerField": [
+      "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/PlaybackControllerWrapper;->c:Lcom/google/android/libraries/youtube/media/player/exo2/platypus/mediapush/BufferManagerImpl;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.PlaybackControllerClearBufferFingerprint": [
+      "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/PlaybackControllerWrapper;->q(Lsfx;Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.PlaybackControllerSetVideoFormatsFingerprint": [
+      "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/PlaybackControllerWrapper;->P(Z)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.PlaybackStartInitialResolutionFingerprint": [
+      "Lated;->D()Ljava/lang/Integer;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.PlaybackStartParametersInitFingerprint": [
+      "Laslm;-><init>(Lanqz;ZIIZZLapwg;Lj$/util/Optional;Lj$/util/Optional;ILj$/util/Optional;Laswq;ZLsgd;Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.PlaybackStartParametersToStringFingerprint": [
+      "Laslm;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.PlaybackStartPlayerField": [
+      "Lated;->a:Lathb;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.PlayerPlaybackStartDescriptorMethod": [
+      "Lathb;->n()Lasli;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.PlayerQualityMenuAvailableField": [
+      "Loel;->m:Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.PlayerQualityMenuConstructorFingerprint": [
+      "Loel;-><init>(Lci;Lquv;Loek;Landroid/os/Handler;Lafgb;Lalco;Lbtxt;Ljyc;Lcl;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.PlayerQualityMenuFingerprint": [
+      "Loel;->f(Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.PlayingVideoCpnField": [
+      "Lasdf;->k:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.QualityConstraintLastField": [
+      "Lapak;->p:Lapwg;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.QualityConstraintRangeField": [
+      "Lapak;->g:Lapao;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.QualityFormatsFeatureFlagFingerprint": [
+      "Laptd;->cT()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.QualityListCurrentQualityRendererConstructor": [
+      "Lqut;-><init>(Lquv;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.QualityListMenuViewFingerprint": [
+      "Lquv;->O(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.QualityListRendererField": [
+      "Lquv;->at:Lquu;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.QualityListStyleField": [
+      "Lquv;->av:I"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.QualityListStyleFingerprint": [
+      "Loel;->l([Lalng;IZ)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.QualityRangeFields": [
+      "Lapao;->b:I",
+      "Lapao;->c:I",
+      "Lapao;->d:I",
+      "Lapao;->e:Lazoo;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.QualitySheetWindowLayoutFingerprint": [
+      "Lavin;->l()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.SabrFormatSelectionMethod": [
+      "Lapaw;->n(Lapak;Lalne;Lciw;Ljava/util/List;Ljava/util/List;Lcom/google/android/apps/youtube/proto/streaming/SelectableFormatsOuterClass$SelectableFormats;Lcom/google/android/apps/youtube/proto/streaming/MediaCapabilitiesOuterClass$MediaCapabilities;ZZZZZZ)Lapaw;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.SampleHolderDiscardBufferBeforeSegmentFingerprint": [
+      "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/mediapush/SampleHolder;->S(JJJ)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.SampleHolderDiscardBufferBeforeSegmentLegacyFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.youtube.video.quality.SetVideoQualityResolutionFingerprint": [
+      "Lasej;->a(I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.StopMediaRequestsMethod": [
+      "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/PlaybackControllerWrapper;->Y()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.VideoQualityItemOnClickFingerprint": [
+      "Lquv;->onItemClick(Landroid/widget/AdapterView;Landroid/view/View;IJ)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.VideoQualityItemOnClickParentFingerprint": [
+      "Lquv;->a(Lci;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.VideoQualityItemSetResolutionMethods": [
+      "Lqus;->onItemClick(Landroid/widget/AdapterView;Landroid/view/View;IJ)V",
+      "Lqut;->onItemClick(Landroid/widget/AdapterView;Landroid/view/View;IJ)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.VideoQualityMenuQualitiesField": [
+      "Lquv;->ap:[Lalng;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.VideoQualityMenuViewInflateFingerprint": [
+      "Lquf;->O(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;",
+      "Lquw;->O(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.VideoQualityRangeConstructorFingerprint": [
+      "Lapao;-><init>(IIILazoo;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.VideoQualitySettingEnumFingerprint": [
+      "Lbpcy;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.VideoTrackTypeField": [
+      "Lsfx;->b:Lsfx;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.quality.hidepremium.CurrentVideoFormatQualitiesField": [
+      "Lapho;->f:[Lalng;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.skipsilence.ApplySkipSilenceFingerprint": [
+      "Ldur;->P(J)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.skipsilence.DefaultAudioSinkFingerprint": [
+      "Ldur;->X()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.skipsilence.SilenceSkippingProcessorClassFingerprint": [
+      "Ldva;->v(Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.skipsilence.SilenceSkippingProcessorConstructorFingerprint": [
+      "Ldva;-><init>(JFJIS)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.skipsilence.SilenceSkippingProcessorFlushFingerprint": [
+      "Ldva;->r()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.skipsilence.SilenceSkippingProcessorIsNoiseFingerprint": [
+      "Ldva;->x(BB)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.skipsilence.SilenceSkippingProcessorQueueInputFingerprint": [
+      "Ldva;->h(Ljava/nio/ByteBuffer;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.speed.custom.AudioOffloadEnabledFingerprint": [
+      "Lapvm;->ft()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.speed.custom.AudioOffloadVariableRateSupportedFingerprint": [
+      "Lapvm;->fu()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.speed.custom.ClampFloatFingerprint": [
+      "Lagcm;->n(FFF)F"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.speed.custom.ServerSideMaxSpeedFeatureFlagFingerprint": [
+      "Laptd;->bg()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.speed.custom.SpeedArrayGeneratorFingerprint": [
+      "Larku;->a(Lalno;)[Lbowt;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.speed.custom.SpeedsFloatArrayField": [
+      "Lalne;->a:[F"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.speed.custom.TapAndHoldSpeedFingerprint": [
+      "Loho;->run()V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.speed.remember.SpeedmasterSetSpeedMethod": [
+      "Lasts;->U(F)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.speed.remember.SpeedmasterStartFingerprint": [
+      "Lmrz;->G(I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.videoid.BackgroundVideoIdGetterMethods": [
+      "Lalns;->M()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.videoid.BackgroundVideoIdMethod": [
+      "Ljrb;->h(Larmw;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.videoid.ForegroundVideoIdFingerprint": [
+      "Lasdf;->k(Larmw;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.videoid.PlayerResponseModel_getVideoId": [
+      "Lalno;->M()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.videoid.VideoIdBackgroundPlayFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.video.videoid.VideoIdFingerprint": [
+      "Latgc;->N(Lalno;Ljava/lang/String;)Latgb;"
+    ]
+  },
+  "schema": 1,
+  "sha256": "4f94ce0a967f9a78d12d2df04fa8309a82f24645b5b1bee0404dd93c8e855dba",
+  "version": "21.45.82"
+}

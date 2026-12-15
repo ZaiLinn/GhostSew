@@ -1,0 +1,1500 @@
+{
+  "app": "music",
+  "checks": {
+    "io.github.nexalloy.morphe.music.ad.AdOverlayInflateFingerprint": [
+      "Labla;->c()V"
+    ],
+    "io.github.nexalloy.morphe.music.ad.AdOverlayViewLookupMethod": [
+      "Landroid/widget/FrameLayout;->findViewById(I)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.music.ad.FloatingLayoutFingerprint": [
+      "Lcom/google/android/apps/youtube/music/activities/MusicActivity;->d()Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.music.ad.GetPremiumSetVisibilityMethod": [
+      "Landroid/view/View;->setVisibility(I)V"
+    ],
+    "io.github.nexalloy.morphe.music.ad.GetPremiumViewField": [
+      "Lizn;->D:Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.music.ad.HideGetPremiumFingerprint": [
+      "Lizn;->l()V"
+    ],
+    "io.github.nexalloy.morphe.music.ad.MembershipSettingsFingerprint": [
+      "Laidl;->am()Ljava/lang/CharSequence;"
+    ],
+    "io.github.nexalloy.morphe.music.ad.ShowVideoAds": [
+      "Lacnq;->d(Z)V"
+    ],
+    "io.github.nexalloy.morphe.music.ad.ShowVideoAdsFingerprint": [
+      "Lackr;->bx(Lacom;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.audioducking.AudioFocusChangeFingerprint": [
+      "Laazm;->onAudioFocusChange(I)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.audioducking.AudioFocusRequestConstructor": [
+      "Lbms;-><init>(Landroid/media/AudioManager$OnAudioFocusChangeListener;Landroid/os/Handler;Landroidx/media/AudioAttributesCompat;Z)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.audioducking.AudioFocusRequestFingerprint": [
+      "Laagl;->run()V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.automaticmix.AutoplayLaneHasMixField": [
+      "Liey;->n:Z"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.automaticmix.AutoplayLaneMethods": [
+      "Laboe;->hf(IILjava/util/Collection;)V",
+      "Laboe;->hg(I)I",
+      "Laboe;->hm(III)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.automaticmix.EndlessQueueStateField": [
+      "Liey;->f:Lawwm;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.automaticmix.MusicPlaybackQueueFingerprint": [
+      "Liey;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.automaticmix.ParsedMixFields": [
+      "Ltvw;->a:I",
+      "Ltvw;->c:Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.automaticmix.PlaybackStartDescriptorToStringFingerprint": [
+      "Labsr;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.automaticmix.QueueLoadFingerprint": [
+      "Liey;->K(Lapfm;Ltvw;Laboo;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.automaticmix.QueueRestoreFingerprint": [
+      "Liey;->m(Ljava/util/List;Ljava/util/List;ILaboo;)Z"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.automaticmix.QueueWatchReplyFingerprint": [
+      "Liey;->v(Lwhm;Laboo;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.automaticmix.SetEndlessQueueMethod": [
+      "Lawwm;->ku(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.automaticmix.SingleSongPlaybackIds": [
+      "Labsr;->u()Ljava/lang/String;",
+      "Labsr;->w()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.automaticmix.WatchReplyEventConstructorFingerprint": [
+      "Labdv;-><init>(Labsr;Lwhm;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.dislikeredirection.DislikeCommandFactoryMethod": [
+      "Libw;->c(Labzi;Labsr;Ljava/util/Map;)Labzj;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.dislikeredirection.DislikeNavigateMethods": [
+      "Lacan;->i(Labzj;)V",
+      "Lihz;->i(Labzj;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.dislikeredirection.DislikeSkipMethods": [
+      "Laaea;->I(Lakgm;Ljava/util/Map;)V",
+      "Lhhw;->onClick(Landroid/view/View;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.dislikeredirection.NotificationLikeButtonControllerClinitFingerprint": [
+      "Licd;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.dislikeredirection.NotificationLikeButtonOnClickListenerFingerprint": [
+      "Licd;->f(Lamvu;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.ElementsAndroidContextField": [
+      "Lfim;->a:Landroid/content/Context;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.ElementsDrawableNameFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.music.interaction.downloads.ElementsGlideImageConverterMethod": [
+      "Lnnr;->a(Lfim;Lnpv;Ljava/lang/Object;Ljava/lang/String;Lmhs;Lmli;Ljava/util/List;)Lfie;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.ElementsGlideImageSourceField": [
+      "Lnnp;->r:Lnam;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.ElementsImageTargetFingerprint": [
+      "Lnnt;->r(Landroid/graphics/drawable/Drawable;Lnam;Lnrk;)Landroid/graphics/drawable/Drawable;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.ElementsSourceResourceIdMethod": [
+      "Lnni;->b(Landroid/content/Context;Lnam;)I"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.GlideImageFingerprint": [
+      "Lnnp;-><init>()V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicDownloadCompletedNotificationFingerprint": [
+      "Lhwn;->h(Lhwb;Laxah;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicDownloadQualityLabelFingerprint": [
+      "Laayz;->b(Laosu;)I"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicDownloadQualitySettingFingerprint": [
+      "Lcom/google/android/apps/youtube/music/settings/fragment/OfflineSettingsFragmentCompat;->onCreatePreferences(Landroid/os/Bundle;Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicDownloadStreamPairConstructor": [
+      "Lxvd;-><init>(Lwhw;Lwhw;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicDownloadStreamPairFields": [
+      "Lxvd;->a:Ljava/lang/Object;",
+      "Lxvd;->b:Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicDownloadStreamPairFingerprint": [
+      "Labdx;->i(Lwkf;Lwjy;IILaook;ZLjava/lang/String;)Lxvd;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicFormatTypeMapsFingerprint": [
+      "Laayz;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicGeneratedRegistryFingerprint": [
+      "Lcom/google/protobuf/ExtensionRegistryLite;->getGeneratedRegistry()Lcom/google/protobuf/ExtensionRegistryLite;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicMenuBottomSheetItemsFingerprint": [
+      "Ljcr;->l()Ladrc;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicMenuBottomSheetLayoutFingerprint": [
+      "Ljcr;->k()I"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicMenuBottomSheetMenuField": [
+      "Ljcq;->m:Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicMenuItemClickFingerprint": [
+      "Ljfp;->onClick(Landroid/view/View;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicMenuItemDefaultInstance": [
+      "Lanqk;->a:Lanqk;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicMenuItemField": [
+      "Ljfp;->c:Lanqk;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicMenuItemFingerprint": [
+      "Ljfp;->e()V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicOfflineCommandDefaultInstance": [
+      "Lakgm;->a:Lakgm;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicOfflinePlayerResponseFingerprint": [
+      "Labwd;->e(Laayv;)Lwkk;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicOfflinePlaylistEndpointFingerprint": [
+      "Lgxv;->c(Lakgm;Ljava/util/Map;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicOfflineQualityValueFingerprint": [
+      "Laayz;->a(Laosu;I)I"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicOfflineSettingsConstructorFingerprint": [
+      "Laauj;-><init>(Landroid/content/SharedPreferences;Lvzm;ILaayr;Labkx;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicOfflineStateDefaultInstance": [
+      "Laorm;->a:Laorm;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicOfflineUpsellCommandField": [
+      "Lhau;->b:Lakgm;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicOfflineUpsellDefaultInstance": [
+      "Lamku;->a:Lamku;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicOfflineUpsellResponseFingerprint": [
+      "Lhau;->a(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicOfflineVideoEndpointCommandDefaultInstance": [
+      "Lakgm;->a:Lakgm;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicOfflineVideoEndpointConstructorFingerprint": [
+      "Lgxw;-><init>(Lawxv;Lxhn;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicOfflineVideoEndpointFingerprint": [
+      "Lgxw;->c(Lakgm;Ljava/util/Map;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicOfflineabilityDefaultInstance": [
+      "Laosx;->a:Laosx;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicPlayerResponseGetterFingerprint": [
+      "Lwkn;->u()Lamfw;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicPlayerResponseModelFromBytesFingerprint": [
+      "Lwkn;->aj([BJ)Lwkk;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicProtobufParseByteArrayFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicProtobufParseFromWithRegistryFingerprint": [
+      "Lairp;->parseFrom(Lairp;[BLcom/google/protobuf/ExtensionRegistryLite;)Lairp;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicResolveCommandFingerprint": [
+      "Lvxv;->c(Lakgm;Ljava/util/Map;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicSaveOfflinePlaylistCallFingerprint": [
+      "Lgxv;->g(Laoqt;Ljava/util/Map;Laosx;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicSaveOfflinePlaylistMethod": [
+      "Lhoz;->c(Ljava/lang/String;Laosx;Ltrn;Lxho;Laooi;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicSaveOfflineVideoMethod": [
+      "Lhph;->e(Ljava/lang/String;Laosx;Lxho;Laooi;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicSaveTrackFingerprint": [
+      "Lhph;->e(Ljava/lang/String;Laosx;Lxho;Laooi;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicStreamingDataConstructorFingerprint": [
+      "Lwkf;-><init>(Lcom/google/protos/youtube/api/innertube/StreamingDataOuterClass$StreamingData;Lamfz;[BLaowz;JJLwjz;Ljava/lang/String;IZZLemp;ZZ)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicStreamingDataFormatStreamsField": [
+      "Lwkf;->r:Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicStreamingDataToStringFingerprint": [
+      "Lwkf;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicTrackActionsControllerFingerprint": [
+      "Lhph;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicTrackStoreConstructorFingerprint": [
+      "Lhrt;-><init>(Landroid/content/Context;Lhss;Lmel;Ljava/util/concurrent/Executor;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicTrackStoreIsDownloadCompleteMethod": [
+      "Lhrt;->s(Lhwb;)Z"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicTrackStoreReadStateMethod": [
+      "Lhrt;->g(Ljava/lang/String;)Lcom/google/common/util/concurrent/ListenableFuture;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicUpdateOfflineVideoPolicyFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicUpdateOfflineVideoPolicyMethods": [
+      "Laaoh;->d(Laauq;JLaorm;Laaqu;)V",
+      "Laats;->g(Laauq;JLaorm;Laaqu;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicVideoAlreadySavedFingerprint": [
+      "Lhpe;->a(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicVideoAlreadySavedToastMethod": [
+      "Lgnv;->i(I)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.downloads.MusicVideoAlreadySavedVideoIdField": [
+      "Lhpe;->c:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.likefilter.QueueEnqueueSuccessFingerprint": [
+      "Lifb;->b(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.likefilter.QueueEnqueueSuccessItemsField": [
+      "Lihn;->a:Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.loop.MedialibPlayerSeekToFingerprint": [
+      "Lyto;->r(JLaqam;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.loop.TimeBarDrawFingerprint": [
+      "Lcom/google/android/apps/youtube/music/watchpage/MusicPlaybackControlsTimeBar;->draw(Landroid/graphics/Canvas;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.loop.TimeBarSeekbarRectField": [
+      "Lcom/google/android/apps/youtube/music/watchpage/MusicPlaybackControlsTimeBar;->o:Landroid/graphics/Rect;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.loop.TimeBarSetScrubPositionFingerprint": [
+      "Lcom/google/android/apps/youtube/music/watchpage/MusicPlaybackControlsTimeBar;->c(F)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.loop.TimeLabelFormatter": [
+      "Lidm;->a(J)Ljava/lang/CharSequence;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.remember.repeatstate.RepeatOffField": [
+      "Liek;->a:Liek;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.remember.repeatstate.RepeatResetMethod": [
+      "Laeme;->w(Liek;Z)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.remember.repeatstate.RepeatTrackFingerprint": [
+      "Lijp;->i(Labsr;Lhzn;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.remember.repeatstate.RepeatTrackLegacyFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.music.interaction.remember.shufflestate.ShuffleApplyFingerprint": [
+      "Ljuf;->g(Lifp;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.remember.shufflestate.ShuffleEnumFingerprint": [
+      "Lifp;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.remember.shufflestate.ShuffleOnClickFingerprint": [
+      "Lhzk;->onClick(Landroid/view/View;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.remember.shufflestate.ShuffleStateGetter": [
+      "Ljuf;->b()Lifp;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.trackswipe.TrackPagerControllerConstructorFingerprint": [
+      "Ljtz;-><init>(Landroid/widget/FrameLayout;Landroid/widget/FrameLayout;Lce;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lhgf;Lauyl;Lojz;Ljuf;Ljqt;Lauyl;Lauyl;Lavxg;Ljqq;Lauyl;Lvyx;)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.trackswipe.ViewPagerSetUserInputEnabledFingerprint": [
+      "Landroidx/viewpager2/widget/ViewPager2;->h(Z)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.animatedartwork.PlayerThumbnailField": [
+      "Lhyo;->b:Lcom/google/android/apps/youtube/music/ui/image/AutoCropImageView;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.buttons.action.ButtonProtoBufferGetterFingerprint": [
+      "Lmhs;->c()[B"
+    ],
+    "io.github.nexalloy.morphe.music.layout.buttons.action.TreeNodeListFingerprint": [
+      "Lnvs;->aC(Lfim;)Lfih;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.buttons.action.TreeNodeListHelperConstructorFingerprint": [
+      "Laelk;-><init>(Lmhm;Lmzh;Lnqq;ILkmm;I)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.buttons.action.TreeNodeListHelperParentFingerprint": [
+      "Laelk;->a(Lfim;Lnpv;)Lfih;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.buttons.navigation.NavigationAddTabMethod": [
+      "Lcom/google/android/material/tabs/TabLayout;->g(Lafnr;IZ)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.buttons.navigation.NavigationEnumMethod": [
+      "Laltd;->a(I)Laltd;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.buttons.navigation.NavigationTabViewField": [
+      "Lafnr;->g:Lafnt;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.buttons.navigation.TabLayoutTextFingerprint": [
+      "Lhmv;->a(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.captions.CaptionSelectionReasonField": [
+      "Labdk;->d:I"
+    ],
+    "io.github.nexalloy.morphe.music.layout.captions.HasDefaultTrackField": [
+      "Lapaz;->h:Z"
+    ],
+    "io.github.nexalloy.morphe.music.layout.captions.HasDefaultTrackOwnerFields": [
+      "Lacft;->o:Lachp;",
+      "Lachp;->b:Lapaz;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.captions.SetCaptionTrackFingerprint": [
+      "Lacft;->n(Labdk;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.captions.SubtitleTrackIsDisableOptionMethod": [
+      "Lachn;->g()Z"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.flyoutmenu.EndButtonsContainerFingerprint": [
+      "Ljhd;-><init>(Landroid/content/Context;Lgij;Lvyb;Ljcs;Lhhz;Ljln;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.flyoutmenu.MenuItemFingerprint": [
+      "Ljfp;->e()V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.flyoutmenu.MenuItemIconFingerprint": [
+      "Ljfp;->f()V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.general.AudioVideoSwitchPillContainerFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.music.layout.hide.general.AudioVideoSwitchPillMethods": [
+      "Lcom/google/android/apps/youtube/music/watch/WatchFragment;->onCreateView(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;",
+      "Lhyo;-><init>(Landroid/content/Context;Lxho;Labiv;Lhdc;Lvyb;Lids;Ljln;Labpm;Lhgg;Laepz;Lijc;Lauyl;Lafch;Lojz;Lhza;Lch;Lblc;Lawwm;Lacjc;Ljom;Laehm;Lvyx;Lvyx;Lauyl;Lkmm;Lizq;Lauyl;)V",
+      "Ljsi;-><init>(Lcom/google/android/apps/youtube/music/watchpage/ui/WatchWhileLayout;Lvyx;Lce;Lauyl;Lavxg;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lhqd;Ljrw;Ljqz;Lhgd;Lxst;Lauyl;Lauyl;Lauyl;Lauyl;Lzsw;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lxtc;Ljrj;Lauyl;ILjln;Lacjc;Lauyl;Ljcu;Lawxv;Lawxv;Lauyl;Lauyl;Laepz;Lauyl;Lauyl;Lauyl;Ljln;Lhjn;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Ljava/util/concurrent/Executor;Lauyl;Lauyl;Lauyl;Lblc;Lauyl;Lauyl;Lvyx;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.general.ChipCloudFingerprint": [
+      "Ljex;-><init>(Landroid/content/Context;Ladsk;Lahop;Laief;Laehm;Lvyx;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.general.ChipCloudInflateHelperMethod": [
+      "Landroid/view/View;->inflate(Landroid/content/Context;ILandroid/view/ViewGroup;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.general.ChipCloudSetHeightFingerprint": [
+      "Ljex;->f(I)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.general.InformationButtonFingerprint": [
+      "Lvqc;->H(Landroid/content/Context;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.general.InformationButtonMethod": [
+      "Lvqc;->H(Landroid/content/Context;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.general.MusicShelfItemsField": [
+      "Laohn;->j:Laisg;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.general.MusicShelfItemsFingerprint": [
+      "Ljbq;->v(Laohn;)Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.general.MusicShelfSearchHistoryField": [
+      "Laohp;->i:Lalry;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.general.MusicShelfSuggestedSearchField": [
+      "Laohp;->h:Lapzj;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.general.NewButtonFingerprint": [
+      "Lgra;->onCreateView(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.general.OverlayQueueLoopButtonFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.music.layout.hide.general.OverlayQueueLoopButtonMethods": [
+      "Lhyo;-><init>(Landroid/content/Context;Lxho;Labiv;Lhdc;Lvyb;Lids;Ljln;Labpm;Lhgg;Laepz;Lijc;Lauyl;Lafch;Lojz;Lhza;Lch;Lblc;Lawwm;Lacjc;Ljom;Laehm;Lvyx;Lvyx;Lauyl;Lkmm;Lizq;Lauyl;)V",
+      "Lhyr;-><init>(Lhyo;Lce;Lacay;Labrx;Lch;Laepz;Lawxv;Lxho;Lhhz;Lauyl;Lyhk;Ljava/util/concurrent/ScheduledExecutorService;Ljava/util/concurrent/Executor;Lavxg;Labiv;Lauyl;Lauyl;Lacjc;Lauyl;Laddk;Ljln;Ligg;Lafbt;Ljqt;Lvyx;Labus;Lhjn;Lvyx;Lvyx;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.general.OverlayQueueShuffleButtonFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.music.layout.hide.general.OverlayQueueShuffleButtonMethods": [
+      "Lhyo;-><init>(Landroid/content/Context;Lxho;Labiv;Lhdc;Lvyb;Lids;Ljln;Labpm;Lhgg;Laepz;Lijc;Lauyl;Lafch;Lojz;Lhza;Lch;Lblc;Lawwm;Lacjc;Ljom;Laehm;Lvyx;Lvyx;Lauyl;Lkmm;Lizq;Lauyl;)V",
+      "Lhyr;-><init>(Lhyo;Lce;Lacay;Labrx;Lch;Laepz;Lawxv;Lxho;Lhhz;Lauyl;Lyhk;Ljava/util/concurrent/ScheduledExecutorService;Ljava/util/concurrent/Executor;Lavxg;Labiv;Lauyl;Lauyl;Lacjc;Lauyl;Laddk;Ljln;Ligg;Lafbt;Ljqt;Lvyx;Labus;Lhjn;Lvyx;Lvyx;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.general.PlaybackQueueLoopButtonFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.music.layout.hide.general.PlaybackQueueLoopButtonMethods": [
+      "Lcom/google/android/apps/youtube/music/watchpage/MusicPlaybackControls;->onFinishInflate()V",
+      "Ljqy;-><init>(Lcom/google/android/apps/youtube/music/watchpage/MusicPlaybackControls;Lacay;Labrx;Lch;Lyhk;Ljava/util/concurrent/ScheduledExecutorService;Ljava/util/concurrent/Executor;Ligg;Lafbt;Lvyx;Labus;Lhjn;Lvyx;Lvyx;Lrsb;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.general.PlaybackQueueShuffleButtonFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.music.layout.hide.general.PlaybackQueueShuffleButtonMethods": [
+      "Lcom/google/android/apps/youtube/music/watchpage/MusicPlaybackControls;->onFinishInflate()V",
+      "Ljqy;-><init>(Lcom/google/android/apps/youtube/music/watchpage/MusicPlaybackControls;Lacay;Labrx;Lch;Lyhk;Ljava/util/concurrent/ScheduledExecutorService;Ljava/util/concurrent/Executor;Ligg;Lafbt;Lvyx;Labus;Lhjn;Lvyx;Lvyx;Lrsb;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.general.ProtoListMutableCopyFingerprint": [
+      "Laisg;->e(I)Laisg;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.general.SearchSuggestionsRenderFingerprint": [
+      "Liqu;->j(Lamhk;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.general.SearchSuggestionsWrapperConstructor": [
+      "Lwhh;-><init>(Laqac;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.general.SectionListItemRendererFingerprint": [
+      "Lwhh;->c(Laqaj;)Lj$/util/Optional;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.notifications.TopBarBadgeUpdateFingerprint": [
+      "Lhlq;->a(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.notifications.TopBarMenuItemAddFingerprint": [
+      "Lhng;->a(Landroid/view/Menu;Lajxd;Lj$/util/Optional;II)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.notifications.TopBarMenuItemViewFactoryFingerprint": [
+      "Lhnh;->a()Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.settingsmenu.PreferenceSetTitleFingerprint": [
+      "Landroidx/preference/Preference;->Q(Ljava/lang/CharSequence;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.settingsmenu.PreferenceSetVisibleFingerprint": [
+      "Landroidx/preference/Preference;->R(Z)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.settingsmenu.PreferenceSetVisibleMethod": [
+      "Landroidx/preference/Preference;->R(Z)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.settingsmenu.PreferenceVisibleField": [
+      "Landroidx/preference/Preference;->z:Z"
+    ],
+    "io.github.nexalloy.morphe.music.layout.hide.settingsmenu.SettingsHeadersOnCreatePreferencesFingerprint": [
+      "Lcom/google/android/apps/youtube/music/settings/fragment/SettingsHeadersFragment;->onCreatePreferences(Landroid/os/Bundle;Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.lyrics.EngagementPanelControllerFingerprint": [
+      "Lvpj;->f(Lakgm;Lvoq;ZZ)Lvos;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.lyrics.LyricsPanelIdentifierHelperMethod": [
+      "Lwbv;->o(Lalel;)Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.lyrics.LyricsTabClass": [
+      "Lamko;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.lyrics.LyricsTabModelRendererField": [
+      "Lxkc;->b:Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.lyrics.LyricsTabRendererClass": [
+      "Laqvb;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.lyrics.LyricsTabbedViewField": [
+      "Ljkv;->a:Lcom/google/android/apps/youtube/music/ui/tabs/TabbedView;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.lyrics.LyricsTabsBuilderAddTabMethod": [
+      "Lairh;->bB(Lamko;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.lyrics.PanelIdentifierFingerprint": [
+      "Lvoi;->aw()V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.lyrics.SideloadedWatchNextResponseFingerprint": [
+      "Liiy;->a(Landroid/content/Context;Lhef;ILaqky;)Lcom/google/common/util/concurrent/ListenableFuture;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.lyrics.TabControllerAddTabFingerprint": [
+      "Ljkv;->o(Lxkc;Landroid/view/View;Landroid/view/View;Laecq;I)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.lyrics.TabControllerRemoveTabFingerprint": [
+      "Ljkv;->p(Lxkc;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.lyrics.TabModelConstructorFingerprint": [
+      "Lxkc;-><init>(Laqvb;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.lyrics.TabbedViewTabSelectedFingerprint": [
+      "Lcom/google/android/apps/youtube/music/ui/tabs/TabbedView;->q(I)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.miniplayer.ColdStartMiniplayerTextFingerprint": [
+      "Ljri;->a(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.miniplayer.InteractionLoggingEnumFingerprint": [
+      "Lamok;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.miniplayer.MiniPlayerConstructorFingerprint": [
+      "Ljsi;-><init>(Lcom/google/android/apps/youtube/music/watchpage/ui/WatchWhileLayout;Lvyx;Lce;Lauyl;Lavxg;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lhqd;Ljrw;Ljqz;Lhgd;Lxst;Lauyl;Lauyl;Lauyl;Lauyl;Lzsw;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lxtc;Ljrj;Lauyl;ILjln;Lacjc;Lauyl;Ljcu;Lawxv;Lawxv;Lauyl;Lauyl;Laepz;Lauyl;Lauyl;Lauyl;Ljln;Lhjn;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Ljava/util/concurrent/Executor;Lauyl;Lauyl;Lauyl;Lblc;Lauyl;Lauyl;Lvyx;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.miniplayer.MiniPlayerDefaultTextFingerprint": [
+      "Ljsi;->t()V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.miniplayer.MinimizedPlayerFingerprint": [
+      "Lijp;->i(Labsr;Lhzn;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.miniplayer.MiniplayerResetColorsFingerprint": [
+      "Ljsi;->E()V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.miniplayer.MppWatchWhileLayoutFingerprint": [
+      "Lcom/google/android/apps/youtube/music/watchpage/ui/WatchWhileLayout;->au()V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.miniplayer.MusicActivityWidgetFingerprint": [
+      "Lcom/google/android/apps/youtube/music/activities/MusicActivity;->onCreate(Landroid/os/Bundle;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.miniplayer.NavigationBarTabLayoutFingerprint": [
+      "Lhnc;->q()V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.miniplayer.PlayerPageBehaviorFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.music.layout.miniplayer.PlayerPageBehaviorInterceptTouchEventFingerprint": [
+      "Lcom/google/android/apps/youtube/music/watchpage/ui/PlayerPageBehavior;->onInterceptTouchEvent(Landroidx/coordinatorlayout/widget/CoordinatorLayout;Landroid/view/View;Landroid/view/MotionEvent;)Z"
+    ],
+    "io.github.nexalloy.morphe.music.layout.miniplayer.PlayerPageBehaviorTouchEventFingerprint": [
+      "Lcom/google/android/apps/youtube/music/watchpage/ui/PlayerPageBehavior;->onTouchEvent(Landroidx/coordinatorlayout/widget/CoordinatorLayout;Landroid/view/View;Landroid/view/MotionEvent;)Z"
+    ],
+    "io.github.nexalloy.morphe.music.layout.miniplayer.SwitchToggleColorFingerprint": [
+      "Ljsi;->G(Lizp;J)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.miniplayer.SwitchToggleColorLegacyFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.music.layout.miniplayer.SwitchToggleColorParentFingerprint": [
+      "Ljsi;->x(Lizp;J)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.miniplayer.WarmStartMiniplayerTextFingerprint": [
+      "Ljtb;->b(Landroid/view/View;I)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.miniplayer.WatchWhileDismissedFingerprint": [
+      "Lhjn;->n()V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.miniplayer.WatchWhileLayoutFingerprint": [
+      "Lcom/google/android/apps/youtube/music/watchpage/ui/WatchWhileLayout;->E()V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.miniplayer.WatchWhileLayoutRequestPlayerStateFingerprint": [
+      "Lcom/google/android/apps/youtube/music/watchpage/ui/WatchWhileLayout;->P(Lhzi;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.miniplayer.WatchWhileLayoutSetPlayerStateFingerprint": [
+      "Lcom/google/android/apps/youtube/music/watchpage/ui/WatchWhileLayout;->I(Lhzi;F)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.sponsorblock.MusicRemoveOfflineTrackActionFingerprint": [
+      "Lhph;->c(Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.sponsorblock.MusicRemoveOfflineTrackFingerprint": [
+      "Lhws;->b(Ljava/lang/String;Ljava/lang/String;)Lavwv;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.sponsorblock.MusicTimeBarDrawFingerprint": [
+      "Lcom/google/android/apps/youtube/music/watchpage/MusicPlaybackControlsTimeBar;->draw(Landroid/graphics/Canvas;)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.sponsorblock.MusicTimeBarOnMeasureFingerprint": [
+      "Lcom/google/android/apps/youtube/music/watchpage/MusicPlaybackControlsTimeBar;->onMeasure(II)V"
+    ],
+    "io.github.nexalloy.morphe.music.layout.sponsorblock.MusicTimeBarRectField": [
+      "Lcom/google/android/apps/youtube/music/watchpage/MusicPlaybackControlsTimeBar;->o:Landroid/graphics/Rect;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.sponsorblock.OfflineTrackActionGuardField": [
+      "Lhph;->r:Lteh;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.sponsorblock.OfflineTrackActionGuardMethod": [
+      "Lteh;->k()Z"
+    ],
+    "io.github.nexalloy.morphe.music.layout.startpage.ActiveRootTagOwnerFields": [
+      "Lggh;->c:Lhmu;",
+      "Lhmu;->c:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.startpage.ColdStartUpFingerprint": [
+      "Ljqq;->g()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.layout.startpage.OpenInLibraryTabFingerprint": [
+      "Lggh;->r(Ljava/lang/String;)Z"
+    ],
+    "io.github.nexalloy.morphe.music.misc.album.AlbumCommandDefaultInstanceField": [
+      "Lakgm;->a:Lakgm;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.album.AlbumGeneratedRegistryFingerprint": [
+      "Lcom/google/protobuf/ExtensionRegistryLite;->getGeneratedRegistry()Lcom/google/protobuf/ExtensionRegistryLite;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.album.AlbumMessageClass": [
+      "Lairp;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.album.AlbumMessageParser": [
+      "Lairp;->parseFrom(Lairp;[BLcom/google/protobuf/ExtensionRegistryLite;)Lairp;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.album.AlbumWatchNextResponseClass": [
+      "Lamkl;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.album.AlbumWatchNextResponseDefaultInstanceField": [
+      "Lamkl;->a:Lamkl;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.album.CommandResolverFingerprint": [
+      "Lvxv;->c(Lakgm;Ljava/util/Map;)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.album.WatchEndpointCommandBuilderFingerprint": [
+      "Labtk;->p(Ljava/lang/String;Ljava/lang/String;IFLjava/lang/String;Ljava/lang/String;Z)Lairj;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.album.WatchNextResponseModelConstructorFingerprint": [
+      "Lwhm;-><init>(Lamkl;)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audio.AllowExclusiveAudioPlaybackFingerprint": [
+      "Ljqt;->G()Z"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audio.AllowExclusiveAudioPlaybackLegacyFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.music.misc.audio.ExternalAudioRestrictionFingerprint": [
+      "Lgfu;->a(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audio.ExternalAudioRestrictionMethod": [
+      "Lhpo;->t(Lwkk;)Z"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.AccountPreferencesConstructorFingerprint": [
+      "Ljns;-><init>(Lzza;Landroid/content/SharedPreferences;)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.AccountSharedPreferencesGetBooleanFingerprint": [
+      "Ljns;->getBoolean(Ljava/lang/String;Z)Z"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.AudioVideoMediaTransportCallbacks": [
+      "Ley;->onPause()V",
+      "Ley;->onPlay()V",
+      "Ley;->onSeekTo(J)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.AudioVideoNativeToggleFingerprint": [
+      "Lhzr;->d()V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.AudioVideoSwitchPillContainerMethods": [
+      "Lcom/google/android/apps/youtube/music/watch/WatchFragment;->onCreateView(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;",
+      "Lhyo;-><init>(Landroid/content/Context;Lxho;Labiv;Lhdc;Lvyb;Lids;Ljln;Labpm;Lhgg;Laepz;Lijc;Lauyl;Lafch;Lojz;Lhza;Lch;Lblc;Lawwm;Lacjc;Ljom;Laehm;Lvyx;Lvyx;Lauyl;Lkmm;Lizq;Lauyl;)V",
+      "Ljsi;-><init>(Lcom/google/android/apps/youtube/music/watchpage/ui/WatchWhileLayout;Lvyx;Lce;Lauyl;Lavxg;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lhqd;Ljrw;Ljqz;Lhgd;Lxst;Lauyl;Lauyl;Lauyl;Lauyl;Lzsw;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lxtc;Ljrj;Lauyl;ILjln;Lacjc;Lauyl;Ljcu;Lawxv;Lawxv;Lauyl;Lauyl;Laepz;Lauyl;Lauyl;Lauyl;Ljln;Lhjn;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Lauyl;Ljava/util/concurrent/Executor;Lauyl;Lauyl;Lauyl;Lblc;Lauyl;Lauyl;Lvyx;)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.AudioVideoSwitchPillReceiverFields": [
+      "Lcom/google/android/apps/youtube/music/watch/WatchFragment;->A:Lhyo;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.AudioVideoSwitchSetAvailableFingerprint": [
+      "Lhzw;->j(Z)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.AudioVideoSwitchViewOnFinishInflateFingerprint": [
+      "Lcom/google/android/apps/youtube/music/player/audiovideoswitcher/ui/AudioVideoSwitcherToggleView;->onFinishInflate()V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.AudioVideoUnavailableFingerprint": [
+      "Lhzr;->c()V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.GeneratedRegistryFingerprint": [
+      "Lcom/google/protobuf/ExtensionRegistryLite;->getGeneratedRegistry()Lcom/google/protobuf/ExtensionRegistryLite;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.NativeAudioVideoSwitchAllowed": [
+      "Lhzr;->g()Z"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueCommandClass": [
+      "Lakgm;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueCommandDefaultInstanceField": [
+      "Lakgm;->a:Lakgm;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueCommandParser": [
+      "Lairp;->parseFrom(Lairp;[BLcom/google/protobuf/ExtensionRegistryLite;)Lairp;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueDisplayFields": [
+      "Lifd;->f:Lifi;",
+      "Lifd;->v:Lifi;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueEnqueueFingerprint": [
+      "Lifd;->c(Lakgm;)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueExecutorField": [
+      "Lifd;->b:Ljava/util/concurrent/Executor;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueItemClass": [
+      "Libm;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueItemVideoIdMethod": [
+      "Labpg;->t()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueLaneClass": [
+      "Ltab;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueLaneListenerClass": [
+      "Ltaa;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueLaneMethod": [
+      "Labor;->d(I)Ltab;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueLaneMoveMethod": [
+      "Ltab;->j(II)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueListenerAttachMethod": [
+      "Ltab;->hM(Ltaa;)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueLocalModeField": [
+      "Labom;->a:Labom;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueManagerClass": [
+      "Lifd;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueManagerConstructor": [
+      "Lifd;-><init>(Ljava/util/concurrent/Executor;Labor;Lawxv;Lawxv;Ljqt;Ltak;Lafbt;Lhgf;Lawxv;Lawxv;Lch;Ljqq;Libw;Ljqt;Lauyl;Livm;Lauyl;Lafcd;Lvyx;Lawwm;)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueRemoveMethod": [
+      "Lifd;->e(Libm;)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueStorageClass": [
+      "Labor;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueStorageCurrentIndexMethod": [
+      "Labor;->a()I"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueStorageField": [
+      "Lifd;->c:Labor;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueStorageItemsMethod": [
+      "Labor;->o(I)Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.audiovideoswitch.QueueStorageModeMethod": [
+      "Labor;->f()Labom;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.backgroundplayback.BackgroundPlaybackDisableFingerprint": [
+      "Laanf;->n(Lamfo;)Z"
+    ],
+    "io.github.nexalloy.morphe.music.misc.backgroundplayback.KidsBackgroundPlaybackPolicyControllerFingerprint": [
+      "Ljpy;->c(ILhzi;Z)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.debugging.HotBooleanFeatureFlag": [
+      "Lvyx;->m(IJ)Z"
+    ],
+    "io.github.nexalloy.morphe.music.misc.debugging.HotDoubleFeatureFlag": [
+      "Lvyx;->b(IJ)D"
+    ],
+    "io.github.nexalloy.morphe.music.misc.debugging.HotLongFeatureFlag": [
+      "Lvyx;->d(IJ)J"
+    ],
+    "io.github.nexalloy.morphe.music.misc.fix.offlinerefresh.OfflineBackgroundTaskControllerRun": [
+      "Lsws;->a(Ljava/lang/String;Landroid/os/Bundle;)I"
+    ],
+    "io.github.nexalloy.morphe.music.misc.fix.offlinerefresh.OfflineBlockableGuard": [
+      "Lmfq;->b()V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.fix.offlinerefresh.OfflineMarkThreadBlockable": [
+      "Lmfq;->c()V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.fix.offlinerefresh.OfflineNativeListeningDecorator": [
+      "Lcom/google/common/util/concurrent/MoreExecutors;->a(Ljava/util/concurrent/ExecutorService;)Lahpc;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.fix.offlinerefresh.OfflineProviderGet": [
+      "Lawxv;->ix()Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.fix.offlinerefresh.OfflineRefreshTask": [
+      "Laaha;->a(Landroid/os/Bundle;)I"
+    ],
+    "io.github.nexalloy.morphe.music.misc.fix.offlinerefresh.OfflineRefreshTaskClass": [
+      "Laaha;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.fix.offlinerefresh.OfflineRegistryLookup": [
+      "Lkmm;->T(Ljava/lang/String;)Lswu;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.fix.offlinerefresh.OfflineRegistryProvider": [
+      "Lsws;->b:Lawxv;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.fix.offlinerefresh.OfflineWorkerControllerProvider": [
+      "Lcom/google/android/libraries/youtube/common/backgroundtask/workmanager/BackgroundTaskWorker;->e:Lawxv;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.fix.offlinerefresh.OfflineWorkerExecutorProvider": [
+      "Lcom/google/android/libraries/youtube/common/backgroundtask/workmanager/BackgroundTaskWorker;->h:Lawxv;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.fix.offlinerefresh.OfflineWorkerParameters": [
+      "Ldwc;->b:Landroidx/work/WorkerParameters;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.fix.offlinerefresh.OfflineWorkerTags": [
+      "Landroidx/work/WorkerParameters;->c:Ljava/util/Set;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.mediasession.MediaSessionSetPlaybackStateFingerprint": [
+      "Lfg;->l(Landroid/support/v4/media/session/PlaybackStateCompat;)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.musiclinks.CommandCreateBuilderMethod": [
+      "Lairp;->createBuilder()Lairh;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.musiclinks.CommandSetExtensionMethod": [
+      "Lairj;->e(Laiqy;Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.musiclinks.QueueAddEndpointDefaultInstanceField": [
+      "Lapnh;->a:Lapnh;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.musiclinks.QueueAddEndpointExtensionField": [
+      "Lapnh;->b:Lairn;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.quic.CronetEngineBuilderFingerprint": [
+      "Lorg/chromium/net/CronetEngine$Builder;->enableQuic(Z)Lorg/chromium/net/CronetEngine$Builder;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.quic.ExperimentalCronetEngineBuilderFingerprint": [
+      "Lorg/chromium/net/ExperimentalCronetEngine$Builder;->enableQuic(Z)Lorg/chromium/net/ExperimentalCronetEngine$Builder;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.settings.GoogleApiActivityClass": [
+      "Lcom/google/android/gms/common/api/GoogleApiActivity;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.settings.GoogleApiActivityFingerprint": [
+      "Lcom/google/android/gms/common/api/GoogleApiActivity;->onCreate(Landroid/os/Bundle;)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.settings.GoogleApiActivityNOTonCreate": [
+      "Lcom/google/android/gms/common/api/GoogleApiActivity;->a(Landroid/content/Context;Landroid/app/PendingIntent;IZ)Landroid/content/Intent;",
+      "Lcom/google/android/gms/common/api/GoogleApiActivity;->b()V",
+      "Lcom/google/android/gms/common/api/GoogleApiActivity;->onActivityResult(IILandroid/content/Intent;)V",
+      "Lcom/google/android/gms/common/api/GoogleApiActivity;->onCancel(Landroid/content/DialogInterface;)V",
+      "Lcom/google/android/gms/common/api/GoogleApiActivity;->onSaveInstanceState(Landroid/os/Bundle;)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.settings.PreferenceFragmentCompat_setPreferencesFromResource": [
+      "Ldho;->setPreferencesFromResource(ILjava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.sharesheet.ParseSerializedEntityMethod": [
+      "Lzkw;->cj(Ljava/lang/String;Laisz;)Lcom/google/protobuf/MessageLite;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.sharesheet.ShareEntityFromExtensionValueMethod": [
+      "Lairn;->c(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.sharesheet.ShareEntityServiceEndpointClass": [
+      "Laqer;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.sharesheet.ShareEntityServiceEndpointCommandFingerprint": [
+      "Lgzf;->c(Lakgm;Ljava/util/Map;)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.sharesheet.ShareNetworkConnectedMethod": [
+      "Lteh;->k()Z"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.CreateStreamingDataSetField": [
+      "Lwkd;->a:Lcom/google/protos/youtube/api/innertube/StreamingDataOuterClass$StreamingData;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.HlsCurrentTimeFlagMethod": [
+      "Lvyx;->m(IJ)Z"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.MediaCommonConfigField": [
+      "Lapbf;->e:Lcom/google/protos/youtube/api/innertube/MediaCommonConfigOuterClass$MediaCommonConfig;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.MediaDataSourceHttpBodyField": [
+      "Lbus;->e:[B"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.MediaDataSourceHttpMethodField": [
+      "Lbus;->d:I"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.MediaDataSourceUrlField": [
+      "Lbus;->a:Landroid/net/Uri;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.MediaFetchEnumSabrField": [
+      "Lzco;->e:Lzco;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.MediaFetchSabrDecisionMethod": [
+      "Lojv;->ad(Lwjy;Lwkf;)Lzco;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.MediaHttpHeaderNameField": [
+      "Lcom/google/android/libraries/youtube/media/interfaces/HttpHeader;->key:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.MediaUstreamerRequestConfigField": [
+      "Lcom/google/protos/youtube/api/innertube/MediaCommonConfigOuterClass$MediaCommonConfig;->d:Lcom/google/protos/youtube/api/innertube/MediaCommonConfigOuterClass$MediaUstreamerRequestConfig;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.MusicRequestUrlMethod": [
+      "Ltmp;->u()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.NerdsStatsVideoFormatBuilderMethod": [
+      "Labay;->a(Lwhw;)Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.NetFetchStartFetchTaskMethod": [
+      "Lypo;->startFetchTask(Lcom/google/android/libraries/youtube/media/interfaces/HttpRequest;Lcom/google/android/libraries/youtube/media/interfaces/NetFetchCallbacks;)Lcom/google/android/libraries/youtube/media/interfaces/NetFetchTask;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.OnesieResponseCompatibilityMethods": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.music.misc.spoof.PlayerConfigBuildMethod": [
+      "Lairh;->build()Lairp;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.PlayerConfigCreateBuilderMethod": [
+      "Lairp;->createBuilder()Lairh;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.PlayerConfigMergeFromMethod": [
+      "Laipt;->mergeFrom([BLcom/google/protobuf/ExtensionRegistryLite;)Laipt;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.PlayerProtoPlayerConfigField": [
+      "Lamfw;->e:Lapbf;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.PlayerProtoStreamingDataField": [
+      "Lamfw;->h:Lcom/google/protos/youtube/api/innertube/StreamingDataOuterClass$StreamingData;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.PlayerProtoVideoDetailsField": [
+      "Lamfw;->g:Lamfz;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.PlayerResponseParseFromMethod": [
+      "Lairp;->parseFrom(Lairp;[B)Lairp;"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.ReloadPlayerResponseMethod": [
+      "Lzcy;->onReloadPlayerResponse(Lcom/google/android/apps/youtube/proto/streaming/ReloadPlayerResponseOuterClass$ReloadPlayerResponse;)V"
+    ],
+    "io.github.nexalloy.morphe.music.misc.spoof.VideoStreamingDataVideoIdField": [
+      "Lwkf;->g:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.shared.MusicActivityOnCreateFingerprint": [
+      "Lcom/google/android/apps/youtube/music/activities/MusicActivity;->onCreate(Landroid/os/Bundle;)V"
+    ],
+    "io.github.nexalloy.morphe.music.video.drc.PlaybackAgnosticUserPreferencesFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.music.video.drc.VolumeNormalizationConfigFingerprint": [
+      "Layn;->R(Lzer;Lzmh;FZ)Lyvt;"
+    ],
+    "io.github.nexalloy.morphe.music.video.drc.VolumeNormalizationConfigMethod": [
+      "Layn;->R(Lzer;Lzmh;FZ)Lyvt;"
+    ],
+    "io.github.nexalloy.morphe.music.video.drc.rcAudioEnabledMethod": [
+      "Lyox;->c()Z"
+    ],
+    "io.github.nexalloy.morphe.music.video.format.AdaptiveFormatsField": [
+      "Lcom/google/protos/youtube/api/innertube/StreamingDataOuterClass$StreamingData;->f:Laisg;"
+    ],
+    "io.github.nexalloy.morphe.music.video.format.FormatHeightField": [
+      "Lalkx;->l:I"
+    ],
+    "io.github.nexalloy.morphe.music.video.format.FormatItagField": [
+      "Lalkx;->e:I"
+    ],
+    "io.github.nexalloy.morphe.music.video.format.FormatMimeTypeField": [
+      "Lalkx;->g:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.video.format.FormatWidthField": [
+      "Lalkx;->k:I"
+    ],
+    "io.github.nexalloy.morphe.music.video.format.StreamingVideoIdField": [
+      "Lwkf;->g:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.video.format.VideoStreamingDataConstructorFingerprint": [
+      "Lwkf;-><init>(Lcom/google/protos/youtube/api/innertube/StreamingDataOuterClass$StreamingData;Lamfz;[BLaowz;JJLwjz;Ljava/lang/String;IZZLemp;ZZ)V"
+    ],
+    "io.github.nexalloy.morphe.music.video.format.VideoStreamingDataToStringFingerprint": [
+      "Lwkf;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.video.information.MusicPlayerSeekMethod": [
+      "Lackr;->aq(JLaqam;)Z"
+    ],
+    "io.github.nexalloy.morphe.music.video.information.MusicSeekSourceUnknownField": [
+      "Laqam;->a:Laqam;"
+    ],
+    "io.github.nexalloy.morphe.music.video.information.MusicVideoIdMethod": [
+      "Lwkk;->G()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.video.information.MusicVideoLengthMethod": [
+      "Lwkk;->d()J"
+    ],
+    "io.github.nexalloy.morphe.music.video.information.PlayerControllerSetTimeReferenceFingerprint": [
+      "Lackr;->bO(Lacoa;JJJJZII)V"
+    ],
+    "io.github.nexalloy.morphe.music.video.information.VideoEndFingerprint": [
+      "Lackr;->aq(JLaqam;)Z"
+    ],
+    "io.github.nexalloy.morphe.music.video.information.VideoIdFingerprint": [
+      "Lacnb;->M(Lwkk;Ljava/lang/String;)Lacna;"
+    ],
+    "io.github.nexalloy.morphe.music.video.loudness.ApplyNormalizedVolumeFingerprint": [
+      "Lyyr;->P(F)V"
+    ],
+    "io.github.nexalloy.morphe.music.video.loudness.AudioSinkApplyVolumeFingerprint": [
+      "Lcdp;->Z()V"
+    ],
+    "io.github.nexalloy.morphe.music.video.loudness.AudioSinkHandleBufferFingerprint": [
+      "Lcdp;->F(Ljava/nio/ByteBuffer;JI)Z"
+    ],
+    "io.github.nexalloy.morphe.music.video.loudness.DecoderAudioRendererConstructorFingerprint": [
+      "Lcde;-><init>(Landroid/os/Handler;Lcci;Lccp;)V"
+    ],
+    "io.github.nexalloy.morphe.music.video.loudness.DecoderAudioRendererStreamChangesFingerprint": [
+      "Lcde;->M([Lbon;JJLcjz;)V"
+    ],
+    "io.github.nexalloy.morphe.music.video.loudness.ExoPlayerRenderersFingerprint": [
+      "Lbyy;-><init>(Lbye;)V"
+    ],
+    "io.github.nexalloy.morphe.music.video.loudness.ForwardingAudioSinkHandleBufferFingerprint": [
+      "Lcdr;->F(Ljava/nio/ByteBuffer;JI)Z"
+    ],
+    "io.github.nexalloy.morphe.music.video.loudness.LoudnessForwardingSinkField": [
+      "Lcdr;->a:Lccp;"
+    ],
+    "io.github.nexalloy.morphe.music.video.loudness.LoudnessMenuDefaultInstance": [
+      "Lanqk;->a:Lanqk;"
+    ],
+    "io.github.nexalloy.morphe.music.video.loudness.LoudnessOutputFields": [
+      "Lccy;->d:Landroid/media/AudioTrack;",
+      "Lcdp;->P:F",
+      "Lcdp;->m:Lccy;"
+    ],
+    "io.github.nexalloy.morphe.music.video.loudness.LoudnessPlayerMenuItemsFingerprint": [
+      "Lch;->L(Lj$/util/Optional;Z)Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.music.video.loudness.LoudnessRendererSinkFields": [
+      "Lcde;->k:Lccp;",
+      "Lcdv;->k:Lccp;"
+    ],
+    "io.github.nexalloy.morphe.music.video.loudness.LoudnessRenderersField": [
+      "Lbyy;->J:[Lcab;"
+    ],
+    "io.github.nexalloy.morphe.music.video.loudness.LoudnessStatsFields": [
+      "Lyvt;->c:Ljava/lang/Float;",
+      "Lyvt;->e:Ljava/lang/Float;",
+      "Lyvt;->m:I"
+    ],
+    "io.github.nexalloy.morphe.music.video.loudness.MediaCodecAudioRendererConstructorFingerprint": [
+      "Lcdv;-><init>(Landroid/content/Context;Lchv;Lcih;ZLandroid/os/Handler;Lcci;Lccp;)V"
+    ],
+    "io.github.nexalloy.morphe.music.video.loudness.MediaCodecAudioRendererNameFingerprint": [
+      "Lcdv;->f()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.video.loudness.NormalizedVolumePlayerField": [
+      "Lyyr;->f:Landroidx/media3/exoplayer/ExoPlayer;"
+    ],
+    "io.github.nexalloy.morphe.music.video.loudness.VolumeStatsToStringFingerprint": [
+      "Lyvt;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.video.playerresponse.PlayerParameterBuilderFingerprint": [
+      "Labwu;->c(Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;IZILapta;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;Lxju;ZZZLj$/time/Duration;)Labww;"
+    ],
+    "io.github.nexalloy.morphe.music.video.skipsilence.ApplySkipSilenceFingerprint": [
+      "Lcdp;->O(J)V"
+    ],
+    "io.github.nexalloy.morphe.music.video.skipsilence.DefaultAudioSinkFingerprint": [
+      "Lcdp;->W()V"
+    ],
+    "io.github.nexalloy.morphe.music.video.skipsilence.SetSkipSilenceEnabledMethod": [
+      "Lcdp;->C(Z)V"
+    ],
+    "io.github.nexalloy.morphe.music.video.skipsilence.SilenceSkippingProcessorClassFingerprint": [
+      "Lcdx;->u(Z)V"
+    ],
+    "io.github.nexalloy.morphe.music.video.skipsilence.SilenceSkippingProcessorConstructorFingerprint": [
+      "Lcdx;-><init>(JFJIS)V"
+    ],
+    "io.github.nexalloy.morphe.music.video.skipsilence.SilenceSkippingProcessorFlushFingerprint": [
+      "Lcdx;->q()V"
+    ],
+    "io.github.nexalloy.morphe.music.video.skipsilence.SilenceSkippingProcessorIsNoiseFingerprint": [
+      "Lcdx;->w(BB)Z"
+    ],
+    "io.github.nexalloy.morphe.music.video.skipsilence.SilenceSkippingProcessorQueueInputFingerprint": [
+      "Lcdx;->f(Ljava/nio/ByteBuffer;)V"
+    ],
+    "io.github.nexalloy.morphe.music.video.skipsilence.SilenceThresholdLevelField": [
+      "Lcdx;->g:S"
+    ],
+    "io.github.nexalloy.morphe.music.video.skipsilence.SkipSilenceEnabledField": [
+      "Lcdp;->E:Z"
+    ],
+    "io.github.nexalloy.morphe.shared.FormatStreamModelToStringFingerprint": [
+      "Lwhw;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.MediaSessionSetMetadataFingerprint": [
+      "Lfg;->k(Landroid/support/v4/media/MediaMetadataCompat;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.SpannableStringBuilderFingerprint": [
+      "Lmvg;->j(Lnpv;Landroid/content/Context;Lmwm;Lnpi;Lnux;Lnrl;Ljava/util/Map;Lnqn;Lkmm;ZZZZI)Ljava/lang/CharSequence;"
+    ],
+    "io.github.nexalloy.morphe.shared.SpannableStringBuilderGetSpannedMethod": [
+      "Lmwm;->h()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.ad.CustomDialogOnBackPressedFingerprint": [
+      "Lqd;->onBackPressed()V"
+    ],
+    "io.github.nexalloy.morphe.shared.ad.LithoDialogBuilderFingerprint": [
+      "Ladjo;->d([BLmiq;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.ad.LithoDialogField": [
+      "Ladjo;->c:Lfu;"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.ComponentHostSetContentDescriptionFingerprint": [
+      "Lcom/facebook/litho/ComponentHost;->setContentDescription(Ljava/lang/CharSequence;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.DislikeFingerprint": [
+      "Lwrp;-><init>(Lacdl;Lzyz;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.EndpointServiceNameField": [
+      "Lwlk;->u:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.EndpointServiceNameFingerprint": [
+      "Lwlk;->E()Lojv;"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.LikeEndpointParserFingerprint": [
+      "Lwrl;->e(Lakgm;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.VotePayloadPresenceField": [
+      "Lamvo;->c:I"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.VotePayloadTargetField": [
+      "Lamvo;->g:Lamvv;"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.VotePayloadUnpackMethod": [
+      "Lairn;->c(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.VoteTargetField": [
+      "Lwrl;->a:Lamvv;"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.VoteVideoIdField": [
+      "Lamvv;->c:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.YogaNodePointerField": [
+      "Lcom/facebook/yoga/YogaNodeJNIBase;->c:J"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.YogaSetWidthFingerprint": [
+      "Lcom/facebook/yoga/YogaNodeJNIBase;->i(F)V"
+    ],
+    "io.github.nexalloy.morphe.shared.layout.theme.LithoOnBoundsChangeFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.layout.theme.LithoOnBoundsChangeLegacyFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.layout.theme.LithoPaintField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.layout.theme.LithoPaintLegacyField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.audio.tracks.FormatStringModelClass": [
+      "Lwhw;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.audio.tracks.GetFormatStreamModelGetter": [
+      "Lwhw;->O()Z",
+      "Lwhw;->u()Ljava/lang/String;",
+      "Lwhw;->v()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.audio.tracks.VideoFormatsMaxFrameRateFlagFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.shared.misc.auth.AccountIdentityToStringFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.auth.AccountIncognitoField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.auth.AccountIncognitoMethods": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.auth.AccountIsEmptyPageIdMethod": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.auth.AccountPageIdField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.auth.AccountPageIdMethod": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.debugging.BootstrapStoreReadFingerprint": [
+      "Ltpg;->c(I)J"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.debugging.BootstrapStoreSerializeFingerprint": [
+      "Ltpg;->g()V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.debugging.ExperimentFlagUtilFingerprint": [
+      "Lvyx;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.debugging.ExperimentalBooleanFeatureFlagFingerprint": [
+      "Lvyx;->k(JZ)Z"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.debugging.ExperimentalDoubleFeatureFlagFingerprint": [
+      "Lvyx;->a(IJD)D"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.debugging.ExperimentalIndexedBooleanFeatureFlagFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.debugging.ExperimentalLongFeatureFlagFingerprint": [
+      "Lvyx;->c(IJJ)J"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.debugging.ExperimentalStringFeatureFlagFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.debugging.FeatureFlag": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.shared.misc.downloads.FormatStreamHeightMethod": [
+      "Lwhw;->d()I"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.downloads.FormatStreamItagMethod": [
+      "Lwhw;->e()I"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.downloads.FormatStreamMimeTypeMethod": [
+      "Lwhw;->z()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.downloads.FormatStreamModelConstructorFingerprint": [
+      "Lwhw;-><init>(Lalkx;Ljava/lang/String;ZLemp;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.downloads.FormatStreamVideoIdField": [
+      "Lwhw;->c:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.downloads.FormatStreamWidthMethod": [
+      "Lwhw;->i()I"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.downloads.FormatStreamXtagsMethod": [
+      "Lwhw;->C()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideRequestBuilderLoadGenericFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.initialization.GlobalConfigGroupFingerprint": [
+      "Lwmp;->c(Lwmx;Lalyr;Lzyz;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.initialization.HandleColdFingerprint": [
+      "Lynw;->bt(Lakfs;)Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.context.ConversionContextToStringFingerprint": [
+      "Lnpv;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.context.HeightConstraintData": [
+      "Lnpv;->d:Ljava/lang/Integer;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.context.HorizontalSwipeFieldData": [
+      "Lnpv;->k:Lnr;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.context.IdentifierFieldData": [
+      "Lnpv;->o:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.context.StringBuilderFieldData": [
+      "Lnpv;->m:Ljava/lang/StringBuilder;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.AccessibilityIdFingerprint": [
+      "Lnnr;->a(Lfim;Lnpv;Ljava/lang/Object;Ljava/lang/String;Lmhs;Lmli;Ljava/util/List;)Lfie;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.AccessibilityIdMethod": [
+      "Lmwc;->d()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.AccessibilityTextMethod": [
+      "Lmwc;->b()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ButtonViewModelReceiver": [
+      "Lmrs;->b(Lmwc;Lnqz;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.CommandEventDataDecoratorFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.CommandEventDataDecoratorsFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ComponentCreateFingerprint": [
+      "Lmnw;->a(Lfim;Lnpv;Lmzh;Ljava/util/List;Lnqq;Z)Lfih;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.DividerInfoLookupFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.DividerInfoToStringFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ElementItemConstructorFingerprint": [
+      "Laddj;-><init>(Lalbo;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.EmptyComponentClass": [
+      "Lfrx;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.GridElementBytesField": [
+      "Laddj;->c:[B"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ListItemDataField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ListItemDecoratorDataField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ListSectionIsGridMethod": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ListSectionItemsField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ListSectionLayOutRowsMethod": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ListSectionReleaseFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ListSectionRemoveItemFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ListSectionUpdateMethod": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ListSectionUpdateRowsFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.LithoThreadExecutorFingerprint": [
+      "Lfkp;-><init>(III)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ObservableListConstructorFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ProtobufBufferEncodeFingerprint": [
+      "Lmhs;->c()[B"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ReorderedListItemCountMethod": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ReorderedListSectionFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ReorderedListSectionRemoveListFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ReorderedSectionListField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.ReorderedSectionListsField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeaderAlphaField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeaderCreateFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeaderEntriesField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeaderIndexField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeaderListField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeaderOwnerField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeaderPositionField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeaderRestoreItemFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeaderSavedPositionField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeadersFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.litho.node.TreeNodeResultListFingerprint": [
+      "Lmhm;->e(Lfim;Lnpv;Lmzh;Lnqq;Ljava/util/List;Z)Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.relayout.ComponentTreeSetRootAndSizeSpecFingerprint": [
+      "Lcom/facebook/litho/ComponentTree;->E(Lfih;IIZLfmf;ILjava/lang/String;Lfnh;ZZ)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.relayout.LithoComponentTreeField": [
+      "Lflf;->w:Lcom/facebook/litho/ComponentTree;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.relayout.LithoForceLayoutField": [
+      "Lflf;->J:Z"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.relayout.LithoMountedTextField": [
+      "Lfvf;->f:Ljava/lang/CharSequence;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.relayout.LithoTextDrawableDrawFingerprint": [
+      "Lfvf;->draw(Landroid/graphics/Canvas;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.relayout.LithoTextDrawableGetTextItemsFingerprint": [
+      "Lfvf;->getTextItems()Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.relayout.LithoTextMountFingerprint": [
+      "Lfvc;->L(Lfim;Ljava/lang/Object;Lfki;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.relayout.LithoViewOnMeasureFingerprint": [
+      "Lflf;->onMeasure(II)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.relayout.LithoViewUnmountAllItemsFingerprint": [
+      "Lflf;->O()V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.proto.ElementConverterFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.proto.NewElementProtoParserFingerprint": [
+      "Laddr;->a(Laiql;)[B"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.proto.RenderNextEnablementCheckFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.proto.ResourceBytesFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.shared.misc.request.BuildRequestFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.request.RequestUrlMethod": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.spans.CustomCharacterStyleClass": [
+      "Lmva;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spans.CustomCharacterStyleFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.shared.misc.spans.SetTextStyleMethod": [
+      "La;->aD(Landroid/text/SpannableString;Ljava/lang/Object;IZI)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetCreateRequestMethods": [
+      "Laxxx;->b(Ljava/lang/String;Lorg/chromium/net/UrlRequest$Callback;Ljava/util/concurrent/Executor;ILjava/util/Collection;ZZZZIZILorg/chromium/net/RequestFinishedInfo$Listener;IJLjava/lang/String;Ljava/util/ArrayList;Lorg/chromium/net/UploadDataProvider;Ljava/util/concurrent/Executor;[BLjava/nio/ByteBuffer;Ljava/lang/String;)Lorg/chromium/net/ExperimentalUrlRequest;",
+      "Laxzy;->b(Ljava/lang/String;Lorg/chromium/net/UrlRequest$Callback;Ljava/util/concurrent/Executor;ILjava/util/Collection;ZZZZIZILorg/chromium/net/RequestFinishedInfo$Listener;IJLjava/lang/String;Ljava/util/ArrayList;Lorg/chromium/net/UploadDataProvider;Ljava/util/concurrent/Executor;[BLjava/nio/ByteBuffer;Ljava/lang/String;)Lorg/chromium/net/ExperimentalUrlRequest;",
+      "Lorg/chromium/net/impl/CronetUrlRequestContext;->b(Ljava/lang/String;Lorg/chromium/net/UrlRequest$Callback;Ljava/util/concurrent/Executor;ILjava/util/Collection;ZZZZIZILorg/chromium/net/RequestFinishedInfo$Listener;IJLjava/lang/String;Ljava/util/ArrayList;Lorg/chromium/net/UploadDataProvider;Ljava/util/concurrent/Executor;[BLjava/nio/ByteBuffer;Ljava/lang/String;)Lorg/chromium/net/ExperimentalUrlRequest;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetDataSourceReadBufferFingerprint": [
+      "Lbws;->n(Ljava/nio/ByteBuffer;)I"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetDataSourceReadFingerprint": [
+      "Lbws;->a([BII)I"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetDataSpecField": [
+      "Lbws;->f:Lbus;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetHttpMethodField": [
+      "Layau;->g:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetReadResponseMethod": [
+      "Lbws;->v(Ljava/nio/ByteBuffer;Lbus;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetRemainingBytesField": [
+      "Lbws;->q:J"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetUploadField": [
+      "Layau;->m:Lorg/chromium/net/UploadDataProvider;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetUrlField": [
+      "Layau;->d:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetUrlRequestBuildFingerprint": [
+      "Layau;->build()Lorg/chromium/net/ExperimentalUrlRequest;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.CronetUrlRequestSetHttpMethodFingerprint": [
+      "Layau;->setHttpMethod(Ljava/lang/String;)Lorg/chromium/net/ExperimentalUrlRequest$Builder;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.InvalidResponseCodeExceptionFingerprint": [
+      "Lbvf;-><init>(ILjava/io/IOException;Ljava/util/Map;Lbus;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.PriorityDataSourceOpenFingerprint": [
+      "Lbvj;->b(Lbus;)J"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.PriorityTaskProceedFingerprint": [
+      "Ltfi;->f(I)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.spoof.PriorityTooLowExceptionFingerprint": [
+      "Lbpr;-><init>(II)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.textcomponent.LithoSpannableStringCreationFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.textcomponent.LithoTextConversionContextField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.textcomponent.LithoTextHolderConstructor": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.textcomponent.LithoTextHolderTextField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.textcomponent.TextComponentConstructorFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.textcomponent.TextComponentConversionContextField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.textcomponent.TextComponentDataFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.textcomponent.TextComponentLookupFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.textcomponent.TextComponentTextField": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.videoinformation.PlaybackParametersSetterFingerprint": [
+      "Lbyy;->B(Lbpk;)V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.videoinformation.PlaybackParametersToStringFingerprint": [
+      "Lbpk;->toString()Ljava/lang/String;"
+    ]
+  },
+  "schema": 1,
+  "sha256": "76a85e36691a566d3000907c447ca4285984dee8ac0c43f2132e2d6b50941371",
+  "version": "9.46.51"
+}

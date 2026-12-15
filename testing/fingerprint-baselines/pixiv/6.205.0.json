@@ -1,0 +1,71 @@
+{
+  "app": "pixiv",
+  "checks": {
+    "io.github.nexalloy.revanced.pixiv.PixivDownloaderPatchKt.pixivDetailBottomBarSetWork": [
+      "Ljp/pxv/android/feature/component/androidview/DetailBottomBarView;->setWork(Lxi7;)V"
+    ],
+    "io.github.nexalloy.revanced.pixiv.PixivNovelCopyPatchKt.pixivNovelCaptionBound": [
+      "Ljp/pxv/android/feature/component/androidview/DetailCaptionAndTagsView;->b(Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.revanced.pixiv.PixivNovelCopyPatchKt.pixivNovelPageFinished": [
+      "Ljq6;->onPageFinished(Landroid/webkit/WebView;Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.revanced.pixiv.PixivNovelCopyPatchKt.pixivNovelReaderMenuClick": [
+      "Ljp/pxv/android/feature/novelviewer/noveltext/NovelTextActivity;->u(Ljp/pxv/android/feature/novelviewer/noveltext/NovelTextActivity;Landroid/view/MenuItem;)Z"
+    ],
+    "io.github.nexalloy.revanced.pixiv.PixivNovelCopyPatchKt.pixivNovelReaderMenuCreated": [
+      "Ljp/pxv/android/feature/novelviewer/noveltext/NovelTextActivity;->onCreateOptionsMenu(Landroid/view/Menu;)Z"
+    ],
+    "io.github.nexalloy.revanced.pixiv.PixivNovelCopyPatchKt.pixivNovelReaderOnCreate": [
+      "Ljp/pxv/android/feature/novelviewer/noveltext/NovelTextActivity;->onCreate(Landroid/os/Bundle;)V"
+    ],
+    "io.github.nexalloy.revanced.pixiv.PixivNovelCopyPatchKt.pixivNovelSeriesOnCreate": [
+      "Ljp/pxv/android/feature/novelseriesdetail/NovelSeriesDetailActivity;->onCreate(Landroid/os/Bundle;)V"
+    ],
+    "io.github.nexalloy.revanced.pixiv.PixivPopularSearchPatchKt.pixivSearchPagerAdapter": [
+      "Lrw8;->a(I)Landroidx/fragment/app/Fragment;"
+    ],
+    "io.github.nexalloy.revanced.pixiv.PixivPopularSearchPatchKt.pixivSearchPagerUserState": [
+      "Lrw8;->j:Lgc7;"
+    ],
+    "io.github.nexalloy.revanced.pixiv.PixivPopularSearchTrialPatchKt.pixivSearchPagerTrialDays": [
+      "Le9b;->q()J"
+    ],
+    "io.github.nexalloy.revanced.pixiv.PixivSearchRankingPatchKt.pixivOkHttpClientCtor": [
+      "Lokhttp3/OkHttpClient;-><init>(Lokhttp3/OkHttpClient$Builder;)V"
+    ],
+    "io.github.nexalloy.revanced.pixiv.PixivViewerPatchKt.pixivDetailImageClick": [
+      "Ljp/pxv/android/feature/illustviewer/detail/DetailImageViewHolder;->bind$lambda$0(Lce7;Ljp/pxv/android/feature/illustviewer/detail/DetailImageViewHolder;ILandroid/view/View;)V"
+    ],
+    "io.github.nexalloy.revanced.pixiv.PixivViewerPatchKt.pixivFullResTarget": [
+      "Lsb4;->c(Ljava/lang/Object;Lfia;)V"
+    ],
+    "io.github.nexalloy.revanced.pixiv.PixivViewerPatchKt.pixivFullScreenPagerItem": [
+      "Ltb4;->instantiateItem(Landroid/view/ViewGroup;I)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.revanced.pixiv.ad.PixivAdGate": [
+      "Ljc;->a()Z"
+    ],
+    "io.github.nexalloy.revanced.pixiv.ad.PixivMainOnCreate": [
+      "Ljp/pxv/android/MainActivity;->onCreate(Landroid/os/Bundle;)V"
+    ],
+    "io.github.nexalloy.revanced.pixiv.search.PixivPremiumFlag": [
+      "Lgc7;->h:Z"
+    ],
+    "io.github.nexalloy.revanced.pixiv.search.PixivSortMenuGate": [
+      "Lgw8;->b(Lf1a;)V"
+    ],
+    "io.github.nexalloy.revanced.pixiv.search.PixivSortMenuList": [
+      "Lgx8;->d()Ljava/util/List;"
+    ],
+    "io.github.nexalloy.revanced.pixiv.search.PixivSortUserState": [
+      "Lgc7;"
+    ],
+    "io.github.nexalloy.revanced.pixiv.search.PixivUserStateHolder": [
+      "Ljc;->a:Lgc7;"
+    ]
+  },
+  "schema": 1,
+  "sha256": "cc5c06b52bf1c46adf94185a670e196d8814dc952eb5fd37c5575ad68e053f10",
+  "version": "6.205.0"
+}

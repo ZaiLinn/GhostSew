@@ -1,0 +1,42 @@
+{
+  "app": "threads",
+  "checks": {
+    "io.github.nexalloy.revanced.meta.ads.AdInjectorFingerprint": [
+      "LX/1Kf;->A01(LX/1Kf;LX/1Vb;LX/1Fe;)Z"
+    ],
+    "io.github.nexalloy.revanced.threads.ThreadsAnalyticsPatchKt.threadsAnalyticsDefaultAddressAnswers": [
+      "LX/PoA;->get()Ljava/lang/Object;",
+      "LX/blm;->get()Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.revanced.threads.ThreadsAnalyticsPatchKt.threadsAnalyticsMqttSettings": [
+      "LX/MeH;-><init>(Lorg/json/JSONObject;)V"
+    ],
+    "io.github.nexalloy.revanced.threads.ThreadsAnalyticsPatchKt.threadsAnalyticsPigeonAddress": [
+      "LX/4bp;->A00(Ljava/lang/String;Z)Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.threads.ThreadsExternalBrowserPatchKt.threadsExternalBrowserLauncher": [
+      "LX/9qN;->A00(Landroid/content/Context;LX/3Qz;Lcom/instagram/common/session/UserSession;LX/24l;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;LX/1ts;)V"
+    ],
+    "io.github.nexalloy.revanced.threads.ThreadsFullSizeProfilePatchKt.threadsFocusedPicture": [
+      "LX/7zN;->A00(LX/Bom;LX/Bam;LX/5Mn;Ljava/lang/String;Lkotlin/jvm/functions/Function0;IIZ)V"
+    ],
+    "io.github.nexalloy.revanced.threads.ThreadsMaxImageQualityPatchKt.threadsImageSizeChooser": [
+      "LX/2uU;->A02(Ljava/lang/Integer;Ljava/util/List;I)Lcom/instagram/model/mediasize/ExtendedImageUrl;"
+    ],
+    "io.github.nexalloy.revanced.threads.ThreadsSanitizeLinksPatchKt.threadsPermalinkParser": [
+      "LX/7EZ;->unsafeParseFromJson(LX/2fg;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.revanced.threads.ThreadsSaveMediaPatchKt.threadsMenuLambda": [
+      "LX/Slj;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.revanced.threads.ThreadsScreenshotPatchKt.threadsScreenshotFolderReport": [
+      "LX/1uS;->A01(LX/1uS;Ljava/lang/String;Ljava/util/List;)V"
+    ],
+    "io.github.nexalloy.revanced.threads.ThreadsScreenshotPatchKt.threadsScreenshotLibraryObserver": [
+      "LX/1Q6;->onChange(ZLandroid/net/Uri;)V"
+    ]
+  },
+  "schema": 1,
+  "sha256": "d074bdedc54ac0114b17887e698e7dfebef15b96282a52028a6215924ab395bb",
+  "version": "450.0.0.51.78"
+}

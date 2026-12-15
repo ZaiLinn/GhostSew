@@ -1,0 +1,1806 @@
+{
+  "app": "reddit",
+  "checks": {
+    "io.github.nexalloy.morphe.reddit.ad.AdElementToStrings": [
+      "Lhj0;->toString()Ljava/lang/String;",
+      "Lnp0;->toString()Ljava/lang/String;",
+      "Lom0;->toString()Ljava/lang/String;",
+      "Lso0;->toString()Ljava/lang/String;",
+      "Ltw0;->toString()Ljava/lang/String;",
+      "Lutb0;->toString()Ljava/lang/String;",
+      "Lvi0;->toString()Ljava/lang/String;",
+      "Lyzr;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.ad.AdPostSectionConstructorFingerprint": [
+      "Lcom/reddit/ads/impl/feeds/composables/c;-><init>(Ljava/lang/String;Ljava/lang/String;Las0;Lcom/reddit/ads/analytics/AdAnalyticsInfo;Lt9p;ZLcom/reddit/ads/features/ClickVisibilityDurationVariant;Liw8;Lfh70;Lfg70;ZLbw30;Z)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.ad.AdsLoadCompletedField": [
+      "Lsda;->h:Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.ad.CommentAdSlotDispatchers": [
+      "Lgga;->b(Lu8a;ZLcom/reddit/ads/features/PdpVisibilityTrackingVariant;FLkotlin/jvm/functions/Function1;Lkub;Lkub;ZLz3x;Lcom/reddit/ads/features/ClickVisibilityDurationVariant;Liw8;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lz5c;III)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.ad.CommentAdSlotFingerprint": [
+      "Lgga;->b(Lu8a;ZLcom/reddit/ads/features/PdpVisibilityTrackingVariant;FLkotlin/jvm/functions/Function1;Lkub;Lkub;ZLz3x;Lcom/reddit/ads/features/ClickVisibilityDurationVariant;Liw8;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lz5c;III)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.ad.CommentsAdStateConstructorFingerprint": [
+      "Lsda;-><init>(Lu8a;ZLcom/reddit/domain/model/Link;Lu8a;Lcom/reddit/domain/model/Link;Lt9p;Ljava/util/Map;ZZLjava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.ad.CommentsAdStateToStringFingerprint": [
+      "Lsda;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.ad.CommentsViewModelAdLoaderFingerprint": [
+      "Lcom/reddit/comments/presentation/CommentsViewModel;->P(ZLz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.ad.ElementSectionConverter": [
+      "Lw3f;->a(Lapi;)Ln5c;"
+    ],
+    "io.github.nexalloy.morphe.reddit.ad.FeedElementBaseClass": [
+      "Lapi;"
+    ],
+    "io.github.nexalloy.morphe.reddit.ad.ImmutableListBuilderFingerprint": [
+      "Lzyt;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.reddit.ad.ImmutableListBuilderReference": [
+      "Lx8p;->s0(Ljava/lang/Iterable;)Lt9p;"
+    ],
+    "io.github.nexalloy.morphe.reddit.ad.ListingFingerprint": [
+      "Lcom/reddit/domain/model/listing/Listing;-><init>(Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.ad.PagerPageBuilders": [
+      "Laud0;->Q(Ljava/util/List;Lph00;Ldd20;Laaq0;)Lm5a0;",
+      "Laud0;->R(Ljava/util/List;Lph00;Ldd20;Laaq0;)Lm5a0;"
+    ],
+    "io.github.nexalloy.morphe.reddit.ad.PostElementToStringFingerprint": [
+      "Ltl20;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.ad.PromotedPostComposables": [
+      "Lcom/reddit/ads/impl/feeds/composables/c;->e(Lz3x;Lkotlin/jvm/functions/Function0;Lkx20;Ljx30;Lhoi;Lwwx;Lz3x;Lkotlin/jvm/functions/Function0;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.ad.PromotedPostUnitFingerprint": [
+      "Lcom/reddit/ads/impl/feeds/composables/c;->e(Lz3x;Lkotlin/jvm/functions/Function0;Lkx20;Ljx30;Lhoi;Lwwx;Lz3x;Lkotlin/jvm/functions/Function0;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.ad.SubmittedListingFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.reddit.font.RedditTypefaceLoader": [
+      "Lq5k0;->c(Landroid/content/res/Resources;ILjava/lang/String;II)Landroid/graphics/Typeface;"
+    ],
+    "io.github.nexalloy.morphe.reddit.font.finertext.TextSizeStepsField": [
+      "Lkxj;->a:Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.reddit.font.finertext.TextSizeStepsFingerprint": [
+      "Lkxj;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.avatars.RedditGlideLoadGeneric": [
+      "Lfv90;->N(Ljava/lang/Object;)Lfv90;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.comments.CommentCollapsedField": [
+      "Lcom/reddit/domain/model/Comment;->collapsed:Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.comments.CommentGetCollapsedFingerprint": [
+      "Lcom/reddit/domain/model/Comment;->getCollapsed()Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.comments.CommentTreeReplaceItemFingerprint": [
+      "Lcom/reddit/comments/tree/c;->r(Ljava/util/Map;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Ljava/util/Map;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.dialogs.FrequentUpdatesHandlerFingerprint": [
+      "Lcom/reddit/screens/pager/FrequentUpdatesHandler$handleFrequentUpdates$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.dialogs.FrequentUpdatesLoginCheck": [
+      "Lwtg0;->g()Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.dialogs.NSFWAlertDialogClassFingerprint": [
+      "Lcom/reddit/screen/nsfw/a;->c()V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.dialogs.NSFWAlertEmitFingerprint": [
+      "Lcom/reddit/screens/pager/v2/SubredditPagerViewModel;->P(Lcom/reddit/screens/pager/v2/SubredditPagerViewModel;Lcom/reddit/domain/model/Subreddit;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.dialogs.NSFWAlertShowDialogFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.reddit.interaction.dialogs.NsfwAlertCreateMethods": [
+      "Lki70;->h(Z)Lu02;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.dialogs.NsfwAlertDialogMethods": [
+      "Lcom/reddit/screen/nsfw/a;->d(Lkotlin/jvm/functions/Function0;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.dialogs.NsfwVisitedCheck": [
+      "Lcom/reddit/domain/model/Subreddit;->getHasBeenVisited()Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.maturedialog.ContinueVerifyNsfwIncognitoFingerprint": [
+      "Lcom/reddit/postdetail/refactor/events/handlers/PostLoadedNsfwIncognitoVerifyEventHandler;->continueVerifyNsfwIncognito(ZLjava/lang/String;Looc;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.maturedialog.ShownOver18DialogField": [
+      "Lcom/reddit/postdetail/refactor/events/handlers/PostLoadedNsfwIncognitoVerifyEventHandler;->shownOver18Dialog:Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.ActiveMediaViewerChromeFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.reddit.interaction.media.ActiveMediaViewerChromeState": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.reddit.interaction.media.AndroidLocalContext": [
+      "Landroidx/compose/ui/platform/AndroidCompositionLocals_androidKt;->b:Leyf0;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.CreateFullBleedChromeStateFingerprint": [
+      "Lg9s;->c(Lcom/reddit/domain/model/Link;Lwp00;Ljava/lang/String;Ljava/lang/String;)Lcom/reddit/fullbleedplayer/ui/FullBleedChromeState;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.FullBleedChromeStateToStringFingerprint": [
+      "Lcom/reddit/fullbleedplayer/ui/FullBleedChromeState;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.InlineMediaViewerBackgroundDiscriminator": [
+      "Lirh;->a:I"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.JoinConversationBottomPadding": [
+      "Lt2e;->X(Lz3x;FFFFI)Lz3x;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.JoinConversationControlsFingerprint": [
+      "Lcom/reddit/fullbleedplayer/ui/composables/a;->c(Lx6u;Lcom/reddit/fullbleedplayer/ui/FullBleedChromeState;ZLmqb0;Landroidx/compose/foundation/lazy/b;Lkotlin/jvm/functions/Function2;Lkub;IZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lz3x;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.JoinConversationLayoutFingerprint": [
+      "Lf6k;->invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.LocalContextFingerprint": [
+      "Landroidx/compose/ui/platform/AndroidCompositionLocals_androidKt;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.MediaChromeVisibleField": [
+      "Lcom/reddit/fullbleedplayer/ui/FullBleedChromeState;->B:Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.MediaRequestListingConstructor": [
+      "Lcom/reddit/domain/model/listing/Listing;-><init>(Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.MediaViewerBackgroundCalls": [
+      "Lc3e;->e(Lz3x;JLjpe0;)Lz3x;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.MediaViewerBackgroundMethods": [
+      "Lcom/reddit/fullbleedplayer/ui/composables/a;->j(Lp6k;Ljava/util/List;Lw6f;Lgdy;ZZZLkotlin/jvm/functions/Function0;Landroid/view/ViewGroup;Lkotlin/jvm/functions/Function1;Lkub;Lkub;ZZZIZLcom/reddit/fullbleedplayer/FbpPagerTouchSlopVariant;ZLz5c;III)V",
+      "Lcom/reddit/fullbleedplayer/ui/composables/b;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+      "Lirh;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.MediaViewerBottomSheetMenuFingerprint": [
+      "Lcom/reddit/fullbleedplayer/ui/composables/a;->a(Lq90;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lz3x;Landroidx/compose/runtime/internal/a;Lz5c;II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.MediaViewerChromeFingerprint": [
+      "Lf4k;->e(Ljava/lang/String;Lcom/reddit/fullbleedplayer/ui/FullBleedChromeState;ZZIZLcom/reddit/ads/domain/ReferringAdData;Lne1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lz3x;ZZZZLcom/reddit/fullbleedplayer/FbpChromeScrimStyle;ZLkotlin/jvm/functions/Function0;FLmqb0;Landroidx/compose/runtime/internal/a;Lz5c;III)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.MediaViewerColorCopy": [
+      "Lr59;->b(JF)J"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.MediaViewerOnResumeFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.reddit.interaction.media.MediaViewerPageFingerprint": [
+      "Lcom/reddit/fullbleedplayer/ui/composables/a;->i(Lp6k;Lkub;Lkub;Lw6f;ILkotlin/jvm/functions/Function1;ZZZIZZLkotlin/jvm/functions/Function0;Lz3x;Lz5c;II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.MediaViewerStatusBarPadding": [
+      "Lrho0;->K(Lz3x;)Lz3x;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.MediaViewerTopGradientColor": [
+      "Ll79;->b()J"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.MediaViewerTopGradientFingerprint": [
+      "Lcom/reddit/fullbleedplayer/ui/composables/a;->t(Lz3x;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.RecommendedMediaRequestFingerprint": [
+      "Lcom/reddit/data/remote/h;->e(Ljava/lang/String;Lcom/reddit/domain/model/media/MediaContext;Ljava/lang/String;Lcom/reddit/domain/model/media/FbpMediaType;Lrif0;ZLjava/lang/String;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.RecommendedVideosRequestFingerprint": [
+      "Lcom/reddit/data/remote/h;->f(Ljava/lang/String;Lcom/reddit/domain/model/media/MediaContext;Lcm0;Lrif0;ZLjava/lang/String;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.VerticalChainingDiscriminator": [
+      "Lk5k;->a:I"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.VerticalChainingFingerprint": [
+      "Lk5k;->invoke()Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.VideoPlayerBackgroundCall": [
+      "Lc3e;->e(Lz3x;JLjpe0;)Lz3x;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.VideoPlayerBackgroundFingerprint": [
+      "Lctr;->n(Lq1u;ZZZZLcom/reddit/exokit/api/ui/params/VideoSurfaceMode;Lcom/reddit/features/VideoThumbnailFadeInVariant;IZZLuah;Lz3x;Lz5c;II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.VideoPlayerReadCompositionLocal": [
+      "Lzfk;->j(Landroidx/compose/runtime/i;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.profiles.OpenProfileSearchCall": [
+      "Lkt80;->b(Lkt80;Landroid/content/Context;Lcom/reddit/domain/model/search/Query;Lcom/reddit/domain/model/search/SearchCorrelation;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.profiles.ProfileFilteredField": [
+      "Ltj50;->A:Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.profiles.ProfileModelField": [
+      "Lcom/reddit/profile/model/detailspage/handler/OnSearchClickEventHandler$handleEvent$2$1;->$model:Ltj50;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.profiles.ProfileModelToStringFingerprint": [
+      "Ltj50;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.profiles.ProfileSearchClickFingerprint": [
+      "Lcom/reddit/profile/model/detailspage/handler/OnSearchClickEventHandler$handleEvent$2$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.profiles.ProfileUsernameField": [
+      "Ltj50;->a:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.redgifs.DataSpecConstructorFingerprint": [
+      "Lmpe;-><init>(Landroid/net/Uri;JI[BLjava/util/Map;JJLjava/lang/String;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.redgifs.DataSpecToStringFingerprint": [
+      "Lmpe;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.redgifs.DomainVideoUrlsConstructorFingerprint": [
+      "Lcom/reddit/domain/model/VideoUrls;-><init>(Ljava/lang/String;Ljava/lang/String;Lcom/reddit/domain/model/PlaybackMp4s;Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.redgifs.DownloadVideoFingerprint": [
+      "Lcom/reddit/domain/media/usecase/b;->a(Lkgg;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.redgifs.MetadataCellConstructorFingerprint": [
+      "Lvou;-><init>(Ljava/lang/String;Ljava/time/Instant;Ljava/lang/String;Luou;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/reddit/type/CellIconShape;ZLjava/lang/String;ZLjava/lang/String;Ljava/lang/String;ZLjava/util/ArrayList;ZLjava/lang/Integer;Lcom/reddit/type/ModUserNoteLabel;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.redgifs.MetadataCellToStringFingerprint": [
+      "Lvou;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.redgifs.RedgifsDownloadRequestConstructor": [
+      "Landroid/app/DownloadManager$Request;-><init>(Landroid/net/Uri;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.redgifs.RedgifsLinkConstructorFingerprint": [
+      "Lcom/reddit/domain/model/Link;-><init>(Ljava/lang/String;Ljava/lang/String;JLjava/lang/Long;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Boolean;IFIJLjava/lang/Long;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;ZZLjava/lang/String;ZZLjava/lang/String;Lcom/reddit/domain/image/model/ImageResolution;Ljava/lang/String;Lcom/reddit/domain/model/Preview;Lcom/reddit/domain/model/Preview;Lcom/reddit/domain/model/LinkMedia;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZZZZZZZZZZLjava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;ZZZLcom/reddit/domain/model/mod/BannedBy;Ljava/lang/Integer;ZZLjava/lang/String;Ljava/util/List;Ljava/util/List;Lcom/reddit/domain/modtools/ModQueueTriggers;Lcom/reddit/domain/model/mod/ModQueueReasons;Lcom/reddit/domain/model/mod/Verdict;ZLjava/lang/String;Lcom/reddit/mod/notes/domain/model/NoteLabel;Ljava/lang/Integer;Ljava/util/List;Lcom/reddit/domain/model/SubredditDetail;ZZLjava/lang/Boolean;Lcom/reddit/ads/domain/PromoLayoutType;ZLjava/util/List;Lcom/reddit/common/identity/ParcelablePostIdentifier;Ljava/lang/String;Ljava/util/List;Lcom/reddit/domain/model/OutboundLink;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lcom/reddit/domain/model/AdUrl;Lcom/reddit/domain/model/OverlayData;Lcom/reddit/domain/model/GalleryLayoutType;Ljava/util/List;Ljava/lang/String;ZLcom/reddit/domain/model/RichTextResponse;Ljava/util/Map;Lcom/reddit/domain/model/PostPoll;Lcom/reddit/domain/model/PostGallery;Lcom/reddit/domain/model/CollectionsHeroCard;Lcom/reddit/domain/model/listing/RecommendationContext;ZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Lcom/reddit/common/namespace/ParcelableRedditHandle;ZLjava/lang/Long;Ljava/lang/Long;Lcom/reddit/domain/model/EventType;ZLjava/lang/Integer;Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Integer;Lcom/reddit/ads/link/models/AppStoreData;Ljava/lang/Boolean;Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Lcom/reddit/domain/model/mod/CrowdControlFilterLevel;ZLcom/reddit/domain/model/Link;Ljava/lang/String;Lcom/reddit/ads/takeover/AdTakeoverExperience;Lcom/reddit/ads/leadgen/AdLeadGenerationInformation;Lcom/reddit/ads/attribution/AdAttributionInformation;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;ZZLjava/lang/String;Ljava/lang/Boolean;Lcom/reddit/domain/model/AccountType;Ljava/lang/Boolean;ZZIZLjava/lang/String;ZZZLjava/lang/String;Lcom/reddit/domain/model/AuthorCommunityBadge;Lcom/reddit/domain/model/mod/PostRemovedByCategory;Ljava/util/List;ZLcom/reddit/domain/model/UnavailablePostReason;Lcom/reddit/domain/model/FocusedComment;Ljava/util/List;ZZZZZZLjava/util/List;Lcom/reddit/domain/model/LinkMediaSynthesis;Lcom/reddit/domain/model/PostTombstone;ZZLjava/lang/String;Lcom/reddit/domain/model/AutomatedFeedback;Z)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.redgifs.RedgifsMetadataIdField": [
+      "Lvou;->a:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.redgifs.RedgifsMetadataPathField": [
+      "Lvou;->l:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.redgifs.RedgifsVideoPostIdField": [
+      "Lo3n0;->e:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.redgifs.RedgifsVideoUrlField": [
+      "Lo3n0;->k:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.redgifs.VideoElementConstructorFingerprint": [
+      "Lo3n0;-><init>(Ljava/lang/String;Ljava/lang/String;ZLyr20;Lcom/reddit/feeds/model/VideoElement$Type;Lld7;Ljava/lang/String;IILjava/lang/String;ZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Las0;Lpvi;ZZZZLcom/reddit/feeds/caching/data/DataSourceType;Lt9p;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.redgifs.VideoElementToStringFingerprint": [
+      "Lo3n0;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.redgifs.VideoUrlsConstructorFingerprint": [
+      "Lcom/reddit/videoplayer/VideoUrls;-><init>(Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.redgifs.VideoUrlsToStringFingerprint": [
+      "Lcom/reddit/videoplayer/VideoUrls;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.screenshots.RedditScreenshotTriggerSharingListenerFingerprint": [
+      "Lcom/reddit/sharing/screenshot/RedditScreenshotTriggerSharingListener$ScreenshotBanner$1$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.screenshots.ScreenshotShareSheetFingerprint": [
+      "Lcom/reddit/sharing/screenshot/RedditScreenshotTriggerSharingListener$openShareSheetOnScreenshot$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.interaction.screenshots.ScreenshotTakenBannerFingerprint": [
+      "Lcom/reddit/sharing/screenshot/composables/ScreenshotTakenBannerKt$ScreenshotTakenBanner$1$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.bottombar.BottomNavButtonColorFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.reddit.layout.bottombar.NavScreenContentStateConstructorFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.reddit.layout.bottombar.NavScreenContentStateToStringFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.reddit.layout.bottombar.TopTabContentColorFingerprint": [
+      "Lyuh0;->a(Landroidx/compose/runtime/internal/a;Lkotlin/jvm/functions/Function0;Lz3x;ZZLcom/reddit/ui/compose/ds/TabSize;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lwwx;Lz5c;II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.collapsedheaders.SubredditHeaderCollapseFingerprint": [
+      "Lcom/reddit/screens/pager/v2/SubredditPagerViewModel;->P0(Lcom/reddit/domain/model/Subreddit;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.collapsedheaders.TopAppBarStateConstructorFingerprint": [
+      "Lw1j0;-><init>(Z)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.contenttypefilter.ClassicPostElementToStringFingerprint": [
+      "Lbs8;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.contenttypefilter.CrosspostElementConstructorFingerprint": [
+      "Lq5e;-><init>(Ljava/lang/String;Ljava/lang/String;ZLyr20;Ltl20;Z)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.contenttypefilter.CrosspostElementPostField": [
+      "Lq5e;->i:Ltl20;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.contenttypefilter.CrosspostElementToStringFingerprint": [
+      "Lq5e;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.contenttypefilter.GalleryElementToStringFingerprint": [
+      "Lxck;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.contenttypefilter.GalleryWithLinkFooterElementToStringFingerprint": [
+      "Lfek;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.contenttypefilter.PostElementChildrenField": [
+      "Ltl20;->f:Lt9p;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.contenttypefilter.PostElementConstructorFingerprint": [
+      "Ltl20;-><init>(Ljava/lang/String;Lt9p;Lyr20;Lfd7;ZZZLjava/lang/String;Lcom/reddit/feeds/caching/data/DataSourceType;Lzv6;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.contenttypefilter.PostElementToStringFingerprint": [
+      "Ltl20;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.contenttypefilter.PostMediaWebsiteElementToStringFingerprint": [
+      "Lez20;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.contenttypefilter.PostSelfImageElementToStringFingerprint": [
+      "Ltj30;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.contenttypefilter.TitleWithLinkedPreviewElementToStringFingerprint": [
+      "Lrsi0;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.contenttypefilter.TitleWithThumbnailElementToStringFingerprint": [
+      "Lfui0;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.contenttypefilter.VideoElementToStringFingerprint": [
+      "Lo3n0;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.contenttypefilter.YouTubeElementToStringFingerprint": [
+      "Lieo0;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.copytext.CommentClickEventHandlerFingerprint": [
+      "Lcom/reddit/comments/events/handler/h;->b(Lxhz;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.copytext.ComposeComposableLambdaFingerprint": [
+      "Le7q;->h0(ILq9k;Lz5c;)Landroidx/compose/runtime/internal/a;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.copytext.ComposeDispatchTouchEventFingerprint": [
+      "Landroidx/compose/ui/platform/c;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.copytext.ComposeRichTextFingerprint": [
+      "Lc020;->x(Lt9p;Lkotlin/jvm/functions/Function1;Lz3x;Lkotlin/jvm/functions/Function1;Lr9k;Lr9k;Lgca0;Ls9k;ZLt9p;Lkotlin/jvm/functions/Function1;Lr9k;Lz5c;III)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.copytext.ComposeSelectionContainerFingerprint": [
+      "Luxd0;->f(IILz5c;Lz3x;Landroidx/compose/runtime/internal/a;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.copytext.FindCommentTreeLookup": [
+      "Lcom/reddit/comments/tree/c;->f(Ljava/lang/String;)Lcom/reddit/domain/model/IComment;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.copytext.FocusClearFingerprint": [
+      "Landroidx/compose/ui/focus/c;->c(Z)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.copytext.PointersUpSlopDetectionFingerprint": [
+      "Landroidx/compose/foundation/gestures/j;->a(Lcn4;Lyc10;Landroidx/compose/ui/input/pointer/PointerEventPass;Lkotlin/coroutines/jvm/internal/BaseContinuationImpl;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.copytext.PostTitleFingerprint": [
+      "Lb540;->a(Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lz3x;IZLz5c;II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.copytext.PostTitleSectionFingerprint": [
+      "Lc540;->i(Lda20;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.copytext.PostTitleSectionToStringFingerprint": [
+      "Lc540;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.copytext.ReadSelectionTouchSlop": [
+      "Landroidx/compose/foundation/gestures/j;->m(Lyfn0;I)F"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.copytext.SelectionChangedFingerprint": [
+      "Landroidx/compose/foundation/text/selection/i;->m(Lt2e0;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.copytext.SelectionReleaseFingerprint": [
+      "Landroidx/compose/foundation/text/selection/i;->j()V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.copytext.SelectionTapDetectionFingerprint": [
+      "Landroidx/compose/foundation/text/selection/SelectionManager$onClearSelectionRequested$1$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.customfeeds.CustomFeedsCommunitiesFingerprint": [
+      "Lcom/reddit/screens/drawer/community/c;->U()V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.customfeeds.CustomFeedsFavoritesFingerprint": [
+      "Lcom/reddit/screens/drawer/community/c;->U()V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.customfeeds.CustomFeedsRowField": [
+      "Lcom/reddit/screens/drawer/community/c;->w1:Lkkk;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.customfeeds.CustomFeedsRowFieldFingerprint": [
+      "Lcom/reddit/screens/drawer/community/c;-><init>(Lcom/reddit/screens/drawer/community/CommunityDrawerScreen;Lemq;Le9h0;Lcom/reddit/domain/modtools/queuebadging/ModQueueBadgingRepository;Ly3y;Luek0;Lagr;Ldya;Lcom/reddit/session/mode/common/SessionMode;Lcom/reddit/navdrawer/analytics/a;Lg9g;Ld3a0;Ludy;Ldk2;Lq580;Lcom/reddit/domain/usecase/i;Lrcz;Ll9j;Lyxa;Lfqy;La9y;Ljc3;Lat2;Lv3j;Lnuf;Lcom/reddit/devplatform/data/repository/communitydrawer/a;Lcom/reddit/deeplink/a;Lffn;Lcom/reddit/devplatform/data/repository/communitydrawer/b;Lcom/reddit/screens/drawer/community/f;Lcom/reddit/devplatform/features/communitydrawer/b;Lcom/reddit/devplatform/features/communitydrawer/c;Lcom/reddit/devplatform/features/communitydrawer/a;Laio;Lcom/reddit/econearn/home/domain/b;Llt70;Llcy;Locq;Lcom/reddit/geo/b;Lcom/reddit/devplatform/data/repository/a;Lvtg0;Lvnw;Ljne0;Leny;Lcom/reddit/appupdate/d;Lkh80;Lwq70;Ljr60;Lcom/reddit/adsgrowth/onboarding/badge/b;Ls8v;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.FeedContextConstructorFingerprint": [
+      "Lhoi;-><init>(Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lxbe;Lwwx;Ljx30;Ljava/lang/Object;Lywf0;Lywf0;ILc76;ILkotlin/jvm/functions/Function0;Lkx20;Z)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.FeedContextOnEventField": [
+      "Lhoi;->a:Lkotlin/jvm/functions/Function1;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.OnClickGalleryImageConstructorFingerprint": [
+      "Lcom/reddit/feeds/ui/events/OnClickGalleryImage;-><init>(Ljava/lang/String;Ljava/lang/String;ZLyr20;ILhs30;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.OnClickGalleryLinkIdField": [
+      "Lcom/reddit/feeds/ui/events/OnClickGalleryImage;->a:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.OnClickGalleryTransitionField": [
+      "Lcom/reddit/feeds/ui/events/OnClickGalleryImage;->f:Lhs30;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.OnClickImageConstructorFingerprint": [
+      "Lcom/reddit/feeds/ui/events/OnClickImage;-><init>(Ljava/lang/String;Ljava/lang/String;ZLyr20;ZLhs30;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.OnClickImageLinkIdField": [
+      "Lcom/reddit/feeds/ui/events/OnClickImage;->a:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.OnClickImageTransitionField": [
+      "Lcom/reddit/feeds/ui/events/OnClickImage;->f:Lhs30;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.OnClickLinkConstructorFingerprint": [
+      "Lcom/reddit/feeds/ui/events/OnClickLink;-><init>(Ljava/lang/String;Ljava/lang/String;ZLyr20;ZLcom/reddit/ads/analytics/ClickLocation;Lhs30;Ljava/lang/Integer;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.OnClickLinkIdField": [
+      "Lcom/reddit/feeds/ui/events/OnClickLink;->a:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.OnClickLinkLocationField": [
+      "Lcom/reddit/feeds/ui/events/OnClickLink;->f:Lcom/reddit/ads/analytics/ClickLocation;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.OnClickLinkTransitionField": [
+      "Lcom/reddit/feeds/ui/events/OnClickLink;->h:Lhs30;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.OnVoteClickedConstructor": [
+      "Lcom/reddit/feeds/ui/events/OnVoteClicked;-><init>(Ljava/lang/String;Lyr20;Ljava/lang/String;ZLcom/reddit/ui/compose/ds/VoteButtonDirection;Lcom/reddit/domain/model/vote/VoteDirection;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.PostTransitionParamsToStringFingerprint": [
+      "Lhs30;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.ScoreBarConstructorFingerprint": [
+      "Lao10;-><init>(Ljava/lang/String;Ljava/lang/String;ZLyr20;ILjava/lang/String;Lcom/reddit/domain/model/vote/VoteDirection;ZILjava/lang/String;ZZLjava/lang/Boolean;Lsb80;Ljava/lang/Integer;Liyg;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;ZZLazp0;ZLonn;Ljava/lang/Integer;ZZZZLt9p;ZZLjava/lang/String;II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.ScoreBarIdentifierField": [
+      "Lao10;->h:Lyr20;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.ScoreBarLinkIdField": [
+      "Lao10;->e:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.ScoreBarPromotedField": [
+      "Lao10;->g:Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.ScoreBarUniqueIdField": [
+      "Lao10;->f:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.ScoreBarVoteField": [
+      "Lao10;->k:Lcom/reddit/domain/model/vote/VoteDirection;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.TransitionPostBoundsField": [
+      "Lhs30;->a:Landroid/graphics/RectF;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.TransitionPostMediaBoundsField": [
+      "Lhs30;->b:Landroid/graphics/RectF;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.doubletap.VoteButtonClickFingerprint": [
+      "Lta;->invoke(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.emojireply.CommentActionCommentIdField": [
+      "Lv3m0;->c:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.emojireply.CommentActionEventSinkField": [
+      "Lv3m0;->b:Leea;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.emojireply.CommentActionLambdaFingerprint": [
+      "Lv3m0;->invoke()Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.emojireply.CommentActionOnEventMethod": [
+      "Leea;->onEvent(Lkp9;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.emojireply.CommentGestureConstructorFingerprint": [
+      "Lcom/reddit/comments/elements/usercomment/composables/c;-><init>(Lkotlin/jvm/functions/Function0;Lgyn;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.emojireply.CommentGestureInvokeFingerprint": [
+      "Lcom/reddit/comments/elements/usercomment/composables/c;->invoke(Lcd10;Looc;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.emojireply.CreateMarkdownContinuationCtor": [
+      "Lcom/reddit/comment/data/repository/RedditCommentRepository$createMarkdown$1;-><init>(Lcom/reddit/comment/data/repository/a;Looc;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.emojireply.CreateMarkdownFingerprint": [
+      "Lcom/reddit/comment/data/repository/a;->f(Lcom/reddit/domain/model/comment/CreateCommentParentType;Ljava/lang/String;Ljava/lang/String;Lcom/reddit/listing/model/sort/CommentSortType;Lv4n0;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.emojireply.CreateMarkdownLabelField": [
+      "Lcom/reddit/comment/data/repository/RedditCommentRepository$createMarkdown$1;->label:I"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.emojireply.CreateMarkdownSuccessValueField": [
+      "Lqlh0;->a:Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.emojireply.CreateMarkdownSuspendedField": [
+      "Lkotlin/coroutines/intrinsics/CoroutineSingletons;->COROUTINE_SUSPENDED:Lkotlin/coroutines/intrinsics/CoroutineSingletons;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.emojireply.OnClickCommentEventToStringFingerprint": [
+      "Lxhz;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.emojireply.ReceiveCommentReplyEventConstructorFingerprint": [
+      "Lwpz;-><init>(Lcom/reddit/domain/model/Comment;ILh7a;Ljava/lang/String;Ljava/lang/String;ZZ)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.emojireply.ReceiveCommentReplyEventFingerprint": [
+      "Lwpz;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.emojireply.RepositoryConstructorFingerprint": [
+      "Lcom/reddit/comment/data/repository/a;-><init>(Lcom/reddit/comment/data/datasource/b;Lcom/reddit/data/local/b;Lmf80;Lcom/reddit/mod/actions/data/remote/c;Lg9g;Ly1z;Lq580;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.AutoRefreshDispatchMethod": [
+      "Lcom/reddit/feeds/impl/ui/RedditFeedViewModel;->onEvent(Lxpi;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.ClassicPostTextFields": [
+      "Lbs8;->p:Ljava/lang/String;",
+      "Lbs8;->w:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.FeedElementLinkIdMethod": [
+      "Lapi;->getLinkId()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.HomeRefreshOnBackCallbackMethods": [
+      "Lcom/reddit/feeds/following/impl/ui/FollowingFeedScreen;->I0()Z",
+      "Lcom/reddit/feeds/home/impl/ui/HomeFeedScreen;->I0()Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.LastVisitedPostField": [
+      "Lm2j;->b:Lvek0;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.PostDetailPagerAdapterMethod": [
+      "Lcom/reddit/screen/widget/ScreenPager;->setAdapter(Lzb00;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.PostFlairModelFields": [
+      "Lsn20;->a:Ljava/lang/String;",
+      "Lsn20;->d:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.PostFlairsField": [
+      "Lup20;->i:Lt9p;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.PostTitleTextFields": [
+      "Lqr30;->i:Ljava/lang/String;",
+      "Lqr30;->j:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.PreviewTextFields": [
+      "Lfn40;->i:Ljava/lang/String;",
+      "Lfn40;->l:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.RichTextField": [
+      "Llba0;->i:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.SecondaryFetchFlagFields": [
+      "Ly3j;->r:Lbgr;",
+      "Ly3j;->u:Lbgr;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.SecondaryFetchFlagOwner": [
+      "Lupi;->b:Lv3j;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.autoscroll.FeedContextToStringFingerprint": [
+      "Lhoi;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.autoscroll.FeedPostDetailInflater": [
+      "Landroid/view/LayoutInflater;->inflate(ILandroid/view/ViewGroup;Z)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.autoscroll.FeedVisibilityEventFingerprint": [
+      "Lcom/reddit/feeds/impl/ui/events/FeedVisibilityEvent;-><init>(Lcom/reddit/feeds/ui/FeedVisibility;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.autoscroll.FeedVisibilityFlowField": [
+      "Lhoi;->g:Lywf0;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.autoscroll.GridFeedFingerprint": [
+      "Lcom/reddit/feeds/ui/composables/feed/k;->d(Lm2j;Lhoi;Lkotlin/jvm/functions/Function1;Lea00;FLjg3;Landroidx/compose/runtime/internal/a;ZZLz3x;Lkotlin/jvm/functions/Function2;Lz5c;II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.autoscroll.GridStateCreator": [
+      "Lmbg;->e0(IILz5c;)Landroidx/compose/foundation/lazy/staggeredgrid/b;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.autoscroll.LatestFeedScreenFingerprint": [
+      "Lcom/reddit/feeds/latest/impl/ui/LatestFeedScreen;->h5(Lz3x;FLz5c;II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.autoscroll.ListFeedComposable": [
+      "Lcom/reddit/feeds/ui/composables/feed/g;->c(Lp2j;Lhoi;Lkotlin/jvm/functions/Function1;Landroidx/compose/foundation/lazy/b;Lz3x;Lcom/reddit/feeds/data/FeedType;FLkotlin/jvm/functions/Function2;ZLtwf0;Lr9k;Lr9k;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ZLm8y;Lmg00;Lkotlin/jvm/functions/Function0;Lvhg;FLca00;ZLs190;Lkotlin/jvm/functions/Function1;FLlv70;Lz5c;IIII)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.autoscroll.MainActivityOnPauseFingerprint": [
+      "Lcom/reddit/launch/main/MainActivity;->onPause()V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.autoscroll.MainActivityOnResumeFingerprint": [
+      "Lcom/reddit/launch/main/MainActivity;->onResume()V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.autoscroll.PostDetailPagerInflateFingerprint": [
+      "Lvd20;->invoke(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.autoscroll.ScreenAttachFingerprint": [
+      "Lcom/reddit/navstack/v;->a3(Landroid/view/View;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.autoscroll.ScreenDetachFingerprint": [
+      "Lcom/reddit/navstack/v;->j3(Landroid/view/View;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.FeedGalleryHeightFingerprint": [
+      "Lx8p;->R(ZILvw00;Lc7f0;Lzfk;)F"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.FeedGalleryHeightForWidthFingerprint": [
+      "Lx8p;->Q(ZILvw00;ILzfk;)F"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.FeedImageMaxHeightFingerprint": [
+      "Lm1u;->c(ILc7f0;Lzfk;)I"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.FeedImageSizeFingerprint": [
+      "Lis20;->e(IIIIZLjava/lang/Float;ZLqof;)Lnk40;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.FeedPostStyleToStringFingerprint": [
+      "Lfxi;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.FeedVideoAspectMethods": [
+      "Lg1u;->a()Lzur;",
+      "Lq1u;->a0()I",
+      "Lq1u;->b0()I",
+      "Lqof;->y0(I)F"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.FeedVideoFingerprint": [
+      "Lchg;->j(Ljava/lang/String;Lkub;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lz3x;ZZLjava/lang/Boolean;Ljx30;Lkotlin/jvm/functions/Function0;ZZLhja0;ZZZZLjava/lang/String;Ljava/lang/Float;ZLkotlin/jvm/functions/Function0;Lz5c;IIII)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.FeedVideoHeightFingerprint": [
+      "Lm1u;->b(Lg1u;Lc7f0;Lz5c;)F"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.FeedVideoViewportMethods": [
+      "Lfy4;->d(FFZLy9o0;Lz5c;II)Ljlc;",
+      "Lt6n0;->a(Lcom/reddit/videoplayer/player/ui/VideoMetadata;ZLcom/reddit/mediacomponent/api/props/MuteSetting;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;ZLilc;Lcom/reddit/mediacomponent/api/props/MediaAutoplay;Lbtr;Ljmb0;Lytd0;Lmzx;ZLcom/reddit/mediacomponent/api/props/VideoSurfaceMode;Ljava/lang/String;Ltur;I)Lg1u;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.FeedYouTubePaddingMethod": [
+      "Lt2e;->V(Lz3x;FFI)Lz3x;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.FeedYouTubeShapeMethod": [
+      "Lfq1;->G(Lz3x;)Lz3x;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.GalleryHeightFingerprint": [
+      "Lm1u;->a(ILjava/util/List;)I"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.GalleryImageSizeFields": [
+      "La7f0;->a:I",
+      "La7f0;->b:I"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.GifAndVideoContent": [
+      "Liz30;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.GifAndVideoContentToStringFingerprint": [
+      "Liz30;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.ImageHeightCoercionMethod": [
+      "Lgp60;->b(DDD)D"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.InsetMediaViewportWidth": [
+      "Lc7f0;->a:I"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.MediaDensityRound": [
+      "Lqof;->W(F)I"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.MediaInsetGetterFingerprint": [
+      "Lfxi;->g()Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.MediaInsetGetterMethods": [
+      "Lfxi;->g()Z",
+      "Lgxi;->g()Z",
+      "Lhxi;->g()Z",
+      "Lixi;->g()Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.PostContentField": [
+      "La040;->a:Ll2;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.PostContentLambdaConstructorLegacyFingerprint": [
+      "Lonb;-><init>(La040;Lwh20;Lz3x;Lkub;ZLhz0;Lkub;Lkub;Lkub;ZLjava/lang/Float;ZZ)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.PostContentPropsToStringFingerprint": [
+      "La040;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.PostDetailEmbedVideoFingerprint": [
+      "Lzu10;->r(Lkub;Lcom/reddit/domain/model/VideoMedia;Lcom/reddit/domain/model/Image;Lz3x;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.PostDetailEmbeddedShapeMethod": [
+      "Landroidx/compose/ui/b;->a(Lz3x;Lkotlin/jvm/functions/Function1;Lr9k;)Lz3x;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.PostDetailGalleryLegacyFingerprint": [
+      "Lcom/reddit/postdetail/refactor/ui/composables/content/h;->c(Lt9p;ZLkotlin/jvm/functions/Function1;Ljava/lang/String;Lz3x;IZZZZZZLkotlin/jvm/functions/Function0;ZLjava/lang/Float;Lz5c;II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.PostDetailHorizontalPaddingMethod": [
+      "Lcom/reddit/postdetail/PostDetailStyle$HorizontalPadding;->getSize-D9Ej5fM()F"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.PostDetailVideoFingerprint": [
+      "Lc140;->e(Lcey;ZIILrud0;Landroidx/compose/runtime/i;Lkotlin/jvm/functions/Function1;Lcom/reddit/postdetail/ui/video/PostUnitGifOrVideoContentScreenVisibility;Lz3x;Ljava/lang/Integer;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkub;ZZLjava/lang/Float;ZZLz5c;III)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.PostImagePropsConstructorFingerprint": [
+      "Ljs20;-><init>(Lt9p;Ljava/lang/String;Ljava/lang/String;Ln8p;Lilc;ZZLls20;Lz46;Lcom/reddit/qsf/components/QsfDeliveryContext;Ljava/lang/Float;Z)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.PostImagePropsToStringFingerprint": [
+      "Ljs20;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.YouTubeVideoSectionConstructorFingerprint": [
+      "Lbfo0;-><init>(IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkub;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.YouTubeVideoSectionContentFingerprint": [
+      "Lbfo0;->e(Lhoi;Ljava/lang/String;Lz3x;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.media.YouTubeVideoSectionToStringFingerprint": [
+      "Lbfo0;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.ActionBarActionLabelFingerprint": [
+      "Lq10;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.ActionBarActionToStringFingerprint": [
+      "Lq10;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.ActionBarButtonFingerprint": [
+      "Ll20;->b(Lq10;Liwo;Lcom/reddit/ui/compose/ds/ContentActionButtonAppearance;Lr10;Lz3x;Lcom/reddit/ui/compose/ds/ContentActionButtonSize;Lo20;Lz5c;II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.ActionBarVoteButtonsFingerprint": [
+      "Ll20;->j(Le30;Lcom/reddit/ui/compose/ds/VoteButtonGroupAppearance;Lz3x;FFZLcom/reddit/ui/compose/ds/VoteButtonGroupSize;Lz5c;II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.ActionBarVoteStateConstructorFingerprint": [
+      "Le30;-><init>(Lcom/reddit/ui/compose/ds/VoteButtonDirection;Lkotlin/jvm/functions/Function1;Lm20;ZLvhg;Lz3x;ZI)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.ActionBarVoteStateHideScoreFingerprint": [
+      "Le30;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.ActionBarVoteStateToStringFingerprint": [
+      "Le30;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.AskButtonComposableFingerprint": [
+      "Loyd0;->s(ILz5c;Lz3x;Lkotlin/jvm/functions/Function0;ZZ)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.BottomNavImmutableList": [
+      "Lx8p;->s0(Ljava/lang/Iterable;)Lt9p;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.BottomNavScreenListBuilderFingerprint": [
+      "Lcom/reddit/launch/bottomnav/BottomNavScreen;->r5(Lt9p;)Lt9p;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.BottomNavTabField": [
+      "Lo86;->a:Lcom/reddit/launch/bottomnav/BottomNavTab;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.ClassicPostElementConstructorFingerprint": [
+      "Lbs8;-><init>(Ljava/lang/String;Ljava/lang/String;ZLyr20;Ljava/lang/String;Lr59;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lesp;Ljava/lang/String;ZLnr30;Lup20;Ljava/util/List;Ljava/util/List;Lcom/reddit/mod/notes/domain/model/NoteLabel;Ljava/lang/String;ZZZZLcom/reddit/feeds/model/PostTranslationIndicatorState;Lcom/reddit/feeds/caching/data/DataSourceType;ZLcom/reddit/useridentity/ProfileVerificationStatus;ZLt9p;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.ClassicPostElementToStringFingerprint": [
+      "Lbs8;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.ClassicPostSectionConstructorFingerprint": [
+      "Lfs8;-><init>(Ljava/lang/String;Lbs8;ZZZZLcom/reddit/feeds/data/FeedType;Ljava/lang/String;Ljava/lang/String;ZZZZZZLuah;ZZ)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.ClassicPostSectionToStringFingerprint": [
+      "Lfs8;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CommentAuthorAchievementsBadgeFingerprint": [
+      "Lcom/reddit/domain/model/Comment;->getAuthorAchievementsBadge()Lcom/reddit/domain/model/AchievementBadge;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CommentAuthorFlairRichTextFingerprint": [
+      "Lcom/reddit/domain/model/Comment;->getAuthorFlairRichText()Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CommentAuthorFlairTextFingerprint": [
+      "Lcom/reddit/domain/model/Comment;->getAuthorFlairText()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CommentAwardButtonFingerprint": [
+      "Ll86;->a(ZLjava/lang/String;Lax4;Lkotlin/jvm/functions/Function1;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CommentIndentDrawLine": [
+      "Lzkg;->i0(Lzkg;JJJFILmh2;FI)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CommentIndentLinesFingerprint": [
+      "Leaa;->invoke(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CommentScoreHiddenFingerprint": [
+      "Lcom/reddit/domain/model/Comment;->getScoreHidden()Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CommentsResultConstructorFingerprint": [
+      "Lcom/reddit/domain/model/CommentsResultWithSource;-><init>(ZLjava/util/List;Lcom/reddit/domain/model/CommentsResultPageInfo;ZLjava/lang/String;ZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Lcom/reddit/domain/model/PartialErrorState;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CommunityDrawerBindListFingerprint": [
+      "Lcom/reddit/screens/drawer/community/CommunityDrawerPresenter$bindListOnView$2;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CommunityDrawerBuilderFingerprint": [
+      "Lgg3;->j(Ljava/util/List;Ljava/util/Collection;Lf1o;Lce00;ZI)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CommunityHighlightsFingerprint": [
+      "Lof6;->h(Lc1b;Lkotlin/jvm/functions/Function1;Lz3x;Lg7o;Ln5c;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CommunityMenuBadgeComposable": [
+      "Lhz4;->a(Ljava/lang/String;Lz3x;Lcom/reddit/ui/compose/ds/BadgeSentiment;ZZLr9k;Lz5c;II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CommunityMenuBadgeFingerprint": [
+      "Lrzb;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CommunityMenuBadgeTestTag": [
+      "Lgxe;->W(Lz3x;Ljava/lang/String;)Lz3x;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CommunityRecommendationSection_2026_18_Fingerprint": [
+      "Lois;->c(Lhoi;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CommunityRecommendationsComposeMethodFingerprint": [
+      "Lqcb;->c(Lhoi;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CtaItemUiModelToStringFingerprint": [
+      "Lkt6;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CtaTitleResource": [
+      "Lkt6;->b:I"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CustomPostFeedElementConstructorFingerprint": [
+      "Lnie;-><init>(Ljava/lang/String;Ljava/lang/String;ZLyr20;Lmie;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.CustomPostFeedElementResourcesFingerprint": [
+      "Lnie;->d()Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.DividerItemUiModelToStringFingerprint": [
+      "Lhbg;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.DrawerBoundList": [
+      "Lcom/reddit/screens/drawer/community/c;->M0:Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.DrawerClose": [
+      "Lcom/reddit/screens/drawer/community/CommunityDrawerScreen;->e5()V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.DrawerItemClick": [
+      "Lcom/reddit/screens/drawer/community/c;->e(Lkxa;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.DrawerScreen": [
+      "Lcom/reddit/screens/drawer/community/c;->e:Lcom/reddit/screens/drawer/community/CommunityDrawerScreen;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.FeedPostSectionConstructorFingerprint": [
+      "Lexi;-><init>(Ljava/lang/String;Lt9p;Ljava/lang/String;Lyr20;ZZZZZLjava/util/Set;Lzv6;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.FeedPostSectionMapperFingerprint": [
+      "Lemx;->a(Lw3f;Lapi;)Ln5c;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.FeedPostSectionToStringFingerprint": [
+      "Lexi;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.FeedPostTitleSectionToStringFingerprint": [
+      "Lnxi;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.GenericItemUiModelToStringFingerprint": [
+      "Lkkk;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.GenericTitleResource": [
+      "Lkkk;->b:I"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.HeaderItemUiModelToStringFingerprint": [
+      "Lf1o;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.HighlightsAnimatedContent": [
+      "Landroidx/compose/animation/a;->b(Ljava/lang/Object;Lz3x;Lkotlin/jvm/functions/Function1;Lb12;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ls9k;Lz5c;II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.HomeFlairClassicSectionFields": [
+      "Lbs8;->s:Lup20;",
+      "Lfs8;->b:Lbs8;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.HomeFlairElementConstructor": [
+      "Lup20;-><init>(Ljava/lang/String;Ljava/lang/String;ZLyr20;Lt9p;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.HomeFlairPersistentList": [
+      "Lx8p;->m0([Ljava/lang/Object;)Lvw00;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.HomeFlairPresentationConstructor": [
+      "Lsn20;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.HomeFlairPreviewClassicField": [
+      "Lcc30;->o:Lbs8;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.HomeFlairPreviewFields": [
+      "Lcc30;->B:Lt9p;",
+      "Lcc30;->e:Ljava/lang/String;",
+      "Lcc30;->f:Ljava/lang/String;",
+      "Lcc30;->h:Lyr20;",
+      "Lcc30;->n:Lup20;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.HomeFlairSectionFields": [
+      "Lexi;->a:Ljava/lang/String;",
+      "Lexi;->b:Lt9p;",
+      "Lexi;->c:Ljava/lang/String;",
+      "Lexi;->d:Lyr20;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.LinkFooterActionBarFingerprint": [
+      "Lg7k;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.LocaleLanguageManagerContentLanguagesFingerprint": [
+      "Lcom/reddit/localization/language/d;->i()Ljava/util/ArrayList;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.LocaleLanguageManagerInitFingerprint": [
+      "Lcom/reddit/localization/language/d;->o(Landroid/content/Context;Landroid/content/res/Configuration;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.MediaViewerActionBarFingerprint": [
+      "Lg2c;->s(Lcom/reddit/ui/compose/ds/VoteButtonDirection;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lz3x;ZLkotlin/jvm/functions/Function0;Ljava/lang/Integer;Ljava/lang/String;ZLz5c;III)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.MediaViewerRailButton": [
+      "Lf0n0;->c(Landroidx/compose/runtime/internal/a;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Ljava/lang/String;Lz3x;Ljava/lang/String;Ljava/lang/Integer;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lz5c;II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.MediaViewerRailFingerprint": [
+      "Lxpu;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.MediaViewerRailVoteButtonsFingerprint": [
+      "Lf0n0;->d(Lcom/reddit/ui/compose/ds/VoteButtonDirection;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZLz3x;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.PostActionBarComposable": [
+      "Ll20;->a(Le30;Lq10;Lz3x;Lvlp0;Lq10;Lq10;Lq10;Lz5c;II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.PostActionBarSectionToStringFingerprint": [
+      "Lyn10;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.PostDetailActionBarFingerprint": [
+      "Lera0;->a(Lxn10;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lz3x;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.PostDetailJoinState": [
+      "Lmkh0;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.PostDetailLegacyHeaderFingerprint": [
+      "Lgh20;->h(Lf390;Lkub;Lkotlin/jvm/functions/Function0;Lz3x;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.PostDetailMetadataHeaderFingerprint": [
+      "Lv240;->f(Lz3x;Lm240;Lkotlin/jvm/functions/Function1;Le340;Ljava/lang/String;Lkub;Lkub;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.PostFlairsElementMapperFingerprint": [
+      "Lzhj;->b(Lern;Lvhj;)Lup20;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.PostFlairsSectionToStringFingerprint": [
+      "Lvp20;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.PostFooterFingerprint": [
+      "Ljmo0;->b(Lao10;Lhoi;Lvlp0;Lq10;Lq10;Lz3x;Lq10;ZLeii0;ZLz5c;II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.PostJoinButtonFingerprint": [
+      "Lqmp0;->e(ZLkotlin/jvm/functions/Function0;Ljx30;Lkotlin/jvm/functions/Function0;Lz3x;ZLz5c;II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.PostPreviewFeedElementClassicPostFingerprint": [
+      "Lcc30;-><init>(Ljava/lang/String;Ljava/lang/String;ZLyr20;Lqpu;Lesp;Lqr30;Lfn40;Lfui0;Lup20;Lbs8;Lao10;Lapi;Lapi;Lapi;Lapi;Lapi;Lcom/reddit/domain/model/Link;ZZZLcom/reddit/feeds/caching/data/DataSourceType;Lzv6;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.PostPreviewFeedElementConstructorFingerprint": [
+      "Lcc30;-><init>(Ljava/lang/String;Ljava/lang/String;ZLyr20;Lqpu;Lesp;Lqr30;Lfn40;Lfui0;Lup20;Lbs8;Lao10;Lapi;Lapi;Lapi;Lapi;Lapi;Lcom/reddit/domain/model/Link;ZZZLcom/reddit/feeds/caching/data/DataSourceType;Lzv6;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.PostPreviewFeedElementCopyFingerprint": [
+      "Lcc30;->s(Lcc30;Lqpu;Lesp;Lqr30;Lfn40;Lfui0;Lup20;Lbs8;Lao10;Lapi;Lapi;ZZLzv6;I)Lcc30;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.QuerySuggestionComparison": [
+      "Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.RelatedPostSectionContentFingerprint": [
+      "Lk390;->d(Lilr;Landroidx/compose/foundation/lazy/b;Lhoi;Ljyi;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.ScreenGetActivityFingerprint": [
+      "Lcom/reddit/navstack/v;->l3()Landroid/app/Activity;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.SearchAnswersPreviewSectionToStringFingerprint": [
+      "Lcom/reddit/search/combined/ui/composables/b;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.SearchAnswersPreviewStreamingSectionToStringFingerprint": [
+      "Lcom/reddit/search/combined/ui/composables/c;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.SearchRowMapperFingerprint": [
+      "Lrnc0;->a(Lx9t;Ld3a0;Lcom/reddit/data/model/mapper/LeadGenGqlToDomainMapper;Lcom/squareup/moshi/JsonAdapter;Llfa0;Ljava/lang/String;)Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.SearchSectionHeaderFingerprint": [
+      "Lcom/reddit/search/combined/ui/composables/e;->a(Lhqd0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lz3x;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.ShareActionLabel": [
+      "Lq10;->b:Lo20;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.TrendingFeedUnitDismissedSectionFingerprint": [
+      "Lcom/reddit/search/feeds/trendingfeedunit/d;->f(Lhoi;Lwqj0;Lz3x;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.TrendingFeedUnitSectionFingerprint": [
+      "Lcom/reddit/search/feeds/trendingfeedunit/d;->e(Lhoi;Ltqj0;Ljava/lang/String;ZLz3x;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.TrendingItemFingerprint": [
+      "Ldtd0;->c(Lhoi;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.TypeaheadSuggestionItemFingerprint": [
+      "Ldyd0;->g(Lh4k0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lz3x;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.VoteScoreHiddenField": [
+      "Le30;->d:Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.post.ArrangementHorizontalArrangeFingerprint": [
+      "Lig3;->i(Lqof;I[ILandroidx/compose/ui/unit/LayoutDirection;[I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.post.ClassicPostElementMapperFingerprint": [
+      "Lqr8;->b(Lern;Lir8;)Lbs8;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.post.CommentStatsElementToStringFingerprint": [
+      "Lq9a;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.post.CompactPostHeaderFingerprint": [
+      "Lps8;->c(Lbs8;Lhoi;ZLcom/reddit/feeds/data/FeedType;Ljava/lang/String;Lz3x;ZZZZZZZLkub;ZZLz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.post.CompactPostHeaderIconFingerprint": [
+      "Lyr8;->invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.post.CompactPostHeaderRowFingerprint": [
+      "Lmg6;->i(Lqr20;Lmr20;Ljava/lang/String;Lq700;Lt9p;Lt9p;Lcom/reddit/mod/notes/domain/model/NoteLabel;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lz3x;Ljava/lang/String;Lyr20;Lr59;Ljava/lang/String;Ljx30;Ljava/lang/String;ZZZLcom/reddit/feeds/model/PostTranslationIndicatorState;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLcom/reddit/useridentity/ProfileVerificationStatus;Lkotlin/jvm/functions/Function0;ZZLkub;ZLz5c;IIIIII)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.post.ComposePostButtonsRow": [
+      "Lsqa0;->a(Lig3;La12;Lz5c;I)Luqa0;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.post.ComposePostCommentButton": [
+      "Ll20;->c(Lq10;Liwo;Lvlp0;Lr10;Lz3x;Lo20;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.post.ComposePostCommentRow": [
+      "Lsqa0;->a(Lig3;La12;Lz5c;I)Luqa0;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.post.ComposePostVoteButtons": [
+      "Ll20;->i(Le30;Lq20;Lz3x;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.post.MetadataHeaderElementLabelFingerprint": [
+      "Lqpu;->v()Lqr20;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.post.MetadataHeaderElementMapperFingerprint": [
+      "Lzou;->b(Lern;Lvou;)Lqpu;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.post.MetadataHeaderElementToStringFingerprint": [
+      "Lqpu;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.post.PostActionBarRowFingerprint": [
+      "Ll20;->f(Le30;Lvlp0;Lq10;Lq10;Lq10;Lq10;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.post.PostHeaderFingerprint": [
+      "Lqmp0;->g(Lqr20;Lqr20;Lmr20;Lneb;Ljava/lang/String;Ljava/lang/String;Lq700;Lcom/reddit/feeds/ui/composables/HeaderStyle;Lv640;Lt9p;Lt9p;Lcom/reddit/mod/notes/domain/model/NoteLabel;ZZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lz3x;Lkotlin/jvm/functions/Function0;Lcom/reddit/feeds/model/ImageShape;Lr59;ZZZLjx30;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lhoi;Ljava/lang/String;Lyr20;Lcom/reddit/feeds/model/PostTranslationIndicatorState;ZLkotlin/jvm/functions/Function0;Ljava/lang/String;ZZLkotlin/jvm/functions/Function0;ZLcom/reddit/useridentity/ProfileVerificationStatus;Lkotlin/jvm/functions/Function0;ZZZLkub;ZLjava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLz5c;IIIIIII)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.post.PostHeaderIconFingerprint": [
+      "Lqmp0;->h(Lcom/reddit/feeds/model/ImageShape;Lr59;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lcom/reddit/ui/compose/ds/AvatarSize;Lz3x;Ljava/lang/String;Ljava/lang/String;Lyr20;ZLkotlin/jvm/functions/Function0;ZZLkub;ZLz5c;III)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.post.PostStatsCellDataMapperCall": [
+      "Lpk30;->b(Lern;Lnk30;)Lxk30;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.post.PostStatsCellDataMapperFingerprint": [
+      "Lcom/reddit/postinsights/feed/mapper/PostStatsCellDataMapper$2;->invoke(Lern;Lnk30;)Lxk30;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.post.SubmittedCommentsFeedCommentStatsFingerprint": [
+      "Lcom/reddit/profile/submittedcommentsfeed/data/a;->h(Luvi;Looc;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.posttext.FeedPostSectionContentFingerprint": [
+      "Lexi;->c(Lhoi;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.posttext.GallerySectionToStringFingerprint": [
+      "Lndk;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.posttext.ImageSectionToStringFingerprint": [
+      "Lj6p;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.posttext.PreviewTextPaddingDefaultMethod": [
+      "Lt2e;->X(Lz3x;FFFFI)Lz3x;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.posttext.PreviewTextSectionConstructorFingerprint": [
+      "Lgn40;-><init>(Lfn40;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.posttext.PreviewTextSectionContentFingerprint": [
+      "Lgn40;->c(Lhoi;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.posttext.PreviewTextSectionDataField": [
+      "Lgn40;->a:Lfn40;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.posttext.PreviewTextSectionToStringFingerprint": [
+      "Lgn40;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.posttext.RichTextSectionToStringFingerprint": [
+      "Lcfa0;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.posttext.VideoSectionToStringFingerprint": [
+      "Lp8n0;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.sidepanel.DialogPresentationFingerprint": [
+      "Lcom/reddit/emailcollection/screens/EmailCollectionPopupScreen;-><init>()V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.sidepanel.OpenPostFingerprint": [
+      "Lq480;->a(Landroid/content/Context;Lcom/reddit/screen/BaseScreen;Ljava/lang/String;Lcom/reddit/listing/common/ListingType;Lcom/reddit/listing/model/sort/LinkSortType;Lcom/reddit/listing/model/sort/SortTimeFrame;Ljava/lang/String;Ljava/lang/String;Lcom/reddit/analytics/goodvisits/screenreferrer/AnalyticsScreenReferrer;Lcom/reddit/listing/model/link/LinkListingActionType;Lcom/reddit/domain/model/post/NavigationSession;Lcom/reddit/postdetail/model/PostDetailScrollTarget;Ljava/lang/Integer;Lq6s;ZLjava/lang/String;Ljava/lang/Integer;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.sidepanel.OpenPostWithTransitionFingerprint": [
+      "Lq480;->c(Landroid/content/Context;Lq6s;Lcom/reddit/frontpage/presentation/listing/linkpager/refactor/PostDetailPagerScreen;Lcom/reddit/listing/common/ListingType;Lcwi;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.sidepanel.OpenPostWithoutTransition": [
+      "Lqmp0;->y0(Landroid/content/Context;Lcom/reddit/screen/BaseScreen;Lray;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.sidepanel.PanelPresentationConstructor": [
+      "Lxr5;-><init>(ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.sidepanel.PostDetailPresentationFingerprint": [
+      "Lcom/reddit/frontpage/presentation/listing/linkpager/refactor/PostDetailPagerScreen;->M4()Las5;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.sidepanel.ScreenCreateViewFingerprint": [
+      "Lcom/reddit/screen/BaseScreen;->X4(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.snapscroll.CustomFeedComposableMethod": [
+      "Lcom/reddit/feeds/ui/composables/feed/g;->c(Lp2j;Lhoi;Lkotlin/jvm/functions/Function1;Landroidx/compose/foundation/lazy/b;Lz3x;Lcom/reddit/feeds/data/FeedType;FLkotlin/jvm/functions/Function2;ZLtwf0;Lr9k;Lr9k;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ZLm8y;Lmg00;Lkotlin/jvm/functions/Function0;Lvhg;FLca00;ZLs190;Lkotlin/jvm/functions/Function1;FLlv70;Lz5c;IIII)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.snapscroll.CustomFeedContentFingerprint": [
+      "Lcom/reddit/feeds/custom/impl/screen/a;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.snapscroll.DefaultFlingDecayField": [
+      "Landroidx/compose/foundation/gestures/h;->a:Lixe;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.snapscroll.DefaultFlingDecayFingerprint": [
+      "Landroidx/compose/foundation/gestures/DefaultFlingBehavior$performFling$2;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.snapscroll.FeedListStateFingerprint": [
+      "Lcom/reddit/feeds/ui/composables/feed/a;->g(Lm2j;ZZLm8y;FLn8y;Lcom/reddit/feedslegacy/switcher/impl/homepager/c;ZLkotlin/jvm/functions/Function1;Lzcr;Lvek0;Lcom/reddit/feeds/ui/composables/feed/FeedCacheWindowSurface;Lz5c;III)Landroidx/compose/foundation/lazy/b;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.snapscroll.FlingAnimationFingerprint": [
+      "Landroidx/compose/foundation/gestures/ScrollingLogic$doFlingAnimation$2;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.snapscroll.FlingAnimationThis0Field": [
+      "Landroidx/compose/foundation/gestures/ScrollingLogic$doFlingAnimation$2;->this$0:Landroidx/compose/foundation/gestures/x;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.snapscroll.FlingBehaviorPerformFlingMethod": [
+      "Lroj;->a(Lynb0;FLkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.snapscroll.PostDetailListStateMethods": [
+      "Lcom/reddit/postdetail/adaptive/AdaptivePdpScreen;->U2(Lz5c;I)V",
+      "Lcom/reddit/postdetail/comment/refactor/adaptive/AdaptiveFBPScreen;->U2(Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.snapscroll.ScrollingLogicConstructorFingerprint": [
+      "Landroidx/compose/foundation/gestures/x;-><init>(Lfpb0;Li800;Lroj;Landroidx/compose/foundation/gestures/Orientation;ZLandroidx/compose/ui/input/nestedscroll/a;Landroidx/compose/foundation/gestures/w;Lepb0;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.snapscroll.ScrollingLogicScrollableStateField": [
+      "Landroidx/compose/foundation/gestures/x;->a:Lfpb0;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.snapscroll.SnapFlingBehaviorConstructorFingerprint": [
+      "Landroidx/compose/foundation/gestures/snapping/a;-><init>(Labf0;Lixe;Lho2;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.snapscroll.SnapFlingResultFingerprint": [
+      "Landroidx/compose/foundation/gestures/snapping/SnapFlingBehavior$fling$result$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.snapscroll.SnapFlingResultThis0Field": [
+      "Landroidx/compose/foundation/gestures/snapping/SnapFlingBehavior$fling$result$1;->this$0:Landroidx/compose/foundation/gestures/snapping/a;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.snapscroll.SnapProviderApproachMethod": [
+      "Labf0;->b(FF)F"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.snapscroll.SnapProviderSnapMethod": [
+      "Labf0;->a(F)F"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.snapscroll.SpringFactoryFingerprint": [
+      "Lg1q0;->C0(FFLjava/lang/Object;I)Laqf0;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.subredditcreate.SubredditHeaderDisplayNameField": [
+      "Lkyg0;->a:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.subredditcreate.SubredditHeaderStateToStringFingerprint": [
+      "Lkyg0;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.subredditcreate.SubredditToolbarFingerprint": [
+      "Lcom/reddit/screens/header/composables/c;->c(Lkyg0;Lcom/reddit/screens/pager/PresentationMode;Lkotlin/jvm/functions/Function1;ZLz3x;FLkotlin/jvm/functions/Function2;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.subredditcreate.SubredditToolbarIconButtonMethod": [
+      "Lcom/reddit/screens/header/composables/c;->d(Liwo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;Lz3x;Lwwx;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.subredditcreate.SubredditToolbarTestTagMethod": [
+      "Lgxe;->W(Lz3x;Ljava/lang/String;)Lz3x;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.suspensionbanner.ShouldShowSuspendedBannerFingerprint": [
+      "Lcom/reddit/safety/appeals/usersuspended/a;->b(Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.BrandColorGetterFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.reddit.layout.theme.BrandColorGetters": [
+      "Lf79;->a()J",
+      "Lf79;->b()J",
+      "Lf79;->c()J"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.ColorPaletteFingerprint": [
+      "Lm69;-><clinit>()V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.CommunityAboutDividerDrawableMethod": [
+      "Le7q;->P(Landroid/content/Context;I)Landroid/graphics/drawable/Drawable;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.CommunityAboutDividerFingerprint": [
+      "Lcom/reddit/screens/about/SubredditAboutScreen;->X4(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.CommunityAboutWidgetInflateFingerprint": [
+      "Lh3o0;->r(Landroid/view/ViewGroup;I)Lyd70;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.CommunityAboutWidgetInflateHelper": [
+      "Lh6a;->e(Landroid/view/ViewGroup;ILandroid/view/ViewGroup;Z)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.CommunityDrawerOnCreateViewFingerprint": [
+      "Lcom/reddit/screens/drawer/community/CommunityDrawerScreen;->X4(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.LegacyOptionSheetFrameFingerprint": [
+      "Lsm70;->j(Landroid/view/View;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.ModToolHighlightBackgroundFingerprint": [
+      "Lcom/reddit/mod/tools/screen/b;->d(ZLjava/lang/String;Lcom/reddit/mod/tools/screen/EditMode;ZLjhw;Lkotlin/jvm/functions/Function1;Lz3x;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.ModToolHighlightColorMethod": [
+      "Ll79;->g()J"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.NavigationAvatarRingColorMethod": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.reddit.layout.theme.NavigationAvatarRingFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.reddit.layout.theme.NeutralPaletteConstructorFingerprint": [
+      "Ll79;-><init>(JJJJJJJJJJJJJJJJJJJJJJJJJ)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.NeutralPaletteToStringFingerprint": [
+      "Ll79;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.PrimaryColorGetter": [
+      "Lm79;->a()J"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.PrimaryColorsToStringFingerprint": [
+      "Lm79;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.ProfileAboutInflateFingerprint": [
+      "Luzl0;->invoke(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.ProfileBannerGradientFingerprint": [
+      "Lcom/reddit/profile/ui/composables/detailspage/a;->b(Lz3x;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.ProfileHeaderColorsConstructorFingerprint": [
+      "Lbi50;-><init>(JJJJJJJJJ)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.SecondaryPaletteConstructorFingerprint": [
+      "Lh79;-><init>(JJJJJJJI)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.SheetBackgroundFingerprint": [
+      "Lcom/reddit/ui/sheet/BottomSheetLayout;->setSheetBackground(Landroid/graphics/drawable/Drawable;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.SheetIndicatorConstructorFingerprint": [
+      "Lcom/reddit/ui/sheet/SheetIndicatorView;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.TabIndicatorColorMethods": [
+      "Lh79;->e()J",
+      "Ls2e;->n()J"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.TabIndicatorFingerprint": [
+      "Luuh0;->c(ILz5c;Lz3x;Z)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.ThemeDelegateOnCreateFingerprint": [
+      "Ltr80;->onCreate(Landroid/os/Bundle;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.TopAppBarNavIconComposable": [
+      "Lsxo;->a(Liwo;Ljava/lang/String;Lz3x;JZLz5c;II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.theme.TopAppBarNavigationIconFingerprint": [
+      "Lbjn;->d(Luby;Lz3x;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.upsell.DrawerPaginationMapperMethod": [
+      "Lcom/reddit/screens/drawer/community/c;->X(Lcom/reddit/screens/drawer/community/adapter/PaginationType;)Lce00;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.upsell.DrawerPremiumItemMethod": [
+      "Lcom/reddit/screens/drawer/community/c;->a0(Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.upsell.DrawerProCollectorMethod": [
+      "Lwxa;->emit(Ljava/lang/Object;Looc;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.upsell.DrawerResourcesField": [
+      "Lcom/reddit/screens/drawer/community/c;->b1:Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.upsell.DrawerStateBuilderMethod": [
+      "Lcom/reddit/screens/drawer/community/c;->U()V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.upsell.GetPremiumBenefitsSettingsRows": [
+      "Lgpm;-><init>(Lsb40;Lhd0;Lgd40;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.upsell.GetPremiumSettingsRows": [
+      "Lgpm;-><init>(Lsb40;Lhd0;Lgd40;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.upsell.ProfileFeedUpsellSerializers": [
+      "Lbgo;->e(Lkuq;Lpke;Z)V",
+      "Lbxc;->e(Lkuq;Lpke;Z)V",
+      "Lc6j0;->e(Lkuq;Lpke;Z)V",
+      "Lcge;->e(Lkuq;Lpke;Z)V",
+      "Ldfk;->e(Lkuq;Lpke;Z)V",
+      "Ldfo;->e(Lkuq;Lpke;Z)V",
+      "Lfvg0;->e(Lkuq;Lpke;Z)V",
+      "Lh630;->e(Lkuq;Lpke;Z)V",
+      "Lkdg0;->e(Lkuq;Lpke;Z)V",
+      "Lm01;->e(Lkuq;Lpke;Z)V",
+      "Lnab0;->e(Lkuq;Lpke;Z)V",
+      "Lnfo;->e(Lkuq;Lpke;Z)V",
+      "Lnpi;->e(Lkuq;Lpke;Z)V",
+      "Lo9q;->e(Lkuq;Lpke;Z)V",
+      "Lpdi;->e(Lkuq;Lpke;Z)V",
+      "Lpdr;->e(Lkuq;Lpke;Z)V",
+      "Lpny;->e(Lkuq;Lpke;Z)V",
+      "Lpvj;->e(Lkuq;Lpke;Z)V",
+      "Lq22;->e(Lkuq;Lpke;Z)V",
+      "Lqh10;->e(Lkuq;Lpke;Z)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.upsell.ProfileFeedUpsellWriter": [
+      "Lkuq;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.upsell.ProfileFeedUpsellWriterMethods": [
+      "Lait;->W(Z)Lkuq;",
+      "Lait;->j0(Ljava/lang/String;)Lkuq;",
+      "Lsj6;->W(Z)Lkuq;",
+      "Lsj6;->j0(Ljava/lang/String;)Lkuq;",
+      "Lxbj;->W(Z)Lkuq;",
+      "Lxbj;->j0(Ljava/lang/String;)Lkuq;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.upsell.ProfileFeedUpsellWriterNameMethod": [
+      "Lait;->j0(Ljava/lang/String;)Lkuq;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.upsell.ProfileFeedUpsellWriterValueMethod": [
+      "Lait;->W(Z)Lkuq;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.upsell.RedditProAdvertiseSettingsRows": [
+      "Lyp1;-><init>(Llss;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.upsell.RedditProTrendsSettingsRows": [
+      "Laj80;-><init>(Lcom/reddit/pro/ui/screens/a;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.videoquality.AdaptiveTrackSelectionConstructorFingerprint": [
+      "La21;-><init>(Lpcj0;[ILy1f;JJJLcom/google/common/collect/ImmutableList;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.videoquality.AdaptiveTrackSelectionIdealIndexFingerprint": [
+      "La21;->x(J)I"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.videoquality.DataSaverEnabledField": [
+      "Lcom/reddit/mediacomponent/initializer/trackselector/RedditTrackSelector$init$1$1$1;->$enabled:Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.videoquality.DataSaverVideoLimitFingerprint": [
+      "Lcom/reddit/mediacomponent/initializer/trackselector/RedditTrackSelector$init$1$1$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.videoquality.FormatBitrateField": [
+      "Landroidx/media3/common/b;->j:I"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.videoquality.FormatHeightField": [
+      "Landroidx/media3/common/b;->v:I"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.videoquality.FormatToStringFingerprint": [
+      "Landroidx/media3/common/b;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.videoquality.FormatWidthField": [
+      "Landroidx/media3/common/b;->u:I"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.videoquality.TrackSelectionFormatsField": [
+      "Lts5;->d:[Landroidx/media3/common/b;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.videoquality.TrackSelectionIsExcludedMethod": [
+      "Lts5;->a(IJ)Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.AppCompatActivityDispatchKeyEventFingerprint": [
+      "Ls13;->dispatchKeyEvent(Landroid/view/KeyEvent;)Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.CommentListConstructorFingerprint": [
+      "Lcom/reddit/comments/presentation/composables/c;-><init>(Lpp9;Lcom/reddit/comments/presentation/CommentsViewModel;Lkub;Lkub;Lkub;Lq580;Lcom/reddit/comments/models/CommentsParams;Llwi0;Lkub;Lcom/reddit/comments/presentation/a;Ltm20;Liud0;Lecq;Lkub;Lmj9;Lao70;Lkub;Lxd1;Lkub;Lkub;Lkub;Lwd90;Lkub;Lnp10;Ls83;Lk6a;Lp3x;Lcom/reddit/comments/presentation/h;Lcom/reddit/comments/elements/speedread/state/a;Lcom/reddit/comments/delegates/b;Ls3x;Lp7a;Lkub;Lcom/reddit/comments/live/i;Lins;Lg8;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.CommentListParamsField": [
+      "Lcom/reddit/comments/presentation/composables/c;->g:Lcom/reddit/comments/models/CommentsParams;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.CommentListScrollStateField": [
+      "Lcom/reddit/comments/presentation/composables/c;->v:Lwd90;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.CommentsParamsPostIdField": [
+      "Lcom/reddit/comments/models/CommentsParams;->a:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.CommentsParamsToStringFingerprint": [
+      "Lcom/reddit/comments/models/CommentsParams;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.FeedContentOffsetTopField": [
+      "Lcom/reddit/feeds/ui/composables/feed/LazyListStateWithPostTrackingKt$rememberFeedListStateHolder$8$1;->$contentOffsetTop:F"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.FeedIsScreenVisibleField": [
+      "Lcom/reddit/feeds/ui/composables/feed/LazyListStateWithPostTrackingKt$rememberFeedListStateHolder$8$1;->$isScreenVisible:Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.FeedListStateField": [
+      "Lcom/reddit/feeds/ui/composables/feed/LazyListStateWithPostTrackingKt$rememberFeedListStateHolder$8$1;->$listState:Landroidx/compose/foundation/lazy/b;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.FeedVisibleItemsFingerprint": [
+      "Lcom/reddit/feeds/ui/composables/feed/LazyListStateWithPostTrackingKt$rememberFeedListStateHolder$8$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.LazyListItemIndexField": [
+      "Ldlr;->a:I"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.LazyListItemOffsetField": [
+      "Ldlr;->p:I"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.LazyListItemSizeField": [
+      "Ldlr;->q:I"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.LazyListLayoutInfoMethod": [
+      "Landroidx/compose/foundation/lazy/b;->h()Lclr;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.LazyListRequestScrollToItemFingerprint": [
+      "Landroidx/compose/foundation/lazy/b;->i(II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.LazyListViewportStartField": [
+      "Lclr;->l:I"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.LazyListVisibleItemsField": [
+      "Lclr;->k:Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.LazyListVisibleItemsFingerprint": [
+      "Landroidx/compose/foundation/lazy/b;->g(Lclr;ZZ)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.PagerSelectedPostIdField": [
+      "Lcom/reddit/frontpage/presentation/listing/linkpager/refactor/PostDetailPagerScreen;->v1:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.PagerViewField": [
+      "Lcom/reddit/frontpage/presentation/listing/linkpager/refactor/PostDetailPagerScreen;->n1:Lcom/reddit/screen/widget/ScreenPager;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.PostDetailPagerPageSelectedFingerprint": [
+      "Lcom/reddit/frontpage/presentation/listing/linkpager/refactor/PostDetailPagerScreen;->l5(Lcom/reddit/frontpage/presentation/listing/linkpager/refactor/PostDetailPagerScreen;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.PostDetailPagerScreenConstructorFingerprint": [
+      "Lcom/reddit/frontpage/presentation/listing/linkpager/refactor/PostDetailPagerScreen;-><init>(Landroid/os/Bundle;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.RequestScrollToNextRootFingerprint": [
+      "Lcom/reddit/comments/elements/scrolltarget/request/a;->d(Z)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.ScrollRequesterConstructorFingerprint": [
+      "Lcom/reddit/comments/elements/scrolltarget/request/a;-><init>(Liba;Lg9g;Lvd90;Lwd90;Lk2d;Ljob0;Lxob0;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.ScrollRequesterStateField": [
+      "Lcom/reddit/comments/elements/scrolltarget/request/a;->d:Lwd90;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.ScrollStateFlowField": [
+      "Lwd90;->a:Lkotlinx/coroutines/flow/r0;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.ScrollStatePositionField": [
+      "Lxd90;->a:I"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.ScrollToNextRootFingerprint": [
+      "Lcom/reddit/comments/elements/scrolltarget/request/ScrollToTargetRequester$requestScrollToNextRoot$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.volumekeys.ScrollToNextRootThis0Field": [
+      "Lcom/reddit/comments/elements/scrolltarget/request/ScrollToTargetRequester$requestScrollToNextRoot$1;->this$0:Lcom/reddit/comments/elements/scrolltarget/request/a;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.debugging.ExperimentVariantFingerprint": [
+      "Lds70;->a(Ljava/lang/String;Z)Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloadlocation.DownloadImageFingerprint": [
+      "Lcom/reddit/domain/media/usecase/RedditDownloadMediaUseCase$downloadMediaFile$2;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloadlocation.DownloadLinkConstructorFingerprint": [
+      "Lcom/reddit/domain/model/Link;-><init>(Ljava/lang/String;Ljava/lang/String;JLjava/lang/Long;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Boolean;IFIJLjava/lang/Long;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;ZZLjava/lang/String;ZZLjava/lang/String;Lcom/reddit/domain/image/model/ImageResolution;Ljava/lang/String;Lcom/reddit/domain/model/Preview;Lcom/reddit/domain/model/Preview;Lcom/reddit/domain/model/LinkMedia;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZZZZZZZZZZLjava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;ZZZLcom/reddit/domain/model/mod/BannedBy;Ljava/lang/Integer;ZZLjava/lang/String;Ljava/util/List;Ljava/util/List;Lcom/reddit/domain/modtools/ModQueueTriggers;Lcom/reddit/domain/model/mod/ModQueueReasons;Lcom/reddit/domain/model/mod/Verdict;ZLjava/lang/String;Lcom/reddit/mod/notes/domain/model/NoteLabel;Ljava/lang/Integer;Ljava/util/List;Lcom/reddit/domain/model/SubredditDetail;ZZLjava/lang/Boolean;Lcom/reddit/ads/domain/PromoLayoutType;ZLjava/util/List;Lcom/reddit/common/identity/ParcelablePostIdentifier;Ljava/lang/String;Ljava/util/List;Lcom/reddit/domain/model/OutboundLink;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lcom/reddit/domain/model/AdUrl;Lcom/reddit/domain/model/OverlayData;Lcom/reddit/domain/model/GalleryLayoutType;Ljava/util/List;Ljava/lang/String;ZLcom/reddit/domain/model/RichTextResponse;Ljava/util/Map;Lcom/reddit/domain/model/PostPoll;Lcom/reddit/domain/model/PostGallery;Lcom/reddit/domain/model/CollectionsHeroCard;Lcom/reddit/domain/model/listing/RecommendationContext;ZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Lcom/reddit/common/namespace/ParcelableRedditHandle;ZLjava/lang/Long;Ljava/lang/Long;Lcom/reddit/domain/model/EventType;ZLjava/lang/Integer;Ljava/util/List;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/Integer;Lcom/reddit/ads/link/models/AppStoreData;Ljava/lang/Boolean;Ljava/lang/String;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Lcom/reddit/domain/model/mod/CrowdControlFilterLevel;ZLcom/reddit/domain/model/Link;Ljava/lang/String;Lcom/reddit/ads/takeover/AdTakeoverExperience;Lcom/reddit/ads/leadgen/AdLeadGenerationInformation;Lcom/reddit/ads/attribution/AdAttributionInformation;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/String;ZZLjava/lang/String;Ljava/lang/Boolean;Lcom/reddit/domain/model/AccountType;Ljava/lang/Boolean;ZZIZLjava/lang/String;ZZZLjava/lang/String;Lcom/reddit/domain/model/AuthorCommunityBadge;Lcom/reddit/domain/model/mod/PostRemovedByCategory;Ljava/util/List;ZLcom/reddit/domain/model/UnavailablePostReason;Lcom/reddit/domain/model/FocusedComment;Ljava/util/List;ZZZZZZLjava/util/List;Lcom/reddit/domain/model/LinkMediaSynthesis;Lcom/reddit/domain/model/PostTombstone;ZZLjava/lang/String;Lcom/reddit/domain/model/AutomatedFeedback;Z)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloadlocation.DownloadModelAuthor": [
+      "Lcom/reddit/domain/media/usecase/DownloadMediaUseCase$LinkDownloadModel;->b:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloadlocation.DownloadModelSubreddit": [
+      "Lcom/reddit/domain/media/usecase/DownloadMediaUseCase$LinkDownloadModel;->a:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloadlocation.DownloadVideoFingerprint": [
+      "Lcom/reddit/domain/media/usecase/b;->a(Lkgg;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloadlocation.ImageDownloadModelField": [
+      "Lpgg;->c:Lcom/reddit/domain/media/usecase/DownloadMediaUseCase$LinkDownloadModel;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloadlocation.ImageDownloadParamsConstructorFingerprint": [
+      "Lpgg;-><init>(Ljava/lang/String;ZLcom/reddit/domain/media/usecase/DownloadMediaUseCase$LinkDownloadModel;Ljava/lang/Integer;Ljava/lang/Integer;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloadlocation.ImageDownloadParamsField": [
+      "Lcom/reddit/domain/media/usecase/RedditDownloadMediaUseCase$downloadMediaFile$2;->$params:Lpgg;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloadlocation.ImageDownloadUrlField": [
+      "Lpgg;->a:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloadlocation.LinkDownloadModelToStringFingerprint": [
+      "Lcom/reddit/domain/media/usecase/DownloadMediaUseCase$LinkDownloadModel;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloadlocation.SaveImageFingerprint": [
+      "Ln3u;->c(Landroid/net/Uri;Ljava/io/File;Ljava/lang/String;)Landroid/net/Uri;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloadlocation.SaveToGalleryFingerprint": [
+      "Lcom/reddit/sharing/ShareActivity$saveToGallery$1$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloads.CommentVideoClickedEventConstructorFingerprint": [
+      "Lcom/reddit/fullbleedcontainer/impl/screen/FullBleedContainerEvent$OnVideoClicked;-><init>(Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloads.CommentVideoClickedMediaIdField": [
+      "Lcom/reddit/fullbleedcontainer/impl/screen/FullBleedContainerEvent$OnVideoClicked;->b:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloads.CommentVideoHandleEventFingerprint": [
+      "Lcom/reddit/fullbleedcontainer/impl/screen/viewmodel/a;->a(Lcom/reddit/fullbleedcontainer/impl/screen/FullBleedContainerEvent;Looc;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloads.CommentVideoListBuilderBuildMethod": [
+      "Lkotlin/collections/builders/ListBuilder;->build()Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloads.CommentVideoMenuItemConstructorFingerprint": [
+      "Lcom/reddit/fullbleedcontainer/impl/composables/bottomsheet/BottomSheetMenuItemUiState;-><init>(Lcom/reddit/fullbleedplayer/composables/IconType;Ljava/lang/String;ZLcom/reddit/fullbleedcontainer/impl/screen/FullBleedContainerEvent;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloads.CommentVideoMenuItemEventField": [
+      "Lcom/reddit/fullbleedcontainer/impl/composables/bottomsheet/BottomSheetMenuItemUiState;->d:Lcom/reddit/fullbleedcontainer/impl/screen/FullBleedContainerEvent;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloads.CommentVideoMenuItemsFingerprint": [
+      "Lcom/reddit/fullbleedcontainer/impl/screen/a;->c(ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloads.CommentVideoOpenMenuFingerprint": [
+      "Lcom/reddit/fullbleedcontainer/impl/data/events/c;->b(Lp4k;Lcom/reddit/fullbleedcontainer/impl/screen/FullBleedContainerEvent$OnOverFlowShown;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloads.CommentVideoOpenMenuPagesField": [
+      "Lp4k;->a:Lt9p;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloads.CommentVideoPageToStringFingerprint": [
+      "Lcom/reddit/fullbleedcontainer/impl/composables/video/b;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloads.CommentVideoUrlsField": [
+      "Lcom/reddit/fullbleedcontainer/impl/composables/video/b;->f:Lcom/reddit/domain/model/VideoUrls;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.downloads.RedditVideoGetDownloadUrlFingerprint": [
+      "Lcom/reddit/domain/model/RedditVideo;->getDownloadUrl()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.flag.RedditFeatureFlagReader": [
+      "Lcom/reddit/experiments/b;->f(Ljava/lang/String;Z)Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.guest.FrontPageApplicationHasFinishedOnboarding": [
+      "Ldwn;->a()Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.guest.FrontPageApplicationHasFinishedOnboardingFingerprint": [
+      "Lcom/reddit/frontpage/FrontpageApplication;->a(Lcom/reddit/frontpage/FrontpageApplication;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.openlink.ArticleConstructorFingerprint": [
+      "Lq6u;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lu6u;Lcom/reddit/domain/video/events/EventProperties;ZZLq90;ZIZLtn10;ZLcom/reddit/fullbleedplayer/ui/AwardViewState;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.openlink.FbpActivityOnCreateFingerprint": [
+      "Lcom/reddit/fullbleedplayer/common/FbpActivity;->onCreate(Landroid/os/Bundle;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.openlink.ScreenNavigatorOpenLink": [
+      "Luv80;->d(Landroid/app/Activity;Landroid/net/Uri;Ljava/lang/Integer;Ljava/lang/String;Z)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.privacy.GetShortUrlFingerprint": [
+      "Lcom/reddit/sharing/data/source/remote/a;->b(Ljava/lang/String;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.privacy.GetShortUrlLegacyFingerprint": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.morphe.reddit.misc.privacy.ShareLinkFormatterFingerprint": [
+      "Lkzd0;->K(Ljava/lang/String;Ljava/util/Map;)Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.privacy.ShortUrlErrorConstructor": [
+      "Lqii;-><init>(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.privacy.ShortUrlErrorField": [
+      "Lcom/reddit/sharing/custom/url/shortening/ShortUrlError;->UNKNOWN_ERROR:Lcom/reddit/sharing/custom/url/shortening/ShortUrlError;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.settings.IconDataToStringFingerprint": [
+      "Liwo;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.settings.PrivacyPolicySettingRowConstructorFingerprint": [
+      "Ldv40;-><init>(Ld1;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.settings.SettingRowComposable": [
+      "Lhwd0;->O(Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lz3x;ZLjava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lahs;ZLz5c;II)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.settings.SettingRowContentFingerprint": [
+      "Ldv40;->c(Lyhm0;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.settings.SettingRowKeyField": [
+      "Ldv40;->e:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.settings.SettingRowOrderFingerprint": [
+      "Ldv40;->getOrder()I"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.settings.SettingRowSectionFingerprint": [
+      "Ldv40;->b()Lcom/reddit/settings/usersettings/UserSettingsSection;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.settings.SettingsRegistryConstructorFingerprint": [
+      "Lfu80;-><init>(Ljava/util/Set;Ljava/util/Set;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.settings.WebBrowserActivityOnCreateFingerprint": [
+      "Lcom/reddit/webembed/browser/WebBrowserActivity;->onCreate(Landroid/os/Bundle;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.sharecontent.SharePostSubjects": [
+      "Lcom/reddit/sharing/actions/handler/b;->c(Lcom/reddit/sharing/custom/ShareableData;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;",
+      "Lcom/reddit/sharing/custom/handler/d;->c(Lcom/reddit/sharing/custom/ShareableData;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.sharecontent.SharePostTargets": [
+      "Lcom/reddit/sharing/actions/handler/b;->f(Lyre0;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;",
+      "Lcom/reddit/sharing/custom/handler/d;->f(Lase0;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.sharesheet.ActionSheetArgsToStringFingerprint": [
+      "Lcom/reddit/sharing/actions/ActionSheet$Args;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.sharesheet.ActionSheetEventHandler": [
+      "Lcom/reddit/sharing/actions/handler/a;->d(Lcb0;Looc;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.sharesheet.ActionSheetScreenInitFingerprint": [
+      "Lcom/reddit/sharing/actions/ActionsViewModel$viewState$2$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.sharesheet.BottomShareSheetEventHandler": [
+      "Lcom/reddit/sharing/custom/handler/d;->e(Liue0;Looc;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.sharesheet.HandleShareSheetAction": [
+      "Lcom/reddit/sharing/actions/handler/b;->i(Lase0;Lcom/reddit/sharing/SharingNavigator$ShareTrigger;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.sharesheet.NonShareableData": [
+      "Lcom/reddit/sharing/custom/ShareableData$NonShareable;->a:Lcom/reddit/sharing/custom/ShareableData$NonShareable;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.sharesheet.OverflowShareAction": [
+      "Lwre0;->b:Lwre0;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.sharesheet.ShareActionEventConstructors": [
+      "Lgue0;-><init>(Lase0;)V",
+      "Lya0;-><init>(Lase0;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.sharesheet.ShareBottomSheetArgsToStringFingerprint": [
+      "Lcom/reddit/sharing/custom/ShareBottomSheet$Args;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.sharesheet.ShareBottomSheetScreenInitFingerprint": [
+      "Lcom/reddit/sharing/custom/ShareViewModel$viewState$2$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.sharesheet.ShareViaAction": [
+      "Lrre0;->k:Lrre0;"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.trackers.AppsFlyerInitFingerprint": [
+      "Lcom/reddit/mmp/appsflyer/c;->j(Landroid/content/Context;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.misc.trackers.AppsFlyerInitMethods": [
+      "Lcom/appsflyer/internal/AFa1tSDK;->init(Ljava/lang/String;Lcom/appsflyer/share/AppsFlyerConversionListener;Landroid/content/Context;)Lcom/appsflyer/AppsFlyerLib;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.AccountPreferencesSetOver18Fingerprint": [
+      "Lcom/reddit/domain/model/AccountPreferences;->setOver18(Z)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.ActiveUserComponentFingerprint": [
+      "Lcom/reddit/frontpage/di/RedditComponentHolder$asyncInit$1$2;->get()Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.ActiveUserComponentGetMethod": [
+      "Lcom/reddit/frontpage/di/b;->c()Ld4m0;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.ActiveUserComponentPreferencesMethod": [
+      "Lpp5;->Ka()Ln940;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.FilterValuesConstructorFingerprint": [
+      "Lcom/reddit/search/domain/model/FilterValues;-><init>(Lcom/reddit/domain/model/search/Query;Lcom/reddit/search/domain/model/SearchSortType;Lcom/reddit/search/domain/model/SearchSortTimeFrame;ZLjava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;Ljava/util/List;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.LeaveIncognitoModeScreenCreateViewFingerprint": [
+      "Lcom/reddit/incognito/screens/leave/LeaveIncognitoModeScreen;->X4(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;)Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.NsfwBottomSheetBackHandlerFingerprint": [
+      "Lcom/reddit/agegating/impl/nsfw/composables/NsfwBottomSheet;->U2(Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.NsfwBottomSheetBackHandlerMethod": [
+      "Landroidx/activity/compose/b;->a(IILz5c;Lkotlin/jvm/functions/Function0;Z)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.NsfwBottomSheetButtonsFingerprint": [
+      "Ld8z;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.NsfwBottomSheetContentHeightFingerprint": [
+      "Ld8z;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.NsfwBottomSheetHandleEventFingerprint": [
+      "Lcom/reddit/agegating/impl/nsfw/NsfwBottomSheetViewModel$1;->access$invokeSuspend$handleEvent(Lcom/reddit/agegating/impl/nsfw/NsfwBottomSheetViewModel;Lj8z;Looc;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.NsfwBottomSheetHeightCall": [
+      "Ll7f0;->h(Lz3x;F)Lz3x;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.NsfwBottomSheetNavigateBackField": [
+      "Lcom/reddit/agegating/impl/nsfw/NsfwBottomSheetViewModel;->y:Lkotlin/jvm/functions/Function0;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.NsfwBottomSheetOptInButtonCall": [
+      "Lcom/reddit/ui/compose/ds/o;->a(Lkotlin/jvm/functions/Function0;Lz3x;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lwwx;Leq6;Lcom/reddit/ui/compose/ds/ButtonSize;Ljava/lang/String;Ljava/lang/String;Lz5c;III)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.NsfwBottomSheetViewModelConstructorFingerprint": [
+      "Lcom/reddit/agegating/impl/nsfw/NsfwBottomSheetViewModel;-><init>(Leoc;Lc8b0;Lakn0;Lmf70;Lffn;Lkej;Lai70;Llh00;Lkotlin/jvm/functions/Function0;Ln940;Ljava/lang/String;Lcom/reddit/session/mode/common/SessionMode;Lrpp;Lkotlin/jvm/functions/Function0;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.NsfwDialogFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.reddit.nsfw.NsfwDialogMethods": [
+      "Lj7z;->a(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;Landroid/content/DialogInterface$OnClickListener;)Lki70;",
+      "Lj7z;->b(Landroid/content/Context;Landroid/content/DialogInterface$OnClickListener;Landroid/content/DialogInterface$OnClickListener;)Lki70;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.NsfwDialogPositiveButtonMethods": [
+      "Lt02;->setPositiveButton(ILandroid/content/DialogInterface$OnClickListener;)Lt02;",
+      "Lt02;->setPositiveButton(ILandroid/content/DialogInterface$OnClickListener;)Lt02;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.NsfwHomeContextProviderField": [
+      "Lffn;->a:Lkotlin/jvm/functions/Function0;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.NsfwHomeNavigationFingerprint": [
+      "Lmf70;->b(Lffn;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.NsfwViewingPreferenceFingerprint": [
+      "Lcom/reddit/account/repository/c;->j()Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.OnClickGalleryImageLinkField": [
+      "Lcom/reddit/feeds/impl/ui/actions/OnClickGalleryImageEventHandler$handleEvent$3;->$link:Lcom/reddit/domain/model/Link;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.OnClickGalleryImageMethod": [
+      "Lcom/reddit/feeds/impl/ui/actions/OnClickGalleryImageEventHandler$handleEvent$3;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.OnClickImageLinkField": [
+      "Lcom/reddit/feeds/impl/ui/actions/OnClickImageEventHandler$handleEvent$3;->$link:Lcom/reddit/domain/model/Link;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.OnClickImageMethod": [
+      "Lcom/reddit/feeds/impl/ui/actions/OnClickImageEventHandler$handleEvent$3;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.PostDetailMapperField": [
+      "Ljg20;->b:Lcom/reddit/frontpage/domain/usecase/a;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.PostDetailMapperPreferencesField": [
+      "Lcom/reddit/frontpage/domain/usecase/a;->b:Ln940;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.PostDetailPostStateLinkField": [
+      "Lse20;->a:Lcom/reddit/domain/model/Link;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.PostDetailPostStateToStringFingerprint": [
+      "Lse20;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.PostDetailProducerField": [
+      "Lcom/reddit/postdetail/refactor/RedditPostDetailViewModel;->v:Ljg20;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.PostDetailStateProducerFingerprint": [
+      "Ljg20;->b(Lkotlin/jvm/functions/Function1;ZLjava/lang/Boolean;Ljh20;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.PostLoadedNsfwIncognitoVerifyEventHandlerConstructorFingerprint": [
+      "Lcom/reddit/postdetail/refactor/events/handlers/PostLoadedNsfwIncognitoVerifyEventHandler;-><init>(Ljg20;Lcom/reddit/session/Session;Ln940;Lli20;Lk2d;Lg9g;Le9h0;Lvf20;Ljava/lang/String;Lwec;Lm8z;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.PostUnitViewStateFingerprint": [
+      "Lcom/reddit/postdetail/refactor/RedditPostDetailViewModel;->N(Lzfk;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.ProfileDetailsContextField": [
+      "Lcom/reddit/profile/viewmodel/ProfileDetailsViewModel;->X:Lffn;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.ProfileDetailsPreferencesField": [
+      "Lcom/reddit/profile/viewmodel/ProfileDetailsViewModel;->i0:Ln940;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.ProfileNsfwField": [
+      "Ltj50;->j:Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.ProfileToStringFingerprint": [
+      "Ltj50;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.PublishProfileDetailsFingerprint": [
+      "Lcom/reddit/profile/viewmodel/e;->a(Lm5a0;Looc;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.PublishProfileEmitMethod": [
+      "Lkotlinx/coroutines/flow/r0;->m(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.RecentlyVisitedMapperFingerprint": [
+      "Lemq;->b(Ljava/util/List;Z)Ljava/util/ArrayList;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.ReplaceScreenFingerprint": [
+      "Lqmp0;->N0(Landroid/content/Context;Lcom/reddit/screen/BaseScreen;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.SafeSearchGetValueFingerprint": [
+      "Lcom/reddit/domain/SafeSearch;->getValue()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.SafeSearchParserMethod": [
+      "Laad0;->a(Lax5;)Lcom/reddit/domain/SafeSearch;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.SaveRecentSubredditMethod": [
+      "Lcom/reddit/data/repository/h;->j(Lcom/reddit/domain/model/Subreddit;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.SearchAdjustNsfwSettingsBehaviorToStringFingerprint": [
+      "Lvw5;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.SearchAgeVerificationFlowBehaviorToStringFingerprint": [
+      "Lww5;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.SearchBannerActionField": [
+      "Lm1c0;->a:Lo1c0;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.SearchBannerBehaviorsField": [
+      "Ld2c0;->f:Lm1c0;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.SearchBannerBehaviorsToStringFingerprint": [
+      "Lm1c0;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.SearchBannerDismissedField": [
+      "Ld2c0;->h:Z"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.SearchBannerViewStateConstructorFingerprint": [
+      "Ld2c0;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lm1c0;Lahd0;Z)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.SearchBannerViewStateToStringFingerprint": [
+      "Ld2c0;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.SearchDropdownOptionsField": [
+      "Lncc0;->d:Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.SearchDropdownToStringFingerprint": [
+      "Lncc0;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.SearchFilterUiModelFingerprint": [
+      "Lcom/reddit/search/combined/ui/CombinedSearchResultsViewModel;->O(Ly3x;)Lf4x;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.SearchNsfwHeaderFingerprint": [
+      "Lcom/reddit/search/combined/ui/composables/e;->a(Lhqd0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lz3x;Lz5c;I)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.SetUpSubredditFingerprint": [
+      "Lcom/reddit/screens/pager/v2/SubredditPagerViewModel$setUpSubreddit$3;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.ShowNsfwAlertFingerprint": [
+      "Lcom/reddit/screen/nsfw/a;->d(Lkotlin/jvm/functions/Function0;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.ShowNsfwAlertFlagGetterMethods": [
+      "Laq5;->getValue()Ljava/lang/Object;",
+      "Lb7q;->getValue()Ljava/lang/Object;",
+      "Lg1a0;->getValue()Ljava/lang/Object;",
+      "Lkotlin/InitializedLazyImpl;->getValue()Ljava/lang/Object;",
+      "Lkotlin/SafePublicationLazyImpl;->getValue()Ljava/lang/Object;",
+      "Lkotlin/SynchronizedLazyImpl;->getValue()Ljava/lang/Object;",
+      "Lkotlin/UnsafeLazyImpl;->getValue()Ljava/lang/Object;",
+      "Lqeq;->getValue()Ljava/lang/Object;",
+      "Lvgn0;->getValue()Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.ShowNsfwBottomSheetAddMethod": [
+      "Lqmp0;->y0(Landroid/content/Context;Lcom/reddit/screen/BaseScreen;Lray;)V"
+    ],
+    "io.github.nexalloy.morphe.reddit.nsfw.ShowNsfwBottomSheetFingerprint": [
+      "Lhm80;->c(Landroid/content/Context;Ljava/lang/String;)V"
+    ]
+  },
+  "schema": 1,
+  "sha256": "c8f74626523f9f4d6fbf1404e120efa5035b11fc975b3393ad1ecd13bf75e151",
+  "version": "2026.39.1"
+}

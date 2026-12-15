@@ -1,0 +1,26 @@
+{
+  "app": "quora",
+  "checks": {
+    "io.github.nexalloy.revanced.quora.QuoraAdsInterceptRequestFingerprint": [
+      "Lcom/quora/android/fragments/qwvf/QWebViewClient;->shouldInterceptRequest(Landroid/webkit/WebView;Landroid/webkit/WebResourceRequest;)Landroid/webkit/WebResourceResponse;"
+    ],
+    "io.github.nexalloy.revanced.quora.QuoraAdsPageFinishedFingerprint": [
+      "Lcom/quora/android/fragments/qwvf/QWebViewClient;->onPageFinished(Landroid/webkit/WebView;Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.revanced.quora.QuoraFeedPageFinishedFingerprint": [
+      "Lcom/quora/android/fragments/qwvf/QWebViewClient;->onPageFinished(Landroid/webkit/WebView;Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.revanced.quora.QuoraMiscLaunchReviewFlowFingerprint": [
+      "Lcom/quora/android/util/RequestReviewFlow;->setup$lambda$3(Lkotlin/jvm/internal/Ref$ObjectRef;Lcom/google/android/play/core/review/ReviewManager;Landroid/app/Activity;Lorg/json/JSONObject;Lcom/quora/android/fragments/qwvf/QWebViewController;)V"
+    ],
+    "io.github.nexalloy.revanced.quora.QuoraMiscRequestNotificationPermissionFingerprint": [
+      "Lcom/quora/android/messages/QWebViewMessageHandler;->registerCallbacks$lambda$31(Lorg/json/JSONObject;Lcom/quora/android/fragments/qwvf/QWebViewController;)V"
+    ],
+    "io.github.nexalloy.revanced.quora.QuoraVideoInitWebViewFingerprint": [
+      "Lcom/quora/android/fragments/qwvf/QWebViewController;->initWebView(Lcom/quora/android/fragments/qwvf/QWebView;)V"
+    ]
+  },
+  "schema": 1,
+  "sha256": "e47893c6194ecf74d2d3f2f206c8c6230bb163736c70322b6960f1955bf0b117",
+  "version": "3.2.47"
+}

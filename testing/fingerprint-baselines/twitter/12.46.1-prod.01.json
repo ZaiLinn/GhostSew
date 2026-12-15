@@ -1,0 +1,116 @@
+{
+  "app": "twitter",
+  "checks": {
+    "io.github.nexalloy.revanced.twitter.downloads.XGalleryControllerFingerprint": [
+      "Lcom/x/media/q;-><init>(Lcom/x/navigation/je;Lcom/arkivanov/decompose/e;Lcom/x/navigation/sp;Lcom/x/inlineactionbar/f1;Lcom/x/composer/minimal/m;Lcom/x/media/playback/scribing/z0;Lcom/x/common/api/d;Lcom/x/repositories/post/u;Lcom/x/repositories/post/actions/m0;Lcom/x/repositories/profile/r1;Lcom/x/network/w;Lcom/x/android/utils/u1;Lcom/x/inappnotification/impl/a;Lcom/x/media/download/f;Lcom/x/media/imageloader/k;Lcom/x/android/permissions/v;Landroid/content/Context;Lkotlin/coroutines/CoroutineContext;Lcom/x/models/eh;Lcom/x/subscriptions/w;Lcom/x/offline/video/internal/w;Lcom/x/offline/video/internal/m0;Lcom/x/subsystem/friendship/c;Lcom/x/featureswitches/FeatureSwitchesRepository;Lcom/x/featureswitches/LargeScreenLayoutFeatures;Lcom/x/navigation/f5;Lcom/x/promoted/h;Lcom/x/scribing/z0;Lcom/x/share/api/l;Lcom/x/media/controller/f;Ljava/util/Set;Lcom/x/media/thread/e;Lcom/x/urt/videopermalink/a;)V"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XGallerySaveFingerprint": [
+      "Lcom/x/media/q;->d(Lcom/x/models/c5;)V"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XGifDownloadableFingerprint": [
+      "Lcom/x/models/r4;->h()Z"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XGifMediaFingerprint": [
+      "Lcom/x/models/r4;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XGifVariantsFingerprint": [
+      "Lcom/x/models/r4;->e()Lkotlinx/collections/immutable/c;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XMediaVariantFingerprint": [
+      "Lcom/x/models/media/c3;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XPlayerProgress": [
+      "Lcom/x/video/tab/n0;->l0:Lcom/x/video/tab/b0;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XProgressEvent": [
+      "Lcom/x/video/tab/b0;->a:Lcom/x/video/tab/j7;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XProgressMedia": [
+      "Lcom/x/video/tab/j7;->c:Lcom/x/models/media/s3;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XVariantBitrate": [
+      "Lcom/x/models/media/c3;->b:Ljava/lang/Integer;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XVariantMime": [
+      "Lcom/x/models/media/c3;->c:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XVariantUrl": [
+      "Lcom/x/models/media/c3;->a:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XVideoActionDispatcherFingerprint": [
+      "Lcom/x/video/tab/n0;->i(Lcom/x/video/tab/d9;)V"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XVideoCloseMenuFingerprint": [
+      "Lcom/x/video/tab/n0;->f()V"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XVideoDownloadActionFingerprint": [
+      "Lcom/x/video/tab/j8;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XVideoDownloadableFingerprint": [
+      "Lcom/x/models/y4;->h()Z"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XVideoMediaFingerprint": [
+      "Lcom/x/models/y4;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XVideoProgressEventFingerprint": [
+      "Lcom/x/video/tab/b0;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XVideoVariantsFingerprint": [
+      "Lcom/x/models/y4;->e()Lkotlinx/collections/immutable/c;"
+    ],
+    "io.github.nexalloy.revanced.twitter.live.XBroadcastPillFingerprint": [
+      "Lcom/x/spaces/ui/home/o;->h(Lcom/x/spaces/model/a;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V"
+    ],
+    "io.github.nexalloy.revanced.twitter.live.XFeatureSwitchesGetBooleanFingerprint": [
+      "Lcom/x/featureswitches/FeatureSwitchesRepositoryImpl;->getBoolean(Ljava/lang/String;Z)Z"
+    ],
+    "io.github.nexalloy.revanced.twitter.live.XFeatureSwitchesPeekBooleanFingerprint": [
+      "Lcom/x/featureswitches/FeatureSwitchesRepositoryImpl;->peekBoolean(Ljava/lang/String;Z)Z"
+    ],
+    "io.github.nexalloy.revanced.twitter.live.XHomeLiveBannerFingerprint": [
+      "Lcom/x/spaces/ui/home/o;->j(Lkotlinx/coroutines/flow/c3;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V"
+    ],
+    "io.github.nexalloy.revanced.twitter.timeline.XCommentBoundaryMethod": [
+      "Lcom/x/postdetail/r;->W(Lcom/x/urt/x3;)Lcom/x/urt/x3;"
+    ],
+    "io.github.nexalloy.revanced.twitter.timeline.XCommentStateConstructorFingerprint": [
+      "Lcom/x/urt/x3;-><init>(Lcom/x/models/timelines/u;Lkotlinx/collections/immutable/c;Lcom/x/urt/w3;ZZ)V"
+    ],
+    "io.github.nexalloy.revanced.twitter.timeline.XHomeBatchFingerprint": [
+      "Lcom/x/urt/w0;->Z(Ljava/util/List;)Ljava/util/List;"
+    ],
+    "io.github.nexalloy.revanced.twitter.timeline.XModuleItemToStringFingerprint": [
+      "Lcom/x/models/timelines/items/e1;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.timeline.XPromotedMetadataToStringFingerprint": [
+      "Lcom/x/models/ef;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.timeline.XRawPostToStringFingerprint": [
+      "Lcom/x/models/timelines/items/k1;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.timeline.XScopeEnumInitFingerprint": [
+      "Lcom/x/models/timelines/u;-><clinit>()V"
+    ],
+    "io.github.nexalloy.revanced.twitter.timeline.XTimelineModuleConstructor": [
+      "Lcom/x/models/timelines/items/a1;-><init>(Ljava/util/List;Lcom/x/models/timelinemodule/v;Lcom/x/models/timelinemodule/q;Lcom/x/models/timelinemodule/n;JLjava/lang/String;Lcom/x/models/x0;)V"
+    ],
+    "io.github.nexalloy.revanced.twitter.timeline.XTimelineModuleFields": [
+      "Lcom/x/models/timelines/items/a1;->a:Ljava/util/List;",
+      "Lcom/x/models/timelines/items/a1;->b:Lcom/x/models/timelinemodule/v;",
+      "Lcom/x/models/timelines/items/a1;->c:Lcom/x/models/timelinemodule/q;",
+      "Lcom/x/models/timelines/items/a1;->d:Lcom/x/models/timelinemodule/n;",
+      "Lcom/x/models/timelines/items/a1;->e:J",
+      "Lcom/x/models/timelines/items/a1;->f:Ljava/lang/String;",
+      "Lcom/x/models/timelines/items/a1;->g:Lcom/x/models/x0;"
+    ],
+    "io.github.nexalloy.revanced.twitter.timeline.XTimelineModuleToStringFingerprint": [
+      "Lcom/x/models/timelines/items/a1;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.upsell.XUpgradeProducerFingerprint": [
+      "Lcom/x/home/tabbed/s;->q(Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;"
+    ]
+  },
+  "schema": 1,
+  "sha256": "577d5882907950b6f572349267ca91abf2e3d4050b44f475c402668d42e27721",
+  "version": "12.46.1-prod.01"
+}
