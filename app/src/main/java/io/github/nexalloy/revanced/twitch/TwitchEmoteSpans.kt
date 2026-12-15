@@ -134,29 +134,39 @@ internal class ChatEmoteSpan(
     val emote get() = layers.first()
     private val heightScale get() = emoteHeightScale(surface, emote.name, twitchEmoteHeightScale)
     private var target = WeakReference<TextView>(null)
-    val bound get() = (target.get()?.text as? Spanned)?.let { it.getSpanStart(this) >= 0 } == true
+    private var generation = 0
+    private val slots = Array(layers.size) { EmoteDecodeSlot() }
+    fun bound(request: Int): Boolean {
+        val view = target.get() ?: return false
+        return request == generation && view.isAttachedToWindow &&
+            (view.text as? Spanned)?.let { it.getSpanStart(this) >= 0 } == true
+    }
     val destination = RectF()
     private val images = arrayOfNulls<Drawable>(layers.size)
     private var measured = emote.ratio
     private var playback: EmoteThumbnails? = null
 
     fun bind(view: TextView, thumbs: EmoteThumbnails) {
-        if (target.get() === view) return
+        if (target.get() === view || !view.isAttachedToWindow) return
+        generation++
         target = WeakReference(view)
         playback = thumbs
-        for (layer in layers.indices) if (images[layer] == null) thumbs.bind(this, layer)
+        for (layer in layers.indices) {
+            if (images[layer] == null || (layers[layer].isAnimated && images[layer] !is Animatable)) {
+                thumbs.bind(this, layer, slots[layer], generation)
+            }
+        }
     }
 
     fun pause() {
+        target.clear()
+        for (slot in slots) slot.retry = null
         for (image in images) playback?.stop(image)
     }
 
     fun release() {
-        target.clear()
-        for (image in images) {
-            image?.callback = null
-            playback?.stop(image)
-        }
+        pause()
+        for (image in images) image?.callback = null
         images.fill(null)
     }
 
@@ -292,7 +302,9 @@ internal fun installInlineEmotes(loader: ClassLoader, emotes: TwitchEmotes, thum
         }
 
         override fun onViewAttachedToWindow(view: View) {
-            // draw() restarts all independent layers, including restored rows.
+            val text = (view as TextView).text as? Spanned ?: return
+            for (span in text.getSpans(0, text.length, ChatEmoteSpan::class.java)) span.bind(view, thumbs)
+            // draw() restarts already decoded layers.
             view.invalidate()
         }
     }
