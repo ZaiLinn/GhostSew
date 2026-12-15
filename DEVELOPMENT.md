@@ -264,7 +264,7 @@ Evidence (screenshot, foreground activity, module identity, host version) is sav
 
 ### Hook target validation
 
-1. Resolve required targets together before registering the first callback. The shared resolver verifies the exact DEX owner, parameter order and return or field type even on cache hits. Fixed fingerprint constraints are checked again. Dynamic suppliers stay on the DexKit discovery path.
+1. Resolve required targets together before registering the first callback. DEX instruction references may name a subclass that inherits the target. The shared resolver walks superclasses for methods and fields, then checks the nearest declaration for the exact parameter order and return or field type, including on cache hits. Constructors must be declared on the referenced class. Fixed fingerprint constraints are checked again. Dynamic suppliers stay on the DexKit discovery path.
 2. Declare assumptions made by the callback using the helpers in `HookTargets.kt`. Shared hook entry points reject fields and abstract methods. Abstract methods remain available as discovery anchors.
 3. Keep optional features independent. Use `memberOrNull` for optional discovery and preflight each required group before installation. A mismatch stops the affected patch and its dependents. Other top-level patches continue. Preflight cannot undo registrations if the hook backend itself fails during installation.
 

@@ -7,9 +7,18 @@ import org.luckypray.dexkit.wrap.DexField
 import org.luckypray.dexkit.wrap.DexMethod
 
 class HookTargetsTest {
-    private abstract class Parent(val seed: Int) {
+    private abstract class Parent(val seed: Int) : Base() {
         abstract fun label(): CharSequence
         fun inherited() = seed
+    }
+
+    private open class Base {
+        @JvmField var count = 0
+        protected fun onNewIntent(value: String) { count = value.length }
+        private fun hidden() = count
+        companion object {
+            @JvmStatic fun emptyListValue(): List<String> = emptyList()
+        }
     }
 
     private class Host : Parent(1) {
@@ -87,9 +96,45 @@ class HookTargetsTest {
         assertContains(failure.message.orEmpty(), "boolean")
     }
 
-    @Test fun `never redirects missing declarations onto parent classes`() {
+    @Test fun `DEX call sites can name a subclass of the declaring class`() {
         val owner = descriptor.substringBefore("->")
-        assertFailsWith<HookTargetMismatch> { DexMethod("$owner->inherited()I").resolveMethod(loader) }
+        assertEquals(Parent::class.java.getDeclaredMethod("inherited"), DexMethod("$owner->inherited()I").resolveMethod(loader))
+        val intent = DexMethod("$owner->onNewIntent(Ljava/lang/String;)V").resolveMethod(loader)
+        assertEquals(Base::class.java, intent.declaringClass)
+        val receiver = Host()
+        intent.invoke(receiver, "test")
+        val count = DexField("$owner->count:I").resolveField(loader)
+        assertEquals(Base::class.java, count.declaringClass)
+        assertEquals(4, count.getInt(receiver))
+        val factory = DexMethod("$owner->emptyListValue()Ljava/util/List;").resolveMethod(loader)
+        assertEquals(Base::class.java, factory.requireSignature(static = true).declaringClass)
+        assertEquals(emptyList<String>(), factory.invoke(null))
+    }
+
+    @Test fun `YouTube and Music framework references resolve to View on cold and cached paths`() {
+        val view = android.view.View::class.java
+        for (ref in listOf(
+            "Landroid/widget/FrameLayout;->findViewById(I)Landroid/view/View;",
+            "Landroid/view/ViewGroup;->findViewById(I)Landroid/view/View;",
+            "Landroid/view/ViewGroup;->setPadding(IIII)V",
+        )) {
+            val dex = DexMethod(ref)
+            val method = dex.resolveMethod(loader).requireHookable()
+            assertEquals(view, method.declaringClass)
+            assertEquals(method, DexMethod(dex.toString()).resolveMethod(loader))
+        }
+    }
+
+    @Test fun `inherited members still require their complete signature`() {
+        val owner = descriptor.substringBefore("->")
+        assertFailsWith<HookTargetMismatch> { DexMethod("$owner->hidden()I").resolveMethod(loader) }
+        assertFailsWith<HookTargetMismatch> { DexMethod("$owner->inherited()Z").resolveMethod(loader) }
+        assertFailsWith<HookTargetMismatch> { DexMethod("$owner->onNewIntent(I)V").resolveMethod(loader) }
+        assertFailsWith<HookTargetMismatch> { DexField("$owner->count:Z").resolveField(loader) }
+    }
+
+    @Test fun `constructors and initializers cannot be inherited`() {
+        val owner = descriptor.substringBefore("->")
         assertFailsWith<HookTargetMismatch> { DexMethod("$owner-><init>(I)V").resolveConstructor(loader) }
         assertFailsWith<HookTargetMismatch> { DexMethod("$owner-><init>()I").resolveConstructor(loader) }
         assertFailsWith<HookTargetMismatch> { DexMethod("$owner-><clinit>()V").resolveMethod(loader) }

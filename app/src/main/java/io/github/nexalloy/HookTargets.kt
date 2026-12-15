@@ -72,16 +72,35 @@ private inline fun <T> resolve(target: Any, lookup: () -> T): T = try {
 private fun DexMethod.parameters(loader: ClassLoader) =
     Array(paramTypeNames.size) { InstanceUtil.getClassInstance(loader, paramTypeNames[it]) }
 
-// Fingerprints return declarations. Do not silently install on a superclass if the
-// declared member disappeared. Java lookup ignores return types, including bridges.
+// DEX instruction references may use a subclass as the symbolic owner (e.g.
+// FrameLayout.findViewById). Stop at the nearest declaration and validate it.
+// Constructors are never inherited and must not use this lookup.
+private inline fun <M : Member> Class<*>.lookupMember(declared: (Class<*>) -> M): M {
+    var owner = this
+    while (true) {
+        val member = try {
+            declared(owner)
+        } catch (missing: ReflectiveOperationException) {
+            if (missing !is NoSuchMethodException && missing !is NoSuchFieldException) throw missing
+            owner = owner.superclass ?: throw missing
+            continue
+        }
+        if (owner != this && Modifier.isPrivate(member.modifiers)) {
+            throw HookTargetMismatch("member inherited by $name", member.toString())
+        }
+        return member
+    }
+}
+
 internal fun DexMethod.resolveMethod(loader: ClassLoader): Method = resolve(this) {
     if (!isMethod) throw HookTargetMismatch("method", toString())
     val owner = loader.loadClass(className)
     val args = parameters(loader)
     val expected = InstanceUtil.getClassInstance(loader, returnTypeName)
-    val candidate = owner.getDeclaredMethod(name, *args)
+    val candidate = owner.lookupMember { it.getDeclaredMethod(name, *args) }
+    // Reflection ignores return types. A covariant bridge can share its arguments.
     val method = if (candidate.returnType == expected) candidate else {
-        owner.declaredMethods.singleOrNull {
+        candidate.declaringClass.declaredMethods.singleOrNull {
             it.name == name && it.returnType == expected && it.parameterTypes.contentEquals(args)
         } ?: throw HookTargetMismatch(toString(), candidate.toString())
     }
@@ -94,7 +113,7 @@ internal fun DexMethod.resolveConstructor(loader: ClassLoader): Constructor<*> =
 }
 
 internal fun DexField.resolveField(loader: ClassLoader): Field = resolve(this) {
-    loader.loadClass(className).getDeclaredField(name)
+    loader.loadClass(className).lookupMember { it.getDeclaredField(name) }
         .requireField(InstanceUtil.getClassInstance(loader, typeName)).apply { isAccessible = true }
 }
 
