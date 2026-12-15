@@ -129,15 +129,14 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
         val target = WeakReference(icon)
         val playback = object : View.OnAttachStateChangeListener {
             private val slot = EmoteDecodeSlot()
-            private var generation = 0
             private var complete = false
             override fun onViewAttachedToWindow(view: View) {
                 if (complete) {
                     play((view as ImageView).drawable, EmoteSurface.PANEL)
                     return
                 }
-                val request = ++generation
-                load(emote, EmoteSurface.PANEL, slot, { request == generation && target.get()?.isAttachedToWindow == true }) { drawable ->
+                val request = slot.generation
+                load(emote, EmoteSurface.PANEL, slot, { request == slot.generation && target.get()?.isAttachedToWindow == true }) { drawable ->
                     val current = target.get() ?: return@load
                     if (drawable == null) return@load
                     current.setImageDrawable(drawable)
@@ -147,8 +146,7 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
                 }
             }
             override fun onViewDetachedFromWindow(view: View) {
-                slot.retry = null
-                generation++
+                slot.cancel()
                 stop((view as ImageView).drawable)
             }
         }
@@ -158,9 +156,10 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
         if (icon.isAttachedToWindow) playback.onViewAttachedToWindow(icon)
     }
 
-    fun bind(span: ChatEmoteSpan, layer: Int, slot: EmoteDecodeSlot, generation: Int) {
+    fun bind(span: ChatEmoteSpan, layer: Int, slot: EmoteDecodeSlot) {
         val target = WeakReference(span)
-        load(span.layers[layer], span.surface, slot, { target.get()?.bound(generation) == true }) { drawable ->
+        val generation = slot.generation
+        load(span.layers[layer], span.surface, slot, { generation == slot.generation && target.get()?.bound == true }) { drawable ->
             if (drawable != null) target.get()?.display(layer, drawable)
         }
     }
@@ -171,6 +170,7 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
         emote: ChatEmote, surface: EmoteSurface, slot: EmoteDecodeSlot,
         visible: () -> Boolean, display: (Drawable?) -> Unit,
     ) {
+        val generation = slot.generation
         val urls = emote.playbackUrls()
         val failed = arrayOfNulls<EmoteAssetVersion>(urls.size)
         var previewed = false
@@ -214,7 +214,8 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
                     }
                     if (!budget.beginDecode(surface)) return@submit false
                     decoders.execute {
-                        val animated = runCatching {
+                        // A row can leave the viewport between dispatch and worker startup.
+                        val animated = if (slot.generation != generation) null else runCatching {
                             val source = ImageDecoder.createSource(ByteBuffer.wrap(data))
                             ImageDecoder.decodeDrawable(source) as? AnimatedImageDrawable
                         }.getOrNull()

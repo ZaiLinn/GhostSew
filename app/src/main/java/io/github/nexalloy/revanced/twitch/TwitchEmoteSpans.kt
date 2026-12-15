@@ -3,6 +3,7 @@ package io.github.nexalloy.revanced.twitch
 import android.content.res.AssetManager
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.Drawable
@@ -13,6 +14,7 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ReplacementSpan
 import android.view.View
+import android.view.ViewTreeObserver
 import android.widget.TextView
 import io.github.nexalloy.hookMethod
 import java.lang.ref.WeakReference
@@ -134,11 +136,10 @@ internal class ChatEmoteSpan(
     val emote get() = layers.first()
     private val heightScale get() = emoteHeightScale(surface, emote.name, twitchEmoteHeightScale)
     private var target = WeakReference<TextView>(null)
-    private var generation = 0
     private val slots = Array(layers.size) { EmoteDecodeSlot() }
-    fun bound(request: Int): Boolean {
+    val bound: Boolean get() {
         val view = target.get() ?: return false
-        return request == generation && view.isAttachedToWindow &&
+        return view.isAttachedToWindow &&
             (view.text as? Spanned)?.let { it.getSpanStart(this) >= 0 } == true
     }
     val destination = RectF()
@@ -148,20 +149,21 @@ internal class ChatEmoteSpan(
 
     fun bind(view: TextView, thumbs: EmoteThumbnails) {
         if (target.get() === view || !view.isAttachedToWindow) return
-        generation++
+        if (target.get() != null) pause()
         target = WeakReference(view)
         playback = thumbs
         for (layer in layers.indices) {
             if (images[layer] == null || (layers[layer].isAnimated && images[layer] !is Animatable)) {
-                thumbs.bind(this, layer, slots[layer], generation)
+                thumbs.bind(this, layer, slots[layer])
             }
         }
     }
 
     fun pause() {
         target.clear()
-        for (slot in slots) slot.retry = null
+        for (slot in slots) slot.cancel()
         for (image in images) playback?.stop(image)
+        playback = null
     }
 
     fun release() {
@@ -295,23 +297,46 @@ internal fun installInlineEmotes(loader: ClassLoader, emotes: TwitchEmotes, thum
         if (runs.isNotEmpty()) applyRuns(text, runs, EmoteSurface.CHAT)
         return waiting
     }
-    val playback = object : View.OnAttachStateChangeListener {
-        override fun onViewDetachedFromWindow(view: View) {
-            val text = (view as TextView).text as? Spanned ?: return
-            for (span in text.getSpans(0, text.length, ChatEmoteSpan::class.java)) span.pause()
+    // Fabric can keep clipped rows attached while scrolling. Check once per
+    // row before drawing, including translation-only scrolls and relayouts.
+    class RowPlayback(target: TextView, val spans: Array<ChatEmoteSpan>) :
+        View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
+        private val row = WeakReference(target)
+        private val bounds = Rect()
+        private var visible = false
+
+        override fun onPreDraw(): Boolean {
+            val host = row.get() ?: return true
+            val showing = host.windowVisibility == View.VISIBLE && host.isShown &&
+                host.getLocalVisibleRect(bounds) && !bounds.isEmpty
+            if (visible != showing) {
+                visible = showing
+                if (showing) {
+                    for (span in spans) span.bind(host, thumbs)
+                    host.invalidate()
+                } else {
+                    for (span in spans) span.pause()
+                }
+            }
+            return true
         }
 
         override fun onViewAttachedToWindow(view: View) {
-            val text = (view as TextView).text as? Spanned ?: return
-            for (span in text.getSpans(0, text.length, ChatEmoteSpan::class.java)) span.bind(view, thumbs)
-            // draw() restarts already decoded layers.
-            view.invalidate()
+            view.viewTreeObserver.addOnPreDrawListener(this)
+        }
+
+        override fun onViewDetachedFromWindow(view: View) {
+            view.viewTreeObserver.takeIf { it.isAlive }?.removeOnPreDrawListener(this)
+            visible = false
+            for (span in spans) span.pause()
         }
     }
+    val rows = WeakHashMap<TextView, RowPlayback>()
     fun releaseRow(target: TextView) {
+        val playback = rows.remove(target) ?: return
         target.removeOnAttachStateChangeListener(playback)
-        val old = target.text as? Spanned ?: return
-        for (span in old.getSpans(0, old.length, ChatEmoteSpan::class.java)) span.release()
+        if (target.isAttachedToWindow) playback.onViewDetachedFromWindow(target)
+        for (span in playback.spans) span.release()
     }
 
     // Fabric can return the very same measured Spannable for identical messages.
@@ -327,8 +352,11 @@ internal fun installInlineEmotes(loader: ClassLoader, emotes: TwitchEmotes, thum
         }
         if (refresh) releaseRow(target)
         target.setText(mounted, TextView.BufferType.SPANNABLE)
-        if (spans.isNotEmpty()) target.addOnAttachStateChangeListener(playback)
-        for (span in mounted.getSpans(0, mounted.length, ChatEmoteSpan::class.java)) span.bind(target, thumbs)
+        if (spans.isEmpty()) return
+        val playback = RowPlayback(target, mounted.getSpans(0, mounted.length, ChatEmoteSpan::class.java))
+        rows[target] = playback
+        target.addOnAttachStateChangeListener(playback)
+        if (target.isAttachedToWindow) playback.onViewAttachedToWindow(target)
     }
     view.getDeclaredMethod("setText", update).hookMethod {
         before { param ->

@@ -6,6 +6,13 @@ import java.util.WeakHashMap
 // recycled rows or their compressed images alive.
 internal class EmoteDecodeSlot {
     var retry: (() -> Unit)? = null
+    @Volatile var generation = 0
+        private set
+
+    fun cancel() {
+        generation++
+        retry = null
+    }
 }
 
 internal class EmoteDecodeQueue {

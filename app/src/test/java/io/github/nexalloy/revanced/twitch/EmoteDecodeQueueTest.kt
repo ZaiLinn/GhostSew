@@ -40,13 +40,32 @@ class EmoteDecodeQueueTest {
         }
         assertNotNull(slots[34].retry)
         attached = false
-        slots[34].retry = null
+        slots[34].cancel()
         queue.submit(slots[35], { true }, { fail("stale rows should free space") }) {
             started.add(35)
             true
         }
         queue.complete()
         assertEquals(listOf(0, 1, 35), started)
+    }
+
+    @Test fun `scrolling back resumes a layer without decoding its stale request`() {
+        val queue = EmoteDecodeQueue()
+        repeat(2) { queue.submit(EmoteDecodeSlot(), { true }, {}) { true } }
+        val slot = EmoteDecodeSlot()
+        val started = mutableListOf<Int>()
+        fun bind() {
+            val generation = slot.generation
+            queue.submit(slot, { generation == slot.generation }, {}) {
+                started.add(generation)
+                true
+            }
+        }
+        bind()
+        slot.cancel()
+        bind()
+        queue.complete()
+        assertEquals(listOf(1), started)
     }
 
     @Test fun `skipped work and synchronous cache retry do not consume workers`() {
