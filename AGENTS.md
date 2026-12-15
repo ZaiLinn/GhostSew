@@ -1,37 +1,43 @@
 # AGENTS.md
 
-Repository guide for AI coding agents working on **NexAlloy** (an LSPosed/Xposed runtime patcher for YouTube, YouTube Music, Reddit, Twitch, Instagram, Facebook, Threads, X, Gmail, LinkedIn, Pixiv, Tumblr, IMDb, Wikipedia, Quora, and more).
+NexAlloy is an LSPosed runtime module. The registered apps and their patch lists live in `app/src/main/java/io/github/nexalloy/AppPatchInfo.kt`. See [README.md](README.md) for supported apps and [DEVELOPMENT.md](DEVELOPMENT.md) for the full development and verification workflow.
 
 ## Quick Commands
 
+Use the Gradle wrapper from the repository root. CI uses JDK 21, Android SDK Platform 37.0 and Build Tools 37.0.0. Java and Kotlin target JVM 17.
+
 ```sh
-# Fast local iteration APK (same release signing & applicationId, R8 disabled -> ~15s)
-./gradlew assembleFastRelease
+# Local iteration and production builds
+./gradlew :app:assembleFastRelease
+./gradlew :app:assembleRelease
 
-# Production release APK (R8 disabled, arm64-v8a + en only)
-./gradlew assembleRelease
-
-# APK-free unit tests (fast, no host APKs required)
+# APK-free tests and a targeted example
 ./gradlew :app:testDebugUnitTest -Pnexalloy.skipApkTests=true
+./gradlew :app:testDebugUnitTest --tests io.github.nexalloy.HookTargetsTest -Pnexalloy.skipApkTests=true
 
-# Targeted unit test
-./gradlew :app:testDebugUnitTest --tests io.github.nexalloy.MorpheStringResourcesTest -Pnexalloy.skipApkTests=true
-
-# Full unit + APK fingerprint test suite (uses app/binaries/*.apk)
+# Full suite with local host fixtures
 ./gradlew :app:testDebugUnitTest
 python3 tools/check_test_skips.py
+
+# Compare local base APKs with reviewed snapshots
+./gradlew :app:checkFingerprintBaselines
+./gradlew :app:checkFingerprintBaselines -Pnexalloy.fingerprintApps=youtube,music,reddit
 ```
 
+Keep host APKs under `app/binaries/`. Some tests need additional fixtures. `PINTEREST_TEST_APK` and `WIKIPEDIA_TEST_APK` point to base APK files. `TWITCH_EMOTE_FIXTURES` points to a directory of captured provider responses. Report missing fixtures and skipped tests. The APK-free tier deliberately excludes APK-dependent classes.
+
 ### Build & Packaging Constraints
-- `app/build.gradle.kts` packages **`arm64-v8a` only** and **English (`en`) only** (`GenerateStringsTask` only emits default `values` resources).
-- Every `assemble*` build archives a versioned copy into `dist/<type>/` (`dist/Release/NexAlloy-v<versionName>.apk`, `dist/fastRelease/NexAlloy-v<versionName>-fastRelease.apk`, `dist/debug/NexAlloy-v<versionName>-debug.apk`), preserving all previous builds.
-- Use `assembleFastRelease` for rapid on-device testing (`adb install -r dist/fastRelease/NexAlloy-v*-fastRelease.apk`), and `assembleRelease` for final release builds.
-- After installing an updated module APK, always `adb shell am force-stop <target.package>` before launching the target app so LSPosed loads the new APK.
+
+- The application ID is `io.github.zailinn.nexalloy`. The source namespace is `io.github.nexalloy`. SDK levels are min 27, compile 37 and target 37. Package only `arm64-v8a` and English resources.
+- `fastRelease` inherits `release` signing from the root `signing.properties` when present. Both disable R8 and resource shrinking. See [Building](README.md#building) for signing keys. Keep signing credentials and the local counter `build-number.properties` private.
+- APK-producing Gradle runs increment the local version counter. Variant assembly archives versioned APKs under `dist/Release/`, `dist/fastRelease/` and `dist/debug/`. Preserve previous builds. Use the exact APK path for installation because a wildcard can select several versions.
+- Use `assembleFastRelease` for local iteration and `assembleRelease` for the final artifact. After installing a module update, run `adb shell am force-stop <target.package>` before relaunching each target so LSPosed loads the new APK.
 
 ## Project Architecture
 
 - **Entry point**: `app/src/main/java/io/github/nexalloy/MainHook.kt` & `PatchExecutor.kt`.
-- **Registry**: `app/src/main/java/io/github/nexalloy/AppPatchInfo.kt` maps each target package to its patch array.
+- **Registration** — Keep the lazy registry in `AppPatchInfo.kt`, the package queries in `app/src/main/AndroidManifest.xml` and the static scope in `app/src/main/resources/META-INF/xposed/scope.list` aligned. Medium is registered. Pinterest retains source and tests only.
+- **Version selection** — Use `Patch.supportedVersions` for exact host version restrictions. An unknown version excludes restricted patches. Check runtime selection, dependencies and `activity/SettingsSchema.kt` together. Reddit uses `redditPatchesForVersion` to select its core or modern set.
 - **Morphe-based apps** (`YouTube`, `YouTube Music`, `Reddit`): `app/src/main/java/io/github/nexalloy/morphe/` + vendored extension sources in `morphe-patches/extensions/` and resources in `morphe-patches/patches/src/main/resources/`.
 - **Other apps** (`Twitch`, `Instagram`, `Facebook`, `Threads`, `X`, `Gmail`, etc.): `app/src/main/java/io/github/nexalloy/revanced/<app>/` with mirrored tests in `app/src/test/java/io/github/nexalloy/revanced/<app>/`.
 - **Module Settings UI (Compose)**: `app/src/main/java/io/github/nexalloy/activity/SettingsSchema.kt` and `AppPatchSettingsActivity.kt`. Supports `PatchToggle` (Boolean), `ChoiceSetting` (String single-choice), and `TextSetting` (String text input) persisted via LSPosed `XSharedPreferences` (`PatchExecutor.isPatchEnabled` / `PatchExecutor.getPatchString`).
@@ -43,13 +49,29 @@ python3 tools/check_test_skips.py
 ## Patch & Fingerprint Discipline
 
 1. **Keep patch display names stable**: patch `name` strings double as `SharedPreferences` keys.
-2. **Preserve `FingerprintsKt` holder classes** in release builds (ProGuard/R8 rules rely on them for cache keys).
+2. **Preserve finder identities** — Direct finder keys include the declaring JVM class and property name. Renaming a `FingerprintsKt` holder or moving a property changes its key.
 3. **Prefer DexKit fingerprints over hardcoded obfuscated names**: declare fingerprints in `Fingerprints.kt` (`Fingerprint` / `findMethodDirect` / `findMethodListDirect`) so patches survive host app R8 renames and benefit from NexAlloy's fingerprint cache.
 4. **Verify Morphe resources on every extension change**: every `str("morphe_...")`, `getStringArray("morphe_...")`, and `ResourceType.DRAWABLE` reference in active Morphe extensions must exist in default `values` / `drawable*` resources. Guarded by `MorpheStringResourcesTest`.
 5. **Twitch 32.2.0 notes**:
    - `TwitchHermesSupport` patches `index.android.bundle` at process startup using offsets in `TwitchHermesEdits.kt` (regenerated via `tools/generate_twitch_hermes_edits.py`).
    - Incoming IRC frames (`PRIVMSG`, `CLEARMSG`, `CLEARCHAT`, `ROOMSTATE`) are hooked via the `twitchWebSocketTextMessage` DexKit fingerprint.
-   - `app/binaries/tv.twitch.android.app_32.2.0.apk` is available locally for DEX/fingerprint verification.
+   - Keep the third-party picker coordinated with the native chat tray. Exact typed matches render inline without appending a space. The chat animation limit applies only to message rows.
+   - Use `app/binaries/tv.twitch.android.app_32.2.0.apk` for DEX and fingerprint verification. Recheck the Hermes bundle identity and original bytes before changing offsets.
+
+### Shared Hook Resolution and Cache Regression Checks
+
+In 2.1.125, restricting method lookup to the class named in the DEX reference broke multiple YouTube patches through a shared dependency. YouTube's `RecyclerView.setPadding` and YouTube Music's `FrameLayout.findViewById` both resolve to methods declared on `View`. Fingerprint baselines stayed green because discovery succeeded before reflection failed.
+
+- Preserve superclass lookup for methods and fields in `HookTargets.kt`. Check the nearest declaration against the exact parameter and return or field types. Reject private ancestor members. Resolve constructors only on the referenced class.
+- Use `Fingerprint.persistentKey` for on-demand queries. Only singleton queries can rely on class name alone. Include every variable input in `ParameterizedFingerprintKey.cacheArgument` or bypass persistent caching. Reddit's `getOver18`, `getSearchIncludeOver18` and two settings queries previously shared one cache entry.
+- When changing shared resolution or caching, run `HookTargetsTest`, `FingerprintCacheKeyTest` and `RedditNewFingerprintsTest` alongside `:app:checkFingerprintBaselines`. Exercise DEX-to-reflection lookup on fresh and cached descriptors, including inherited methods and invalid signatures. Verify parameterized queries still resolve correctly when read in reverse order.
+- For device verification, check both LSPosed module logs and the host process's `morphe` logcat output on cold and warm starts. Report any unverified runtime behavior separately from APK test results.
+
+### Fingerprint Baselines
+
+- Review `app/build/reports/fingerprints/baselines.txt` and `scanFingerprintBaselines.json` in the same directory. The default scan covers supported APKs available locally. Request specific apps to detect missing inputs. Use `twitter` for X and `music` for YouTube Music.
+- Check changed descriptors, match counts, missing checks, skip reasons and same-version APK hashes before recording an intentional change. For example, `./gradlew :app:updateFingerprintBaselines -Pnexalloy.fingerprintApps=twitter` rewrites every local X version. Review modified and new JSON files under `testing/fingerprint-baselines/` before committing.
+- Test the comparator without APKs using `python3 tools/test_fingerprint_baselines.py`. When changing persisted query identities, bump `FINGERPRINT_CACHE_SCHEMA` in `morphe/FingerprintCacheKey.kt`. Keep shared resolver inputs in the code stamp calculation in `app/build.gradle.kts`.
 
 ## On-Device Debugging (ADB + Root/LSPosed)
 
