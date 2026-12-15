@@ -9,6 +9,13 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import kotlin.test.*
 
 class TwitchEmotesTest {
+    @Test fun `picker only reserves space missing below the editor`() {
+        assertEquals(PickerSpace(600, 600), pickerSpace(600, 0))
+        assertEquals(PickerSpace(600, 120), pickerSpace(600, 480))
+        assertEquals(PickerSpace(600, 0), pickerSpace(600, 600))
+        assertEquals(PickerSpace(720, 0), pickerSpace(600, 720))
+    }
+
     @Test fun `composer redraws animated overlays and restores only its own layer changes`() {
         val layers = ComposerLayers<Any>()
         val first = Any()

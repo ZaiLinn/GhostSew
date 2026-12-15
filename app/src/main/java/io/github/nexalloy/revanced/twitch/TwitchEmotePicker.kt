@@ -306,10 +306,10 @@ internal class TwitchEmotePicker(
 
     fun dismiss() = window.dismiss()
 
-    fun show(onClose: () -> Unit) {
+    fun show(reserved: Int, onClose: () -> Unit) {
         val root = input.rootView
         val portrait = root.height >= root.width
-        val panelHeight = root.height / if (portrait) 3 else 2
+        val space = pickerSpace(root.height / (if (portrait) 3 else 2), reserved)
         val body = object : LinearLayout(context) {
             private var startX = 0f
             private var startY = 0f
@@ -365,7 +365,7 @@ internal class TwitchEmotePicker(
         window.apply {
             contentView = body
             width = root.width
-            height = panelHeight
+            height = space.height
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
             isFocusable = true
             isOutsideTouchable = true
@@ -373,14 +373,14 @@ internal class TwitchEmotePicker(
             setBackgroundDrawable(ColorDrawable(colors.surface))
             animationStyle = android.R.style.Animation_InputMethod
             setOnDismissListener {
-                if (content != null && content.paddingBottom == bottom + panelHeight) {
+                if (content != null && content.paddingBottom == bottom + space.extra) {
                     content.setPadding(content.paddingLeft, content.paddingTop, content.paddingRight, bottom)
                 }
                 onClose()
             }
             try {
                 showAtLocation(input, Gravity.BOTTOM, 0, root.rootWindowInsets?.stableInsetBottom ?: 0)
-                content?.setPadding(content.paddingLeft, content.paddingTop, content.paddingRight, bottom + panelHeight)
+                content?.setPadding(content.paddingLeft, content.paddingTop, content.paddingRight, bottom + space.extra)
             } catch (_: WindowManager.BadTokenException) {
                 onClose()
             }

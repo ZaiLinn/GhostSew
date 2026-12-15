@@ -67,6 +67,7 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
     var active = WeakReference<EditText>(null)
     var popup: PopupWindow? = null
     var picker: TwitchEmotePicker? = null
+    var switching: TwitchPickerSwitch? = null
     fun dismiss() {
         popup?.dismiss()
         popup = null
@@ -96,7 +97,7 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
     val update = Runnable {
         val input = active.get()
         dismiss()
-        if (picker != null || input == null || !input.isAttachedToWindow || !input.isShown || !input.hasFocus() ||
+        if (switching != null || picker != null || input == null || !input.isAttachedToWindow || !input.isShown || !input.hasFocus() ||
             !input.hasWindowFocus() || input.selectionStart != input.selectionEnd
         ) return@Runnable
         val query = emoteQuery(input.text, input.selectionEnd) ?: return@Runnable
@@ -240,9 +241,19 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
                     picker?.dismiss()
                     return@attachPickerButton
                 }
-                val panel = TwitchEmotePicker(input, emotes, thumbs)
-                picker = panel
-                panel.show { if (picker === panel) picker = null }
+                if (switching != null) {
+                    switching = null
+                    return@attachPickerButton
+                }
+                val transition = TwitchPickerSwitch(input)
+                switching = transition
+                transition.open({ switching === transition }) { reserved ->
+                    switching = null
+                    if (!input.isAttachedToWindow || !input.isShown) return@open
+                    val panel = TwitchEmotePicker(input, emotes, thumbs)
+                    picker = panel
+                    panel.show(reserved) { if (picker === panel) picker = null }
+                }
             }
         }
     }
@@ -258,6 +269,7 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
     onDetachedFromWindow.hookMethod {
         before {
             val input = it.thisObject as EditText
+            if (switching?.input === input) switching = null
             if (picker?.input === input) picker?.dismiss()
             val text = input.text
             for (span in text.getSpans(0, text.length, ChatEmoteSpan::class.java)) span.pause()
