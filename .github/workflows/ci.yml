@@ -24,6 +24,9 @@ jobs:
 
       # The image ships an SDK, but compileSdk 37 is newer than what it carries.
       - uses: android-actions/setup-android@v3
+        with:
+          # The default package list includes the obsolete SDK "tools" package.
+          packages: platform-tools
 
       - name: Install SDK platform and build tools
         run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0"
@@ -73,6 +76,9 @@ jobs:
           cache: gradle
 
       - uses: android-actions/setup-android@v3
+        with:
+          # The default package list includes the obsolete SDK "tools" package.
+          packages: platform-tools
 
       - name: Install SDK platform and build tools
         run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0"
