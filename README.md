@@ -6,19 +6,24 @@
   <br>
 </div>
 
-**ZaiLinn's personal fork of [NexAlloy](https://github.com/NexAlloy/NexAlloy) — an LSPosed runtime module, powered by Morphe, ReVanced, and beyond.**
+ZaiLinn's personal fork of [NexAlloy](https://github.com/NexAlloy/NexAlloy) applies patches at runtime through LSPosed. The original apps stay installed. This independent project incorporates work from Morphe and ReVanced. Please report fork-specific issues here.
 
 > [!NOTE]
-> **Source-only fork.** This repository publishes **source code only** — no prebuilt APKs or releases are provided here. Build it yourself (see [Building](#building)).
+> This repository distributes source only. [Build a signed APK](#building) to install the module.
 
->[!IMPORTANT]  
-> - This is **NOT an official Morphe or ReVanced project**, do not ask their developers for help.  
-> - **Root access** with an **LSPosed-compatible framework** is strictly **required** to use this module!  
-> - This is an Xposed-style **runtime hook module**, not a patcher/build-time patch framework.  
+## Getting started
+
+You need a rooted ARM64 device running Android 8.1 (API 27) or later and an LSPosed-compatible framework supporting Xposed API 101. The module ships English resources.
+
+1. Install the signed NexAlloy APK and enable **NexAlloy** (`io.github.zailinn.nexalloy`) in LSPosed.
+2. Select the apps you use from the module's scope. Open NexAlloy, select an app and configure its patches.
+3. Force-stop and reopen each selected app after installing or updating the module. The first launch can take longer while NexAlloy locates hook targets. Later launches reuse cached results.
+
+If a patch is missing, check the installed app version. NexAlloy filters version-specific patches in both settings and startup. When reporting a failure, include the module version, app version, affected patch and relevant LSPosed or `morphe` log lines. Redact account details.
 
 ## Supported apps
 
-| App | Package | Tested version |
+| App | Package | Reference versions |
 | --- | --- | --- |
 | YouTube | `com.google.android.youtube` | 21.45.82, 21.49.128 (APK fingerprint tests) |
 | YouTube Music | `com.google.android.apps.youtube.music` | 9.46.51 |
@@ -35,13 +40,16 @@
 | Quora | `com.quora.android` | 3.2.47 |
 | Easy Sudoku | `easy.sudoku.puzzle.solver.free` | 5.87.0 |
 | Twitch | `tv.twitch.android.app` | 32.2.0 |
-| Pinterest | `com.pinterest` | 14.45.0 |
+| Medium | `com.medium.reader` | 4.5.1784911247 |
 | Tumblr | `com.tumblr` | 47.3.0.110 |
 | X | `com.twitter.android` | 12.46.1-prod.01 and 12.48.0-prod.01 |
 | Pixiv | `jp.pxv.android` | 6.205.0 |
 
-> [!TIP]
-> The versions above are the validation targets; individual features and server experiments can differ. Facebook 588 has static/fingerprint and unit coverage; legacy 1.27 rules are retained, but older Facebook APKs have not been revalidated. Selected X features were also checked on a connected device. Reddit enables its modern patch set on `2026.30.0` and later; older or unreadable versions fall back to core patches.
+The table follows the [app registry](app/src/main/java/io/github/nexalloy/AppPatchInfo.kt) and [LSPosed scope](app/src/main/resources/META-INF/xposed/scope.list). Reference versions include offline APK checks. Server experiments and runtime behavior can vary. A dash means no reference version is listed.
+
+- Reddit uses its full patch set by default on `2026.30.0` and later. Older or unreadable versions default to core patches.
+- Facebook 588 has fingerprint and unit coverage. Legacy 1.27 rules remain in the source and have yet to be revalidated on older APKs.
+- Pinterest 14.45.0 has source and offline tests only. The current module excludes it from the app registry and LSPosed scope.
 
 ## Patches
 
@@ -88,6 +96,7 @@ The advanced quality menu uses the active player's menu for regular videos and S
 - Disable "Continue watching" prompt
 - Remove viewer discretion dialog
 - Skip live Shorts
+- Add Download and Clear Screen buttons to Shorts. Clear Screen requires YouTube 21.20 or later.
 - Fullscreen video scale
 - Custom player overlay opacity
 - Glass-style menus, snackbar tweaks
@@ -201,7 +210,8 @@ The advanced quality menu uses the active player's menu for regular videos and S
 - Keyword filters, flair filters
 - Feed auto scroll
 - Feed media max height, full-width feed media
-- Show flairs in home feed
+- Show flairs and post text in the feed
+- Filter by content type, snap feed scrolling and collapse page headers
 
 **Hiding** (full feature set)
 - Hide navigation buttons, sidebar components, post buttons
@@ -211,7 +221,7 @@ The advanced quality menu uses the active player's menu for regular videos and S
 - Hide interactive posts, related posts section
 - Hide answers preview, ask button, "People also search for", Reddit search
 - Settings in sidebar
-- Hide premium upsells
+- Hide premium upsells and the suspension banner
 
 **Interaction** (full feature set)
 - Remember collapsed comments
@@ -223,6 +233,15 @@ The advanced quality menu uses the active player's menu for regular videos and S
 - High-quality avatars
 - Remove subreddit dialog
 - Disable screenshot popup
+- Double-tap to upvote, reply with emoji and navigate with volume keys
+- Swipe on the bottom bar to hide or pin it
+- Choose default video quality and allow video downloads
+
+**Privacy & appearance** (full feature set)
+- Disable trackers, control mature-content dialogs and prevent unintended reveals
+- Permanently disable NSFW content and search results
+- Theme, immersive mode, finer text sizes and high-contrast navigation buttons
+- Custom Feeds sidebar row and subreddit create button
 
 **Misc** (full feature set)
 - Download location
@@ -289,12 +308,17 @@ The advanced quality menu uses the active player's menu for regular videos and S
 ### Twitch
 
 - **Fix Home theme flash** (on by default) keeps the status bar and bottom tabs from switching to dark when navigating to or resuming Home in light mode.
-- **Third-party emotes** (off by default) shows 7TV, BetterTTV and FrankerFaceZ emotes in incoming live chat on Twitch 32.2.0. It requests public global and channel sets by numeric channel ID, including source channels in shared chat. The patch never sends chat text to emote providers. Tap a third-party emote in chat (or long-press a suggestion) for its name, provider, available author details and copy actions. Tap the grid at the end of the chat field to browse persisted recent emotes (also recorded from sent messages) and the channel and global sets for each provider. Typing any substring shows a Frosty-style image-only suggestion bar above the composer (up to 40 matches, prioritizing exact > prefix > substring and channel > global); exact-cased matches hide the bar and render inline immediately. Emote height scale (`1.5x` / `1.85x` / `2.1x`) is configurable in NexAlloy's Twitch options. Third-party animations loop independently in each visible message, and zero-width modifiers stack on both third-party and native Twitch emotes.
+- **Fix shrunken portrait video** (on by default for 32.2.0) refits a live stream stuck in the top-left corner after the player layout settles.
+- **Third-party emotes** (off by default) adds 7TV, BetterTTV and FrankerFaceZ to live chat. Each provider can be switched off independently. The module requests public global and channel sets by numeric channel ID, including source channels in shared chat. Chat text stays out of provider requests.
+  - Tap the grid beside the chat field to browse favorites, recent emotes and provider sets. The picker shares space with Twitch's native tray.
+  - Type part of a name for suggestions. An exact case-sensitive match renders inline and leaves spacing under your control. Tap an emote in chat or long-press a suggestion to view details, manage favorites, save the image to `Pictures/Twitch/Emotes` or copy its name or URL.
+  - **Third-party emote size** controls chat and input height (1.5×, 1.85× default, 2.1×). **Chat animation limit** defaults to all animations. Choose static chat or a limit of 4, 8, 16 or 32. The composer, suggestions and picker keep animating independently. Zero-width modifiers can overlay native and third-party emotes.
 - **Hide extensions** hides the live player’s extension entry and keeps shared chat available.
 - **Hide display ads** filters feed ads, hides browse and Following Headliners, collapses native ad containers, and disables live side panels and Skyline banner ads.
 - **Block video ads** skips client-side native VAST video/audio responses and the React Native VAST player through its completion event.
 - **Auto-hide pinned chat messages** (on by default) hides each chat pin locally after one minute or when it expires, whichever comes first. Other viewers keep their own view of the pin.
-- **Chat & rewards** adds chat timestamps, anti-delete (**Show deleted messages** to keep `CLEARMSG`/`CLEARCHAT` messages), **Hide chat badges**, **Filter chat spam** (bot commands, repeated-word flood, and custom keywords in NexAlloy's Twitch options), and auto-claims eligible channel-point bonuses and Drops.
+- **Show deleted messages** keeps deleted chat lines visible and marks the deleted text on Twitch 32.2.0.
+- **Chat & rewards** adds timestamps, badge hiding, spam filtering and automatic claims for eligible channel-point bonuses and Drops. Spam filters cover bot commands, repeated words and custom keywords.
 - **Playback** adds background audio, **Lock highest video quality** (with configurable `Highest` / `1080p` / `720p` cap), **Force picture-in-picture**, controls for autoplay and low latency, video diagnostics, and clip downloads to `Downloads/Twitch`.
 - **Interface** adds **Start on Following**, **Hide landscape channel info** (hides the streamer/title/tags panel below the player in landscape), shows exact viewer and follower counts, and hides selected player buttons, Clips tabs, mature-content prompts, Bits tipping, chat highlights, and subscription upsells.
 - **Disable analytics** blocks selected analytics and crash reports while preserving watch-time events.
@@ -306,18 +330,6 @@ The advanced quality menu uses the active player's menu for regular videos and S
 - Separate switches hide Tumblr TV, the ad-free banner, blog notification reminders, gift prompts, in-app update prompts, and the screenshot share sheet.
 - **Enable premium UI** displays the local Premium badge and settings entry as cosmetic changes.
 - Uses the existing NexAlloy patch toggles and model fingerprint resolution; pagination and unknown timeline items are preserved.
-
-### Pinterest
-
-- **Hide feed and search ads** removes promoted Pin rows while keeping row IDs, deduplication indexes and pagination aligned.
-- **Download videos and original images** upgrades the native **Download image** action to save an available original to `Pictures/Pinterest` and saves progressive MP4 videos to `Movies/Pinterest`.
-- **Download pins** adds a separate download action for videos on story Pin pages. **Long-press download** adds a grid shortcut, and **Download board** saves up to 500 loaded Pins per board.
-- **Original-quality images** and **Best video quality** request the largest available media. Pins can also display image dimensions and posting dates.
-- **Feed filters** hide AI-labeled Pins, shopping and product Pins, and video Pins.
-- **Links & privacy** adds direct link copying and separate switches to strip link tracking, disable analytics, and hide the advertising ID.
-- **Fix network failure callback** completes failed pre-header Cronet requests with their original `CronetException` instead of throwing a `NullPointerException` on a missing `UrlResponseInfo`.
-- Adapted for 14.45.0 with static and unit coverage. Original-image downloads require a valid CDN response, and video downloads require an available progressive file.
-- Pinterest is included in LSPosed's recommended scope; reinstall the module and reopen LSPosed to refresh the list.
 
 ### Threads
 - Hide ads
@@ -396,35 +408,55 @@ The advanced quality menu uses the active player's menu for regular videos and S
 
 ## Source layout
 
-Application patches live under `app/src/main/java/io/github/nexalloy/`. The upstream release reference for the Morphe source is [v2.5.0](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.5.0).
+The module code lives in [`app/src/main/java/io/github/nexalloy/`](app/src/main/java/io/github/nexalloy/). Tests mirror this layout under [`app/src/test/java/io/github/nexalloy/`](app/src/test/java/io/github/nexalloy/).
 
-- `morphe/`: YouTube (`youtube/`), YouTube Music (`music/`), Reddit (`reddit/`) and shared patch infrastructure.
-- `revanced/`: Facebook (`facebook/`), LinkedIn (`linkedin/`), X (`twitter/`), Tumblr (`tumblr/`), Twitch (`twitch/`), Pinterest (`pinterest/`), Gmail (`gmail/`), Pixiv (`pixiv/`), SCP Reader (`scpreader/`), Instagram (`meta/` + `instagram/`), Threads (`meta/` + `threads/`), IMDb (`imdb/`), Wikipedia (`wikipedia/`), Quora (`quora/`), Easy Sudoku (`sudoku/`) and Google Photos (`googlephotos/`).
-- `AppPatchInfo.kt` registers each app's patch list. Tests mirror the application package directories under `app/src/test/java/io/github/nexalloy/`.
+- `MainHook.kt` identifies the host. `AppPatchInfo.kt` registers its patches and `PatchExecutor.kt` applies enabled, compatible patches.
+- `HookTargets.kt` resolves DEX references, including inherited methods and fields, and checks signatures before hook installation.
+- `morphe/` contains YouTube, YouTube Music, Reddit and shared fingerprint infrastructure. The vendored Morphe release reference is [v2.5.0](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.5.0).
+- `revanced/` contains the other app integrations, including `medium/`, `twitch/`, `twitter/` for X and shared `meta/` code for Instagram and Threads.
+- `activity/SettingsSchema.kt` defines the per-app settings and filters version-specific options.
 
 ## Building
 
-Requirements: Android SDK, JDK 17+.
+Use the Gradle wrapper from the repository root. CI uses JDK 21, Android SDK Platform 37.0 and Build Tools 37.0.0. Set `ANDROID_HOME` or configure `sdk.dir` in `local.properties`.
 
-```bash
-# Production release APK (R8 disabled)
-./gradlew assembleRelease
+For a signed release, create `signing.properties` in the repository root with your own keystore details. An absolute path avoids ambiguity because Gradle resolves relative keystore paths from `app/`.
 
-# Fast local iteration APK (same release signing, R8 disabled)
-./gradlew assembleFastRelease
+```properties
+KEYSTORE_FILE=/absolute/path/to/nexalloy.jks
+KEYSTORE_PASSWORD=your-store-password
+KEYSTORE_ALIAS=your-key-alias
+KEYSTORE_ALIAS_PASSWORD=your-key-password
 ```
 
-- Versioned APKs are archived automatically under `dist/Release/`, `dist/fastRelease/`, and `dist/debug/` (preserving every build).
-- Release signing is configured via a `signing.properties` file at the repo root (see `app/build.gradle.kts` for the expected keys). Without it, configure your own signing config.
-- The LSPosed module ID is `io.github.zailinn.nexalloy`; enable it for the apps listed above and reboot.
+Keep the keystore and passwords private. Use the same key for updates. Both release variants disable R8 and resource shrinking and share the same application ID and signing configuration. Without `signing.properties`, sign the release APK separately before installation.
+
+| Build | Command | Archived APK |
+| --- | --- | --- |
+| Release | `./gradlew :app:assembleRelease` | `dist/Release/NexAlloy-v<version>.apk` |
+| Local iteration | `./gradlew :app:assembleFastRelease` | `dist/fastRelease/NexAlloy-v<version>-fastRelease.apk` |
+| Debug | `./gradlew :app:assembleDebug` | `dist/debug/NexAlloy-v<version>-debug.apk` |
+
+The local build counter in `build-number.properties` advances on APK-producing runs. Keep it across builds to preserve increasing version codes.
 
 ### Fingerprint tests
 
-The module locates hooks with [DexKit](https://luckypray.org/DexKit/en/) fingerprints, which are verified against real APKs placed in `app/binaries/` (not included in this repository):
+Run the APK-free tests without host binaries.
 
-```bash
-./gradlew :app:testDebugUnitTest
+```sh
+./gradlew :app:testDebugUnitTest -Pnexalloy.skipApkTests=true
+python3 tools/test_fingerprint_baselines.py
 ```
+
+For the full suite, supply local host APKs under `app/binaries/` and the [test fixtures](AGENTS.md#quick-commands). The repository excludes the host binaries.
+
+```sh
+./gradlew :app:testDebugUnitTest
+python3 tools/check_test_skips.py
+./gradlew :app:checkFingerprintBaselines
+```
+
+The baseline check compares [DexKit](https://luckypray.org/DexKit/en/) targets from locally available APKs with [reviewed snapshots](testing/fingerprint-baselines/). To require particular apps, append `-Pnexalloy.fingerprintApps=youtube,music,reddit` to the baseline command. Review `app/build/reports/fingerprints/baselines.txt`. Static matches alone cannot confirm that reflection, hook installation or the resulting UI works on a device.
 
 ## Development
 
