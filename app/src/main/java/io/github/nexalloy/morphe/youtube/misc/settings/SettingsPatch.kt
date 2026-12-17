@@ -191,7 +191,11 @@ val SettingsHook = patch(
     )
 
     PreferenceScreen.addAboutPreference(PreferenceScreen.MISCELLANEOUS)
+}
 
+// SettingsHook can run as a dependency before the registry reaches it. Closing takes a
+// snapshot of the screens, so only the last top-level patch may do this.
+internal val finalizeYouTubeSettings = patch(name = "<FinalizeYouTubeSettings>") {
     PreferenceScreen.close()
 }
 

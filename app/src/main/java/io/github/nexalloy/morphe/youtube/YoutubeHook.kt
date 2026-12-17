@@ -54,6 +54,7 @@ import io.github.nexalloy.morphe.youtube.misc.backgroundplayback.BackgroundPlayb
 import io.github.nexalloy.morphe.youtube.misc.debugging.EnableDebugging
 import io.github.nexalloy.morphe.youtube.misc.privacy.SanitizeSharingLinks
 import io.github.nexalloy.morphe.youtube.misc.settings.SettingsHook
+import io.github.nexalloy.morphe.youtube.misc.settings.finalizeYouTubeSettings
 import io.github.nexalloy.morphe.youtube.misc.whitelist.channelWhitelistPatch
 import io.github.nexalloy.morphe.youtube.misc.fix.backtoexitgesture.fixBackToExitGesturePatch
 import io.github.nexalloy.morphe.youtube.misc.fix.likebutton.fixLikeButtonPatch
@@ -294,7 +295,7 @@ val YouTubePatches = arrayOf(
     fixImageGradientEdgesPatch,
     smoothSeekbarPatch,
     shortsActionButtonsPatch,
-    // make sure settingsHook at end to build preferences
     SettingsHook,
-    FeatureOverride
+    FeatureOverride,
+    finalizeYouTubeSettings,
 )
