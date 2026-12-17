@@ -22,6 +22,10 @@ python3 tools/check_test_skips.py
 # Compare local base APKs with reviewed snapshots
 ./gradlew :app:checkFingerprintBaselines
 ./gradlew :app:checkFingerprintBaselines -Pnexalloy.fingerprintApps=youtube,music,reddit
+
+# Check merged preferences after building the corresponding variant
+python3 tools/check_music_preferences.py --app youtube --variant Release
+python3 tools/check_music_preferences.py --app music --variant Release
 ```
 
 Keep host APKs under `app/binaries/`. Some tests need additional fixtures. `PINTEREST_TEST_APK` and `WIKIPEDIA_TEST_APK` point to base APK files. `TWITCH_EMOTE_FIXTURES` points to a directory of captured provider responses. Report missing fixtures and skipped tests. The APK-free tier deliberately excludes APK-dependent classes.
@@ -57,6 +61,14 @@ Keep host APKs under `app/binaries/`. Some tests need additional fixtures. `PINT
    - Incoming IRC frames (`PRIVMSG`, `CLEARMSG`, `CLEARCHAT`, `ROOMSTATE`) are hooked via the `twitchWebSocketTextMessage` DexKit fingerprint.
    - Keep the third-party picker coordinated with the native chat tray. Exact typed matches render inline without appending a space. The chat animation limit applies only to message rows.
    - Use `app/binaries/tv.twitch.android.app_32.2.0.apk` for DEX and fingerprint verification. Recheck the Hermes bundle identity and original bytes before changing offsets.
+
+### YouTube and YouTube Music Regression Checks
+
+- **Start with the reported setting.** Follow the user's menu path in the correct host. Trace the visible label to the stored key, default, runtime reader and hook. When testing on a device, record the original value, change one setting at a time, restart if required and restore temporary changes. Keep playback and output conditions constant. For silent playback, `PLAYING` with `mutedState:clientVolume` points to app-side volume. Check Player settings before changing unrelated options.
+- **Verify argument meaning in each supported APK.** Inspect the caller, parameter types and branch that produces the final value. In Music 9.46.51, setting `args[2] = 0f` muted playback. In YouTube 21.45.82 and 21.49.128, zeroing the configuration object at `args[1]` did nothing. These versions bypass normalization with null track metadata at `args[0]`, preserving input volume. Recheck that branch on upgrades. Test the switch both ways at mute, partial and full volume, including Music crossfades.
+- **Keep host resources separate.** The merged resource build keeps the first definition of a name. Give different labels or arrays distinct resource names while preserving stored preference keys. Check both hosts' generated resources with the commands above. Verify label/value order, enum compatibility and old saved values. Music Start page offers only Default, Home and Library. Preserve YouTube's own choices. Inspect dynamically populated lists separately.
+- **Register settings before taking the snapshot.** Dependencies can run early and the executor runs each patch once. Keep `finalizeYouTubeSettings` last in `YouTubePatches` and `PreferenceScreen.close()` out of YouTube's `SettingsHook`. Register shared controls once through their common dependency. Check that each exposed option has a consumer and a working hook for that version. Test overlapping flag overrides individually and together in both registration orders.
+- **Verify coverage before reporting success.** Compare the expected queries with the scan report, including queries outside `Fingerprints.kt` and application classes shadowed by same-package tests. Investigate missing checks before updating snapshots. Report matched, skipped and unverified behavior separately. A quieter error path or retry delay, such as the missing PoToken handling, still requires evidence of recovery before claiming the underlying failure is fixed.
 
 ### Shared Hook Resolution and Cache Regression Checks
 
