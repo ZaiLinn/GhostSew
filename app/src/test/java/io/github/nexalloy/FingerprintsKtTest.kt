@@ -290,7 +290,8 @@ class FingerprintsKtTest(val apkPath: Path) {
         }
 
         // Test classes may share the package with a separate application JAR.
-        val scanApplication = FingerprintTestReport.extended && ".revanced." in packageName
+        val scanApplication = packageName.startsWith("io.github.nexalloy.morphe.music.") ||
+            (FingerprintTestReport.extended && ".revanced." in packageName)
         if (result.isEmpty() || scanApplication) {
             // Gradle workers can expose only gradle-worker.jar on java.class.path.
             val classpath = System.getProperty("java.class.path").orEmpty().split(File.pathSeparator).toMutableSet()
