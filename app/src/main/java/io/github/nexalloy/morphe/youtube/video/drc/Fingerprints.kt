@@ -65,12 +65,7 @@ internal object PlaybackAgnosticUserPreferencesFingerprint : Fingerprint(
     )
 )
 
-/**
- * The method that creates the streaming URL with the volume normalization parameters,
- * `...rng.<normalization>...;trkcfg...`. The first parameter holds the normalization value.
- * Upstream additionally requires at least 3 parameters, which is filtered after the query
- * in the patch.
- */
+/** Finds the volume statistics builder by its tracking parameters. */
 internal object VolumeNormalizationConfigFingerprint : Fingerprint(
     strings = listOf("rng.", ";trkcfg.")
 )
@@ -101,12 +96,13 @@ internal val isDrcAudioEnabledMethod = findMethodDirect {
         .first().instructionMatches.first().instruction.methodRef!!
 }
 
-/**
- * The streaming URL builder that takes the volume normalization value as its second parameter.
- * The upstream fingerprint requires at least 3 parameters, which is not expressible in the
- * DexKit query and is filtered here.
- */
+/** Only accept the verified (track, config, inputVolume, force) overload. */
 internal val volumeNormalizationConfigMethod = findMethodDirect {
     VolumeNormalizationConfigFingerprint.matchAll()
-        .single { it.method.paramTypes.size >= 3 }.method
+        .single {
+            val types = it.method.paramTypes
+            types.size == 4 && types[0].descriptor.startsWith("L") &&
+                types[1].descriptor.startsWith("L") && types[2].descriptor == "F" &&
+                types[3].descriptor == "Z"
+        }.method
 }
