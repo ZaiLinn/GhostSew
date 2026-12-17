@@ -1,8 +1,10 @@
 package io.github.nexalloy.revanced.twitch
 
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.SystemClock
 import android.view.Gravity
@@ -34,55 +36,18 @@ internal class PickerGesture<T : Any> {
     }
 }
 
-// The native gap is measured INSIDE fullscreen_layout. Our margin is outside
-// that view, so a layout caused by our own change cannot become another inset.
+// Keep this helper for margin calculations and tests.
 internal fun pickerMargin(height: Int, nativeGap: Int, sharing: Boolean): Int =
     if (sharing) 0 else (height - nativeGap.coerceAtLeast(0)).coerceAtLeast(0)
 
-internal enum class MarginPhase { ACQUIRING, RELEASING }
-
-// Monotonic margin reservation prevents any feedback oscillation between
-// host.bottomMargin and async theatre/WindowInsets layout updates.
-internal class MarginReserve(
-    private val height: Int,
-    initial: Int = 0,
-    private var phase: MarginPhase = MarginPhase.ACQUIRING,
+// On API 30+, rootWindowInsets reports the target IME height on frame 1 before
+// the keyboard finishes sliding in. Wait for the animation window so the
+// outgoing panel stays in place until the keyboard actually covers it.
+internal class ImeArrival(
+    private val targetHeight: Int,
+    private val start: Long,
+    private val minDelayMs: Long = 260L,
 ) {
-    var applied: Int = initial.coerceIn(0, height)
-        private set
-
-    fun update(nativeGap: Int, sharing: Boolean): Int {
-        if (sharing) {
-            applied = 0
-            return 0
-        }
-        val desired = pickerMargin(height, nativeGap, sharing = false).coerceAtMost(height)
-        applied = when (phase) {
-            MarginPhase.ACQUIRING -> maxOf(applied, desired)
-            MarginPhase.RELEASING -> minOf(applied, desired)
-        }
-        return applied
-    }
-
-    fun takeOver(nativeGap: Int): Int {
-        phase = MarginPhase.RELEASING
-        applied = pickerMargin(height, nativeGap, sharing = false).coerceAtMost(height)
-        return applied
-    }
-
-    fun beginRelease() {
-        phase = MarginPhase.RELEASING
-    }
-
-    fun reset() {
-        applied = 0
-    }
-}
-
-// Wait until the opening keyboard reaches the outgoing panel height or settles
-// at its own final height. Dismissing on the first partial IME frame drops chat
-// and exposes Twitch Home behind the animating keyboard.
-internal class ImeArrival(private val targetHeight: Int, private val start: Long) {
     private var lastIme = 0
     private var stableSince = start
 
@@ -92,13 +57,20 @@ internal class ImeArrival(private val targetHeight: Int, private val start: Long
             stableSince = now
             return false
         }
+        if (now - start < minDelayMs) {
+            if (ime != lastIme) {
+                lastIme = ime
+                stableSince = now
+            }
+            return false
+        }
         if (ime >= targetHeight - 1) return true
         if (ime != lastIme) {
             lastIme = ime
             stableSince = now
             return false
         }
-        return now - stableSince >= 120 && now - start >= 220
+        return now - stableSince >= 100
     }
 }
 
@@ -119,10 +91,9 @@ private data class TheatreViews(
     val theatre: View,
     val host: View,
     val parent: FrameLayout,
-    val baseMargin: Int,
 )
 
-private fun findTheatreViews(input: EditText): TheatreViews? {
+private fun findTheatreViews(input: EditText, requireLayout: Boolean = true): TheatreViews? {
     fun ancestor(name: String): View? {
         val id = input.resources.getIdentifier(name, "id", TWITCH_PACKAGE)
         if (id == 0) return null
@@ -132,9 +103,129 @@ private fun findTheatreViews(input: EditText): TheatreViews? {
     val theatre = ancestor("rn_theatre_container") ?: return null
     val host = ancestor("fullscreen_layout") ?: return null
     val parent = host.parent as? FrameLayout ?: return null
-    val params = host.layoutParams as? FrameLayout.LayoutParams ?: return null
-    if (theatre.parent !== host || draggable.parent !== theatre || !input.isShown || parent.height <= 0) return null
-    return TheatreViews(draggable, theatre, host, parent, params.bottomMargin)
+    if (theatre.parent !== host || draggable.parent !== theatre) return null
+    if (requireLayout && parent.height <= 0) return null
+    return TheatreViews(draggable, theatre, host, parent)
+}
+
+internal fun isFullPortraitTheatre(
+    shown: Boolean,
+    portrait: Boolean,
+    hostWidth: Int,
+    theatreWidth: Int,
+    draggableWidth: Int,
+    theatreTop: Int,
+    draggableTop: Int,
+    theatreIdentity: Boolean,
+    draggableIdentity: Boolean,
+): Boolean = shown && portrait && hostWidth > 0 &&
+    theatreIdentity && draggableIdentity &&
+    theatreTop == 0 && draggableTop == 0 &&
+    draggableWidth == theatreWidth && theatreWidth == hostWidth
+
+// Fullscreen_layout, rn_theatre_container and rn_theatre_draggable are all
+// transparent, so Twitch Home sits directly behind them. Painting host's
+// background in full portrait mode blocks Home during keyboard dismissal,
+// third-party picker dismissal and RN layout lag, while immediately restoring
+// transparency when dragging the player into mini mode.
+internal class PortraitTheatreBackdrop private constructor(
+    private val input: EditText,
+    private val views: TheatreViews,
+    surfaceColor: Int,
+) : ViewTreeObserver.OnPreDrawListener {
+    private val cover = ColorDrawable(surfaceColor)
+    private var original: Drawable? = null
+    private var applied = false
+    private var detached = false
+
+    private fun sync() {
+        if (detached) return
+        val full = isFullPortraitTheatre(
+            shown = input.isShown,
+            portrait = views.host.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT,
+            hostWidth = views.host.width,
+            theatreWidth = views.theatre.width,
+            draggableWidth = views.draggable.width,
+            theatreTop = views.theatre.top,
+            draggableTop = views.draggable.top,
+            theatreIdentity = views.theatre.matrix.isIdentity,
+            draggableIdentity = views.draggable.matrix.isIdentity,
+        ) && views.host.parent === views.parent && views.theatre.parent === views.host &&
+            views.draggable.parent === views.theatre
+        if (full) {
+            if (!applied) {
+                original = views.host.background
+                views.host.background = cover
+                applied = true
+            }
+        } else if (applied) {
+            if (views.host.background === cover) views.host.background = original
+            original = null
+            applied = false
+        }
+    }
+
+    override fun onPreDraw(): Boolean {
+        sync()
+        return true
+    }
+
+    fun detach() {
+        if (detached) return
+        detached = true
+        val observer = views.host.viewTreeObserver
+        if (observer.isAlive) observer.removeOnPreDrawListener(this)
+        if (applied && views.host.background === cover) views.host.background = original
+        original = null
+        applied = false
+    }
+
+    companion object {
+        fun attach(input: EditText): PortraitTheatreBackdrop? {
+            val views = findTheatreViews(input, requireLayout = false) ?: return null
+            val surfaceColor = EmoteColors(Color.luminance(input.currentTextColor) > 0.5f).surface
+            return PortraitTheatreBackdrop(input, views, surfaceColor).also {
+                views.host.viewTreeObserver.addOnPreDrawListener(it)
+                it.sync()
+            }
+        }
+    }
+}
+
+// Lock rn_theatre_container to an exact pixel height so RN never receives an
+// intermediate full-height onSizeChanged during IME/panel handoffs.
+private class TheatreHeightLock(private val theatre: View) {
+    private var originalHeight: Int? = null
+    private var lockedHeight: Int? = null
+
+    val isLocked get() = lockedHeight != null
+
+    fun lock(height: Int): Boolean {
+        val lp = theatre.layoutParams ?: return false
+        if (lockedHeight == height && lp.height == height) return false
+        if (originalHeight == null) originalHeight = lp.height
+        lockedHeight = height
+        if (lp.height != height) {
+            lp.height = height
+            theatre.layoutParams = lp
+            return true
+        }
+        return false
+    }
+
+    fun unlock(): Boolean {
+        val orig = originalHeight ?: return false
+        val expected = lockedHeight
+        originalHeight = null
+        lockedHeight = null
+        val lp = theatre.layoutParams ?: return false
+        if (expected != null && lp.height == expected && lp.height != orig) {
+            lp.height = orig
+            theatre.layoutParams = lp
+            return true
+        }
+        return false
+    }
 }
 
 private class TwitchPickerSwitch(private val input: EditText) {
@@ -182,76 +273,52 @@ private class TwitchPickerSwitch(private val input: EditText) {
     }
 }
 
-// Hold host.bottomMargin and cover the bottom gap with an opaque surface
-// during keyboard <-> native emote tray handoffs so chat never jumps and
-// Twitch Home never bleeds through.
+// Lock rn_theatre_container height across keyboard <-> native emote tray
+// handoffs so React Native never lays out chat at full screen height in between.
 internal class NativeTrayHandoff private constructor(
     val input: EditText,
     private val views: TheatreViews,
     private val native: TwitchPickerSwitch,
     private val toKeyboard: Boolean,
-    private val height: Int,
-    surfaceColor: Int,
+    private val panelHeight: Int,
+    private val lockedHeight: Int,
 ) : ViewTreeObserver.OnPreDrawListener {
     private val host = views.host
     private val theatre = views.theatre
     private val draggable = views.draggable
     private val parent = views.parent
-    private val base = views.baseMargin
+    private val lock = TheatreHeightLock(theatre)
     private val width = parent.width
     private val parentHeight = parent.height
     private val bounds = Rect()
-    private val backdrop = ColorDrawable(surfaceColor)
-    private var backdropShown = false
-    private val reserve = MarginReserve(
-        height = height,
-        initial = 0,
-        phase = if (toKeyboard) MarginPhase.RELEASING else MarginPhase.ACQUIRING,
-    )
-    private var applied = 0
     private var waitingForTrayExit = toKeyboard
-    private val arrival = ImeArrival(height, SystemClock.uptimeMillis())
+    private var arrival: ImeArrival? = null
     private var relayoutCancels = 0
     private var finished = false
     private val timeout = Runnable { finish() }
+    private val checkArrival = Runnable {
+        if (!finished && toKeyboard && !waitingForTrayExit) {
+            val arrivalCheck = arrival
+            if (arrivalCheck != null && arrivalCheck.ready(native.imeHeight(), SystemClock.uptimeMillis())) {
+                finish()
+            } else {
+                parent.invalidate()
+            }
+        }
+    }
+
+    init {
+        if (!toKeyboard) {
+            // Lock immediately before Twitch hides the keyboard so RN never sees
+            // the full-screen intermediate height before emote-overlay-reserve mounts.
+            lock.lock(lockedHeight)
+        }
+    }
 
     private fun canCancel(): Boolean {
         if (relayoutCancels >= 2) return false
         relayoutCancels++
         return true
-    }
-
-    private fun applyMargin(next: Int): Boolean {
-        if (next == applied) return false
-        val params = host.layoutParams as? FrameLayout.LayoutParams ?: return false
-        if (params.bottomMargin != base + applied) {
-            finish()
-            return false
-        }
-        applied = next
-        params.bottomMargin = base + next
-        host.layoutParams = params
-        return true
-    }
-
-    private fun showBackdrop() {
-        val top = minOf(host.top + theatre.bottom, parent.height - height).coerceIn(0, parent.height)
-        if (top >= parent.height) {
-            hideBackdrop()
-            return
-        }
-        backdrop.setBounds(0, top, parent.width, parent.height)
-        if (!backdropShown) {
-            parent.overlay.add(backdrop)
-            backdropShown = true
-        }
-    }
-
-    private fun hideBackdrop() {
-        if (backdropShown) {
-            parent.overlay.remove(backdrop)
-            backdropShown = false
-        }
     }
 
     fun confirmUp(x: Int, y: Int) {
@@ -277,57 +344,38 @@ internal class NativeTrayHandoff private constructor(
         val now = SystemClock.uptimeMillis()
         native.scan(theatre)
         val trayPresent = native.trayTop() != null
-        val nativeGap = (host.height - theatre.bottom).coerceAtLeast(0)
 
         if (toKeyboard) {
             if (waitingForTrayExit) {
                 if (trayPresent) {
-                    if (arrival.ready(ime, now)) {
-                        finish()
-                    }
                     relayoutCancels = 0
                     return true
                 }
                 waitingForTrayExit = false
-                if (arrival.ready(ime, now)) {
-                    finish()
-                    return true
-                }
-                val next = reserve.takeOver(nativeGap)
-                val changed = applyMargin(next)
-                showBackdrop()
+                arrival = ImeArrival(panelHeight, now)
+                val changed = lock.lock(lockedHeight)
+                parent.removeCallbacks(checkArrival)
+                parent.postDelayed(checkArrival, 270)
                 if (changed && canCancel()) return false
                 relayoutCancels = 0
                 return true
             }
-            if (arrival.ready(ime, now)) {
-                val relayout = applied != 0
+            if (arrival?.ready(ime, now) == true) {
+                val relayout = lock.isLocked
                 finish()
                 return !(relayout && canCancel())
             }
-            val next = reserve.update(nativeGap, sharing = false)
-            val changed = applyMargin(next)
-            showBackdrop()
-            if (changed && canCancel()) return false
             relayoutCancels = 0
             return true
         } else {
             if (trayPresent) {
-                hideBackdrop()
-                val changed = applyMargin(0)
-                reserve.reset()
+                val relayout = lock.unlock()
                 if (ime == 0) {
                     finish()
-                    return !(changed && canCancel())
+                    return !(relayout && canCancel())
                 }
-                if (changed && canCancel()) return false
-                relayoutCancels = 0
-                return true
+                if (relayout && canCancel()) return false
             }
-            val next = reserve.update(nativeGap, sharing = false)
-            val changed = applyMargin(next)
-            showBackdrop()
-            if (changed && canCancel()) return false
             relayoutCancels = 0
             return true
         }
@@ -337,37 +385,36 @@ internal class NativeTrayHandoff private constructor(
         if (finished) return
         finished = true
         parent.removeCallbacks(timeout)
+        parent.removeCallbacks(checkArrival)
         val observer = parent.viewTreeObserver
         if (observer.isAlive) observer.removeOnPreDrawListener(this)
-        hideBackdrop()
-        val params = host.layoutParams as? FrameLayout.LayoutParams
-        if (applied != 0 && params != null && params.bottomMargin == base + applied) {
-            params.bottomMargin = base
-            host.layoutParams = params
-        }
-        applied = 0
+        lock.unlock()
     }
 
     companion object {
         fun begin(input: EditText, toKeyboard: Boolean, x: Int, y: Int): NativeTrayHandoff? {
             val views = findTheatreViews(input) ?: return null
-            if (!views.theatre.matrix.isIdentity || !views.draggable.matrix.isIdentity ||
+            if (!input.isShown || !views.theatre.matrix.isIdentity || !views.draggable.matrix.isIdentity ||
                 views.draggable.width != views.theatre.width) return null
             val native = TwitchPickerSwitch(input)
             val ime = native.imeHeight()
             if ((ime > 0) == toKeyboard) return null
             native.scan(views.theatre)
-            val height = if (toKeyboard) {
+            val bounds = Rect()
+            views.parent.getGlobalVisibleRect(bounds)
+            val panelHeight: Int
+            val lockedHeight: Int
+            if (toKeyboard) {
                 val top = native.trayTop() ?: return null
-                val bounds = Rect()
-                views.parent.getGlobalVisibleRect(bounds)
-                (bounds.bottom - top).coerceIn(1, maxOf(1, views.parent.height - input.height * 2))
+                panelHeight = (bounds.bottom - top).coerceIn(1, maxOf(1, views.parent.height - input.height * 2))
+                lockedHeight = (views.host.height - panelHeight).coerceAtLeast(input.height * 2)
             } else {
                 if (!native.onToggle(x, y)) return null
-                ime.coerceIn(1, maxOf(1, views.parent.height - input.height * 2))
+                panelHeight = (views.host.height - views.theatre.bottom).takeIf { it > 0 } ?: ime
+                lockedHeight = views.theatre.height.coerceAtLeast(input.height * 2)
             }
-            val surfaceColor = EmoteColors(Color.luminance(input.currentTextColor) > 0.5f).surface
-            return NativeTrayHandoff(input, views, native, toKeyboard, height, surfaceColor).also {
+            if (panelHeight <= 0) return null
+            return NativeTrayHandoff(input, views, native, toKeyboard, panelHeight, lockedHeight).also {
                 views.parent.viewTreeObserver.addOnPreDrawListener(it)
                 views.parent.postDelayed(it.timeout, 850)
             }
@@ -380,21 +427,18 @@ internal class NativeTrayHandoff private constructor(
 internal class PickerSurface(
     private val input: EditText,
     private val body: View,
-    surfaceColor: Int,
+    @Suppress("UNUSED_PARAMETER") surfaceColor: Int,
     private val onClose: () -> Unit,
 ) : ViewTreeObserver.OnPreDrawListener {
     private val native = TwitchPickerSwitch(input)
     private val bounds = Rect()
-    private val backdrop = ColorDrawable(surfaceColor)
-    private var backdropShown = false
     private lateinit var host: View
     private lateinit var theatre: View
     private lateinit var parent: FrameLayout
     private lateinit var draggable: View
-    private lateinit var reserve: MarginReserve
-    private var base = 0
-    private var applied = 0
+    private lateinit var lock: TheatreHeightLock
     private var height = 0
+    private var lockedHeight = 0
     private var width = 0
     private var parentHeight = 0
     private var sharing = false
@@ -404,6 +448,16 @@ internal class PickerSurface(
     private var relayoutCancels = 0
     private var unregister: (() -> Unit)? = null
     private val expire = Runnable { dismiss() }
+    private val checkArrival = Runnable {
+        if (attached && closingTo == PickerTap.EDITOR && !sharing) {
+            val arrivalCheck = arrival
+            if (arrivalCheck != null && arrivalCheck.ready(native.imeHeight(), SystemClock.uptimeMillis())) {
+                dismiss()
+            } else {
+                parent.invalidate()
+            }
+        }
+    }
     private var attached = false
 
     private fun canCancel(): Boolean {
@@ -412,27 +466,14 @@ internal class PickerSurface(
         return true
     }
 
-    private fun updateBackdrop() {
-        val top = theatre.bottom.coerceIn(0, host.height)
-        if (top < host.height) {
-            backdrop.setBounds(0, top, host.width, host.height)
-            if (!backdropShown) {
-                host.overlay.add(backdrop)
-                backdropShown = true
-            }
-        } else if (backdropShown) {
-            host.overlay.remove(backdrop)
-            backdropShown = false
-        }
-    }
-
     fun show(preferred: Int) {
         val views = findTheatreViews(input) ?: return onClose()
+        if (!input.isShown) return onClose()
         draggable = views.draggable
         theatre = views.theatre
         host = views.host
         parent = views.parent
-        base = views.baseMargin
+        lock = TheatreHeightLock(theatre)
         width = parent.width
         parentHeight = parent.height
         native.scan(theatre)
@@ -444,19 +485,27 @@ internal class PickerSurface(
         val inset = (input.rootWindowInsets?.stableInsetBottom ?: 0).coerceAtMost(parentHeight / 4)
         rememberImeHeight(width, ime, inset)
         parent.getGlobalVisibleRect(bounds)
+        val currentGap = (host.height - theatre.bottom).coerceAtLeast(0)
         height = when {
             top != null -> bounds.bottom - top
+            ime > inset && currentGap > inset -> currentGap
             ime > inset -> ime
             rememberedImeWidth == width && rememberedImeHeight > inset -> rememberedImeHeight
             else -> preferred + inset
         }.coerceIn(1, maxOf(1, parentHeight - input.height * 2))
-        reserve = MarginReserve(height, initial = 0, phase = MarginPhase.ACQUIRING)
+        lockedHeight = when {
+            !sharing && ime > inset && currentGap > inset -> theatre.height
+            else -> host.height - height
+        }.coerceAtLeast(input.height * 2)
         body.isClickable = true
         body.setPadding(0, 0, 0, inset)
         attached = true
+        if (!sharing) {
+            // Lock theatre height BEFORE hiding the keyboard so RN never sees
+            // the full-screen height while the keyboard animates away.
+            lock.lock(lockedHeight)
+        }
         parent.addView(body, FrameLayout.LayoutParams(-1, height, Gravity.BOTTOM))
-        applyReserve()
-        updateBackdrop()
         parent.viewTreeObserver.addOnPreDrawListener(this)
         if (!sharing && Build.VERSION.SDK_INT >= 33) {
             unregister = runCatching { registerPickerBack(input, ::dismiss) }.getOrNull()
@@ -481,29 +530,12 @@ internal class PickerSurface(
         // Keep the outgoing surface in place until the requested owner arrives.
         closingTo = tap
         if (tap == PickerTap.EDITOR) {
-            reserve.beginRelease()
             arrival = ImeArrival(height, SystemClock.uptimeMillis())
+            parent.removeCallbacks(checkArrival)
+            parent.postDelayed(checkArrival, 270)
         }
         parent.removeCallbacks(expire)
         parent.postDelayed(expire, 900) // Only a watchdog for a rejected focus/tray request.
-    }
-
-    private fun applyMargin(next: Int): Boolean {
-        if (next == applied) return false
-        val params = host.layoutParams as? FrameLayout.LayoutParams ?: return false
-        if (params.bottomMargin != base + applied) {
-            dismiss()
-            return false
-        }
-        applied = next
-        params.bottomMargin = base + next
-        host.layoutParams = params
-        return true
-    }
-
-    private fun applyReserve(): Boolean {
-        val next = reserve.update(host.height - theatre.bottom, sharing)
-        return applyMargin(next)
     }
 
     override fun onPreDraw(): Boolean {
@@ -525,7 +557,7 @@ internal class PickerSurface(
             PickerTap.NATIVE -> {
                 native.scan(theatre)
                 if (native.trayTop() != null) {
-                    val relayout = applied != 0
+                    val relayout = lock.isLocked
                     dismiss()
                     return !(relayout && canCancel())
                 }
@@ -534,20 +566,16 @@ internal class PickerSurface(
                 if (sharing) {
                     native.scan(theatre)
                     if (native.trayTop() == null) {
-                        if (arrival?.ready(ime, now) == true) {
-                            dismiss()
-                            return true
-                        }
                         sharing = false
-                        val next = reserve.takeOver(host.height - theatre.bottom)
-                        val changed = applyMargin(next)
-                        updateBackdrop()
+                        val changed = lock.lock(lockedHeight)
+                        parent.removeCallbacks(checkArrival)
+                        parent.postDelayed(checkArrival, 270)
                         if (changed && canCancel()) return false
                         relayoutCancels = 0
                         return true
                     }
                 } else if (arrival?.ready(ime, now) == true) {
-                    val relayout = applied != 0
+                    val relayout = lock.isLocked
                     dismiss()
                     return !(relayout && canCancel())
                 }
@@ -559,9 +587,6 @@ internal class PickerSurface(
                 }
             }
         }
-        val changed = applyReserve()
-        updateBackdrop()
-        if (changed && canCancel()) return false
         relayoutCancels = 0
         return true
     }
@@ -570,20 +595,12 @@ internal class PickerSurface(
         if (!attached) return
         attached = false
         parent.removeCallbacks(expire)
+        parent.removeCallbacks(checkArrival)
         val observer = parent.viewTreeObserver
         if (observer.isAlive) observer.removeOnPreDrawListener(this)
         runCatching { unregister?.invoke() }
         unregister = null
-        if (backdropShown) {
-            host.overlay.remove(backdrop)
-            backdropShown = false
-        }
-        val params = host.layoutParams as? FrameLayout.LayoutParams
-        if (applied != 0 && params != null && params.bottomMargin == base + applied) {
-            params.bottomMargin = base
-            host.layoutParams = params
-        }
-        applied = 0
+        lock.unlock()
         parent.removeView(body)
         onClose()
     }

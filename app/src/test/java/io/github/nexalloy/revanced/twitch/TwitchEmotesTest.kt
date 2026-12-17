@@ -50,55 +50,50 @@ class TwitchEmotesTest {
         assertFalse(back.finish(panel, true))
     }
 
-    @Test fun `monotonic margin reserve never oscillates under lagged layout gaps`() {
-        val reserve = MarginReserve(772)
-        // Acquiring while IME closes: glitches upward in nativeGap never pull margin back down.
-        val acquiringGaps = listOf(772, 600, 772, 400, 650, 200, 0, 772, 0)
-        var prev = 0
-        for (gap in acquiringGaps) {
-            val next = reserve.update(gap, sharing = false)
-            assertTrue(next >= prev, "Acquiring margin regressed from $prev to $next on gap $gap")
-            assertTrue(next in 0..772)
-            prev = next
-        }
-        assertEquals(772, reserve.applied)
+    @Test fun `ime arrival waits for animation window before handing off to keyboard`() {
+        val full = ImeArrival(772, start = 0, minDelayMs = 260)
+        // API 30+ reports target IME height on frame 1 before the keyboard slides in.
+        assertFalse(full.ready(772, 16))
+        assertFalse(full.ready(772, 120))
+        assertFalse(full.ready(772, 259))
+        assertTrue(full.ready(772, 260))
 
-        // Releasing while IME opens: glitches downward in nativeGap never push margin back up.
-        reserve.beginRelease()
-        val releasingGaps = listOf(0, 200, 0, 450, 100, 772, 0)
-        for (gap in releasingGaps) {
-            val next = reserve.update(gap, sharing = false)
-            assertTrue(next <= prev, "Releasing margin regressed from $prev to $next on gap $gap")
-            assertTrue(next in 0..772)
-            prev = next
-        }
-        assertEquals(0, reserve.applied)
+        // A shorter keyboard settles once minDelayMs and stability window pass.
+        val shorter = ImeArrival(850, start = 0, minDelayMs = 260)
+        assertFalse(shorter.ready(680, 16))
+        assertFalse(shorter.ready(680, 259))
+        assertTrue(shorter.ready(680, 260))
+        assertFalse(shorter.ready(0, 270))
     }
 
-    @Test fun `sharing takeover hands off from native tray to keyboard without dropping chat`() {
-        val reserve = MarginReserve(772)
-        assertEquals(0, reserve.update(0, sharing = true))
-        // Native tray unmounts before keyboard appears: take over full height immediately, then release monotonically.
-        assertEquals(772, reserve.takeOver(nativeGap = 0))
-        assertEquals(572, reserve.update(nativeGap = 200, sharing = false))
-        assertEquals(572, reserve.update(nativeGap = 50, sharing = false))
-        assertEquals(0, reserve.update(nativeGap = 772, sharing = false))
-    }
-
-    @Test fun `ime arrival waits for full height or a settled shorter keyboard`() {
-        val full = ImeArrival(772, start = 0)
-        assertFalse(full.ready(0, 50))
-        assertFalse(full.ready(120, 80))
-        assertFalse(full.ready(350, 120))
-        assertFalse(full.ready(600, 160))
-        assertTrue(full.ready(771, 200))
-
-        val shorter = ImeArrival(850, start = 0)
-        assertFalse(shorter.ready(200, 50))
-        assertFalse(shorter.ready(680, 120))
-        assertFalse(shorter.ready(680, 210))
-        assertFalse(shorter.ready(680, 239))
-        assertTrue(shorter.ready(680, 240))
+    @Test fun `portrait theatre backdrop activates only in resting full portrait mode`() {
+        assertTrue(isFullPortraitTheatre(
+            shown = true, portrait = true, hostWidth = 1080, theatreWidth = 1080,
+            draggableWidth = 1080, theatreTop = 0, draggableTop = 0,
+            theatreIdentity = true, draggableIdentity = true,
+        ))
+        // Dragging into mini-player immediately releases the backdrop.
+        assertFalse(isFullPortraitTheatre(
+            shown = true, portrait = true, hostWidth = 1080, theatreWidth = 1080,
+            draggableWidth = 1080, theatreTop = 0, draggableTop = 0,
+            theatreIdentity = true, draggableIdentity = false,
+        ))
+        assertFalse(isFullPortraitTheatre(
+            shown = true, portrait = true, hostWidth = 1080, theatreWidth = 1080,
+            draggableWidth = 600, theatreTop = 0, draggableTop = 0,
+            theatreIdentity = true, draggableIdentity = true,
+        ))
+        // Landscape or hidden input does not paint the backdrop.
+        assertFalse(isFullPortraitTheatre(
+            shown = true, portrait = false, hostWidth = 2376, theatreWidth = 2376,
+            draggableWidth = 2376, theatreTop = 0, draggableTop = 0,
+            theatreIdentity = true, draggableIdentity = true,
+        ))
+        assertFalse(isFullPortraitTheatre(
+            shown = false, portrait = true, hostWidth = 1080, theatreWidth = 1080,
+            draggableWidth = 1080, theatreTop = 0, draggableTop = 0,
+            theatreIdentity = true, draggableIdentity = true,
+        ))
     }
 
     @Test fun `keyboard handoff reserves exactly one panel in either direction`() {
