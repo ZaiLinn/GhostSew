@@ -2439,6 +2439,7 @@ Automatic recording is optional. It stops in incognito or when the account chang
 <string name="morphe_cast_ad_free_play">Play</string>
 <string name="morphe_cast_ad_free_preparing">Preparing to cast to %s</string>
 <string name="morphe_cast_ad_free_stop">Stop</string>
+<string name="morphe_cast_screen_title">Cast</string>
 <string name="morphe_restore_old_cast_behavior_title">Restore old Cast behavior</string>
 <string name="morphe_restore_old_cast_behavior_summary">The Cast session stays connected when selecting a different video or closing the player, so videos keep playing on the TV</string>
 <string name="morphe_mark_as_watched_flyout_button_title">Show mark as watched in menus</string>
@@ -2458,6 +2459,7 @@ Automatic recording is optional. It stops in incognito or when the account chang
 <string name="morphe_hide_members_only_videos_summary">Hides videos with the \'Members only\' badge of channel memberships in the feeds, channel pages and related videos, and the \'Members only\' chip of the channel filter bar</string>
 <string name="morphe_disable_comment_replies_collapse_title">Disable collapsing of replies</string>
 <string name="morphe_disable_comment_replies_collapse_summary">Tapping a comment does not collapse its replies or open them on their own page, and tapping a reply does not shorten it</string>
+<string name="morphe_live_chat_screen_title">Live chat</string>
 <string name="morphe_hide_live_chat_ai_chat_summary_title">Hide AI chat summary</string>
 <string name="morphe_hide_live_chat_donators_bar_title">Hide donators bar</string>
 <string name="morphe_hide_live_chat_gift_animation_and_cards_title">Hide gift animation and cards</string>

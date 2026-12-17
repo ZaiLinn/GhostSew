@@ -39,12 +39,21 @@ def check(variant, app="music"):
         arrays.update(local)
         expected.update(local)
 
+    screens = set()
     seen = set()
     errors = []
     lists = 0
     dynamic = 0
     for file in sorted((MORPHE / app).rglob("*.kt")):
         source = re.sub(r"(?m)^\s*//.*", "", file.read_text())
+        for key, args in re.findall(
+            r'\bPreferenceScreenPreference\(\s*(?:key\s*=\s*)?"(morphe_\w+)"([^)]*)', source
+        ):
+            screens.add(key)
+            title = re.search(r'titleKey\s*=\s*"(\w+)"', args)
+            title_key = title[1] if title else key + "_title"
+            if title_key not in strings:
+                errors.append(f"{key}: missing screen title {title_key}")
         for kind, key, args in PREFERENCE.findall(source):
             # DeArrow and SponsorBlock intentionally share the same private user ID.
             if key in seen and not (app == "youtube" and key == "morphe_sb_private_user_id_Do_Not_Share"):
@@ -95,7 +104,7 @@ def check(variant, app="music"):
                 errors.append(f"{name}: missing or replaced Music download string")
     if "morphe_change_start_page" not in seen:
         errors.append(f"Missing {app} start page preference")
-    print(f"{app} {variant}: {len(seen)} literal switch, text and list keys, {lists} static lists, {dynamic} dynamic lists")
+    print(f"{app} {variant}: {len(seen)} literal switch, text and list keys, {len(screens)} screens, {lists} static lists, {dynamic} dynamic lists")
     if errors:
         raise SystemExit("\n".join(errors))
 
