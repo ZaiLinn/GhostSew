@@ -153,7 +153,7 @@ val HideLayoutComponents = patch(
                 SwitchPreference("morphe_hide_comments_preview_comment_cards", summary = true),
                 SwitchPreference("morphe_hide_comments_thanks_button", titleKey = "morphe_hide_thanks_button_title"),
                 SwitchPreference("morphe_hide_comments_timestamp_button"),
-                SwitchPreference("morphe_hide_comments_translate_button", titleKey = "morphe_hide_translate_button_title"),
+                SwitchPreference("morphe_hide_comments_translate_button"),
                 SwitchPreference("morphe_sanitize_comments_highlighted_search_links", summary = true)
             ),
             sorting = Sorting.UNSORTED
@@ -344,7 +344,6 @@ val HideLayoutComponents = patch(
         SwitchPreference("morphe_hide_live_streams", summary = true),
         SwitchPreference("morphe_hide_members_only_videos", summary = true),
         SwitchPreference("morphe_hide_mix_playlists"),
-        SwitchPreference("morphe_hide_movies_section"),
         SwitchPreference("morphe_hide_notifications_menu_header", summary = true),
         SwitchPreference("morphe_hide_notify_me_button", summary = true),
         SwitchPreference("morphe_hide_playables", summary = true),
