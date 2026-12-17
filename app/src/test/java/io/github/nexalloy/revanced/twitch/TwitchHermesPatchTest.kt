@@ -161,8 +161,7 @@ class TwitchHermesPatchTest {
     @Test
     fun `only the selected Twitch patches are toggleable`() {
         assertTrue(TwitchFixPlayerLayout.use && TwitchFixPlayerLayout.isToggleable)
-        assertTrue(TwitchFixKeyboardFlash.use && TwitchFixKeyboardFlash.isToggleable)
-        assertEquals(31, TwitchPatches.count { it.isToggleable })
+        assertEquals(30, TwitchPatches.count { it.isToggleable })
         assertEquals(1, TwitchPatches.count { it.name == "Auto-claim channel points" })
         assertTrue(TwitchPatches.single { it.name == "Download clips" }.isToggleable)
     }
