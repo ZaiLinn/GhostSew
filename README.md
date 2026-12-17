@@ -309,6 +309,7 @@ The advanced quality menu uses the active player's menu for regular videos and S
 
 - **Fix Home theme flash** (on by default) keeps the status bar and bottom tabs from switching to dark when navigating to or resuming Home in light mode.
 - **Fix shrunken portrait video** (on by default for 32.2.0) refits a live stream stuck in the top-left corner after the player layout settles.
+- **Fix Home flash when hiding keyboard** (on by default for 32.2.0) covers the gap below portrait chat until the player expands.
 - **Third-party emotes** (off by default) adds 7TV, BetterTTV and FrankerFaceZ to live chat. Each provider can be switched off independently. The module requests public global and channel sets by numeric channel ID, including source channels in shared chat. Chat text stays out of provider requests.
   - Tap the grid beside the chat field to browse recent emotes and enabled provider sets. The picker shares space with Twitch's native tray.
   - Type part of a name for suggestions. An exact case-sensitive match renders inline and leaves spacing under your control. Tap an emote in chat or long-press a suggestion to view details, manage favorites, save the image to `Pictures/Twitch/Emotes` or copy its name or URL.

@@ -153,6 +153,7 @@ val TwitchPatches = arrayOf(
     TwitchDownloadClips,
     TwitchFixHomeTheme,
     TwitchFixPlayerLayout,
+    TwitchFixKeyboardFlash,
     TwitchHideBitsTipping,
     TwitchHideClips,
     TwitchHideChatHighlights,
