@@ -33,15 +33,19 @@ val DisableDRCAudio = patch(
         }
     }
 
-    // Nullifying the normalization gain disables the normalization.
-    // Upstream injects a const 0 into the normalization parameter at the start of the method.
     if (is_9_20_or_greater) {
         ::volumeNormalizationConfigMethod.hookMethod {
             before {
                 if (DisableDRCAudioPatch.disableLoudnessNormalization()) {
-                    it.args[2] = 0f
+                    useUnnormalizedMusicVolume(it.args)
                 }
             }
         }
     }
+}
+
+// Music 9.46.51 uses the no-track branch to return unity gain. The third argument
+// is the player's input volume, including intentional mute and crossfade levels.
+internal fun useUnnormalizedMusicVolume(args: Array<Any?>) {
+    args[0] = null
 }

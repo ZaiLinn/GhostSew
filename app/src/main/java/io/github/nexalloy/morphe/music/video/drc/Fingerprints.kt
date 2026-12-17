@@ -71,28 +71,19 @@ internal val isDrcAudioEnabledMethod = findMethodDirect {
 }
 
 /**
- * The method that creates the streaming URL with the volume normalization parameters.
- * The upstream fingerprint requires at least 3 parameters, which is not expressible in the
- * DexKit query and is filtered here.
- *
- * YT Music 9.46.51: ayn.R(zer, zmh, float, boolean) — the third parameter (float) is the
- * normalization gain the method passes to the volume normalization config of the media request.
+ * Music 9.46.51: ayn.R(track, config, inputVolume, force) returns VolumeStats.
+ * A null track selects the native unity-gain path.
  */
 internal val volumeNormalizationConfigMethod = findMethodDirect {
     VolumeNormalizationConfigFingerprint.matchAll()
-        .single { it.method.paramTypes.size >= 3 }.method
+        .single {
+            val types = it.method.paramTypes
+            types.size == 4 && types[0].descriptor.startsWith("L") &&
+                types[1].descriptor.startsWith("L") && types[2].descriptor == "F" &&
+                types[3].descriptor == "Z"
+        }.method
 }
 
-/**
- * The method that creates the streaming URL with the volume normalization parameters,
- * `...rng.<normalization>...;trkcfg...`. The first parameter holds the normalization value.
- * Upstream additionally requires at least 3 parameters, which is filtered after the query
- * in the patch.
- *
- * YT Music 9.46.51: ayn.R(zer, zmh, float, boolean) — the only method of the app with both
- * strings; the third parameter (float) is the normalization gain that the method passes to
- * the volume normalization config of the media request.
- */
 internal object VolumeNormalizationConfigFingerprint : Fingerprint(
     strings = listOf("rng.", ";trkcfg.")
 )
