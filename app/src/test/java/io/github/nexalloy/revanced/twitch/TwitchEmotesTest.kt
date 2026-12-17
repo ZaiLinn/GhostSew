@@ -85,20 +85,35 @@ class TwitchEmotesTest {
         assertEquals(0, reserve.update(nativeGap = 772, sharing = false))
     }
 
-    @Test fun `ime arrival waits for full height or a settled shorter keyboard`() {
-        val full = ImeArrival(772, start = 0)
+    @Test fun `ime arrival waits for animation window before handing off to keyboard`() {
+        val full = ImeArrival(772, start = 0, minDelayMs = 260)
         assertFalse(full.ready(0, 50))
-        assertFalse(full.ready(120, 80))
-        assertFalse(full.ready(350, 120))
-        assertFalse(full.ready(600, 160))
-        assertTrue(full.ready(771, 200))
+        assertFalse(full.ready(772, 16))
+        assertFalse(full.ready(772, 259))
+        assertTrue(full.ready(772, 260))
 
-        val shorter = ImeArrival(850, start = 0)
-        assertFalse(shorter.ready(200, 50))
-        assertFalse(shorter.ready(680, 120))
-        assertFalse(shorter.ready(680, 210))
-        assertFalse(shorter.ready(680, 239))
-        assertTrue(shorter.ready(680, 240))
+        val shorter = ImeArrival(850, start = 0, minDelayMs = 260)
+        assertFalse(shorter.ready(680, 16))
+        assertFalse(shorter.ready(680, 259))
+        assertTrue(shorter.ready(680, 260))
+    }
+
+    @Test fun `portrait theatre backdrop activates with status bar offset and releases on drag`() {
+        assertTrue(isFullPortraitTheatre(
+            shown = true, portrait = true, hostWidth = 1080, theatreWidth = 1080,
+            draggableWidth = 1080, draggableLeft = 0, draggableTop = 0,
+            theatreIdentity = true, draggableIdentity = true,
+        ))
+        assertFalse(isFullPortraitTheatre(
+            shown = true, portrait = true, hostWidth = 1080, theatreWidth = 1080,
+            draggableWidth = 1080, draggableLeft = 0, draggableTop = 0,
+            theatreIdentity = true, draggableIdentity = false,
+        ))
+        assertFalse(isFullPortraitTheatre(
+            shown = true, portrait = true, hostWidth = 1080, theatreWidth = 1080,
+            draggableWidth = 419, draggableLeft = 639, draggableTop = 1901,
+            theatreIdentity = true, draggableIdentity = true,
+        ))
     }
 
     @Test fun `keyboard handoff reserves exactly one panel in either direction`() {

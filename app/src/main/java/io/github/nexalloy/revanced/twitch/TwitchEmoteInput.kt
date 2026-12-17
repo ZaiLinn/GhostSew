@@ -75,6 +75,7 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
         handoff = null
     }
     val editors = WeakHashMap<EditText, Boolean>()
+    val backdrops = WeakHashMap<EditText, PortraitTheatreBackdrop>()
     var openGrid: (EditText) -> Unit = {}
     // Allow a real host gesture to finish at its original coordinates before
     // releasing the panel. Never close a picker opened by that UP.
@@ -151,14 +152,30 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
                 stopHandoff()
                 back.begin(ownPanel(param.thisObject), true)
             }
-            if (!back.consume) return@before
+            if (!back.consume) {
+                if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+                    val shared = picker?.takeIf {
+                        it.input.rootView === (param.thisObject as Activity).window.decorView && it.sharesTray()
+                    }
+                    if (shared != null) main.post { if (picker === shared) shared.dismiss() }
+                }
+                return@before
+            }
             param.result = true
             if (event.action == KeyEvent.ACTION_UP && back.finish(picker, event.isCanceled)) picker?.dismiss()
         }
     }
     landing.getMethod("onBackPressed").hookMethod {
         before { param ->
-            val panel = ownPanel(param.thisObject) ?: return@before
+            val panel = ownPanel(param.thisObject)
+            if (panel == null) {
+                val shared = picker?.takeIf {
+                    landing.isInstance(param.thisObject) &&
+                        it.input.rootView === (param.thisObject as Activity).window.decorView && it.sharesTray()
+                }
+                if (shared != null) main.post { if (picker === shared) shared.dismiss() }
+                return@before
+            }
             stopHandoff()
             param.result = null
             panel.dismiss()
@@ -344,6 +361,9 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
             val input = param.thisObject as EditText
             if (input.length() > 0) preview(input)
             if (attachPickerButton(input) { openGrid(input) }) editors[input] = true
+            if (backdrops[input] == null) {
+                PortraitTheatreBackdrop.attach(input)?.let { backdrops[input] = it }
+            }
         }
     }
     handleUserEdit.hookMethod {
@@ -359,6 +379,7 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
         before {
             val input = it.thisObject as EditText
             editors.remove(input)
+            backdrops.remove(input)?.detach()
             if (handoff?.input === input) stopHandoff()
             if (picker?.input === input) {
                 back.finish(null, true)
