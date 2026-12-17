@@ -56,13 +56,15 @@ val Downloads = patch(
     PreferenceScreen.PLAYER.addPreferences(
         PreferenceScreenPreference(
             key = "morphe_external_downloader_screen",
+            summaryKey = "morphe_music_external_downloader_screen_summary",
             sorting = PreferenceScreenPreference.Sorting.UNSORTED,
             preferences = setOf(
                 ListPreference("morphe_download_mode"),
                 SwitchPreference("morphe_music_sync_in_app_downloads", summary = true),
-                SwitchPreference("morphe_download_force_4k", summary = true),
+                SwitchPreference("morphe_download_force_4k", summaryKey = "morphe_music_download_force_4k_summary"),
                 NonInteractivePreference(
                     "morphe_export_download_folder",
+                    titleKey = "morphe_music_export_download_folder_title",
                     summaryKey = null,
                     tag = ExportFolderPreference::class.java,
                     selectable = true

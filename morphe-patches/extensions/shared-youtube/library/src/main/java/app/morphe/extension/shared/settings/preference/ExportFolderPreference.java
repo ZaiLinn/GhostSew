@@ -8,6 +8,7 @@
 package app.morphe.extension.shared.settings.preference;
 
 import static app.morphe.extension.shared.StringRef.str;
+import static app.morphe.extension.shared.patches.AppCheckPatch.IS_YOUTUBE_MUSIC;
 
 import android.content.Context;
 import android.net.Uri;
@@ -34,7 +35,9 @@ public final class ExportFolderPreference extends Preference {
     }
 
     private void updateSummary() {
-        setSummary(str("morphe_export_download_folder_summary", OfflineVideoExporter.getFolderName()));
+        setSummary(str(IS_YOUTUBE_MUSIC
+                ? "morphe_music_export_download_folder_summary"
+                : "morphe_export_download_folder_summary", OfflineVideoExporter.getFolderName()));
     }
 
     @Override

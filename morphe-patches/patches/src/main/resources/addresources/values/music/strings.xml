@@ -140,23 +140,23 @@ Second \"item\" text"</string>
     <string name="morphe_music_auto_song_version_summary">Replaces official music videos in the queue with the matching song. Requires the app setting \'Don\'t play music videos\' to be on. Tracks without an exact match are left unchanged</string>
 
     <!-- interaction.downloads.downloadsPatch -->
-    <string name="morphe_external_downloader_screen_summary">Download music videos, podcasts, or songs with third-party downloading apps</string>
+    <string name="morphe_music_external_downloader_screen_summary">Download music videos, podcasts, or songs with third-party downloading apps</string>
     <!-- 'Download' should be translated using the same localized wording YouTube displays for the menu. -->
     <string name="morphe_external_downloader_menu_title">Use external downloader for Download menu</string>
     <string name="morphe_external_downloader_menu_summary">The Download option of menus opens your external downloader instead</string>
     <string name="morphe_download_force_4k_title">Force 4K download availability</string>
-    <string name="morphe_download_force_4k_summary">Saves 1440p and 4K downloads even if YouTube Music decides this device cannot play them</string>
+    <string name="morphe_music_download_force_4k_summary">Saves 1440p and 4K downloads even if YouTube Music decides this device cannot play them</string>
     <string name="morphe_music_sync_in_app_downloads_title">Show downloaded songs</string>
     <string name="morphe_music_sync_in_app_downloads_summary">Song menus show Downloaded for downloaded songs, and Download asks to remove a downloaded song</string>
-    <string name="morphe_export_download_folder_title">Export downloads</string>
-    <string name="morphe_export_download_folder_summary">"Export in-app saved songs and videos to your device storage using the in-app downloads flyout menu. Tap to change the export
+    <string name="morphe_music_export_download_folder_title">Export downloads</string>
+    <string name="morphe_music_export_download_folder_summary">"Export in-app saved songs and videos to your device storage using the in-app downloads flyout menu. Tap to change the export
 
 Export folder: %s"</string>
-    <string name="morphe_export_download_started">Exporting download</string>
-    <string name="morphe_export_download_progress">Exporting download: %s%%</string>
-    <string name="morphe_export_download_notification_channel">Download exports</string>
-    <string name="morphe_export_download_saved">Download exported to %s</string>
-    <string name="morphe_export_download_failed">Could not export the download</string>
+    <string name="morphe_music_export_download_started">Exporting download</string>
+    <string name="morphe_music_export_download_progress">Exporting download: %s%%</string>
+    <string name="morphe_music_export_download_notification_channel">Download exports</string>
+    <string name="morphe_music_export_download_saved">Download exported to %s</string>
+    <string name="morphe_music_export_download_failed">Could not export the download</string>
     <string name="morphe_export_download_all_flyout_title">Export all to device</string>
     <string name="morphe_export_download_all_started">Exporting all downloads</string>
     <string name="morphe_export_download_all_title">All downloads</string>

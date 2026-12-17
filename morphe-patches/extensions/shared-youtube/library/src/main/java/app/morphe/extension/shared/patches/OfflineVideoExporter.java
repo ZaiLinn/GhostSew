@@ -242,7 +242,9 @@ public final class OfflineVideoExporter {
      * Exports a saved video. Its notification shows the progress and the result of the export.
      */
     public static void exportVideo(String videoId) {
-        Utils.showToastShort(str("morphe_export_download_started"));
+        Utils.showToastShort(str(IS_YOUTUBE_MUSIC
+                ? "morphe_music_export_download_started"
+                : "morphe_export_download_started"));
 
         Utils.runOnBackgroundThread(() -> {
             ExportNotification notification = null;
@@ -254,7 +256,9 @@ public final class OfflineVideoExporter {
 
                 notification = new ExportNotification(videoId.hashCode(), video.title(), video.length());
                 ExportResult result = export(videoId, video, null, notification);
-                String text = str("morphe_export_download_saved", result.location());
+                String text = str(IS_YOUTUBE_MUSIC
+                        ? "morphe_music_export_download_saved"
+                        : "morphe_export_download_saved", result.location());
                 notification.showResult(text, result.uri(), result.mimeType());
                 Utils.showToastLong(text);
             } catch (ExportCanceledException ex) {
@@ -263,7 +267,9 @@ public final class OfflineVideoExporter {
                 Utils.showToastShort(str("morphe_export_download_canceled"));
             } catch (Exception ex) {
                 Logger.printException(() -> "exportVideo failure: " + videoId, ex);
-                String text = str("morphe_export_download_failed");
+                String text = str(IS_YOUTUBE_MUSIC
+                        ? "morphe_music_export_download_failed"
+                        : "morphe_export_download_failed");
                 if (notification != null) {
                     notification.showResult(text, null, null);
                 }
@@ -475,7 +481,9 @@ public final class OfflineVideoExporter {
                 Utils.showToastShort(str("morphe_export_download_canceled"));
             } catch (Exception ex) {
                 Logger.printException(() -> "exportVideos failure", ex);
-                String text = str("morphe_export_download_failed");
+                String text = str(IS_YOUTUBE_MUSIC
+                        ? "morphe_music_export_download_failed"
+                        : "morphe_export_download_failed");
                 if (notification != null) {
                     notification.showResult(text, null, null);
                 }
@@ -1269,7 +1277,9 @@ public final class OfflineVideoExporter {
 
             Notification.Builder builder = createBuilder()
                     .setSmallIcon(android.R.drawable.stat_sys_download)
-                    .setContentText(str("morphe_export_download_progress", progress))
+                    .setContentText(str(IS_YOUTUBE_MUSIC
+                            ? "morphe_music_export_download_progress"
+                            : "morphe_export_download_progress", progress))
                     .setSubText(videoTitle)
                     .setProgress(PROGRESS_MAX, progress, length == 0)
                     .setOngoing(true)
@@ -1325,7 +1335,9 @@ public final class OfflineVideoExporter {
         private void post(Notification.Builder builder) {
             NotificationManager manager = getManager();
             manager.createNotificationChannel(new NotificationChannel(NOTIFICATION_CHANNEL,
-                    str("morphe_export_download_notification_channel"),
+                    str(IS_YOUTUBE_MUSIC
+                            ? "morphe_music_export_download_notification_channel"
+                            : "morphe_export_download_notification_channel"),
                     NotificationManager.IMPORTANCE_LOW));
             manager.notify(id, builder.build());
         }
