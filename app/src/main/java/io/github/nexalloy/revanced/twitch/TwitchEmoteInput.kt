@@ -69,7 +69,7 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
     var active = WeakReference<EditText>(null)
     var popup: PopupWindow? = null
     var picker: TwitchEmotePicker? = null
-    var handoff: ComposerHandoff? = null
+    var handoff: NativeTrayHandoff? = null
     fun stopHandoff() {
         handoff?.finish()
         handoff = null
@@ -96,29 +96,23 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
                 val event = param.args[0] as MotionEvent
                 if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                     val activity = param.thisObject as Activity
-                    val row = editors.keys.firstOrNull {
-                        it.rootView === activity.window.decorView && it.isShown && it.getGlobalVisibleRect(hit) &&
-                            event.y >= hit.top && event.y < hit.bottom
+                    val x = event.x.toInt()
+                    val y = event.y.toInt()
+                    val editor = editors.keys.firstOrNull {
+                        it.rootView === activity.window.decorView && it.isShown && it.getGlobalVisibleRect(hit)
                     }
                     // Consume the grid gesture before React Native can interpret it
                     // as a tap on the text field and request the software keyboard.
-                    grid = row?.takeIf { onGrid(it, event) }
+                    grid = editor?.takeIf { onGrid(it, event) }
                     val touched = picker?.takeIf { it.input.rootView === activity.window.decorView }
-                    tap = touched?.tap(event.x.toInt(), event.y.toInt()) ?: PickerTap.OUTSIDE
+                    tap = touched?.tap(x, y) ?: PickerTap.OUTSIDE
                     gesture.begin(touched?.takeUnless { tap == PickerTap.PANEL },
                         tap == PickerTap.NATIVE && touched?.sharesTray() == true)
-                    // Capture before Twitch receives DOWN. Focusing the editor can
-                    // request the IME before the corresponding UP reaches us.
-                    if (row != null) {
+                    // Capture before Twitch receives DOWN. Focusing the editor or
+                    // toggling the native tray can start resizing before UP arrives.
+                    if (editor != null && touched == null && grid == null) {
                         stopHandoff()
-                        val x = event.x.toInt()
-                        val y = event.y.toInt()
-                        val target = when {
-                            grid === row -> ComposerTarget.GRID
-                            hit.contains(x, y) -> ComposerTarget.EDITOR
-                            else -> ComposerTarget.NATIVE
-                        }
-                        handoff = ComposerHandoff.begin(row, target, touched != null, x, y)
+                        handoff = NativeTrayHandoff.begin(editor, hit.contains(x, y), x, y)
                     }
                 }
                 if (grid != null || gesture.consume) param.result = true
@@ -129,7 +123,11 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
                 if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
                     val target = grid
                     grid = null
-                    if (event.actionMasked == MotionEvent.ACTION_CANCEL) stopHandoff()
+                    if (event.actionMasked == MotionEvent.ACTION_CANCEL) {
+                        stopHandoff()
+                    } else {
+                        handoff?.confirmUp(event.x.toInt(), event.y.toInt())
+                    }
                     val close = gesture.finish(picker, event.actionMasked == MotionEvent.ACTION_CANCEL)
                     if (target != null) {
                         if (event.actionMasked == MotionEvent.ACTION_UP && onGrid(target, event)) openGrid(target)
@@ -331,6 +329,7 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
     }
     openGrid = openGridTap@{ input ->
         dismiss()
+        stopHandoff()
         if (picker != null) {
             picker?.dismiss()
             return@openGridTap

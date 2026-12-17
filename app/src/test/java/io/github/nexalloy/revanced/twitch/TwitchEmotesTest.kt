@@ -50,26 +50,55 @@ class TwitchEmotesTest {
         assertFalse(back.finish(panel, true))
     }
 
-    @Test fun `keyboard and tray keep the same baseline through either resize order`() {
-        for (frames in listOf(listOf(1584, 2356, 2040, 1584), listOf(1584, 812, 1280, 1584))) {
-            val motion = ComposerMotion(1584, 0)
-            for ((index, bottom) in frames.withIndex()) {
-                assertTrue(motion.update(bottom + motion.applied, index * 50L, index >= 2))
-                assertEquals(1584, bottom + motion.applied)
-            }
-            assertFalse(motion.update(1584, 300, true))
+    @Test fun `monotonic margin reserve never oscillates under lagged layout gaps`() {
+        val reserve = MarginReserve(772)
+        // Acquiring while IME closes: glitches upward in nativeGap never pull margin back down.
+        val acquiringGaps = listOf(772, 600, 772, 400, 650, 200, 0, 772, 0)
+        var prev = 0
+        for (gap in acquiringGaps) {
+            val next = reserve.update(gap, sharing = false)
+            assertTrue(next >= prev, "Acquiring margin regressed from $prev to $next on gap $gap")
+            assertTrue(next in 0..772)
+            prev = next
         }
+        assertEquals(772, reserve.applied)
+
+        // Releasing while IME opens: glitches downward in nativeGap never push margin back up.
+        reserve.beginRelease()
+        val releasingGaps = listOf(0, 200, 0, 450, 100, 772, 0)
+        for (gap in releasingGaps) {
+            val next = reserve.update(gap, sharing = false)
+            assertTrue(next <= prev, "Releasing margin regressed from $prev to $next on gap $gap")
+            assertTrue(next in 0..772)
+            prev = next
+        }
+        assertEquals(0, reserve.applied)
     }
 
-    @Test fun `a different final keyboard height settles without alternating positions`() {
-        val motion = ComposerMotion(1584, 0)
-        for (time in 0L..240L step 16) {
-            assertTrue(motion.update(1624 + motion.applied, time, true))
-            assertEquals(-40, motion.applied)
-        }
-        assertTrue(motion.update(1624 + motion.applied, 320, true))
-        assertEquals(-20, motion.applied)
-        assertFalse(motion.update(1624 + motion.applied, 390, true))
+    @Test fun `sharing takeover hands off from native tray to keyboard without dropping chat`() {
+        val reserve = MarginReserve(772)
+        assertEquals(0, reserve.update(0, sharing = true))
+        // Native tray unmounts before keyboard appears: take over full height immediately, then release monotonically.
+        assertEquals(772, reserve.takeOver(nativeGap = 0))
+        assertEquals(572, reserve.update(nativeGap = 200, sharing = false))
+        assertEquals(572, reserve.update(nativeGap = 50, sharing = false))
+        assertEquals(0, reserve.update(nativeGap = 772, sharing = false))
+    }
+
+    @Test fun `ime arrival waits for full height or a settled shorter keyboard`() {
+        val full = ImeArrival(772, start = 0)
+        assertFalse(full.ready(0, 50))
+        assertFalse(full.ready(120, 80))
+        assertFalse(full.ready(350, 120))
+        assertFalse(full.ready(600, 160))
+        assertTrue(full.ready(771, 200))
+
+        val shorter = ImeArrival(850, start = 0)
+        assertFalse(shorter.ready(200, 50))
+        assertFalse(shorter.ready(680, 120))
+        assertFalse(shorter.ready(680, 210))
+        assertFalse(shorter.ready(680, 239))
+        assertTrue(shorter.ready(680, 240))
     }
 
     @Test fun `keyboard handoff reserves exactly one panel in either direction`() {

@@ -322,7 +322,7 @@ internal class TwitchEmotePicker(
         body.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))
         body.addView(empty, LinearLayout.LayoutParams(-1, 0, 1f))
         refresh()
-        val panel = PickerSurface(input, body) {
+        val panel = PickerSurface(input, body, colors.surface) {
             grid.removeCallbacks(resize)
             surface = null
             onClose()
