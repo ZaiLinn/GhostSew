@@ -589,15 +589,8 @@
     "io.github.nexalloy.morphe.music.layout.sponsorblock.OfflineTrackActionGuardMethod": [
       "Lteh;->k()Z"
     ],
-    "io.github.nexalloy.morphe.music.layout.startpage.ActiveRootTagOwnerFields": [
-      "Lggh;->c:Lhmu;",
-      "Lhmu;->c:Ljava/lang/String;"
-    ],
     "io.github.nexalloy.morphe.music.layout.startpage.ColdStartUpFingerprint": [
       "Ljqq;->g()Ljava/lang/String;"
-    ],
-    "io.github.nexalloy.morphe.music.layout.startpage.OpenInLibraryTabFingerprint": [
-      "Lggh;->r(Ljava/lang/String;)Z"
     ],
     "io.github.nexalloy.morphe.music.misc.album.AlbumCommandDefaultInstanceField": [
       "Lakgm;->a:Lakgm;"

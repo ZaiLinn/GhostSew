@@ -463,7 +463,7 @@ Pausing crossfade to watch a music video can leave some videos black. Pausing cr
     <!-- layout.startpage.changeStartPagePatch -->
     <string name="morphe_change_start_page_title">Start page</string>
     <string name="morphe_change_start_page_entry_default">Default</string>
-    <string name="morphe_change_start_page_entry_charts">Charts</string>
+    <string name="morphe_music_start_page_entry_home">Home</string>
     <string name="morphe_change_start_page_entry_episodes_for_later">Episodes for later</string>
     <string name="morphe_change_start_page_entry_explore">Explore</string>
     <string name="morphe_change_start_page_entry_history">History</string>
