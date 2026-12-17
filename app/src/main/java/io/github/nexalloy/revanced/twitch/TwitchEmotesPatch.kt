@@ -34,7 +34,7 @@ internal val TwitchThirdPartyEmotes = patch(
         update()
         refreshChat?.invoke(room)
         if (provider == EmoteProvider.SEVEN && room.isNotEmpty() && room == emotes.inputRoom) {
-            thumbs.warm(emotes.picker(provider, "").take(32).map { it.value.playbackUrls().first() })
+            thumbs.warm(emotes.picker(provider).take(32).map { it.value.playbackUrls().first() })
         }
     }
     runCatching { installEmoteDetails(emotes, thumbs) }.onFailure {
@@ -110,10 +110,7 @@ internal class TwitchEmotes(
         return source(room, old.provider)[old.name]?.takeIf { it.id == old.id }
     }
 
-    @Synchronized fun recentEmotes() = savedItems(recent)
-    @Synchronized fun favoriteEmotes() = savedItems(favorites.values.reversed())
-
-    private fun savedItems(items: List<ChatEmote>) = items.filter { it.provider in providers }.map { old ->
+    @Synchronized fun recentEmotes() = recent.filter { it.provider in providers }.map { old ->
         val current = available(old)
         PickerItem(current ?: old, current != null)
     }
@@ -130,11 +127,10 @@ internal class TwitchEmotes(
     @Synchronized private fun chosen(name: String): ChatEmote? =
         if (choiceRoom == inputRoom) choices[name]?.let(::available) else null
 
-    fun picker(provider: EmoteProvider, search: String): List<Map.Entry<String, ChatEmote>> {
+    fun picker(provider: EmoteProvider): List<Map.Entry<String, ChatEmote>> {
         val channel = inputRoom?.let { source(it, provider) }.orEmpty()
         val global = source("", provider)
-        return (channel.entries.sortedBy { it.key } + global.entries.sortedBy { it.key })
-            .filter { it.key.contains(search, ignoreCase = true) }
+        return channel.entries.sortedBy { it.key } + global.entries.sortedBy { it.key }
     }
 
     @Synchronized fun search(query: String): List<EmoteEntry> {

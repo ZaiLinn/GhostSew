@@ -121,7 +121,7 @@ private enum class ActionIcon { COPY, STAR, DOWNLOAD, OPEN }
 
 internal fun showDetails(
     activity: Activity, emote: ChatEmote, preview: Bitmap?, thumbs: EmoteThumbnails,
-    emotes: TwitchEmotes, onFavoriteChanged: () -> Unit = {},
+    emotes: TwitchEmotes,
 ) {
     if (activity.isFinishing || activity.isDestroyed) return
     @Suppress("DEPRECATION")
@@ -252,7 +252,6 @@ internal fun showDetails(
     }
     action(if (emotes.isFavorite(emote)) "Remove from favorites" else "Add to favorites", ActionIcon.STAR) {
         emotes.toggleFavorite(emote)
-        onFavoriteChanged()
     }
     action("Download emote", ActionIcon.DOWNLOAD) { thumbs.download(activity, emote) }
     action("Copy name") { copy(emote.name) }

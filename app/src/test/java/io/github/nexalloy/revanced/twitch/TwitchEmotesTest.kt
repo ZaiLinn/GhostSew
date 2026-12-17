@@ -152,11 +152,11 @@ class TwitchEmotesTest {
             assertEquals("Wave54", chat.search("Wa").first().key)
             assertEquals("Wave5", chat.search("Wave5").first().key)
             val restarted = parser()
-            assertFalse(restarted.favoriteEmotes().single().available)
+            assertTrue(restarted.isFavorite(items.getValue("Wave54")))
             restarted.receive("@room-id=42 :tmi.twitch.tv ROOMSTATE #room")
-            assertTrue(restarted.favoriteEmotes().single().available)
+            assertEquals("Wave54", restarted.suggestions("Wa").first().key)
             restarted.toggleFavorite(items.getValue("Wave54"))
-            assertTrue(parser().favoriteEmotes().isEmpty())
+            assertFalse(parser().isFavorite(items.getValue("Wave54")))
             chat.receive("@room-id=43 :tmi.twitch.tv ROOMSTATE #other")
             assertTrue(chat.search("Wa").isEmpty())
         } finally {
@@ -258,16 +258,22 @@ class TwitchEmotesTest {
         assertEquals("https://cdn.frankerfacez.com/emote/42/1", EmoteProvider.FFZ.parse(f.reader(), false).values.single().still)
     }
 
-    @Test fun `picker separates providers and searches channel and global names`() {
+    @Test fun `picker shows recent followed only by enabled providers`() {
+        assertEquals(listOf("Recent", "7TV", "BTTV", "FFZ"),
+            pickerPages(EmoteProvider.entries.toSet()).map { it.title })
+        assertEquals(listOf("Recent", "FFZ"), pickerPages(setOf(EmoteProvider.FFZ)).map { it.title })
+        assertEquals(listOf("Recent"), pickerPages(emptySet()).map { it.title })
+    }
+
+    @Test fun `picker separates providers and includes channel and global names`() {
         val picker = TwitchEmotes { room ->
             if (room == "42") mapOf("Wave" to seven)
             else mapOf("Wave" to bttv, "Hi" to bttv, "Hello" to ChatEmote("nxf_1", "image"))
         }
         picker.receive("@room-id=42 :tmi.twitch.tv ROOMSTATE #room")
-        assertEquals("Wave", picker.picker(EmoteProvider.SEVEN, "AV").single().key)
-        assertEquals(listOf("Hi", "Wave"), picker.picker(EmoteProvider.BTTV, "").map { it.key })
-        assertEquals("Hello", picker.picker(EmoteProvider.FFZ, "").single().key)
-        assertTrue(picker.picker(EmoteProvider.FFZ, "Wave").isEmpty())
+        assertEquals("Wave", picker.picker(EmoteProvider.SEVEN).single().key)
+        assertEquals(listOf("Hi", "Wave"), picker.picker(EmoteProvider.BTTV).map { it.key })
+        assertEquals("Hello", picker.picker(EmoteProvider.FFZ).single().key)
     }
 
     @Test fun `suggestions match substrings and prioritize exact prefix and channel emotes`() {
@@ -478,7 +484,7 @@ class TwitchEmotesTest {
         parser.receive("@room-id=42 :tmi.twitch.tv ROOMSTATE #test")
         assertTrue(ready.await(5, TimeUnit.SECONDS))
         assertEquals(4, parser.suggestions("Wave").size)
-        val items = parser.picker(EmoteProvider.BTTV, "").map { it.value }
+        val items = parser.picker(EmoteProvider.BTTV).map { it.value }
         assertEquals(listOf(false, true), items.map { it.global })
         assertEquals(seven.id, parser.draftEmotes("Wave").getValue("Wave").id)
         parser.choose(items.last())
