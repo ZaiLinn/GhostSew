@@ -265,7 +265,7 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
             val refresh = waiting[url]?.any { it.refresh && it.visible() } == true
             active++
             workers.execute {
-                val image = runCatching { readBytes(url, refresh)?.second }.getOrNull()
+                val image = runCatching { readAsset(url, refresh) }.getOrNull()
                 main.post {
                     active--
                     if (image != null) memory.put(url, image)
@@ -302,17 +302,7 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
     fun download(context: android.content.Context, emote: ChatEmote) {
         val app = context.applicationContext
         workers.execute {
-            val saved = runCatching {
-                val bytes = emote.playbackUrls().firstNotNullOfOrNull { url ->
-                    runCatching attempt@{
-                        val data = readBytes(url) ?: return@attempt null
-                        if (!emote.isAnimated || data.second.animation != null) data.first else null
-                    }.getOrNull()
-                } ?: error("No valid image")
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                saveEmote(app, emote.name, bytes, checkNotNull(bounds.outMimeType))
-            }.isSuccess
+            val saved = runCatching { downloadEmote(app, emote) }.getOrDefault(false)
             main.post {
                 val message = if (saved) "Saved to $EMOTE_DIRECTORY" else "Emote download failed"
                 android.widget.Toast.makeText(app, message, android.widget.Toast.LENGTH_SHORT).show()
@@ -320,13 +310,13 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
         }
     }
 
-    private fun readBytes(url: String, refresh: Boolean = false): Pair<ByteArray, Asset>? {
+    private fun readAsset(url: String, refresh: Boolean): Asset? {
         val key = MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).toHexString()
         val file = File(directory, key)
         if (!refresh && file.isFile && System.currentTimeMillis() - file.lastModified() < TimeUnit.DAYS.toMillis(7)) {
             if (file.length() in 1..MAX_BYTES.toLong()) {
                 val bytes = file.readBytes()
-                decode(bytes, fromDisk = true)?.let { return bytes to it }
+                decode(bytes, fromDisk = true)?.let { return it }
             }
         }
         val connection = URL(url).openConnection() as HttpURLConnection
@@ -359,7 +349,7 @@ internal class EmoteThumbnails(cache: File, animationLimit: Int?) {
             file.writeBytes(data)
             prune()
         }
-        return data to image
+        return image
     }
 
     @Synchronized

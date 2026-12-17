@@ -312,6 +312,7 @@ The advanced quality menu uses the active player's menu for regular videos and S
 - **Third-party emotes** (off by default) adds 7TV, BetterTTV and FrankerFaceZ to live chat. Each provider can be switched off independently. The module requests public global and channel sets by numeric channel ID, including source channels in shared chat. Chat text stays out of provider requests.
   - Tap the grid beside the chat field to browse recent emotes and enabled provider sets. The picker shares space with Twitch's native tray.
   - Type part of a name for suggestions. An exact case-sensitive match renders inline and leaves spacing under your control. Tap an emote in chat or long-press a suggestion to view details, manage favorites, save the image to `Pictures/Twitch/Emotes` or copy its name or URL.
+  - Downloads try 4× for 7TV and FFZ and 3× for BetterTTV first. Animated emotes require a multi-frame GIF or WebP. Chat animation limits do not affect downloads.
   - **Third-party emote size** controls chat and input height (1.5×, 1.85× default, 2.1×). **Chat animation limit** defaults to all animations. Choose static chat or a limit of 4, 8, 16 or 32. The composer, suggestions and picker keep animating independently. Zero-width modifiers can overlay native and third-party emotes.
 - **Hide extensions** hides the live player’s extension entry and keeps shared chat available.
 - **Hide display ads** filters feed ads, hides browse and Following Headliners, collapses native ad containers, and disables live side panels and Skyline banner ads.
