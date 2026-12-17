@@ -5,6 +5,20 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class BooleanFeatureFlagCompatibilityTest {
+    @Test
+    fun `related video flags preserve both feature decisions in either order`() {
+        val values = listOf(false, true)
+        for (hideFilter in values) for (fixOverlay in values) {
+            val flags = mutableMapOf<Long, (Boolean) -> Boolean>()
+            registerRelatedVideoOverlayOverride({ it && !hideFilter }, flags)
+            registerRelatedVideoOverlayOverride({ it && !fixOverlay }, flags)
+            assertEquals(setOf(45614162L, 45661108L), flags.keys.toSet())
+            for (original in values) for (rule in flags.values) {
+                assertEquals(original && !hideFilter && !fixOverlay, rule(original))
+            }
+        }
+    }
+
     private fun bridgeFailure(message: String) = IllegalArgumentException(message).apply {
         stackTrace = arrayOf<StackTraceElement>(StackTraceElement("hook.bridge.Chain", "proceed", "Chain.java", 82))
     }

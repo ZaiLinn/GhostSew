@@ -147,6 +147,18 @@ fun insertLiteralOverride(id: Long, override: (Boolean) -> Boolean) {
     overrides[id] = override
 }
 
+// Both the related-video filter and the classic action bar can veto the same overlay.
+// A disabled feature must pass through the other feature's decision in either order.
+internal fun registerRelatedVideoOverlayOverride(
+    rule: (Boolean) -> Boolean,
+    flags: MutableMap<Long, (Boolean) -> Boolean> = overrides,
+) {
+    for (id in longArrayOf(45614162L, 45661108L)) {
+        val previous = flags[id]
+        flags[id] = if (previous == null) rule else { original -> rule(previous(original)) }
+    }
+}
+
 val FeatureOverride = patch(name = "<FeatureOverride>") {
     dependsOn(VersionCheck)
 

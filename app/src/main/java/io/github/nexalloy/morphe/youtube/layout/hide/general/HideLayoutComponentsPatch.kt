@@ -44,6 +44,7 @@ import io.github.nexalloy.morphe.shared.misc.spans.addSpanFilter
 import io.github.nexalloy.morphe.shared.misc.spans.inclusiveSpanPatch
 import io.github.nexalloy.morphe.shared.misc.textcomponent.textComponentPatch
 import io.github.nexalloy.morphe.youtube.insertLiteralOverride
+import io.github.nexalloy.morphe.youtube.registerRelatedVideoOverlayOverride
 import io.github.nexalloy.morphe.youtube.layout.hide.shelves.HideHorizontalShelves
 import io.github.nexalloy.morphe.youtube.misc.aislist.aiSListPatch
 import io.github.nexalloy.morphe.youtube.misc.engagement.EngagementPanelHook
@@ -556,8 +557,7 @@ val HideLayoutComponents = patch(
     // id.related_chip_cloud
 
     // fix: related video overlay is broken due to patch.
-    insertLiteralOverride(45614162L, LayoutComponentsFilter::hideInRelatedVideos)
-    insertLiteralOverride(45661108L, LayoutComponentsFilter::hideInRelatedVideos)
+    registerRelatedVideoOverlayOverride(LayoutComponentsFilter::hideInRelatedVideos)
 
     // TODO PanelSubheaderFingerprint
 

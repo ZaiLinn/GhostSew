@@ -10,6 +10,7 @@ import io.github.nexalloy.morphe.shared.misc.request.buildRequestPatch
 import io.github.nexalloy.morphe.shared.misc.request.hookBuildRequest
 import io.github.nexalloy.morphe.shared.misc.settings.preference.ListPreference
 import io.github.nexalloy.morphe.youtube.insertLiteralOverride
+import io.github.nexalloy.morphe.youtube.registerRelatedVideoOverlayOverride
 import io.github.nexalloy.morphe.youtube.interaction.downloads.GeneratedRegistryFingerprint
 import io.github.nexalloy.morphe.youtube.interaction.downloads.ProtobufClassParseByteArrayWithRegistryFingerprint
 import io.github.nexalloy.morphe.youtube.misc.playservice.VersionCheck
@@ -108,7 +109,6 @@ internal val restoreOldVideoActionBarPatch = patch(
     }
 
     // fix: related video overlay is broken due to patch.
-    insertLiteralOverride(45614162L, RestoreOldVideoActionBarPatch::fixRelatedVideoOverlay)
-    insertLiteralOverride(45661108L, RestoreOldVideoActionBarPatch::fixRelatedVideoOverlay)
+    registerRelatedVideoOverlayOverride(RestoreOldVideoActionBarPatch::fixRelatedVideoOverlay)
 
 }
