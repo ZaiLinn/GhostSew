@@ -189,7 +189,9 @@ class FingerprintsKtTest(val apkPath: Path) {
                 testValProperties(app, fingerprintsKtClass)
             }
 
-            if (FingerprintTestReport.extended && ".revanced." in group.package_name) {
+            if (FingerprintTestReport.extended &&
+                (".revanced." in group.package_name || ".morphe.youtube." in group.package_name)
+            ) {
                 testInlineQueries(app, group.package_name, classLoader)
             }
 
@@ -291,6 +293,7 @@ class FingerprintsKtTest(val apkPath: Path) {
 
         // Test classes may share the package with a separate application JAR.
         val scanApplication = packageName.startsWith("io.github.nexalloy.morphe.music.") ||
+            packageName.startsWith("io.github.nexalloy.morphe.youtube.") ||
             (FingerprintTestReport.extended && ".revanced." in packageName)
         if (result.isEmpty() || scanApplication) {
             // Gradle workers can expose only gradle-worker.jar on java.class.path.
@@ -334,7 +337,9 @@ class FingerprintsKtTest(val apkPath: Path) {
         fun findFingerprintPackages(rootPackage: String): MutableList<String> =
             Files.walk(Path(rootPackage)).use { paths ->
                 paths.filter { Files.isRegularFile(it) && (it.fileName.toString() == "Fingerprints.kt" ||
-                    (FingerprintTestReport.extended && "/revanced/" in rootPackage && it.toString().endsWith(".kt") &&
+                    (FingerprintTestReport.extended &&
+                        ("/revanced/" in rootPackage || rootPackage.endsWith("/morphe/youtube")) &&
+                        it.toString().endsWith(".kt") &&
                         Files.readString(it).let { text ->
                             "findMethodDirect {" in text || "findMethodListDirect {" in text ||
                                 "findFieldDirect {" in text || "findFieldListDirect {" in text ||
