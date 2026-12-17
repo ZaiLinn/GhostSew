@@ -16,14 +16,12 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.os.Build
-import android.view.WindowManager
 import android.view.inputmethod.BaseInputConnection
 import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.ListView
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.PopupWindow
 import android.widget.TextView
 
 internal fun pickerInsertion(text: CharSequence, start: Int, end: Int, name: String) = buildString {
@@ -104,9 +102,10 @@ internal class TwitchEmotePicker(
 ) {
     private val context = input.context
     private val colors = EmoteColors(Color.luminance(input.currentTextColor) > 0.5f)
-    private val window = PopupWindow(context)
-    var sharingTray = false
-        private set
+    private var surface: PickerSurface? = null
+    fun tap(x: Int, y: Int) = surface?.tap(x, y) ?: PickerTap.OUTSIDE
+    fun sharesTray() = surface?.sharesTray() == true
+    fun outside(tap: PickerTap) = surface?.outside(tap)
     private val tabs = LinearLayout(context)
     private val scopes = LinearLayout(context)
     private val empty = TextView(context)
@@ -120,7 +119,7 @@ internal class TwitchEmotePicker(
     private var hasChannel = false
 
     private val resize = Runnable {
-        if (window.isShowing) adapter.entries = adapter.entries
+        if (surface != null) adapter.entries = adapter.entries
     }
 
     private inner class EmoteAdapter : BaseAdapter() {
@@ -269,9 +268,9 @@ internal class TwitchEmotePicker(
         if (selected.provider == null) refresh()
     }
 
-    fun dismiss() = window.dismiss()
+    fun dismiss() { surface?.dismiss() }
 
-    fun show(passThrough: Boolean, onClose: () -> Unit) {
+    fun show(onClose: () -> Unit) {
         val root = input.rootView
         val portrait = root.height >= root.width
         val preferred = root.height / (if (portrait) 3 else 2)
@@ -323,50 +322,18 @@ internal class TwitchEmotePicker(
         body.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))
         body.addView(empty, LinearLayout.LayoutParams(-1, 0, 1f))
         refresh()
-        val content = root.findViewById<View>(android.R.id.content)
-        val bottom = content?.paddingBottom ?: 0
-        val inset = root.rootWindowInsets?.stableInsetBottom ?: 0
-        val space = TwitchPickerSwitch(input).space(preferred, inset)
-        sharingTray = space.extra == 0
-        window.apply {
-            contentView = body
-            width = root.width
-            height = space.height
-            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
-            val nonModal = passThrough && runCatching {
-                if (Build.VERSION.SDK_INT >= 29) setTouchModal(false)
-                else PopupWindow::class.java.getDeclaredMethod("setTouchModal", Boolean::class.javaPrimitiveType)
-                    .apply { isAccessible = true }.invoke(this, false)
-            }.isSuccess
-            isFocusable = !nonModal
-            isOutsideTouchable = !nonModal
-            inputMethodMode = PopupWindow.INPUT_METHOD_NOT_NEEDED
-            setBackgroundDrawable(ColorDrawable(colors.surface))
-            animationStyle = 0
-            val unregisterBack = if (nonModal && Build.VERSION.SDK_INT >= 33) registerPickerBack(input, ::dismiss) else null
-            setOnDismissListener {
-                unregisterBack?.invoke()
-                if (space.extra > 0 && content != null && content.paddingBottom == bottom + space.extra) {
-                    content.setPadding(content.paddingLeft, content.paddingTop, content.paddingRight, bottom)
-                }
-                onClose()
-            }
-            try {
-                showAtLocation(input, Gravity.BOTTOM, 0, inset)
-                if (space.extra > 0 && content != null) {
-                    content.setPadding(content.paddingLeft, content.paddingTop, content.paddingRight, bottom + space.extra)
-                }
-            } catch (_: WindowManager.BadTokenException) {
-                unregisterBack?.invoke()
-                onClose()
-            }
+        val panel = PickerSurface(input, body) {
+            grid.removeCallbacks(resize)
+            surface = null
+            onClose()
         }
+        surface = panel
+        panel.show(preferred)
     }
 }
 
-
 @android.annotation.TargetApi(33)
-private fun registerPickerBack(view: View, close: () -> Unit): (() -> Unit)? {
+internal fun registerPickerBack(view: View, close: () -> Unit): (() -> Unit)? {
     val dispatcher = view.findOnBackInvokedDispatcher() ?: return null
     val callback = android.window.OnBackInvokedCallback { close() }
     dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback)

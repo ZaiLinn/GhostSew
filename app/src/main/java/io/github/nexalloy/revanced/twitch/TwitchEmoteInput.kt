@@ -10,6 +10,7 @@ import android.graphics.drawable.RippleDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -68,15 +69,15 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
     var active = WeakReference<EditText>(null)
     var popup: PopupWindow? = null
     var picker: TwitchEmotePicker? = null
-    var switching: TwitchPickerSwitch? = null
     val editors = WeakHashMap<EditText, Boolean>()
     var openGrid: (EditText) -> Unit = {}
     // Allow a real host gesture to finish at its original coordinates before
-    // restoring the content padding. Never close a picker opened by that UP.
-    val passThrough = runCatching {
-        val landing = loader.loadClass(VIEWER_LANDING)
+    // releasing the panel. Never close a picker opened by that UP.
+    val landing = loader.loadClass(VIEWER_LANDING)
+    run {
         val gesture = PickerGesture<TwitchEmotePicker>()
         var grid: EditText? = null
+        var tap = PickerTap.OUTSIDE
         val hit = Rect()
         fun onGrid(input: EditText, event: MotionEvent): Boolean {
             if (!input.isShown || !input.isEnabled || !input.getGlobalVisibleRect(hit) ||
@@ -94,16 +95,9 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
                     // as a tap on the text field and request the software keyboard.
                     grid = editors.keys.firstOrNull { it.rootView === activity.window.decorView && onGrid(it, event) }
                     val touched = picker?.takeIf { it.input.rootView === activity.window.decorView }
-                    val editor = touched?.input
-                    gesture.begin(touched, editor != null &&
-                        TwitchPickerSwitch(editor).revealOnTap(event.x.toInt(), event.y.toInt(), touched.sharingTray))
-                    val pending = switching
-                    if (pending != null && pending.input.rootView === activity.window.decorView) {
-                        val rect = Rect()
-                        if (!pending.input.getGlobalVisibleRect(rect) || !rect.contains(event.x.toInt(), event.y.toInt())) {
-                            switching = null
-                        }
-                    }
+                    tap = touched?.tap(event.x.toInt(), event.y.toInt()) ?: PickerTap.OUTSIDE
+                    gesture.begin(touched?.takeUnless { tap == PickerTap.PANEL },
+                        tap == PickerTap.NATIVE && touched?.sharesTray() == true)
                 }
                 if (grid != null || gesture.consume) param.result = true
             }
@@ -116,11 +110,37 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
                     val close = gesture.finish(picker, event.actionMasked == MotionEvent.ACTION_CANCEL)
                     if (target != null) {
                         if (event.actionMasked == MotionEvent.ACTION_UP && onGrid(target, event)) openGrid(target)
-                    } else if (close) picker?.dismiss()
+                    } else if (close) picker?.outside(tap)
                 }
             }
         }
-    }.isSuccess
+    }
+    fun ownPanel(activity: Any): TwitchEmotePicker? = picker?.takeIf {
+        landing.isInstance(activity) && it.input.rootView === (activity as Activity).window.decorView && !it.sharesTray()
+    }
+    // Consume the complete legacy key sequence, including repeats. Newer
+    // gesture navigation also has a window-scoped callback on the surface.
+    val back = PickerGesture<TwitchEmotePicker>()
+    landing.getMethod("dispatchKeyEvent", KeyEvent::class.java).hookMethod {
+        before { param ->
+            if (!landing.isInstance(param.thisObject)) return@before
+            val event = param.args[0] as KeyEvent
+            if (event.keyCode != KeyEvent.KEYCODE_BACK) return@before
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                back.begin(ownPanel(param.thisObject), true)
+            }
+            if (!back.consume) return@before
+            param.result = true
+            if (event.action == KeyEvent.ACTION_UP && back.finish(picker, event.isCanceled)) picker?.dismiss()
+        }
+    }
+    landing.getMethod("onBackPressed").hookMethod {
+        before { param ->
+            val panel = ownPanel(param.thisObject) ?: return@before
+            param.result = null
+            panel.dismiss()
+        }
+    }
     fun dismiss() {
         popup?.dismiss()
         popup = null
@@ -150,7 +170,7 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
     val update = Runnable {
         val input = active.get()
         dismiss()
-        if (switching != null || picker != null || input == null || !input.isAttachedToWindow || !input.isShown || !input.hasFocus() ||
+        if (picker != null || input == null || !input.isAttachedToWindow || !input.isShown || !input.hasFocus() ||
             !input.hasWindowFocus() || input.selectionStart != input.selectionEnd
         ) return@Runnable
         val query = emoteQuery(input.text, input.selectionEnd) ?: return@Runnable
@@ -290,19 +310,10 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
             picker?.dismiss()
             return@openGridTap
         }
-        if (switching != null) {
-            switching = null
-            return@openGridTap
-        }
-        val transition = TwitchPickerSwitch(input)
-        switching = transition
-        transition.open({ switching === transition }) {
-            switching = null
-            if (!input.isAttachedToWindow || !input.isShown) return@open
-            val panel = TwitchEmotePicker(input, emotes, thumbs)
-            picker = panel
-            panel.show(passThrough) { if (picker === panel) picker = null }
-        }
+        if (!input.isAttachedToWindow || !input.isShown) return@openGridTap
+        val panel = TwitchEmotePicker(input, emotes, thumbs)
+        picker = panel
+        panel.show { if (picker === panel) picker = null }
     }
     onAttachedToWindow.hookMethod {
         after { param ->
@@ -324,8 +335,10 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
         before {
             val input = it.thisObject as EditText
             editors.remove(input)
-            if (switching?.input === input) switching = null
-            if (picker?.input === input) picker?.dismiss()
+            if (picker?.input === input) {
+                back.finish(null, true)
+                picker?.dismiss()
+            }
             val text = input.text
             for (span in text.getSpans(0, text.length, ChatEmoteSpan::class.java)) span.pause()
             updateLayer(input, emptyList())

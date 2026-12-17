@@ -11,8 +11,8 @@ import kotlin.test.*
 class TwitchEmotesTest {
     @Test fun `official tray remains the only reservation during repeated switches`() {
         repeat(50) {
-            assertEquals(PickerSpace(771, 0), pickerSpace(792, 771, tray = true, ime = false))
-            assertEquals(PickerSpace(771, 0), pickerSpace(792, 771, tray = true, ime = true))
+            assertEquals(0, pickerMargin(771, 0, sharing = true))
+            assertEquals(0, pickerMargin(771, 771, sharing = true))
         }
     }
 
@@ -34,10 +34,28 @@ class TwitchEmotesTest {
         assertFalse(gesture.finish(Any(), false))
     }
 
-    @Test fun `standalone picker ignores temporary keyboard height and uses fixed space`() {
-        assertEquals(PickerSpace(792, 792), pickerSpace(792, 20, false, false))
-        assertEquals(PickerSpace(792, 792), pickerSpace(792, 800, false, true))
-        assertEquals(PickerSpace(800, 0), pickerSpace(792, 800, false, false))
+    @Test fun `one back sequence closes only the original standalone picker`() {
+        val back = PickerGesture<Any>()
+        val panel = Any()
+        back.begin(panel, true)
+        assertTrue(back.consume)
+        assertTrue(back.finish(panel, false))
+        assertFalse(back.consume)
+        assertFalse(back.finish(panel, false))
+        back.begin(null, true)
+        assertFalse(back.consume)
+        back.begin(panel, true)
+        assertFalse(back.finish(Any(), false))
+        back.begin(panel, true)
+        assertFalse(back.finish(panel, true))
+    }
+
+    @Test fun `keyboard handoff reserves exactly one panel in either direction`() {
+        for (gap in listOf(772, 650, 400, 200, 0, 0, 200, 650, 772)) {
+            assertEquals(772, gap + pickerMargin(772, gap, sharing = false))
+        }
+        assertEquals(0, pickerMargin(772, 850, false))
+        assertEquals(772, pickerMargin(772, -10, false))
     }
 
     @Test fun `composer redraws animated overlays and restores only its own layer changes`() {
