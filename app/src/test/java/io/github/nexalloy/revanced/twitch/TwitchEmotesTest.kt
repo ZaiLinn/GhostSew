@@ -50,6 +50,28 @@ class TwitchEmotesTest {
         assertFalse(back.finish(panel, true))
     }
 
+    @Test fun `keyboard and tray keep the same baseline through either resize order`() {
+        for (frames in listOf(listOf(1584, 2356, 2040, 1584), listOf(1584, 812, 1280, 1584))) {
+            val motion = ComposerMotion(1584, 0)
+            for ((index, bottom) in frames.withIndex()) {
+                assertTrue(motion.update(bottom + motion.applied, index * 50L, index >= 2))
+                assertEquals(1584, bottom + motion.applied)
+            }
+            assertFalse(motion.update(1584, 300, true))
+        }
+    }
+
+    @Test fun `a different final keyboard height settles without alternating positions`() {
+        val motion = ComposerMotion(1584, 0)
+        for (time in 0L..240L step 16) {
+            assertTrue(motion.update(1624 + motion.applied, time, true))
+            assertEquals(-40, motion.applied)
+        }
+        assertTrue(motion.update(1624 + motion.applied, 320, true))
+        assertEquals(-20, motion.applied)
+        assertFalse(motion.update(1624 + motion.applied, 390, true))
+    }
+
     @Test fun `keyboard handoff reserves exactly one panel in either direction`() {
         for (gap in listOf(772, 650, 400, 200, 0, 0, 200, 650, 772)) {
             assertEquals(772, gap + pickerMargin(772, gap, sharing = false))

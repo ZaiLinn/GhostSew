@@ -69,6 +69,11 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
     var active = WeakReference<EditText>(null)
     var popup: PopupWindow? = null
     var picker: TwitchEmotePicker? = null
+    var handoff: ComposerHandoff? = null
+    fun stopHandoff() {
+        handoff?.finish()
+        handoff = null
+    }
     val editors = WeakHashMap<EditText, Boolean>()
     var openGrid: (EditText) -> Unit = {}
     // Allow a real host gesture to finish at its original coordinates before
@@ -91,13 +96,30 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
                 val event = param.args[0] as MotionEvent
                 if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                     val activity = param.thisObject as Activity
+                    val row = editors.keys.firstOrNull {
+                        it.rootView === activity.window.decorView && it.isShown && it.getGlobalVisibleRect(hit) &&
+                            event.y >= hit.top && event.y < hit.bottom
+                    }
                     // Consume the grid gesture before React Native can interpret it
                     // as a tap on the text field and request the software keyboard.
-                    grid = editors.keys.firstOrNull { it.rootView === activity.window.decorView && onGrid(it, event) }
+                    grid = row?.takeIf { onGrid(it, event) }
                     val touched = picker?.takeIf { it.input.rootView === activity.window.decorView }
                     tap = touched?.tap(event.x.toInt(), event.y.toInt()) ?: PickerTap.OUTSIDE
                     gesture.begin(touched?.takeUnless { tap == PickerTap.PANEL },
                         tap == PickerTap.NATIVE && touched?.sharesTray() == true)
+                    // Capture before Twitch receives DOWN. Focusing the editor can
+                    // request the IME before the corresponding UP reaches us.
+                    if (row != null) {
+                        stopHandoff()
+                        val x = event.x.toInt()
+                        val y = event.y.toInt()
+                        val target = when {
+                            grid === row -> ComposerTarget.GRID
+                            hit.contains(x, y) -> ComposerTarget.EDITOR
+                            else -> ComposerTarget.NATIVE
+                        }
+                        handoff = ComposerHandoff.begin(row, target, touched != null, x, y)
+                    }
                 }
                 if (grid != null || gesture.consume) param.result = true
             }
@@ -107,6 +129,7 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
                 if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
                     val target = grid
                     grid = null
+                    if (event.actionMasked == MotionEvent.ACTION_CANCEL) stopHandoff()
                     val close = gesture.finish(picker, event.actionMasked == MotionEvent.ACTION_CANCEL)
                     if (target != null) {
                         if (event.actionMasked == MotionEvent.ACTION_UP && onGrid(target, event)) openGrid(target)
@@ -127,6 +150,7 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
             val event = param.args[0] as KeyEvent
             if (event.keyCode != KeyEvent.KEYCODE_BACK) return@before
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                stopHandoff()
                 back.begin(ownPanel(param.thisObject), true)
             }
             if (!back.consume) return@before
@@ -137,6 +161,7 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
     landing.getMethod("onBackPressed").hookMethod {
         before { param ->
             val panel = ownPanel(param.thisObject) ?: return@before
+            stopHandoff()
             param.result = null
             panel.dismiss()
         }
@@ -335,6 +360,7 @@ internal fun installEmoteInput(loader: ClassLoader, emotes: TwitchEmotes, thumbs
         before {
             val input = it.thisObject as EditText
             editors.remove(input)
+            if (handoff?.input === input) stopHandoff()
             if (picker?.input === input) {
                 back.finish(null, true)
                 picker?.dismiss()

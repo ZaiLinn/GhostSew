@@ -2,6 +2,7 @@ package io.github.nexalloy.revanced.twitch
 
 import android.graphics.Rect
 import android.os.Build
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -45,6 +46,11 @@ private class TwitchPickerSwitch(private val input: EditText) {
     private var reserve: View? = null
     private var tray: View? = null
 
+    fun chatArea(): View? = generateSequence<View>(input) { it.parent as? View }.firstOrNull {
+        val id = if (tagKey != 0) it.getTag(tagKey) as? String else null
+        (id ?: it.tag as? String) == "chat-area"
+    }
+
     private fun find(view: View) {
         if (view.visibility != View.VISIBLE || view.alpha == 0f) return
         val id = if (tagKey != 0) view.getTag(tagKey) as? String else null
@@ -80,6 +86,100 @@ private class TwitchPickerSwitch(private val input: EditText) {
         if (Build.VERSION.SDK_INT >= 30) return root.rootWindowInsets?.getInsets(WindowInsets.Type.ime())?.bottom ?: 0
         root.getWindowVisibleDisplayFrame(bounds)
         return (root.height - bounds.bottom).takeIf { it > input.dp(100) } ?: 0
+    }
+}
+
+// Remove the previous correction from the measured position. Without this
+// step a stationary editor would alternate between two positions every frame.
+internal class ComposerMotion(private val anchor: Int, private val start: Long) {
+    var applied = 0
+        private set
+    private var last = 0
+    private var stableSince = start
+
+    fun update(measured: Int, now: Long, arrived: Boolean): Boolean {
+        val offset = anchor - (measured - applied)
+        if (last != offset) {
+            last = offset
+            stableSince = now
+        }
+        // Two legitimate resting heights may differ. Release the correction
+        // gradually once both the keyboard and RN have settled.
+        val elapsed = now - maxOf(start + 250, stableSince + 100)
+        if (arrived && elapsed >= 0) {
+            if (elapsed >= 140 || offset == 0) return false
+            applied = (offset * (140 - elapsed) / 140).toInt()
+        } else applied = offset
+        return true
+    }
+}
+
+internal enum class ComposerTarget { EDITOR, GRID, NATIVE }
+
+// RN can resize chat before the theatre and IME have finished resizing. Keep
+// the composer at its original baseline across those intermediate layouts.
+// No adapter, player, keyboard or RN layout parameters are changed here.
+internal class ComposerHandoff private constructor(
+    val input: EditText,
+    private val chat: View,
+    private val native: TwitchPickerSwitch,
+    private val toKeyboard: Boolean,
+) : ViewTreeObserver.OnPreDrawListener {
+    private val location = IntArray(2)
+    private val width = input.rootView.width
+    private val motion = ComposerMotion(bottom(), SystemClock.uptimeMillis())
+    private val applied get() = motion.applied
+    private var finished = false
+    private val timeout = Runnable { finish() }
+
+    private fun bottom(): Int {
+        input.getLocationInWindow(location)
+        return location[1] + input.height
+    }
+
+    override fun onPreDraw(): Boolean {
+        if (finished) return true
+        if (!input.isShown || !chat.isAttachedToWindow || input.rootView.width != width ||
+            chat.translationY != applied.toFloat()) {
+            finish()
+            return true
+        }
+        if (!motion.update(bottom(), SystemClock.uptimeMillis(), (native.imeHeight() > 0) == toKeyboard)) {
+            finish()
+            return true
+        }
+        if (chat.translationY != applied.toFloat()) chat.translationY = applied.toFloat()
+        chat.postInvalidateOnAnimation()
+        return true
+    }
+
+    fun finish() {
+        if (finished) return
+        finished = true
+        chat.removeCallbacks(timeout)
+        val observer = chat.viewTreeObserver
+        if (observer.isAlive) observer.removeOnPreDrawListener(this)
+        if (chat.translationY == applied.toFloat()) chat.translationY = 0f
+    }
+
+    companion object {
+        fun begin(input: EditText, target: ComposerTarget, thirdParty: Boolean, x: Int, y: Int): ComposerHandoff? {
+            val editor = target == ComposerTarget.EDITOR
+            val native = TwitchPickerSwitch(input)
+            val keyboard = native.imeHeight() > 0
+            if (keyboard == editor || (!editor && thirdParty)) return null
+            val chat = native.chatArea() ?: return null
+            if (!chat.matrix.isIdentity || !input.isShown) return null
+            if (target != ComposerTarget.GRID && !thirdParty) {
+                native.scan(chat)
+                if (editor && native.trayTop() == null) return null
+                if (!editor && !native.onToggle(x, y)) return null
+            }
+            return ComposerHandoff(input, chat, native, editor).also {
+                chat.viewTreeObserver.addOnPreDrawListener(it)
+                chat.postDelayed(it.timeout, 1000)
+            }
+        }
     }
 }
 
@@ -187,7 +287,10 @@ internal class PickerSurface(
         if (closingTo == PickerTap.NATIVE) native.scan(theatre)
         val handoff = when (closingTo) {
             PickerTap.NATIVE -> native.trayTop() != null
-            PickerTap.EDITOR -> native.imeHeight() > 0 && host.height - theatre.bottom > 0
+            PickerTap.EDITOR -> {
+                val ime = native.imeHeight()
+                ime > 0 && host.height - theatre.bottom >= minOf(height, ime) - 1
+            }
             else -> false
         }
         if (handoff || (sharing && native.trayTop() == null)) {
