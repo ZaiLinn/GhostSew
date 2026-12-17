@@ -7,6 +7,10 @@
 
 package app.morphe.extension.shared.spoof.potoken;
 
+import static app.morphe.extension.shared.patches.AppCheckPatch.IS_YOUTUBE_MUSIC;
+
+import android.os.SystemClock;
+
 import androidx.annotation.Nullable;
 
 import java.util.Collections;
@@ -30,11 +34,16 @@ public final class PoTokenManager {
     private static final Map<String, PoTokenResult> poTokenResults = Collections.synchronizedMap(
             Utils.createSizeRestrictedMap(MAX_CACHED_PO_TOKENS));
 
+    // Player and streaming requests can both trigger WebView initialization for the same song.
+    private static final long RETRY_DELAY_MS = 15_000L;
+    private static volatile long retryAfterMs;
+
     private PoTokenManager() {
     }
 
     public static void reset() {
         poTokenResults.clear();
+        retryAfterMs = 0;
     }
 
     /**
@@ -51,6 +60,10 @@ public final class PoTokenManager {
             return poTokenResult;
         }
 
+        if (IS_YOUTUBE_MUSIC && SystemClock.elapsedRealtime() < retryAfterMs) {
+            return null;
+        }
+
         try {
             PoTokenGenerator poTokenGenerator = new PoTokenGenerator();
             poTokenResult = poTokenGenerator.getWebClientPoToken(videoId, visitorId);
@@ -58,6 +71,13 @@ public final class PoTokenManager {
                 poTokenResults.put(visitorId, poTokenResult);
             }
             return poTokenResult;
+        } catch (PoTokenException.MissingIntegrityTokenException ex) {
+            if (IS_YOUTUBE_MUSIC) {
+                retryAfterMs = SystemClock.elapsedRealtime() + RETRY_DELAY_MS;
+                Logger.printInfo(() -> "Integrity token unavailable, deferring PoToken generation", ex);
+            } else {
+                Logger.printException(() -> "Failed to generate PoToken", ex);
+            }
         } catch (Exception ex) {
             Logger.printException(() -> "Failed to generate PoToken", ex);
         }

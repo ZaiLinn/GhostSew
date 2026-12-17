@@ -12,6 +12,12 @@ public class PoTokenException extends Exception {
         super(message);
     }
 
+    static final class MissingIntegrityTokenException extends PoTokenException {
+        MissingIntegrityTokenException() {
+            super("Null integrity token");
+        }
+    }
+
     public static class BadWebViewException extends Exception {
         public BadWebViewException(String message) {
             super(message);

@@ -217,7 +217,7 @@ public class PoTokenWebView {
                     value -> initializationFuture.complete(this)
             ));
         } else {
-            onInitializationErrorCloseAndCancel(new PoTokenException("Null integrity token"));
+            onInitializationErrorCloseAndCancel(new PoTokenException.MissingIntegrityTokenException());
         }
     }
 
