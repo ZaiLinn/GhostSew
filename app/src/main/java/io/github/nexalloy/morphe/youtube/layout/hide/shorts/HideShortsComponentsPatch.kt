@@ -73,7 +73,6 @@ val HideShortsComponents = patch(
         SwitchPreference("morphe_hide_shorts_effect_button"),
         SwitchPreference("morphe_hide_shorts_green_screen_button"),
         SwitchPreference("morphe_hide_shorts_hashtag_button"),
-        SwitchPreference("morphe_hide_shorts_live_preview"),
         SwitchPreference("morphe_hide_shorts_new_posts_button"),
         SwitchPreference("morphe_hide_shorts_shop_button", titleKey = "morphe_hide_shop_button_title"),
         SwitchPreference("morphe_hide_shorts_tagged_products"),
