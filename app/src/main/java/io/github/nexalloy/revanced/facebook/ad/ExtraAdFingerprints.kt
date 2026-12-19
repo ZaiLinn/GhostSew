@@ -36,7 +36,7 @@ internal val SEARCH_AD_ROLES = setOf(
     "SEARCH_ADS_FLOATING_SEE_MORE",
 )
 
-/** Kept name: Facebook's own AI label plugin, which reads the detected-AI flag. */
+/** Legacy fallback for hosts whose story accessor does not embed the model tag. */
 internal const val GEN_AI_TRANSPARENCY_PLUGIN =
     "com.facebook.feed.plugins.header.subtitle.impl.genaitransparency.GenAiTransparencyPlugin"
 
@@ -116,8 +116,19 @@ internal val affiliateFooterIdLookups = findMethodListDirect {
         .distinctBy { it.descriptor }
 }
 
-/** GraphQLStory accessors called by Facebook's own AI label plugin. */
+// The 591 label plugin no longer calls the detected-info getter. Both versions
+// pass the same GraphQL field and type identifiers to getCachedModel.
 internal val aiStoryAccessors = findMethodListDirect {
+    val detected = findMethod {
+        matcher {
+            declaredClass(GRAPHQL_STORY)
+            paramCount(0)
+            usingNumbers(typeTag(DETECTED_AI_TYPE), -1258690940)
+        }
+    }.filter { method ->
+        !Modifier.isStatic(method.modifiers) && method.invokes.any { it.name == "getCachedModel" }
+    }
+    if (detected.isNotEmpty()) return@findMethodListDirect detected
     findMethod { matcher { declaredClass(GEN_AI_TRANSPARENCY_PLUGIN) } }
         .flatMap { it.invokes }
         .filter {

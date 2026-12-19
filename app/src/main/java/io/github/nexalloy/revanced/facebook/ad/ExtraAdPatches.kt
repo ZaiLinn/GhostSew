@@ -34,7 +34,7 @@ private fun PatchExecutor.install(finder: KProperty0<FindMethodListFunc>, hook: 
 }
 
 /** GraphQL models tag a type by the first four bytes of its name's MD5. */
-private fun typeTag(name: String): Int {
+internal fun typeTag(name: String): Int {
     val digest = MessageDigest.getInstance("MD5").digest(name.toByteArray(Charsets.UTF_8))
     return ((digest[0].toInt() and 0xff) shl 24) or ((digest[1].toInt() and 0xff) shl 16) or
         ((digest[2].toInt() and 0xff) shl 8) or (digest[3].toInt() and 0xff)

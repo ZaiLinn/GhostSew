@@ -9,7 +9,15 @@ import kotlin.test.*
 class Facebook588FingerprintTest {
     @Test fun `Facebook 588 hooks resolve executable methods and preserve async factories`() {
         val apk = File(System.getenv("FACEBOOK_TEST_APK") ?: "binaries/com.facebook.katana_588.0.0.42.55.apk")
-        assumeTrue(apk.isFile, "Supply Facebook 588 base APK through FACEBOOK_TEST_APK")
+        verify(apk, "588", "LX/02fk;->run()V", 3, "A0T")
+    }
+
+    @Test fun facebook591AdHooks() {
+        verify(File("binaries/com.facebook.katana_591.1.0.61.56.apk"), "591", "LX/02wc;->run()V", 2, "A0B")
+    }
+
+    private fun verify(apk: File, version: String, runnable: String, dispatchers: Int, aiGetter: String) {
+        assumeTrue(apk.isFile, "Missing Facebook $version base APK")
         System.loadLibrary("dexkit")
         DexKitBridge.create(apk.absolutePath).use { bridge ->
             val groups = linkedMapOf(
@@ -26,15 +34,16 @@ class Facebook588FingerprintTest {
             )
             for ((name, methods) in groups) {
                 println("$name: ${methods.joinToString { it.descriptor }}")
-                assertTrue(methods.isNotEmpty(), "$name must resolve on 588")
+                assertTrue(methods.isNotEmpty(), "$name must resolve on $version")
                 assertTrue(methods.none { it.name.startsWith('<') || it.returnTypeName == "java.lang.String" || it.returnTypeName.contains("Future") }, name)
             }
-            assertEquals("LX/02fk;->run()V", feedRunnable(bridge).descriptor)
+            assertEquals(aiGetter, aiStoryAccessors(bridge).single().name)
+            assertEquals(runnable, feedRunnable(bridge).descriptor)
             assertEquals(2, groups.getValue("feedRequests").size)
-            assertEquals(3, groups.getValue("reelsDispatchers").size)
+            assertEquals(dispatchers, groups.getValue("reelsDispatchers").size)
             assertEquals(3, groups.getValue("videoAdFetchers").size)
             assertEquals(1, groups.getValue("storyAdParsers").size)
-            assertTrue(legacyVideoTargets(bridge).isEmpty(), "588 event builder must not be treated as a renderer")
+            assertTrue(legacyVideoTargets(bridge).isEmpty(), "$version event builder must not be treated as a renderer")
         }
     }
 }
