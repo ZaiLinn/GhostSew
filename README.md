@@ -273,10 +273,10 @@ The advanced quality menu uses the active player's menu for regular videos and S
 ### Instagram
 
 - **Highest quality for Reels and Explore** keeps the largest resolution in each video codec family for inline DASH streams, preferring higher bitrate on ties. Enabled by default. This can increase data use and buffering. Single-file streams and live manifests stay unchanged.
-- Hide ads
+- **Hide ads** blocks Instagram’s ad insertion method by default.
 - Download the active feed photo, carousel slide or video through the post menu (**Download media**).
 - Photo downloads refresh media information using the current Instagram session and select a higher-resolution signed candidate when available. The reported example was verified at **2048×1184**, compared with the previous 1080×624 preview. Downloads save to `Pictures/Instagram` or `Movies/Instagram` without the system Download Manager.
-- **Instagram: Hide ads in feed and comments** removes sponsored posts, reels, stories and the ad in comments in one switch.
+- **Hide ads in feed and comments** is opt-in. It includes the basic block and also filters sponsored feed posts, ad pivots, Reels ad rows and comment ads. Paid partnership labels have a separate switch.
 - **Instagram: Hide Instagram Plus prompts** removes the Meta Plus subscription upsell prompts.
 - **Instagram: Hide suggested posts** filters suggested/shopping/survey units out of the feed parser (27 unit kinds in one switch).
 - **Instagram: Hide suggested stories** drops suggested-user stories from the stories tray.

@@ -202,7 +202,7 @@ private val seenReelsPageFetchers = findMethodListDirect {
 }
 
 /** The data source's granular insert (X.0AO2.A0c(int, List) on 457): the one method loading its trace name. */
-private val seenReelsDataSourceInsert = findMethodDirect {
+internal val seenReelsDataSourceInsert = findMethodDirect {
     findMethod {
         matcher { strings("ClipsStandaloneAdapterDataSource:insertItemsGranular") }
     }.single()

@@ -133,7 +133,7 @@ private val reelsNoKindClasses: MutableSet<Class<*>> = ConcurrentHashMap.newKeyS
  * "SUGGESTED_USERS" - the one enum field the build-time patch verified the clips item keeps its
  * kind in. Null when the item has no such field or more than one, which leaves the item alone.
  */
-private fun reelsItemKind(item: Any): String? {
+internal fun reelsItemKind(item: Any): String? {
     val type = item.javaClass
     reelsKindFields[type]?.let { return (it.get(item) as? Enum<*>)?.name }
     if (type in reelsNoKindClasses) return null

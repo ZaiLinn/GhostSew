@@ -15,15 +15,14 @@
 // types. Here the insert is skipped by a before-hook that answers false, the parse helper's
 // sponsored items and ad pivots are dropped by an after-hook that nulls its answer, and the
 // field writes are replaced by after-hooks on the methods that write them (on 457 the comments
-// sheet's settings data class has one constructor, its only writer). Everything resolves through
-// string literals, JSON-key hashes, instruction shapes and call forms; no obfuscated name is
-// hard-coded, and any target that stops resolving fails closed with a log, taking only its own
-// half with it. The build-time patch's emptiedPageHeader dependency is a separate patch and is
+// sheet's settings data class has one constructor, its only writer). The 459 feed model uses a version-specific
+// field checked against the static Media factory. The build-time patch's emptiedPageHeader dependency is a separate patch and is
 // not ported here; its "on by default" switch becomes this module's fixed default (off).
 package io.github.nexalloy.revanced.instagram
 
 import app.morphe.extension.shared.Logger
 import io.github.nexalloy.hookMethod
+import io.github.nexalloy.revanced.meta.ads.HideAds
 import io.github.nexalloy.morphe.Opcode
 import io.github.nexalloy.morphe.findFieldDirect
 import io.github.nexalloy.morphe.findFieldListDirect
@@ -44,10 +43,11 @@ import org.luckypray.dexkit.result.MethodData
 
 /**
  * Hides sponsored posts, reels, stories and the ad in comments, and leaves no gap where an ad
- * would have been. Four runtime translations of the build-time patch's injections:
+ * would have been. The runtime hooks cover these paths:
  *
  *  - Instagram's own ad insert answers that nothing went in, so the item isn't shown and no gap
  *    is left where it would have been;
+ *  - the Reels data source drops explicit ad rows on append and granular insertion;
  *  - every feed item the parse helper reads — Home's pages (Following and Older Posts are pages
  *    of Home's response too), Explore's chain of posts, the contextual and shop ad responses —
  *    goes out with its sponsored posts (a post carrying Instagram's ad details, the "injected"
@@ -70,19 +70,34 @@ val InstagramHideAds = patch(
     supportedVersions = instagramVersions,
 ) {
     // --- 1. Instagram's own ad insert ---
-    runCatching {
-        val injector = ::adsHideFeedInjector.memberOrNull
-        if (injector == null) {
-            Logger.printException {
-                "NexAlloy IG hide ads: ad insert not found, feeds keep the app's own ads"
-            }
-        } else {
-            injector.hookMethod { before { param -> param.result = false } }
-            Logger.printInfo { "NexAlloy IG hide ads: the app's own ad insert now answers nothing went in" }
-        }
-    }.onFailure { Logger.printException { "NexAlloy IG hide ads: ad insert half not installed" } }
+    // Both switches resolve the same insert method on 457 and 459. PatchExecutor
+    // runs a shared dependency once even if the basic switch is already enabled.
+    runCatching { dependsOn(HideAds) }.recoverCatching {
+        val injector = ::adsHideFeedInjector.memberOrNull ?: error("Missing ad insert")
+        injector.hookMethod { before { param -> param.result = false } }
+    }.onFailure { Logger.printException({ "Instagram ad insert hook failed" }, it) }
 
-    // --- 2. the ads inside a feed's own pages ---
+    // The server can also supply ad cards inside a page. Filter at the two list
+    // boundaries so individual item constructors still return valid objects.
+    for (target in listOf(::seenReelsDataSourceAdd, ::seenReelsDataSourceInsert)) {
+        runCatching {
+            val method = target.memberOrNull as? Method ?: error("Missing ${target.name}")
+            val index = method.parameterTypes.indexOf(List::class.java)
+            check(index >= 0)
+            method.hookMethod {
+                before { param ->
+                    val items = param.args[index] as? List<*> ?: return@before
+                    val filtered = withoutReelsAds(items) ?: return@before
+                    if (filtered.isEmpty() && method.returnType == Void.TYPE) {
+                        param.result = null
+                    } else {
+                        param.args[index] = filtered
+                    }
+                }
+            }
+        }.onFailure { Logger.printException({ "Instagram Reels ad filter failed for ${target.name}" }, it) }
+    }
+
     runCatching {
         val helper = ::adsHideFeedItemHelper.memberOrNull as? Method
         val adDetails = ::adsHideMediaAdDetailsGetter.memberOrNull as? Method
@@ -488,4 +503,23 @@ private object AdsHideFeedItems {
         val getter = adDetailsGetter ?: return false
         return runCatching { getter.readIgField(post, ADS_HIDE_AD_DETAILS) != null }.getOrDefault(false)
     }
+}
+
+// These are the ad-only enum values in 457 and 459. AD_PREVIEW is a deliberate
+// preview, and generic MIDCARD, survey and recommendation rows have other uses.
+internal fun withoutReelsAds(items: List<*>): List<*>? {
+    var kept: ArrayList<Any?>? = null
+    items.forEachIndexed { index, item ->
+        val kind = item?.let { runCatching { reelsItemKind(it) }.getOrNull() }
+        val ad = kind == "AD" || kind == "MULTI_ADS" ||
+            kind == "NETEGO_AD4AD" || kind == "NETEGO_AD4AD_CREATORS" ||
+            kind == "NETEGO_AD4AD_ACQUISITION" ||
+            (kind != null && kind.startsWith("AD_") && kind.endsWith("_CONSIDERATION_MIDCARD"))
+        if (ad) {
+            if (kept == null) kept = ArrayList(items.subList(0, index))
+        } else {
+            kept?.add(item)
+        }
+    }
+    return kept
 }
