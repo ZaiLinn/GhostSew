@@ -53,6 +53,12 @@ message ElementModel {
     ShortsShelfModel shortsShelfModel = 315733268;
     // Channel card of the search results (compact_channel.eml).
     CompactChannelModel compactChannelModel = 463210517;
+    // RenderNext search grid (shorts_video_cell.e).
+    ShortsVideoCellModel shortsVideoCellModel = 519005951;
+}
+
+message ShortsVideoCellModel {
+    ShortsLockupViewModel data = 17;
 }
 
 message HorizontalShelfModel {

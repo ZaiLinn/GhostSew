@@ -14,6 +14,7 @@ import android.view.View;
 
 import com.google.protobuf.InvalidProtocolBufferException;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import app.morphe.extension.shared.Logger;
@@ -28,6 +29,8 @@ import app.morphe.extension.youtube.innertube.ElementTexts;
 import app.morphe.extension.youtube.innertube.ElementTexts.LockupMetadataViewModel;
 import app.morphe.extension.youtube.innertube.ElementTexts.MetadataBadge;
 import app.morphe.extension.youtube.innertube.ElementTexts.MetadataRow;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.Element;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ElementModel;
 import app.morphe.extension.youtube.patches.NavigationBarPatch;
 import app.morphe.extension.youtube.patches.VideoInformation;
 import app.morphe.extension.youtube.patches.spoof.SpoofOSNamePatch;
@@ -59,6 +62,7 @@ public final class AdsFilter extends Filter {
      * Browse id of the Premium page, opened by the buttons of the Premium promotions.
      */
     private static final String PREMIUM_BROWSE_ID = "SPunlimited";
+    private static final String PROMOTION_IMAGE_PATH = "gstatic.com/youtube/img/promos/";
     /**
      * Style of the 'Premium' badge below the metadata of a video.
      */
@@ -70,6 +74,9 @@ public final class AdsFilter extends Filter {
     private final ByteArrayFilterGroup buyMovieAdBuffer;
     private final StringFilterGroup emlMovieShelf;
     private final ByteArrayFilterGroup emlMovieShelfBuffer;
+    private final StringFilterGroup premiumShelf;
+    private final ByteArrayFilterGroup premiumShelfBuffer;
+    private final ByteArrayFilterGroup premiumShelfExceptionsBuffer;
     private final StringFilterGroup premiumVideo;
     private final StringFilterGroup productCard;
     private final ByteArrayFilterGroup productCardBuffer;
@@ -102,7 +109,8 @@ public final class AdsFilter extends Filter {
 
         buyMovieAdBuffer = new ByteArrayFilterGroup(
                 null,
-                "FEstorefront"
+                "FEstorefront",
+                "tvfilm_attachment.e"
         );
 
         // The EML shelf of the movies storefront ("Primetime movies"). Every horizontal
@@ -177,6 +185,28 @@ public final class AdsFilter extends Filter {
 
         // Root elements of the videos, which hold the badges of the video.
         // The videos that only YouTube Premium can play are hidden as Premium promotions.
+        // Shelves of videos with a button that opens the Premium page, such as
+        // 'Listen to music in the background with YouTube Premium'.
+        premiumShelf = new StringFilterGroup(
+                Settings.HIDE_YOUTUBE_PREMIUM_PROMOTIONS,
+                "horizontal_shelf.e",
+                "horizontal_shelf_slots.e"
+        );
+
+        premiumShelfBuffer = new ByteArrayFilterGroup(
+                null,
+                PREMIUM_BROWSE_ID
+        );
+
+        // Shelves of the 'You' tab that can hold the Premium browse id without being a promotion.
+        // For accounts without Premium, the 'Play next in queue' item of a playlist menu opens
+        // the Premium page, so any shelf that shows a playlist holds the Premium browse id.
+        premiumShelfExceptionsBuffer = new ByteArrayFilterGroup(
+                null,
+                "FEhistory", // Browse id of the History page, opened by the History shelf header.
+                "FEplaylist_aggregation" // Browse id of the Playlists page, opened by the Playlists shelf header.
+        );
+
         premiumVideo = new StringFilterGroup(
                 Settings.HIDE_YOUTUBE_PREMIUM_PROMOTIONS,
                 "video_lockup_with_attachment.e",
@@ -231,6 +261,7 @@ public final class AdsFilter extends Filter {
         addPathCallbacks(
                 buyMovieAd,
                 emlMovieShelf,
+                premiumShelf,
                 generalAds,
                 merchandise,
                 movieAds,
@@ -272,6 +303,15 @@ public final class AdsFilter extends Filter {
 
         if (matchedGroup == emlMovieShelf) {
             return emlMovieShelfBuffer.check(buffer).isFiltered();
+        }
+
+        if (matchedGroup == premiumShelf) {
+            // Nested playlist menus can link to Premium without the identifying shelf header.
+            return contentIndex == 0 && identifier != null
+                    && LayoutElementMatcher.accepts(contextInterface, identifier, path, false)
+                    && !PREMIUM_BROWSE_ID.equals(LayoutComponentsFilter.browseId)
+                    && premiumShelfBuffer.check(buffer).isFiltered()
+                    && !premiumShelfExceptionsBuffer.check(buffer).isFiltered();
         }
 
         if (matchedGroup == premiumVideo) {
@@ -402,12 +442,17 @@ public final class AdsFilter extends Filter {
                 Logger.printDebug(() -> "Hiding channel membership promotion shelf");
                 return EMPTY_BYTE_ARRAY;
             }
-            if (elementText.contains(PREMIUM_BROWSE_ID) && Settings.HIDE_YOUTUBE_PREMIUM_PROMOTIONS.get()) {
-                // The Premium promotions of the feeds are elements with a button that opens the Premium page:
-                // statement banners, cards with a promotion image instead of the thumbnail of a video,
-                // and cards of a newer A/B test that show a video with a Premium call-to-action button.
-                Logger.printDebug(() -> "Hiding YouTube Premium promotion card");
-                return EMPTY_BYTE_ARRAY;
+            if (elementText.contains(PREMIUM_BROWSE_ID) && elementText.contains(PROMOTION_IMAGE_PATH)
+                    && Settings.HIDE_YOUTUBE_PREMIUM_PROMOTIONS.get()) {
+                // The accounts of a newer A/B test of the feed cards get the Premium promotion as a card,
+                // with a promotion image instead of the thumbnail of a video.
+                ElementModel model = Element.parseFrom(bytes).getType().getComponentType().getModel();
+                if (model.hasLockupModel() && model.getLockupModel().getViewModel().getLockupViewModel()
+                        .getContentImage().getThumbnailViewModel().getImage()
+                        .toString(StandardCharsets.ISO_8859_1).contains(PROMOTION_IMAGE_PATH)) {
+                    Logger.printDebug(() -> "Hiding YouTube Premium promotion card");
+                    return EMPTY_BYTE_ARRAY;
+                }
             }
 
             if (elementText.contains(STATEMENT_BANNER)) {

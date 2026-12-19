@@ -334,6 +334,7 @@ public final class LayoutComponentsFilter extends Filter {
         membersOnlyVideo = new StringFilterGroup(
                 Settings.HIDE_MEMBERS_ONLY_VIDEOS,
                 "compact_video.e",
+                "grid_video_wrapper.e",
                 "lockup.e",
                 "lockup_css.e", // Feed cards of a newer A/B test.
                 "video_lockup_with_attachment.e"

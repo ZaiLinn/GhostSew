@@ -32,7 +32,7 @@ import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoWith
  * Finds the video and the kind of video in the bytes of an element.
  * Uses no views and no settings, so it can be used by unit tests.
  */
-final class ElementVideoParser {
+public final class ElementVideoParser {
 
     static final Pattern THUMBNAIL_VIDEO_ID_PATTERN =
             Pattern.compile("/vi(?:_webp)?/([A-Za-z0-9_-]{11})/");
@@ -112,7 +112,7 @@ final class ElementVideoParser {
         return getElementText(bytes).contains(THUMBNAIL_PATH);
     }
 
-    static boolean contains(byte[] bytes, byte[] search) {
+    public static boolean contains(byte[] bytes, byte[] search) {
         return getElementText(bytes).contains(new String(search, StandardCharsets.ISO_8859_1));
     }
 
@@ -160,7 +160,7 @@ final class ElementVideoParser {
         return indexOfTemplateExtension(text, 0) >= 0;
     }
 
-    static boolean isLiveIconText(String text) {
+    public static boolean isLiveIconText(String text) {
         // Every text of a video is checked, so the pattern is used only for the texts that can match.
         return text.startsWith("yt_") && text.contains("_live_") && LIVE_ICON_PATTERN.matcher(text).matches();
     }
