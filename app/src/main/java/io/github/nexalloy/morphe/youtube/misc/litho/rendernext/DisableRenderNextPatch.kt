@@ -65,9 +65,13 @@ val disableRenderNextPatch = patch(
     val configField = ::RenderNextConfigField.field
     ::RenderNextConfigFieldReadFingerprint.dexMethodList.forEach {
         it.hookMethod {
-            before {
-                it.args[0].let { configParentField.get(it) }
-                    ?.let { configField.set(it, false) }
+            before { param ->
+                val element = param.args[0] ?: return@before
+                val config = configParentField.get(element) ?: return@before
+                val renderNext = configField.getBoolean(config)
+                // Keep the config field true only for the elements styled with CSS.
+                val keep = DisableRenderNextPatch.isRenderNextConfigEnabled(renderNext, element)
+                if (keep != renderNext) configField.setBoolean(config, keep)
             }
         }
     }
