@@ -1,5 +1,6 @@
 package io.github.nexalloy.morphe.music.misc.playservice
 
+import io.github.nexalloy.morphe.shared.YouTubeVersion
 import io.github.nexalloy.patch
 import kotlin.properties.Delegates
 
@@ -37,25 +38,21 @@ var is_9_45_or_greater: Boolean by Delegates.notNull()
     private set
 
 val versionCheckPatch = patch {
-    val versionName = installedVersionName!!
+    val version = YouTubeVersion(checkNotNull(installedVersionName))
 
-    fun isEqualsOrGreaterThan(version: String): Boolean {
-        return versionName >= version
-    }
-
-    is_9_19_or_greater = isEqualsOrGreaterThan("9.19.00")
-    is_9_20_or_greater = isEqualsOrGreaterThan("9.20.00")
-    is_9_24_or_greater = isEqualsOrGreaterThan("9.24.00")
-    is_9_26_or_greater = isEqualsOrGreaterThan("9.26.00")
-    is_9_28_or_greater = isEqualsOrGreaterThan("9.28.00")
-    is_9_30_or_greater = isEqualsOrGreaterThan("9.30.00")
-    is_9_32_or_greater = isEqualsOrGreaterThan("9.32.00")
-    is_9_33_or_greater = isEqualsOrGreaterThan("9.33.00")
-    is_9_35_or_greater = isEqualsOrGreaterThan("9.35.00")
-    is_9_37_or_greater = isEqualsOrGreaterThan("9.37.00")
-    is_9_38_or_greater = isEqualsOrGreaterThan("9.38.00")
-    is_9_39_or_greater = isEqualsOrGreaterThan("9.39.00")
-    is_9_41_or_greater = isEqualsOrGreaterThan("9.41.00")
-    is_9_43_or_greater = isEqualsOrGreaterThan("9.43.00")
-    is_9_45_or_greater = isEqualsOrGreaterThan("9.45.00")
+    is_9_19_or_greater = version.atLeast(9, 19)
+    is_9_20_or_greater = version.atLeast(9, 20)
+    is_9_24_or_greater = version.atLeast(9, 24)
+    is_9_26_or_greater = version.atLeast(9, 26)
+    is_9_28_or_greater = version.atLeast(9, 28)
+    is_9_30_or_greater = version.atLeast(9, 30)
+    is_9_32_or_greater = version.atLeast(9, 32)
+    is_9_33_or_greater = version.atLeast(9, 33)
+    is_9_35_or_greater = version.atLeast(9, 35)
+    is_9_37_or_greater = version.atLeast(9, 37)
+    is_9_38_or_greater = version.atLeast(9, 38)
+    is_9_39_or_greater = version.atLeast(9, 39)
+    is_9_41_or_greater = version.atLeast(9, 41)
+    is_9_43_or_greater = version.atLeast(9, 43)
+    is_9_45_or_greater = version.atLeast(9, 45)
 }
