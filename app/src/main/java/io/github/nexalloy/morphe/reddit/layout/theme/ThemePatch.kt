@@ -28,6 +28,7 @@ import io.github.nexalloy.morphe.reddit.layout.bottombar.bottomNavButtonLabelSel
 import io.github.nexalloy.morphe.reddit.layout.bottombar.bottomNavButtonSelectedColorMethods
 import io.github.nexalloy.morphe.reddit.layout.bottombar.topTabSelectedColorMethod
 import io.github.nexalloy.morphe.reddit.misc.settings.SettingsHook
+import io.github.nexalloy.morphe.reddit.redditAtLeast
 import io.github.nexalloy.morphe.setExtensionIsPatchIncluded
 import io.github.nexalloy.patch
 import io.github.nexalloy.scopedHook
@@ -44,7 +45,7 @@ val RedditTheme = patch(
 
     // region Accent (supported on Reddit 2026.40.0+; gracefully skipped if absent on 2026.39.1).
 
-    val accentSupported = runCatching {
+    val accentSupported = redditAtLeast(installedVersionName, 2026, 40) && runCatching {
         val colorPaletteClass = ColorPaletteFingerprint.declaredClass
         val brandGetters = ::brandColorGetters.dexMethodList.map { it.toMethod() }
         val primaryGetter = ::primaryColorGetter.method

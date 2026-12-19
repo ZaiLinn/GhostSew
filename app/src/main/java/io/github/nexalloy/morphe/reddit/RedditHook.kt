@@ -194,13 +194,15 @@ val RedditPatches = existingRedditPatches + redditVersionPatches
  * A version that cannot be read or parsed is not proven modern, so only the core patch
  * set applies; users can override with the force_all_reddit_patches preference.
  */
-internal fun isModernRedditVersion(versionName: String?): Boolean {
+internal fun isModernRedditVersion(versionName: String?): Boolean =
+    redditAtLeast(versionName, REDDIT_MIN_MODERN_MAJOR, REDDIT_MIN_MODERN_MINOR)
+
+internal fun redditAtLeast(versionName: String?, year: Int, week: Int): Boolean {
     if (versionName.isNullOrBlank()) return false
     val parts = versionName.trim().split('.')
     val major = parts.getOrNull(0)?.toIntOrNull() ?: return false
     val minor = parts.getOrNull(1)?.takeWhile { it.isDigit() }?.toIntOrNull() ?: 0
-    return major > REDDIT_MIN_MODERN_MAJOR ||
-        (major == REDDIT_MIN_MODERN_MAJOR && minor >= REDDIT_MIN_MODERN_MINOR)
+    return major > year || (major == year && minor >= week)
 }
 
 internal fun redditPatchesForVersion(

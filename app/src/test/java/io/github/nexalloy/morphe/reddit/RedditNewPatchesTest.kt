@@ -10,6 +10,17 @@ import kotlin.test.assertTrue
 
 class RedditNewPatchesTest {
     @Test
+    fun `older hosts avoid speculative accent and bottom bar queries`() {
+        for (week in listOf(40, 47)) {
+            assertFalse(redditAtLeast(null, 2026, week))
+            assertFalse(redditAtLeast("2026.39.1", 2026, week))
+            assertFalse(redditAtLeast("2026.${week - 1}.9", 2026, week))
+            assertTrue(redditAtLeast("2026.$week.0", 2026, week))
+            assertTrue(redditAtLeast("2027.01.0", 2026, week))
+        }
+    }
+
+    @Test
     fun `all five ported Reddit patches are registered in RedditPatches`() {
         val names = RedditPatches.map { it.name }.toSet()
         assertTrue("Collapsed page headers" in names)

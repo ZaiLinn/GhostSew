@@ -14,6 +14,7 @@ import io.github.nexalloy.morphe.reddit.layout.feed.NavBarStateChangeFingerprint
 import io.github.nexalloy.morphe.reddit.layout.feed.autoscroll.ScreenAttachFingerprint
 import io.github.nexalloy.morphe.reddit.layout.feed.disableBottomBarAutoHide
 import io.github.nexalloy.morphe.reddit.misc.settings.SettingsHook
+import io.github.nexalloy.morphe.reddit.redditAtLeast
 import io.github.nexalloy.morphe.setExtensionIsPatchIncluded
 import io.github.nexalloy.patch
 import java.lang.ref.WeakReference
@@ -55,7 +56,7 @@ val RedditSwipeBottomBar = patch(
     }
 
     // Optional (Reddit 2026.47.0+): track whether the current screen displays the bottom bar.
-    runCatching {
+    if (redditAtLeast(installedVersionName, 2026, 47)) runCatching {
         val stateCtor = NavScreenContentStateConstructorFingerprint.constructor
         val showIndex = stateCtor.parameterTypes.indexOfFirst { it == java.lang.Boolean.TYPE }
         if (showIndex >= 0) {
