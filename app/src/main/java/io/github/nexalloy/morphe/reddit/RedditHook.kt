@@ -56,6 +56,7 @@ import io.github.nexalloy.morphe.reddit.layout.hide.RedditHideTrendingShelves
 import io.github.nexalloy.morphe.reddit.layout.hide.RedditSettingsInSidebar
 import io.github.nexalloy.morphe.reddit.layout.hide.RedditShowFlairsInHomeFeed
 import io.github.nexalloy.morphe.reddit.layout.hidepost.RedditAlwaysShowHide
+import io.github.nexalloy.morphe.reddit.layout.playbackspeed.RedditVideoPlaybackSpeed
 import io.github.nexalloy.morphe.reddit.layout.post.RedditCustomizePostLayout
 import io.github.nexalloy.morphe.reddit.layout.posttext.RedditShowPostTextInFeed
 import io.github.nexalloy.morphe.reddit.layout.sidepanel.RedditPostSidePanel
@@ -65,6 +66,7 @@ import io.github.nexalloy.morphe.reddit.layout.subredditcreate.RedditSubredditCr
 import io.github.nexalloy.morphe.reddit.layout.suspensionbanner.HideSuspensionBanner
 import io.github.nexalloy.morphe.reddit.layout.theme.RedditTheme
 import io.github.nexalloy.morphe.reddit.layout.upsell.RedditHidePremiumUpsells
+import io.github.nexalloy.morphe.reddit.layout.videopip.RedditVideoPip
 import io.github.nexalloy.morphe.reddit.layout.videoquality.RedditDefaultVideoQuality
 import io.github.nexalloy.morphe.reddit.layout.videosforyou.RedditHideVideosForYouShelf
 import io.github.nexalloy.morphe.reddit.layout.viewedposts.hideViewedPosts
@@ -72,6 +74,7 @@ import io.github.nexalloy.morphe.reddit.layout.volumekeys.RedditVolumeKeyNavigat
 import io.github.nexalloy.morphe.reddit.misc.debugging.EnableRedditDebugging
 import io.github.nexalloy.morphe.reddit.misc.downloadlocation.RedditDownloadLocation
 import io.github.nexalloy.morphe.reddit.misc.downloads.RedditAllowVideoDownloads
+import io.github.nexalloy.morphe.reddit.misc.downloads.RedditDownloadAllFromGallery
 import io.github.nexalloy.morphe.reddit.misc.guest.startAsGuestPatch
 import io.github.nexalloy.morphe.reddit.misc.appicon.RedditAppIcon
 import io.github.nexalloy.morphe.reddit.misc.openlink.OpenLinksDirectly
@@ -177,6 +180,9 @@ private val redditVersionPatches = arrayOf(
     RedditSnapFeedScroll,
     RedditShowPostTextInFeed,
     RedditAllowVideoDownloads,
+    RedditDownloadAllFromGallery,
+    RedditVideoPlaybackSpeed,
+    RedditVideoPip,
 )
 
 val RedditPatches = existingRedditPatches + redditVersionPatches

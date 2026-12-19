@@ -353,14 +353,40 @@ public final class DownloadLocationPatch {
      */
     @Nullable
     public static Uri insertGalleryItem(ContentResolver resolver, Uri uri, ContentValues values, Link post, String url) {
-        String mimeType = values.getAsString(MediaStore.MediaColumns.MIME_TYPE);
-        String type = mimeType.startsWith("video/") ? TYPE_VIDEO
-                : mimeType.equals("image/gif") ? TYPE_GIF
-                : TYPE_IMAGE;
         List<String> galleryUrls = PostMedia.getGalleryUrls(post);
         final int galleryIndex = galleryUrls.size() > 1 ? galleryUrls.indexOf(url) + 1 : 0;
+        return insertGalleryItem(
+                resolver,
+                uri,
+                values,
+                post.getId(),
+                post.getSubreddit(),
+                post.getAuthor(),
+                url,
+                galleryIndex
+        );
+    }
+
+    /**
+     * Runtime-safe overload for inserting a gallery item without referencing the host Link class.
+     */
+    @Nullable
+    public static Uri insertGalleryItem(
+            ContentResolver resolver,
+            Uri uri,
+            ContentValues values,
+            @Nullable String postId,
+            @Nullable String subreddit,
+            @Nullable String author,
+            String url,
+            int galleryIndex
+    ) {
+        String mimeType = values.getAsString(MediaStore.MediaColumns.MIME_TYPE);
+        String type = mimeType != null && mimeType.startsWith("video/") ? TYPE_VIDEO
+                : "image/gif".equals(mimeType) ? TYPE_GIF
+                : TYPE_IMAGE;
         return insert(resolver, uri, values,
-                new Media(new Source(post.getId(), post.getSubreddit(), post.getAuthor()), type, getImageName(url), galleryIndex));
+                new Media(new Source(postId, subreddit, author), type, getImageName(url), galleryIndex));
     }
 
     @Nullable

@@ -9,8 +9,6 @@ package app.morphe.extension.reddit.patches;
 
 import androidx.annotation.Nullable;
 
-import com.reddit.features.VideoPlaybackSpeedVariant;
-
 import app.morphe.extension.reddit.settings.Settings;
 import app.morphe.extension.shared.Logger;
 
@@ -35,12 +33,16 @@ public final class VideoPlaybackSpeedPatch {
      * Injection point.
      */
     @Nullable
-    public static VideoPlaybackSpeedVariant getVariant(@Nullable VideoPlaybackSpeedVariant original) {
+    public static Object getVariant(
+            @Nullable Object original,
+            @Nullable Object overflowMenu,
+            @Nullable Object combinedWithLock
+    ) {
         try {
             return switch (Settings.VIDEO_PLAYBACK_SPEED_CONTROLS.get()) {
                 case DEFAULT -> original;
-                case MENU -> VideoPlaybackSpeedVariant.OVERFLOW_MENU;
-                case MENU_AND_HOLD -> VideoPlaybackSpeedVariant.COMBINED_WITH_LOCK;
+                case MENU -> overflowMenu != null ? overflowMenu : original;
+                case MENU_AND_HOLD -> combinedWithLock != null ? combinedWithLock : original;
             };
         } catch (Exception ex) {
             Logger.printException(() -> "getVariant failure", ex);

@@ -14,8 +14,10 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.graphics.drawable.Icon;
 import android.os.Build;
@@ -28,7 +30,7 @@ import app.morphe.extension.shared.ResourceUtils;
 
 /**
  * Foreground service that keeps the app running while a video plays in the background.
- * Declared in the manifest during patching.
+ * Declared in the manifest during patching, with a runtime notification fallback for LSPosed.
  */
 @SuppressWarnings("unused")
 public final class VideoBackgroundService extends Service {
@@ -48,8 +50,21 @@ public final class VideoBackgroundService extends Service {
     @Nullable
     private static VideoBackgroundService foregroundService;
 
+    /**
+     * Runtime fallback state when the service is not declared in the host's manifest.
+     */
+    @Nullable
+    private static Context fallbackContext;
+    @Nullable
+    private static BroadcastReceiver fallbackPauseReceiver;
+
     static void start(Context context) {
-        context.startForegroundService(new Intent(context, VideoBackgroundService.class));
+        Intent serviceIntent = new Intent(context, VideoBackgroundService.class);
+        if (context.getPackageManager().resolveService(serviceIntent, 0) != null) {
+            context.startForegroundService(serviceIntent);
+            return;
+        }
+        startFallbackNotification(context.getApplicationContext());
     }
 
     /**
@@ -60,6 +75,64 @@ public final class VideoBackgroundService extends Service {
         if (foregroundService != null) {
             foregroundService.stopSelf();
             foregroundService = null;
+        }
+        stopFallbackNotification();
+    }
+
+    private static void startFallbackNotification(Context appContext) {
+        stopFallbackNotification();
+        BroadcastReceiver receiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (ACTION_PAUSE.equals(intent.getAction())) {
+                    VideoPipPatch.stopBackground();
+                }
+            }
+        };
+        IntentFilter filter = new IntentFilter(ACTION_PAUSE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            appContext.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            appContext.registerReceiver(receiver, filter);
+        }
+        fallbackContext = appContext;
+        fallbackPauseReceiver = receiver;
+
+        try {
+            PendingIntent pauseIntent = PendingIntent.getBroadcast(
+                    appContext,
+                    0,
+                    new Intent(ACTION_PAUSE).setPackage(appContext.getPackageName()),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            Notification notification = buildNotification(appContext, pauseIntent);
+            NotificationManager manager = appContext.getSystemService(NotificationManager.class);
+            if (manager != null) {
+                manager.notify(NOTIFICATION_ID, notification);
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "startFallbackNotification failure", ex);
+        }
+    }
+
+    private static void stopFallbackNotification() {
+        Context appContext = fallbackContext;
+        BroadcastReceiver receiver = fallbackPauseReceiver;
+        fallbackContext = null;
+        fallbackPauseReceiver = null;
+        if (appContext != null) {
+            if (receiver != null) {
+                try {
+                    appContext.unregisterReceiver(receiver);
+                } catch (Exception ignored) {
+                }
+            }
+            try {
+                NotificationManager manager = appContext.getSystemService(NotificationManager.class);
+                if (manager != null) {
+                    manager.cancel(NOTIFICATION_ID);
+                }
+            } catch (Exception ignored) {
+            }
         }
     }
 
@@ -124,35 +197,41 @@ public final class VideoBackgroundService extends Service {
     }
 
     private Notification buildNotification() {
-        // Creating a channel that already exists does nothing.
-        getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(
-                CHANNEL_ID,
-                str("morphe_video_background_channel"),
-                NotificationManager.IMPORTANCE_LOW));
-
         PendingIntent pauseIntent = PendingIntent.getService(
                 this,
                 0,
                 new Intent(this, VideoBackgroundService.class).setAction(ACTION_PAUSE),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        return buildNotification(this, pauseIntent);
+    }
 
-        Notification.Builder builder = new Notification.Builder(this, CHANNEL_ID)
+    private static Notification buildNotification(Context context, PendingIntent pauseIntent) {
+        // Creating a channel that already exists does nothing.
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager != null) {
+            manager.createNotificationChannel(new NotificationChannel(
+                    CHANNEL_ID,
+                    str("morphe_video_background_channel"),
+                    NotificationManager.IMPORTANCE_LOW));
+        }
+
+        Notification.Builder builder = new Notification.Builder(context, CHANNEL_ID)
                 .setSmallIcon(SMALL_ICON_ID)
                 .setContentTitle(str("morphe_video_background_title"))
                 .setContentText(str("morphe_video_background_text"))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .addAction(new Notification.Action.Builder(
-                        Icon.createWithResource(this, PAUSE_ICON_ID),
+                        Icon.createWithResource(context, PAUSE_ICON_ID),
                         str("morphe_video_background_pause"),
                         pauseIntent
                 ).build());
 
         // Launching the app brings its task, with the video, back to the front.
-        Intent launchIntent = getPackageManager().getLaunchIntentForPackage(getPackageName());
+        Intent launchIntent = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         if (launchIntent != null) {
             builder.setContentIntent(PendingIntent.getActivity(
-                    this,
+                    context,
                     0,
                     launchIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));

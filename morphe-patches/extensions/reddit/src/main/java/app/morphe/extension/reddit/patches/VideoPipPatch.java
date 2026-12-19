@@ -262,6 +262,13 @@ public final class VideoPipPatch {
     }
 
     /**
+     * @return If the app currently considers the active full-screen player to be active.
+     */
+    public static boolean isAppActive() {
+        return appActive;
+    }
+
+    /**
      * Ends background playback, and pauses the video if the app is not in the foreground.
      */
     static void stopBackground() {
