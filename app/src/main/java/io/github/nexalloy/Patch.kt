@@ -141,9 +141,11 @@ abstract class IHook(val xposed: XposedInterface) : XposedInterface by xposed {
         toMember().hookMethod(block)
     }
 
+    @Volatile internal var warmTargets: WarmHookTargets? = null
+
     fun DexClass.toClass() = getInstance(classLoader)
-    fun DexMethod.toMethod(): Method = resolveMethod(classLoader)
-    fun DexMethod.toConstructor(): Constructor<*> = resolveConstructor(classLoader)
+    fun DexMethod.toMethod(): Method = warmTargets?.take(this) as? Method ?: resolveMethod(classLoader)
+    fun DexMethod.toConstructor(): Constructor<*> = warmTargets?.take(this) as? Constructor<*> ?: resolveConstructor(classLoader)
 
     fun DexMethod.toMember(): Member {
         return when {
@@ -153,7 +155,7 @@ abstract class IHook(val xposed: XposedInterface) : XposedInterface by xposed {
         }
     }
 
-    fun DexField.toField() = resolveField(classLoader)
+    fun DexField.toField() = warmTargets?.take(this) as? java.lang.reflect.Field ?: resolveField(classLoader)
 
     override fun getApiVersion(): Int = xposed.apiVersion
 }

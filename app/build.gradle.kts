@@ -121,6 +121,7 @@ android {
             "io/github/nexalloy/PatchExecutor.kt",
             "io/github/nexalloy/SharedPrefCache.kt",
             "io/github/nexalloy/HookTargets.kt",
+            "io/github/nexalloy/WarmHookTargets.kt",
         )
         sourceRoot.walkTopDown().filter { it.isFile }.sortedBy { it.path }.forEach {
             val rel = it.relativeTo(sourceRoot).invariantSeparatorsPath

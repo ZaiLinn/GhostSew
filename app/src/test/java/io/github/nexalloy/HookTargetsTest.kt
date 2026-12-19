@@ -33,6 +33,33 @@ class HookTargetsTest {
     private val text = host.getDeclaredField("text")
     private val descriptor = DexMethod(read).toString()
 
+    @Test fun `warm targets preserve inherited fields and exact signatures and transfer once`() {
+        val targets = WarmHookTargets(loader)
+        val owner = "L" + host.name.replace('.', '/') + ";"
+        val entries = linkedMapOf(
+            "dkcb::m:s:user:bad" to "broken",
+            "dkcb::m:s:user:mismatch" to "${owner}->inherited()Z",
+            "dkcb::m:s:user:read" to descriptor,
+            "dkcb::m:s:user:init" to "${owner}-><init>()V",
+            "dkcb::f:s:user:count" to "${owner}->count:I",
+        )
+        targets.prepare(entries.keys, { true }, entries::get)
+        assertNull(targets.take(DexMethod("${owner}->inherited()Z")))
+        assertEquals(read, targets.take(targets.method(descriptor)))
+        assertNull(targets.take(DexMethod(descriptor)))
+        assertEquals(host.getDeclaredConstructor(), targets.take(DexMethod("${owner}-><init>()V")))
+        assertEquals(Base::class.java.getDeclaredField("count"), targets.take(targets.field("${owner}->count:I")))
+        assertEquals(3, targets.used.get())
+    }
+
+    @Test fun `warm target cancellation leaves synchronous lookup available`() {
+        val targets = WarmHookTargets(loader)
+        targets.prepare(listOf("dkcb::m:l:user:list", "dkcb::m:s:user:read"), { false }) { fail() }
+        val dex = targets.method(descriptor)
+        assertNull(targets.take(dex))
+        assertEquals(read, dex.resolveMethod(loader))
+    }
+
     @Test fun `rejects incompatible members before the hook backend runs`() {
         val abstract = Parent::class.java.getDeclaredMethod("label")
         assertFailsWith<HookTargetMismatch> { abstract.hookMethod {} }

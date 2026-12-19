@@ -172,7 +172,7 @@ class PatchExecutor(
 
     /**
      * Validates cache state early (e.g. right after [Application.attachBaseContext]).
-     * Warm starts finish in sub-millisecond time without spawning threads; cold starts
+     * Warm YouTube starts overlap reflection with provider startup. Cold starts
      * immediately dispatch the Toast on an unblocked [HandlerThread] Looper and kick off
      * native DexKit indexing + prefetching in parallel with host ContentProvider startup.
      */
@@ -191,7 +191,23 @@ class PatchExecutor(
             }
             startupMetrics.cacheLoadMs = measureTimeMillis { loadCacheIfValid() }
             prepared = true
-            if (!coldStart || this.patches.none(Patch::prewarmDexKit)) return
+            if (this.patches.none(Patch::prewarmDexKit)) return
+            if (!coldStart) {
+                if (lpparam.packageName == "com.google.android.youtube") {
+                    val targets = WarmHookTargets(classLoader)
+                    warmTargets = targets
+                    val budget = PrefetchBudget(durationMs = 750)
+                    Thread({
+                        targets.prepare(cache.getAllKeys(), { warmTargets === targets && budget.hasTime() }) {
+                            cache.getString(it, null)
+                        }
+                    }, "NexAlloy-WarmTargets").apply {
+                        isDaemon = true
+                        start()
+                    }
+                }
+                return
+            }
             showImmediateColdStartToast()
             val future = java.util.concurrent.CompletableFuture<Unit>()
             coldPrewarmFuture = future
@@ -303,8 +319,13 @@ class PatchExecutor(
                 XposedBridge.log("NexAlloy version: ${BuildConfig.BUILD_TYPE} ${BuildConfig.VERSION_NAME} ${BuildConfig.COMMIT_HASH}")
                 XposedBridge.log("${lpparam.applicationInfo.packageName} version: ${getAppVersion()}")
 
+                val cpuStart = android.os.SystemClock.currentThreadTimeMillis()
                 startupMetrics.patchesMs = measureTimeMillis { executePatches() }
+                startupMetrics.patchCpuMs = android.os.SystemClock.currentThreadTimeMillis() - cpuStart
             } finally {
+                // A speculative class load can finish independently. Never join it on the main thread.
+                startupMetrics.warmTargetsUsed = warmTargets?.used?.get() ?: 0
+                warmTargets = null
                 startupMetrics.drainMs = measureTimeMillis { prefetch.stopAndJoin() }
                 val indexing = prewarm != null && !prewarm.isDone
                 try {
@@ -634,13 +655,13 @@ class PatchExecutor(
 
     private inline fun getDexMethod(
         key: String, crossinline findFunc: DexKitBridge.() -> MethodData
-    ): DexMethod = fastCached(key, 'm', 's') { DexMethod(it) }
+    ): DexMethod = fastCached(key, 'm', 's') { warmTargets?.method(it) ?: DexMethod(it) }
         ?: dexkit().getMethodDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })
         ?: throw HookTargetNotFound("fingerprint $key")
 
     private inline fun getDexField(
         key: String, crossinline findFunc: DexKitBridge.() -> FieldData
-    ): DexField = fastCached(key, 'f', 's') { DexField(it) }
+    ): DexField = fastCached(key, 'f', 's') { warmTargets?.field(it) ?: DexField(it) }
         ?: dexkit().getFieldDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })
         ?: throw HookTargetNotFound("fingerprint $key")
 

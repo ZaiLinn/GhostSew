@@ -10,6 +10,8 @@ internal class StartupMetrics {
     var cacheLoadMs = 0L
     @Volatile var indexMs = 0L
     @Volatile var prefetchInitMs = 0L
+    var patchCpuMs = 0L
+    var warmTargetsUsed = 0
     var patchesMs = 0L
     var drainMs = 0L
     var saveMs = 0L
@@ -33,6 +35,8 @@ internal class StartupMetrics {
         put("index_ms", indexMs)
         put("prefetch_init_ms", prefetchInitMs)
         put("patches_ms", patchesMs)
+        put("patch_cpu_ms", patchCpuMs)
+        put("warm_targets_used", warmTargetsUsed)
         put("drain_ms", drainMs)
         put("save_ms", saveMs)
         put("cache_retained", retained)
