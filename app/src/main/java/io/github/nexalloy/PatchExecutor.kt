@@ -3,24 +3,16 @@
 package io.github.nexalloy
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.app.Application
-import android.content.Context.MODE_PRIVATE
-import android.content.SharedPreferences
 import android.os.Build
-import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
-import android.webkit.WebView
 import android.widget.Toast
 import app.morphe.extension.shared.Logger
-import app.morphe.extension.shared.ResourceUtils
 import app.morphe.extension.shared.Utils
 import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedBridge
-import de.robv.android.xposed.XposedHelpers
 import io.github.libxposed.api.XposedInterface
-import io.github.libxposed.api.XposedInterface.Hooker
 import io.github.libxposed.api.XposedModuleInterface
 import io.github.nexalloy.BuildConfig.DEBUG
 import io.github.nexalloy.common.PatchFailureSummary
@@ -45,232 +37,13 @@ import org.luckypray.dexkit.result.MethodData
 import org.luckypray.dexkit.wrap.DexClass
 import org.luckypray.dexkit.wrap.DexField
 import org.luckypray.dexkit.wrap.DexMethod
-import java.lang.reflect.Constructor
-import java.lang.reflect.Member
-import java.lang.reflect.Method
 import java.io.File
+import java.lang.reflect.Member
 import kotlin.reflect.KProperty0
 import kotlin.system.measureTimeMillis
 
-typealias FindFunc = DexKitBridge.() -> Any
-typealias FindClassFunc = DexKitBridge.() -> ClassData
-typealias FindMethodFunc = DexKitBridge.() -> MethodData
-typealias FindMethodListFunc = DexKitBridge.() -> List<MethodData>
-typealias FindFieldFunc = DexKitBridge.() -> FieldData
-typealias FindFieldListFunc = DexKitBridge.() -> List<FieldData>
-
 /** Upper bound for waiting on the background cold-start index from the host's main thread. */
 private const val PREWARM_JOIN_TIMEOUT_MS = 15_000L
-
-fun patch(
-    name: String = "",
-    description: String = "",
-    use: Boolean = true,
-    prewarmDexKit: Boolean = true,
-    supportedVersions: Set<String>? = null,
-    func: PatchExecutor.() -> Unit,
-) = Patch(name, description, use, prewarmDexKit, supportedVersions, func)
-
-class Patch(
-    val name: String,
-    val description: String,
-    val use: Boolean,
-    val prewarmDexKit: Boolean,
-    supportedVersions: Set<String>? = null,
-    val run: PatchExecutor.() -> Unit,
-) {
-    // An unrestricted patch still has to resolve its own hook targets before installing.
-    val supportedVersions = supportedVersions?.toSet()
-    fun supportsVersion(version: String?): Boolean =
-        supportedVersions == null || (version != null && version in supportedVersions)
-
-    /** Internal infrastructure patches (unnamed or `<...>` wrapped) cannot be toggled in UI. */
-    val isToggleable: Boolean
-        get() = name.isNotEmpty() && !name.startsWith("<")
-}
-
-internal class PatchPlanRecorder(
-    private val persist: (patchName: String, observed: Set<String>) -> Unit = { _, _ -> }
-) {
-    val appliedPatches = mutableSetOf<Patch>()
-    val failedPatches = mutableListOf<Patch>()
-
-    /**
-     * Exclusive execution time per patch, dependencies included as their own entries.
-     *
-     * `dependsOn` runs inside the dependent, so timing the top level alone charges a whole
-     * dependency chain to whichever patch happened to pull it in, and the dependencies never
-     * appear at all (the executor skips patches that are already applied). Each frame therefore
-     * pauses its parent while it runs, so a patch reports only its own body.
-     */
-    val timings = mutableListOf<Pair<String, Long>>()
-
-    private class Frame(val name: String) {
-        var ownNs = 0L
-        var resumedAt = System.nanoTime()
-    }
-
-    private val frames = java.util.ArrayDeque<Frame>()
-
-    private val observedPlans = java.util.IdentityHashMap<Patch, Set<String>>()
-    private var activePlan: MutableSet<String>? = null
-
-    fun recordDemand(fingerprintName: String) {
-        activePlan?.add(fingerprintName)
-    }
-
-    fun runTopLevel(
-        patch: Patch,
-        onError: (Throwable) -> Unit = {},
-        execute: (Patch) -> Unit,
-    ) {
-        if (appliedPatches.contains(patch)) return
-        runInternal(patch, execute).onFailure { err ->
-            onError(err)
-            failedPatches.add(patch)
-        }
-    }
-
-    fun runDependency(patch: Patch, execute: (Patch) -> Unit) {
-        val depPlan = runInternal(patch, execute).getOrElse { err ->
-            throw DependedHookFailedException(patch.name, err)
-        }
-        activePlan?.addAll(depPlan)
-    }
-
-    private fun runInternal(patch: Patch, execute: (Patch) -> Unit): Result<Set<String>> {
-        if (appliedPatches.contains(patch)) {
-            return Result.success(observedPlans[patch].orEmpty())
-        }
-        val previous = activePlan
-        val current = linkedSetOf<String>()
-        activePlan = current
-        val frame = Frame(patch.name)
-        frames.peekLast()?.let { it.ownNs += System.nanoTime() - it.resumedAt }
-        frames.addLast(frame)
-        return try {
-            runCatching { execute(patch) }.map {
-                appliedPatches.add(patch)
-                observedPlans[patch] = current
-                if (patch.name.isNotEmpty()) {
-                    persist(patch.name, current)
-                }
-                current
-            }
-        } finally {
-            frames.removeLast()
-            frame.ownNs += System.nanoTime() - frame.resumedAt
-            if (patch.name.isNotEmpty()) {
-                timings.add(patch.name to frame.ownNs / 1_000_000)
-            }
-            frames.peekLast()?.let { it.resumedAt = System.nanoTime() }
-            activePlan = previous
-        }
-    }
-}
-
-abstract class IHook(val xposed: XposedInterface) : XposedInterface by xposed {
-    abstract val classLoader: ClassLoader
-
-    fun DexMethod.hookMethod(callback: XC_MethodHook) {
-        toMember().hookMethod(callback)
-    }
-
-    fun DexMethod.hookMethod(block: HookDsl<IHookCallback>.() -> Unit) {
-        toMember().hookMethod(block)
-    }
-
-    fun DexClass.toClass() = getInstance(classLoader)
-    fun DexMethod.toMethod(): Method = resolveMethod(classLoader)
-    fun DexMethod.toConstructor(): Constructor<*> = resolveConstructor(classLoader)
-
-    fun DexMethod.toMember(): Member {
-        return when {
-            isMethod -> toMethod()
-            isConstructor -> toConstructor()
-            else -> throw HookTargetMismatch("method or constructor", toString())
-        }
-    }
-
-    fun DexField.toField() = resolveField(classLoader)
-
-    override fun getApiVersion(): Int = xposed.apiVersion
-}
-
-@Suppress("UNCHECKED_CAST")
-class SharedPrefCache internal constructor(val pref: SharedPreferences) : DexKitCacheBridge.Cache {
-    constructor(app: Application) : this(app.getSharedPreferences("xpmorphe", MODE_PRIVATE)!!)
-    // Pool threads resolve fingerprints in parallel with the main-thread patch pass,
-    // so the cache must be safe for concurrent reads and writes.
-    private val map = java.util.concurrent.ConcurrentHashMap<String, String>().apply {
-        for ((k, v) in pref.all) {
-            if (k != null && v is String) {
-                put(k, v)
-            }
-        }
-    }
-    private val mutationLock = Any()
-    private val saveLock = Any()
-    private var mutationVersion = 0L
-    private var savedVersion = 0L
-
-    override fun clearAll() {
-        synchronized(mutationLock) {
-            map.clear()
-            mutationVersion++
-        }
-    }
-
-    override fun getString(key: String, default: String?): String? = map.getOrDefault(key, default)
-
-    override fun getAllKeys(): Collection<String> = map.keys
-
-    override fun getStringList(
-        key: String, default: List<String>?
-    ): List<String>? =
-        map[key]?.let { if (it.isEmpty()) emptyList() else it.split('|') } ?: default
-
-    override fun putString(key: String, value: String) {
-        synchronized(mutationLock) {
-            if (map[key] == value) return
-            map[key] = value
-            mutationVersion++
-        }
-    }
-
-    override fun putStringList(key: String, value: List<String>) {
-        putString(key, value.joinToString("|"))
-    }
-
-    override fun remove(key: String) {
-        synchronized(mutationLock) {
-            if (map.remove(key) != null) mutationVersion++
-        }
-    }
-
-    fun saveCache() {
-        // Warm starts resolve every fingerprint from the cache and write nothing;
-        // skip the full synchronous rewrite instead of re-committing an unchanged map.
-        synchronized(saveLock) {
-            val (snapshot, version) = synchronized(mutationLock) {
-                if (mutationVersion == savedVersion) return
-                map.toMap() to mutationVersion
-            }
-            val edit = pref.edit()
-            edit.clear()
-            snapshot.forEach { (k, v) ->
-                edit.putString(k, v)
-            }
-            if (edit.commit()) {
-                synchronized(mutationLock) { savedVersion = version }
-            }
-        }
-    }
-}
-
-class DependedHookFailedException(
-    subHookName: String, exception: Throwable
-) : Exception("Depended hook $subHookName failed.", exception)
 
 @SuppressLint("CommitPrefEdits")
 class PatchExecutor(
@@ -899,69 +672,4 @@ class PatchExecutor(
             if (startupMetrics.missKeys.size < 8) startupMetrics.missKeys.add(key)
         }
     }
-}
-
-val ExtensionResourceHook = patch(name = "<ExtensionResourceHook>") {
-    hookExtensionClassLoading(this::class.java.classLoader!!)
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-        // WebView and configuration changes replace AssetManagers, dropping manually added paths.
-        // Add module assets before the replacement becomes visible to background threads.
-        val hostResourcePath = appContext.applicationInfo.sourceDir
-        XposedHelpers.findMethodExact(
-            "android.app.ResourcesManager",
-            classLoader,
-            "createAssetManager",
-            "android.content.res.ResourcesKey"
-        ).hookMethod {
-            after { param ->
-                if (param.args[0].getObjectField("mResDir") != hostResourcePath) return@after
-                param.result?.callMethod("addAssetPath", modulePath)
-            }
-        }
-    }
-
-    appContext.addModuleAssets()
-    ResourceUtils.fallbackPackageName = BuildConfig.APPLICATION_ID
-
-    appContext.callMethod(
-        "registerActivityLifecycleCallbacks", object : Application.ActivityLifecycleCallbacks {
-            var handleWebView: Boolean = false
-
-            override fun onActivityCreated(activity: Activity, bundle: Bundle?) {
-                Logger.printDebug { "onActivityCreated $activity" }
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R && !handleWebView) {
-                    WebView(activity).destroy()
-                    appContext.addModuleAssets()
-                    handleWebView = true
-                }
-
-                activity.addModuleAssets()
-            }
-
-            override fun onActivityDestroyed(activity: Activity) {
-                Logger.printDebug { "onActivityDestroyed $activity" }
-            }
-
-            override fun onActivityPaused(activity: Activity) {
-                Logger.printDebug { "onActivityPaused $activity" }
-            }
-
-            override fun onActivityResumed(activity: Activity) {
-                Logger.printDebug { "onActivityResumed $activity" }
-                Utils.setActivity(activity)
-                activity.addModuleAssets()
-            }
-
-            override fun onActivitySaveInstanceState(activity: Activity, bundle: Bundle) {
-                Logger.printDebug { "onActivitySaveInstanceState $activity" }
-            }
-
-            override fun onActivityStarted(activity: Activity) {
-                Logger.printDebug { "onActivityStarted $activity" }
-            }
-
-            override fun onActivityStopped(activity: Activity) {
-                Logger.printDebug { "onActivityStopped $activity" }
-            }
-        })
 }

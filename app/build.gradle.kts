@@ -132,6 +132,7 @@ android {
         val fingerprintSharedDirs = listOf("io/github/nexalloy/morphe")
         val fingerprintSharedFiles = setOf(
             "io/github/nexalloy/PatchExecutor.kt",
+            "io/github/nexalloy/SharedPrefCache.kt",
             "io/github/nexalloy/HookTargets.kt",
         )
         sourceRoot.walkTopDown().filter { it.isFile }.sortedBy { it.path }.forEach {
