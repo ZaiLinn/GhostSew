@@ -2535,4 +2535,7 @@ Refresh or reopen the page after changing the filter"</string>
     <string name="morphe_show_live_chat_all_messages_title">Show \'All messages\'</string>
     <string name="morphe_show_live_chat_all_messages_summary">Live chat opens with \'All messages\' instead of \'Top messages\'</string>
     <string name="morphe_disable_shorts_vertical_swiping_title">Disable vertical swiping</string>
+    <!-- interaction.doubletap.doubleTapLengthPatch -->
+    <string name="morphe_double_tap_length_title">Double tap to seek</string>
+    <string name="morphe_double_tap_length_summary">Select the number of seconds skipped when double tapping the player.</string>
 </resources>

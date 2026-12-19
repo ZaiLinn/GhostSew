@@ -79,6 +79,8 @@ import io.github.nexalloy.morphe.youtube.video.skipsilence.SkipSilence
 import io.github.nexalloy.morphe.youtube.interaction.viewerdiscretion.RemoveViewerDiscretionDialog
 import io.github.nexalloy.morphe.youtube.interaction.haptic.DisableHapticFeedback
 import io.github.nexalloy.morphe.youtube.interaction.chapterskip.DisableChapterSkipDoubleTap
+import io.github.nexalloy.morphe.youtube.interaction.doubletap.DoubleTapLengthPatch
+import io.github.nexalloy.morphe.youtube.interaction.holdgesture.HoldGesturePatch
 import io.github.nexalloy.morphe.youtube.interaction.continuewatching.DisableContinueWatchingPrompt
 import io.github.nexalloy.morphe.youtube.interaction.reloadbutton.ReloadVideoButtonPatch
 import io.github.nexalloy.morphe.youtube.video.buffer.playbackBufferPatch
@@ -320,6 +322,8 @@ val YouTubePatches = arrayOf(
     exitFullscreenPatch,
     openVideosFullscreenPatch,
     forceFullscreenLandscapePatch,
+    DoubleTapLengthPatch,
+    HoldGesturePatch,
     SettingsHook,
     FeatureOverride,
     finalizeYouTubeSettings,

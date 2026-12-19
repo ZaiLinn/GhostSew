@@ -1387,4 +1387,30 @@
         <item>P720</item>
         <item>P480</item>
     </string-array>
+
+    <!-- interaction.doubletap.doubleTapLengthPatch -->
+    <string-array name="morphe_double_tap_length_entries">
+        <item>@string/morphe_double_tap_length_3s</item>
+        <item>@string/morphe_double_tap_length_5s</item>
+        <item>@string/morphe_double_tap_length_10s</item>
+        <item>@string/morphe_double_tap_length_15s</item>
+        <item>@string/morphe_double_tap_length_20s</item>
+        <item>@string/morphe_double_tap_length_30s</item>
+        <item>@string/morphe_double_tap_length_60s</item>
+        <item>@string/morphe_double_tap_length_120s</item>
+        <item>@string/morphe_double_tap_length_180s</item>
+        <item>@string/morphe_double_tap_length_240s</item>
+    </string-array>
+    <string-array name="morphe_double_tap_length_entry_values" translatable="false">
+        <item>3</item>
+        <item>5</item>
+        <item>10</item>
+        <item>15</item>
+        <item>20</item>
+        <item>30</item>
+        <item>60</item>
+        <item>120</item>
+        <item>180</item>
+        <item>240</item>
+    </string-array>
 </resources>
