@@ -18,6 +18,7 @@ import io.github.nexalloy.morphe.youtube.interaction.channelsearch.channelSearch
 import io.github.nexalloy.morphe.youtube.interaction.cast.castingPatch
 import io.github.nexalloy.morphe.youtube.interaction.markwatched.markAsWatchedPatch
 import io.github.nexalloy.morphe.youtube.interaction.playlist.restoreOldPlaylistButtonPatch
+import io.github.nexalloy.morphe.youtube.interaction.playlist.playlistGesturesPatch
 import io.github.nexalloy.morphe.youtube.interaction.seekbar.smoothSeekbarPatch
 import io.github.nexalloy.morphe.youtube.layout.shortsactionbuttons.shortsActionButtonsPatch
 import io.github.nexalloy.morphe.youtube.layout.shortsincognito.enableShortsIncognitoScrollingPatch
@@ -305,6 +306,7 @@ val YouTubePatches = arrayOf(
     castingPatch,
     markAsWatchedPatch,
     restoreOldPlaylistButtonPatch,
+    playlistGesturesPatch,
     enableShortsIncognitoScrollingPatch,
     fixImageGradientEdgesPatch,
     smoothSeekbarPatch,

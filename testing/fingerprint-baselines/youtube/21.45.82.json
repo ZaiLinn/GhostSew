@@ -661,6 +661,11 @@
     "io.github.nexalloy.morphe.youtube.interaction.onthego.OnTheGoStateSetterFingerprint": [
       "Lqyh;->f(Z)V"
     ],
+    "io.github.nexalloy.morphe.youtube.interaction.playlist.PlaylistRowBindMethods": [
+      "Lqoo;->rO(Laurl;Ljava/lang/Object;)V",
+      "Lqpf;->rO(Laurl;Ljava/lang/Object;)V",
+      "Lqph;->rO(Laurl;Ljava/lang/Object;)V"
+    ],
     "io.github.nexalloy.morphe.youtube.interaction.playlistautoplay.NativeNavigationStateFingerprint": [
       "Larmi;-><init>(ZZIZ)V"
     ],

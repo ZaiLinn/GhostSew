@@ -21,7 +21,6 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.facebook.litho.ComponentHost;
 import com.google.protobuf.InvalidProtocolBufferException;
 import com.google.protobuf.MessageLite;
 
@@ -98,10 +97,13 @@ public final class PlaylistPatch {
      */
     private static final class DragHandleTouchDelegate extends TouchDelegate {
         final Rect area;
+        final WeakReference<View> handleRef;
+        boolean forwarding;
 
         DragHandleTouchDelegate(Rect area, View handle) {
             super(area, handle);
             this.area = area;
+            handleRef = new WeakReference<>(handle);
         }
     }
 
@@ -148,6 +150,7 @@ public final class PlaylistPatch {
     @SuppressLint("AppBundleLocaleChanges")
     @Nullable
     private static View findDragHandle(ViewGroup host) {
+        if (DRAG_HANDLE_DESCRIPTION_ID <= 0 || host.getChildCount() == 0) return null;
         String description = host.getResources().getString(DRAG_HANDLE_DESCRIPTION_ID);
         // The drag handle of a Litho row has the text of the default language,
         // whatever the language of the app. The locale is changed only to read this text.
@@ -181,7 +184,7 @@ public final class PlaylistPatch {
             if (!isWideDragHandlesActive()) return;
 
             final int width = dipToPixels(handle, DRAG_HANDLE_WIDTH_DIP);
-            if (handle.getParent() instanceof View container && container.getId() == DRAG_HANDLE_CONTAINER_ID) {
+            if (DRAG_HANDLE_CONTAINER_ID > 0 && handle.getParent() instanceof View container && container.getId() == DRAG_HANDLE_CONTAINER_ID) {
                 if (widen(container, width)) {
                     container.post(() -> container.setTouchDelegate(new TouchDelegate(
                             new Rect(0, 0, container.getWidth(), container.getHeight()), handle)));
@@ -208,9 +211,12 @@ public final class PlaylistPatch {
      * Called when a Litho host is laid out. The narrow drag handle of a Litho row gets
      * a wider touch area, without changing the size of the thumbnail or the text.
      */
-    public static void onComponentHostLayout(ComponentHost host) {
+    public static void onComponentHostLayout(ViewGroup host) {
         try {
-            if (!Settings.PLAYLIST_WIDE_DRAG_HANDLES.get()) return;
+            if (!Settings.PLAYLIST_WIDE_DRAG_HANDLES.get()) {
+                removeDragHandleTouchDelegate(host);
+                return;
+            }
 
             if (isPlaylistShown()) {
                 // Litho mounts the views of the host after it is laid out.
@@ -223,7 +229,7 @@ public final class PlaylistPatch {
         }
     }
 
-    private static void updateDragHandleTouchDelegate(ComponentHost host) {
+    private static void updateDragHandleTouchDelegate(ViewGroup host) {
         try {
             View handle = isWideDragHandlesActive() ? findDragHandle(host) : null;
             if (handle == null) {
@@ -237,33 +243,44 @@ public final class PlaylistPatch {
             Rect area = host.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL
                     ? new Rect(hostWidth - width, 0, hostWidth, hostHeight)
                     : new Rect(0, 0, width, hostHeight);
+            TouchDelegate existing = host.getTouchDelegate();
+            if (existing instanceof DragHandleTouchDelegate previous) {
+                if (previous.handleRef.get() == handle && previous.area.equals(area)) return;
+            } else if (existing != null) {
+                return;
+            }
             host.setTouchDelegate(new DragHandleTouchDelegate(area, handle));
         } catch (Exception ex) {
             Logger.printException(() -> "updateDragHandleTouchDelegate failure", ex);
         }
     }
 
-    private static void removeDragHandleTouchDelegate(ComponentHost host) {
+    private static void removeDragHandleTouchDelegate(ViewGroup host) {
         if (host.getTouchDelegate() instanceof DragHandleTouchDelegate) {
             host.setTouchDelegate(null);
         }
     }
 
-    /**
-     * Injection point.
-     * Called by ComponentHost.onInterceptTouchEvent(). A touch that starts in the drag handle area
-     * is not given to the children, so the touch delegate of the host gives it to the handle.
-     */
-    public static boolean onComponentHostInterceptTouch(ComponentHost host, MotionEvent event) {
+    // RenderNext and Litho both dispatch touches before children. Forward the whole
+    // gesture here, using a copy because TouchDelegate rewrites the event coordinates.
+    private static boolean forwardHandleTouch(ViewGroup host, MotionEvent event) {
+        if (!(host.getTouchDelegate() instanceof DragHandleTouchDelegate delegate)) return false;
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            delegate.forwarding = isWideDragHandlesActive()
+                    && delegate.area.contains((int) event.getX(), (int) event.getY())
+                    && delegate.handleRef.get() == findDragHandle(host);
+        }
+        if (!delegate.forwarding) return false;
+        MotionEvent copy = MotionEvent.obtain(event);
         try {
-            return Settings.PLAYLIST_WIDE_DRAG_HANDLES.get()
-                    && event.getActionMasked() == MotionEvent.ACTION_DOWN
-                    && host.getTouchDelegate() instanceof DragHandleTouchDelegate delegate
-                    && isPlaylistShown()
-                    && delegate.area.contains((int) event.getX(), (int) event.getY());
-        } catch (Exception ex) {
-            Logger.printException(() -> "onComponentHostInterceptTouch failure", ex);
-            return false;
+            delegate.onTouchEvent(copy);
+            return true;
+        } finally {
+            copy.recycle();
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                delegate.forwarding = false;
+            }
         }
     }
 
@@ -274,9 +291,11 @@ public final class PlaylistPatch {
      *
      * @return If the touch was handled and must not be given to the children.
      */
-    public static boolean onComponentHostTouch(ComponentHost host, MotionEvent event) {
-        if (dispatchingCancel || !Settings.PLAYLIST_LONG_PRESS_DRAG.get()) return false;
+    public static boolean onComponentHostTouch(ViewGroup host, MotionEvent event) {
+        if (dispatchingCancel) return false;
         try {
+            if (forwardHandleTouch(host, event)) return true;
+            if (!Settings.PLAYLIST_LONG_PRESS_DRAG.get()) return false;
             final int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
                 onRowTouchDown(host, event);
@@ -301,7 +320,7 @@ public final class PlaylistPatch {
         }
     }
 
-    private static void onRowTouchDown(ComponentHost host, MotionEvent event) {
+    private static void onRowTouchDown(ViewGroup host, MotionEvent event) {
         // A row that was recycled during a touch may not have seen the end of that touch.
         if (rowLongPress != null && rowLongPress.hostRef.get() == host) {
             rowLongPress = null;
@@ -329,14 +348,14 @@ public final class PlaylistPatch {
      * Does not keep the views of the row, which can be recycled during the touch.
      */
     private static final class RowLongPress extends GestureDetector.SimpleOnGestureListener {
-        private final WeakReference<ComponentHost> hostRef;
+        private final WeakReference<ViewGroup> hostRef;
         private final WeakReference<View> handleRef;
         private final GestureDetector detector;
         private final int[] downLocation = new int[2];
         private final int[] currentLocation = new int[2];
         private boolean dragging;
 
-        RowLongPress(ComponentHost host, View handle) {
+        RowLongPress(ViewGroup host, View handle) {
             hostRef = new WeakReference<>(host);
             handleRef = new WeakReference<>(handle);
             host.getLocationOnScreen(downLocation);
@@ -346,7 +365,7 @@ public final class PlaylistPatch {
         @Override
         public void onLongPress(@NonNull MotionEvent event) {
             try {
-                ComponentHost host = hostRef.get();
+                ViewGroup host = hostRef.get();
                 View handle = handleRef.get();
                 if (rowLongPress != this || host == null || handle == null
                         || !host.isAttachedToWindow() || !isPlaylistShown()
@@ -380,7 +399,7 @@ public final class PlaylistPatch {
         /**
          * Removes the pressed state of the children, and their own pending clicks.
          */
-        private static void cancelChildrenTouch(ComponentHost host, MotionEvent event) {
+        private static void cancelChildrenTouch(ViewGroup host, MotionEvent event) {
             MotionEvent cancel = MotionEvent.obtain(event);
             dispatchingCancel = true;
             try {
