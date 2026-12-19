@@ -4,8 +4,6 @@ import java.lang.reflect.Constructor
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 import java.lang.reflect.Proxy
-import java.util.Collections
-import java.util.WeakHashMap
 
 /*
  * Facebook's reel and story "More" sheets are ImmutableList<Row>, not an
@@ -14,47 +12,33 @@ import java.util.WeakHashMap
  * click handler, title and id. Inspired by Hushfacebook's ReelMoreSheet.kt and
  * DownloadStoryPatch.kt (GPL-3.0), adapted to runtime reflection.
  */
-private val injectedRows = Collections.newSetFromMap(WeakHashMap<Any, Boolean>())
-
 internal fun addSheetRow(list: Any?, title: String, rowId: String, onClick: () -> Unit) {
     val target = list ?: return
-    synchronized(injectedRows) {
-        if (!injectedRows.add(target)) return
-    }
-    val template = elementsOf(target).firstOrNull { it != null } ?: return
-
-    var wrapper: Any? = null
-    var row: Any = template
-    val wrappers = fieldsOf(template).filter { !Modifier.isStatic(it.modifiers) && it.type == Any::class.java }.toList()
-    if (wrappers.size == 1) {
-        val inner = read(wrappers[0], template)
-        if (inner != null && rowConstructor(inner.javaClass) != null) {
-            wrapper = template
-            row = inner
-        }
-    }
-
-    val constructor = rowConstructor(row.javaClass) ?: return
+    val rows = elementsOf(target).filterNotNull()
+    val template = rows.firstNotNullOfOrNull { row ->
+        rowConstructor(row.javaClass)?.let { row to it }
+    } ?: return
+    val (row, constructor) = template
     val types = constructor.parameterTypes
-    val sourceFields = fieldsOf(row).toList()
-    val arguments = types.mapIndexed { index, type ->
-        when {
-            index == 0 && type.isInterface -> clickProxy(type, rowId, onClick)
-            CharSequence::class.java.isAssignableFrom(type) -> title
-            type == String::class.java && index == types.lastIndexOf(String::class.java) -> rowId
-            else -> sourceFields.firstOrNull { it.type == type }?.let { read(it, row) }
-        }
-    }.toTypedArray()
-
-    val newRow = runCatching { constructor.newInstance(*arguments) }.getOrNull() ?: return
-    val inserted = wrapper?.let { wrap(it, newRow) } ?: newRow
-    if (target is MutableList<*>) {
-        runCatching { @Suppress("UNCHECKED_CAST") (target as MutableList<Any?>).add(inserted) }
+    val reel = types.size == 8
+    val idType = if (reel) CharSequence::class.java else String::class.java
+    val fields = fieldsOf(row).toList()
+    val ids = fields.filter { it.type == idType }
+    if (rows.any { item -> row.javaClass.isInstance(item) && ids.any { read(it, item) == rowId } }) return
+    val iconType = types[if (reel) 2 else 1]
+    val icon = fields.singleOrNull { it.type == iconType }?.let { read(it, row) } ?: return
+    // Reels keeps its click listener in the superclass. Copying it would trigger
+    // the template action. Stories use a different constructor and ID slot.
+    val inserted = if (reel) {
+        constructor.newInstance(null, clickProxy(types[1], rowId, onClick), icon, null, title, null, rowId, null)
     } else {
-        val add = target.javaClass.methods.firstOrNull {
-            it.name == "add" && it.parameterTypes.size == 1 && it.parameterTypes[0] == Any::class.java
-        }
-        runCatching { add?.invoke(target, inserted) }
+        constructor.newInstance(clickProxy(types[0], rowId, onClick), icon, title, null, null, null, rowId, null, 1, false)
+    }
+    if (target is MutableList<*>) {
+        @Suppress("UNCHECKED_CAST")
+        (target as MutableList<Any?>).add(inserted)
+    } else {
+        target.javaClass.getMethod("add", Any::class.java).invoke(target, inserted)
     }
 }
 
@@ -68,22 +52,21 @@ private fun elementsOf(target: Any): List<Any?> {
     return array.take(count.coerceIn(0, array.size)).toList()
 }
 
-private fun wrap(wrapper: Any, row: Any): Any {
-    val constructor = wrapper.javaClass.declaredConstructors.firstOrNull {
-        it.parameterTypes.size == 2 && it.parameterTypes[0] == Any::class.java &&
-            it.parameterTypes[1] == Int::class.javaPrimitiveType
-    } ?: return row
-    val slot = fieldsOf(wrapper).firstOrNull { it.type == Int::class.javaPrimitiveType }
-        ?.let { runCatching { it.apply { isAccessible = true }.get(wrapper) as? Int }.getOrNull() }
-        ?: 0
-    return runCatching { constructor.newInstance(row, slot) }.getOrNull() ?: row
-}
-
 private fun rowConstructor(type: Class<*>): Constructor<*>? =
-    type.declaredConstructors.firstOrNull { constructor ->
+    type.constructors.singleOrNull { constructor ->
         val types = constructor.parameterTypes
-        types.size >= 5 && types[0].isInterface &&
-            types.any { CharSequence::class.java.isAssignableFrom(it) }
+        when (types.size) {
+            8 -> types[1].isInterface && types.drop(3) == listOf(
+                Boolean::class.javaObjectType, CharSequence::class.java, CharSequence::class.java,
+                CharSequence::class.java, Int::class.javaObjectType,
+            )
+            10 -> types[0].isInterface && types.drop(2) == listOf(
+                CharSequence::class.java, Int::class.javaObjectType, Int::class.javaObjectType,
+                Int::class.javaObjectType, String::class.java, String::class.java,
+                Int::class.javaPrimitiveType, Boolean::class.javaPrimitiveType,
+            )
+            else -> false
+        }
     }
 
 private fun clickProxy(type: Class<*>, id: String, onClick: () -> Unit): Any =
@@ -106,3 +89,4 @@ private fun fieldsOf(host: Any): Sequence<Field> =
     generateSequence(host.javaClass) { it.superclass }
         .takeWhile { it != null && it != Any::class.java }
         .flatMap { it.declaredFields.asSequence() }
+        .filterNot { Modifier.isStatic(it.modifiers) }
