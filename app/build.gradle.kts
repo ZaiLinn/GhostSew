@@ -1,14 +1,9 @@
+import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuildConfigField
-import java.nio.file.Files
-import java.nio.file.LinkOption
-import java.security.MessageDigest
 import com.google.protobuf.gradle.proto
-import groovy.json.JsonGenerator
-import groovy.xml.MarkupBuilder
-import groovy.xml.XmlSlurper
-import groovy.xml.slurpersupport.NodeChild
 import org.gradle.kotlin.dsl.support.uppercaseFirstChar
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -249,107 +244,6 @@ kotlin {
         jvmTarget = JvmTarget.JVM_17
     }
 }
-// Tests that open a host APK from app/binaries/. Those archives are gitignored, so a
-// checkout without them cannot run this tier. The markers are the two shared APK entry
-// points plus the raw `binaries` path literal that tests opening an APK directly with
-// DexKitBridge/File use instead of going through the harness.
-val apkTestMarkers = listOf("FilePathArgumentsProvider", "ApkContext", "binaries")
-
-// Derived from the sources at configuration time so a new fingerprint test joins the
-// APK-dependent tier without a build-file edit. Files without @Test are support code that
-// happens to share the package (ApkContext, FilePathArgumentsProvider) and are not run.
-val apkDependentTestClasses = file("src/test/java").walkTopDown()
-    .filter { it.isFile && it.extension == "kt" }
-    .mapNotNull { source ->
-        val text = source.readText()
-        if (!text.contains("@Test") || apkTestMarkers.none { text.contains(it) }) return@mapNotNull null
-        val pkg = Regex("""(?m)^package\s+(\S+)""").find(text)?.groupValues?.get(1)
-            ?: return@mapNotNull null
-        "$pkg.${source.nameWithoutExtension}"
-    }
-    .sorted()
-    .toList()
-
-// Opt-in APK-free tier: -Pnexalloy.skipApkTests=true. When the property is absent the
-// full suite runs exactly as before.
-val skipApkTests = providers.gradleProperty("nexalloy.skipApkTests")
-    .map { it.toBoolean() }
-    .getOrElse(false)
-
-tasks.withType<Test> {
-    useJUnitPlatform()
-    val nativeLibraries = layout.projectDirectory.dir(
-        if (System.getProperty("os.name") == "Linux" &&
-            System.getProperty("os.arch") in listOf("aarch64", "arm64")
-        ) "src/test/jniLibs/linux-arm64" else "src/test/jniLibs"
-    )
-    systemProperty("java.library.path", nativeLibraries.asFile.absolutePath)
-    inputs.files(fileTree(nativeLibraries)).withPropertyName("dexkitNativeLibraries")
-        .withPathSensitivity(PathSensitivity.RELATIVE)
-    val fingerprintReport = layout.buildDirectory.file("reports/fingerprints/$name.json")
-    systemProperty("fingerprints.report", fingerprintReport.get().asFile.absolutePath)
-    systemProperty("fingerprints.apps", providers.gradleProperty("nexalloy.fingerprintApps").orNull.orEmpty())
-    systemProperty("reflection.audit.apps", providers.gradleProperty("nexalloy.reflectionAuditApps").orNull.orEmpty())
-    systemProperty("reflection.audit.apk", providers.gradleProperty("nexalloy.reflectionAuditApk").orNull.orEmpty())
-    if (skipApkTests) {
-        if (apkDependentTestClasses.isEmpty()) {
-            project.logger.warn(
-                "nexalloy.skipApkTests is set but no APK-dependent test classes were " +
-                    "found under src/test/java; nothing will be excluded."
-            )
-        } else {
-            project.logger.lifecycle(
-                "nexalloy.skipApkTests: excluding ${apkDependentTestClasses.size} " +
-                    "APK-dependent test classes."
-            )
-        }
-        // Filtering at the Gradle level, not inside the provider: JUnit 5 treats an empty
-        // argument stream for a @ParameterizedTest as a configuration error, so a provider
-        // that returned nothing would still fail the container.
-        filter {
-            apkDependentTestClasses.forEach { excludeTestsMatching(it) }
-        }
-    } else {
-        // The APK-free tier must not hash 2.7 GB of archives, nor declare a report only
-        // the fingerprint tests write: an output that never appears can never satisfy the
-        // up-to-date check. The full tier keeps both inputs.
-        inputs.files(fileTree("binaries")).withPropertyName("fingerprintApks")
-            .withPathSensitivity(PathSensitivity.RELATIVE)
-        outputs.file(fingerprintReport)
-        outputs.file(layout.buildDirectory.file("reports/fingerprints/$name.md"))
-    }
-}
-
-// Reuse the debug test runtime but keep the extended scan separate from the normal
-// suite. A failed scan must never execute the task that writes reviewed snapshots.
-val baselineScan = tasks.register<Test>("scanFingerprintBaselines") {
-    val debugTests = providers.provider { tasks.getByName("testDebugUnitTest") as Test }
-    testClassesDirs = files(debugTests.map { it.testClassesDirs })
-    classpath = files(debugTests.map { it.classpath })
-    filter.includeTestsMatching("io.github.nexalloy.FingerprintsKtTest")
-    val selection = providers.gradleProperty("nexalloy.fingerprintApps").orNull.orEmpty().ifBlank { "all" }
-    systemProperty("fingerprints.apps", selection)
-    inputs.property("fingerprintSelection", selection)
-    val disabled = skipApkTests
-    doFirst { require(!disabled) { "Fingerprint baselines require host APKs" } }
-    // Reports refer to local APK paths. Never reuse a report from a different checkout.
-    outputs.doNotCacheIf("Local host APK paths") { true }
-    outputs.upToDateWhen { false }
-}
-
-for (action in listOf("check", "update")) {
-    tasks.register<Exec>("${action}FingerprintBaselines") {
-        group = "verification"
-        description = if (action == "check") "Compare host fingerprint targets with reviewed snapshots"
-            else "Record current host fingerprint targets after a successful scan"
-        dependsOn(baselineScan)
-        workingDir(rootDir)
-        commandLine(
-            "python3", "tools/fingerprint_baselines.py", action,
-            layout.buildDirectory.file("reports/fingerprints/scanFingerprintBaselines.json").get().asFile,
-        )
-    }
-}
 
 dependencies {
 //    implementation(libs.dexkit)
@@ -403,219 +297,12 @@ protobuf {
     }
 }
 
-abstract class GenerateStringsTask @Inject constructor(
-) : DefaultTask() {
-    @get:InputDirectory
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val inputDirectory: DirectoryProperty
+apply(from = rootProject.file("gradle/apk-archive.gradle.kts"))
+apply(from = rootProject.file("gradle/morphe-resources.gradle"))
+apply(from = rootProject.file("gradle/fingerprint-baselines.gradle.kts"))
 
-    @get:OutputDirectory
-    abstract val outputDirectory: DirectoryProperty
-
-    @get:OutputDirectory
-    abstract val assetsDirectory: DirectoryProperty
-
-    private fun writeNode(builder: MarkupBuilder, node: Any?) {
-        if (node !is NodeChild) return
-        val attributes = node.attributes()
-        builder.withGroovyBuilder {
-            if (node.children().any()) {
-                node.name()(attributes) {
-                    node.children().forEach {
-                        writeNode(builder, it)
-                    }
-                }
-            } else {
-                node.name()(attributes, node.text())
-            }
-        }
-    }
-
-    private fun readResources(inputFiles: List<File>): List<NodeChild> = buildList {
-        val keys = mutableSetOf<String>()
-        for (inputFile in inputFiles) {
-            if (!inputFile.exists()) continue
-            XmlSlurper().parse(inputFile).children().forEach {
-                if (it !is NodeChild) return@forEach
-                val key = it.attributes()["name"] as? String ?: return@forEach
-                if (keys.add(key)) add(it)
-            }
-        }
-    }
-
-    private fun writeResources(resources: List<NodeChild>, output: File, translationsFile: String? = null) {
-        output.parentFile.mkdirs()
-        output.writer().use { writer ->
-            val builder = MarkupBuilder(writer)
-            builder.doubleQuotes = true
-            builder.withGroovyBuilder {
-                "resources" {
-                    resources.forEach { writeNode(builder, it) }
-                    if (translationsFile != null) {
-                        "string"(mapOf("name" to "morphe_translations_file"), translationsFile)
-                    }
-                }
-            }
-        }
-    }
-
-    // Same Android string decoding as upstream TranslationsJson.resolve.
-    private fun resolveString(text: String): String {
-        val result = StringBuilder()
-        var quoted = false
-        var pendingSpace = false
-        var index = 0
-        while (index < text.length) {
-            val char = text[index++]
-            if (!quoted && (char == ' ' || char == '\n' || char == '\t' || char == '\r')) {
-                pendingSpace = result.isNotEmpty()
-                continue
-            }
-            if (pendingSpace) {
-                result.append(' ')
-                pendingSpace = false
-            }
-            when (char) {
-                '"' -> quoted = !quoted
-                '\\' -> if (index < text.length) {
-                    when (val escaped = text[index++]) {
-                        'n' -> result.append('\n')
-                        't' -> result.append('\t')
-                        'u' -> {
-                            result.append(text.substring(index, index + 4).toInt(16).toChar())
-                            index += 4
-                        }
-                        else -> result.append(escaped)
-                    }
-                }
-                else -> result.append(char)
-            }
-        }
-        return result.toString()
-    }
-
-    // Subdirectories within each variant that contain resource files.
-    private val subDirs = listOf("shared", "shared-youtube", "youtube", "music", "reddit", "sponsorblock")
-
-    // YouTube reads the injected settings labels directly from native preference XML.
-    private val nativeSettingsLabels = setOf("morphe_settings_title", "morphe_settings_submenu_title")
-
-    @TaskAction
-    fun action() {
-        val inputDir = inputDirectory.get().asFile
-        val outputDir = outputDirectory.get().asFile
-        val assetsDir = assetsDirectory.get().asFile
-        val defaultNames = readResources(subDirs.map { File(inputDir, "values/$it/strings.xml") })
-            .mapTo(hashSetOf()) { it.attributes()["name"] as String }
-
-        outputDir.deleteRecursively()
-        assetsDir.deleteRecursively()
-        assetsDir.mkdirs()
-
-        runCatching {
-            // Keep only the default English resources (`values`) to minimize APK size.
-            inputDir.listFiles()?.filter { it.isDirectory && it.name == "values" }?.forEach { variant ->
-                val genResDir = File(outputDir, variant.name).apply { mkdirs() }
-
-                val stringFiles = subDirs.map { File(variant, "$it/strings.xml") }
-                val locale = variant.name.removePrefix("values-")
-                if (variant.name == "values") {
-                    writeResources(readResources(stringFiles), File(genResDir, "strings.xml"), "")
-                } else {
-                    val strings = readResources(stringFiles)
-                    val translations = strings
-                        .filter { it.attributes()["name"] in defaultNames }
-                        .associate { it.attributes()["name"] as String to resolveString(it.text()) }
-                    File(assetsDir, "morphe/strings/$locale.json").apply {
-                        parentFile.mkdirs()
-                        writeText(JsonGenerator.Options().disableUnicodeEscaping().build().toJson(translations))
-                    }
-                    writeResources(
-                        strings.filter { it.attributes()["name"] in nativeSettingsLabels },
-                        File(genResDir, "strings.xml"), locale
-                    )
-                }
-
-                // Merge arrays.xml from all subdirectories
-                val arrayFiles = subDirs.map { File(variant, "$it/arrays.xml") }
-                if (arrayFiles.any { it.exists() }) {
-                    // YouTube and Music share these names but offer different clients.
-                    // Keep Music's choices under separate names in the combined module.
-                    val musicSpoofArrays = readResources(listOf(File(variant, "music/arrays.xml")))
-                        .filter { it.attributes()["name"] in setOf(
-                            "morphe_spoof_video_streams_client_type_entries",
-                            "morphe_spoof_video_streams_client_type_entry_values"
-                        ) }.onEach {
-                            it.attributes()["name"] = "${it.attributes()["name"]}_music"
-                        }
-                    writeResources(readResources(arrayFiles) + musicSpoofArrays, File(genResDir, "arrays.xml"))
-                }
-            }
-        }.onFailure {
-            System.err.println(it)
-            throw it
-        }
-    }
-}
-
-abstract class CopyResourcesTask @Inject constructor() : DefaultTask() {
-    @get:InputDirectory
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val inputDirectory: DirectoryProperty
-
-    @get:OutputDirectory
-    abstract val outputDirectory: DirectoryProperty
-
-    @TaskAction
-    fun action() {
-        val baseDir = inputDirectory.get().asFile
-        val outputDir = outputDirectory.get().asFile
-        outputDir.deleteRecursively()
-
-        val resourcePaths = mapOf(
-            "change-header/drawable" to null,
-            "channelsearch/drawable" to null,
-            "qualitybutton/drawable" to null,
-            "settings/drawable" to null,
-            "settings/menu" to null,
-            "spoof/raw" to null,
-            "settings/layout" to listOf("morphe_settings_with_toolbar.xml"),
-            "sponsorblock/drawable" to null,
-            "sponsorblock/layout" to listOf("morphe_sb_skip_sponsor_button.xml"),
-            "swipecontrols/drawable" to null,
-            "copyvideolinkbutton/drawable" to null,
-            "romanisationbutton/drawable" to null,
-            "lyricscurrentbutton/drawable" to null,
-            "lyricsbrand/drawable" to null,
-            "lyricsfullscreenbutton/drawable" to null,
-            "downloads/drawable" to null,
-            "dearrowbutton/drawable" to null,
-            "reloadbutton/drawable" to null,
-            "speedbutton/drawable" to null,
-            "navigationbar/drawable" to null,
-            "speed/drawable" to null,
-        )
-
-        for ((resourcePath, excludes) in resourcePaths) {
-            val dir = resourcePath.substringAfter('/')
-            val sourceDir = File(baseDir, resourcePath)
-            val targetDir = File(outputDir, dir)
-            sourceDir.listFiles()?.forEach { file ->
-                if (excludes == null || !excludes.contains(file.name)) {
-                    // The upstream patcher writes resource names the Android build tools reject
-                    // (aapt2 allows only [a-z0-9_]). Store raw resources with sanitized names;
-                    // the extension looks them up with the same sanitization (ScriptUtils).
-                    val targetName = if (dir == "raw") {
-                        file.name.substringBeforeLast('.').replace(Regex("[^a-z0-9_]"), "_")
-                    } else {
-                        file.name
-                    }
-                    file.copyTo(File(targetDir, targetName), overwrite = true)
-                }
-            }
-        }
-    }
-}
+@Suppress("UNCHECKED_CAST")
+val registerApkArchive = extra["registerApkArchive"] as (String, String, String, Provider<Directory>) -> Unit
 
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
@@ -631,55 +318,11 @@ androidComponents {
             "COMMIT_DATE",
             gitCommitDateProvider.map { BuildConfigField("long", "${it}L", null) }
         )
-
-        val variantName = variant.name.uppercaseFirstChar()
-        val strTask = project.tasks.register<GenerateStringsTask>("generateStrings$variantName") {
-            inputDirectory.set(project.file("../morphe-patches/patches/src/main/resources/addresources"))
-        }
-        variant.sources.res?.addGeneratedSourceDirectory(
-            strTask, GenerateStringsTask::outputDirectory
+        registerApkArchive(
+            variant.name.uppercaseFirstChar(),
+            variant.buildType ?: variant.name,
+            android.defaultConfig.versionName ?: "0",
+            variant.artifacts.get(SingleArtifact.APK),
         )
-        variant.sources.assets?.addGeneratedSourceDirectory(
-            strTask, GenerateStringsTask::assetsDirectory
-        )
-
-        val resTask = project.tasks.register<CopyResourcesTask>("copyResources$variantName") {
-            inputDirectory.set(project.file("../morphe-patches/patches/src/main/resources"))
-        }
-        variant.sources.res?.addGeneratedSourceDirectory(
-            resTask, CopyResourcesTask::outputDirectory
-        )
-
-        val buildTypeName = variant.buildType ?: variant.name
-        val apkDir = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK)
-        val versionName = android.defaultConfig.versionName ?: "0"
-        val apkFileName = if (buildTypeName == "release") {
-            "NexAlloy-v$versionName.apk"
-        } else {
-            "NexAlloy-v$versionName-$buildTypeName.apk"
-        }
-        val archiveTask = project.tasks.register<Copy>("archiveApk$variantName") {
-            from(apkDir) {
-                include("*.apk")
-                rename { apkFileName }
-            }
-            into(rootProject.layout.projectDirectory.dir("dist"))
-            doLast {
-                // One retention limit across variants. Only prune our own top-level archives.
-                val archiveName = Regex("""NexAlloy-v\d+\.\d+\.\d+(?:-debug)?\.apk""")
-                val files = checkNotNull(destinationDir.listFiles()) { "Cannot list $destinationDir" }
-                files.filter {
-                    archiveName.matches(it.name) && Files.isRegularFile(it.toPath(), LinkOption.NOFOLLOW_LINKS)
-                }.sortedWith(compareBy<File> { it.lastModified() }.thenBy { it.name == apkFileName }.thenBy { it.name })
-                    .dropLast(5)
-                    .forEach { old ->
-                        Files.delete(old.toPath())
-                        logger.lifecycle("Removed old APK: ${old.name}")
-                    }
-            }
-        }
-        project.tasks.matching { it.name == "assemble$variantName" }.configureEach {
-            finalizedBy(archiveTask)
-        }
     }
 }

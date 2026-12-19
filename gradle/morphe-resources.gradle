@@ -1,0 +1,266 @@
+import groovy.json.JsonGenerator
+import groovy.xml.MarkupBuilder
+import groovy.xml.XmlSlurper
+import groovy.xml.slurpersupport.NodeChild
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import javax.inject.Inject
+
+abstract class GenerateStringsTask extends DefaultTask {
+    @Inject
+    GenerateStringsTask() {}
+
+    @InputDirectory
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract DirectoryProperty getInputDirectory()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDirectory()
+
+    @OutputDirectory
+    abstract DirectoryProperty getAssetsDirectory()
+
+    private static void writeNode(MarkupBuilder builder, Object node) {
+        if (!(node instanceof NodeChild)) return
+        NodeChild child = (NodeChild) node
+        Map attributes = child.attributes()
+        def children = child.children()
+        if (children.iterator().hasNext()) {
+            builder."${child.name()}"(attributes) {
+                children.each { writeNode(builder, it) }
+            }
+        } else {
+            builder."${child.name()}"(attributes, child.text())
+        }
+    }
+
+    private static List<NodeChild> readResources(List<File> inputFiles) {
+        List<NodeChild> result = []
+        Set<String> keys = new HashSet<>()
+        for (File inputFile : inputFiles) {
+            if (!inputFile.exists()) continue
+            new XmlSlurper().parse(inputFile).children().each { node ->
+                if (!(node instanceof NodeChild)) return
+                def key = ((NodeChild) node).attributes()["name"]
+                if (!(key instanceof String)) return
+                if (keys.add((String) key)) {
+                    result.add((NodeChild) node)
+                }
+            }
+        }
+        return result
+    }
+
+    private static void writeResources(List<NodeChild> resources, File output, String translationsFile = null) {
+        output.parentFile.mkdirs()
+        output.withWriter("UTF-8") { writer ->
+            def builder = new MarkupBuilder(writer)
+            builder.doubleQuotes = true
+            builder.resources {
+                resources.each { writeNode(builder, it) }
+                if (translationsFile != null) {
+                    string([name: "morphe_translations_file"], translationsFile)
+                }
+            }
+        }
+    }
+
+    // Same Android string decoding as upstream TranslationsJson.resolve.
+    private static String resolveString(String text) {
+        StringBuilder result = new StringBuilder()
+        boolean quoted = false
+        boolean pendingSpace = false
+        int index = 0
+        while (index < text.length()) {
+            char ch = text.charAt(index++)
+            if (!quoted && (ch == ' ' || ch == '\n' || ch == '\t' || ch == '\r')) {
+                pendingSpace = result.length() > 0
+                continue
+            }
+            if (pendingSpace) {
+                result.append(' ')
+                pendingSpace = false
+            }
+            if (ch == '"') {
+                quoted = !quoted
+            } else if (ch == '\\') {
+                if (index < text.length()) {
+                    char escaped = text.charAt(index++)
+                    if (escaped == 'n') {
+                        result.append('\n')
+                    } else if (escaped == 't') {
+                        result.append('\t')
+                    } else if (escaped == 'u') {
+                        result.append((char) Integer.parseInt(text.substring(index, index + 4), 16))
+                        index += 4
+                    } else {
+                        result.append(escaped)
+                    }
+                }
+            } else {
+                result.append(ch)
+            }
+        }
+        return result.toString()
+    }
+
+    // Subdirectories within each variant that contain resource files.
+    private static final List<String> SUB_DIRS = [
+        "shared", "shared-youtube", "youtube", "music", "reddit", "sponsorblock"
+    ]
+
+    // YouTube reads the injected settings labels directly from native preference XML.
+    private static final Set<String> NATIVE_SETTINGS_LABELS = [
+        "morphe_settings_title", "morphe_settings_submenu_title"
+    ] as Set
+
+    @TaskAction
+    void action() {
+        File inputDir = inputDirectory.get().asFile
+        File outputDir = outputDirectory.get().asFile
+        File assetsDir = assetsDirectory.get().asFile
+        Set<String> defaultNames = readResources(SUB_DIRS.collect { new File(inputDir, "values/$it/strings.xml") })
+            .collect { (String) it.attributes()["name"] } as Set
+
+        outputDir.deleteDir()
+        assetsDir.deleteDir()
+        assetsDir.mkdirs()
+
+        try {
+            // Keep only the default English resources (`values`) to minimize APK size.
+            File[] listed = inputDir.listFiles()
+            List<File> variants = listed == null ? [] : listed.findAll { it.isDirectory() && it.name == "values" }
+            for (File variant : variants) {
+                File genResDir = new File(outputDir, variant.name)
+                genResDir.mkdirs()
+
+                List<File> stringFiles = SUB_DIRS.collect { new File(variant, "$it/strings.xml") }
+                String locale = variant.name.startsWith("values-") ? variant.name.substring("values-".length()) : variant.name
+                if (variant.name == "values") {
+                    writeResources(readResources(stringFiles), new File(genResDir, "strings.xml"), "")
+                } else {
+                    List<NodeChild> strings = readResources(stringFiles)
+                    Map<String, String> translations = [:]
+                    for (NodeChild s : strings) {
+                        Object name = s.attributes()["name"]
+                        if (defaultNames.contains(name)) {
+                            translations[(String) name] = resolveString(s.text())
+                        }
+                    }
+                    File outJson = new File(assetsDir, "morphe/strings/${locale}.json")
+                    outJson.parentFile.mkdirs()
+                    outJson.setText(new JsonGenerator.Options().disableUnicodeEscaping().build().toJson(translations), "UTF-8")
+                    writeResources(
+                        strings.findAll { NATIVE_SETTINGS_LABELS.contains(it.attributes()["name"]) },
+                        new File(genResDir, "strings.xml"),
+                        locale
+                    )
+                }
+
+                // Merge arrays.xml from all subdirectories
+                List<File> arrayFiles = SUB_DIRS.collect { new File(variant, "$it/arrays.xml") }
+                if (arrayFiles.any { it.exists() }) {
+                    // YouTube and Music share these names but offer different clients.
+                    // Keep Music's choices under separate names in the combined module.
+                    Set<String> spoofNames = [
+                        "morphe_spoof_video_streams_client_type_entries",
+                        "morphe_spoof_video_streams_client_type_entry_values"
+                    ] as Set
+                    List<NodeChild> musicSpoofArrays = readResources([new File(variant, "music/arrays.xml")])
+                        .findAll { spoofNames.contains(it.attributes()["name"]) }
+                        .each { it.attributes()["name"] = "${it.attributes()['name']}_music".toString() }
+                    writeResources(readResources(arrayFiles) + musicSpoofArrays, new File(genResDir, "arrays.xml"))
+                }
+            }
+        } catch (Throwable t) {
+            System.err.println(t)
+            throw t
+        }
+    }
+}
+
+abstract class CopyResourcesTask extends DefaultTask {
+    @Inject
+    CopyResourcesTask() {}
+
+    @InputDirectory
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract DirectoryProperty getInputDirectory()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDirectory()
+
+    @TaskAction
+    void action() {
+        File baseDir = inputDirectory.get().asFile
+        File outputDir = outputDirectory.get().asFile
+        outputDir.deleteDir()
+
+        Map<String, List<String>> resourcePaths = [
+            "change-header/drawable"       : null,
+            "channelsearch/drawable"       : null,
+            "qualitybutton/drawable"       : null,
+            "settings/drawable"            : null,
+            "settings/menu"                : null,
+            "spoof/raw"                    : null,
+            "settings/layout"              : ["morphe_settings_with_toolbar.xml"],
+            "sponsorblock/drawable"        : null,
+            "sponsorblock/layout"          : ["morphe_sb_skip_sponsor_button.xml"],
+            "swipecontrols/drawable"       : null,
+            "copyvideolinkbutton/drawable" : null,
+            "romanisationbutton/drawable"  : null,
+            "lyricscurrentbutton/drawable" : null,
+            "lyricsbrand/drawable"         : null,
+            "lyricsfullscreenbutton/drawable": null,
+            "downloads/drawable"           : null,
+            "dearrowbutton/drawable"       : null,
+            "reloadbutton/drawable"        : null,
+            "speedbutton/drawable"         : null,
+            "navigationbar/drawable"       : null,
+            "speed/drawable"               : null,
+        ]
+
+        resourcePaths.each { String resourcePath, List<String> excludes ->
+            String dir = resourcePath.substring(resourcePath.indexOf('/') + 1)
+            File sourceDir = new File(baseDir, resourcePath)
+            File targetDir = new File(outputDir, dir)
+            sourceDir.listFiles()?.each { File file ->
+                if (excludes == null || !excludes.contains(file.name)) {
+                    // The upstream patcher writes resource names the Android build tools reject
+                    // (aapt2 allows only [a-z0-9_]). Store raw resources with sanitized names;
+                    // the extension looks them up with the same sanitization (ScriptUtils).
+                    String targetName
+                    if (dir == "raw") {
+                        int dot = file.name.lastIndexOf('.')
+                        String stem = dot >= 0 ? file.name.substring(0, dot) : file.name
+                        targetName = stem.replaceAll(/[^a-z0-9_]/, "_")
+                    } else {
+                        targetName = file.name
+                    }
+                    File dest = new File(targetDir, targetName)
+                    dest.parentFile.mkdirs()
+                    dest.bytes = file.bytes
+                }
+            }
+        }
+    }
+}
+
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    String variantName = variant.name.capitalize()
+    def strTask = project.tasks.register("generateStrings${variantName}", GenerateStringsTask) {
+        inputDirectory.set(rootProject.file("morphe-patches/patches/src/main/resources/addresources"))
+    }
+    variant.sources.res?.addGeneratedSourceDirectory(strTask, { it.outputDirectory })
+    variant.sources.assets?.addGeneratedSourceDirectory(strTask, { it.assetsDirectory })
+
+    def resTask = project.tasks.register("copyResources${variantName}", CopyResourcesTask) {
+        inputDirectory.set(rootProject.file("morphe-patches/patches/src/main/resources"))
+    }
+    variant.sources.res?.addGeneratedSourceDirectory(resTask, { it.outputDirectory })
+}
