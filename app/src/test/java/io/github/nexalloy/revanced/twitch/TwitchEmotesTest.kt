@@ -5,7 +5,7 @@ import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.*
 
 class TwitchEmotesTest {
@@ -719,13 +719,21 @@ class TwitchEmotesTest {
         assertEquals(3, calls.get())
     }
 
-    @EnabledIfEnvironmentVariable(named = "TWITCH_EMOTE_FIXTURES", matches = ".+")
     @Test fun `captured provider responses parse with the production catalog`() {
-        val directory = System.getenv("TWITCH_EMOTE_FIXTURES")
+        val directory = File(System.getenv("TWITCH_EMOTE_FIXTURES") ?: "../testing/twitch-emotes")
+        fun captured(provider: EmoteProvider, key: String) =
+            File(directory, provider.global.substringAfter("https://").substringBefore('/') + "-" + key)
+        val missing = EmoteProvider.entries.flatMap { provider ->
+            listOf("global", "71092938").map { key -> captured(provider, key) }
+        }.filterNot { it.isFile }
+        assumeTrue(
+            missing.isEmpty(),
+            "Stage captured emote provider responses in testing/twitch-emotes/ or point TWITCH_EMOTE_FIXTURES at them " +
+                "(missing: ${missing.joinToString { it.name }})",
+        )
         for (provider in EmoteProvider.entries) {
             for (key in listOf("global", "71092938")) {
-                val file = File(directory, provider.global.substringAfter("https://").substringBefore('/') + "-" + key)
-                val result = file.bufferedReader().use { provider.parse(it, key == "global") }
+                val result = captured(provider, key).bufferedReader().use { provider.parse(it, key == "global") }
                 if (key == "global" || provider == EmoteProvider.SEVEN) assertTrue(result.isNotEmpty())
                 if (provider == EmoteProvider.SEVEN) {
                     val entry = result.entries.first { it.value.animated.endsWith(".gif") }
