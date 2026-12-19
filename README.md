@@ -32,7 +32,7 @@ If a patch is missing, check the installed app version. NexAlloy filters version
 | Gmail | `com.google.android.gm` | 2026.11.09.1019722178.Release |
 | Instagram | `com.instagram.android` | 457.0.0.55.73, 459.1.0.56.68 |
 | Threads | `com.instagram.barcelona` | 450.0.0.51.78 |
-| Facebook | `com.facebook.katana` | 588.0.0.42.55 |
+| Facebook | `com.facebook.katana` | 588.0.0.42.55, 591.1.0.61.56 |
 | LinkedIn | `com.linkedin.android` | 4.1.1278 |
 | Reader for SCP Wiki | `ca.vsong.scpreader` | — |
 | IMDb | `com.imdb.mobile` | 9.3.7.109370600 |
@@ -48,7 +48,7 @@ If a patch is missing, check the installed app version. NexAlloy filters version
 The table follows the [app registry](app/src/main/java/io/github/nexalloy/AppPatchInfo.kt) and [LSPosed scope](app/src/main/resources/META-INF/xposed/scope.list). Reference versions include offline APK checks. Server experiments and runtime behavior can vary. A dash means no reference version is listed.
 
 - Reddit uses its full patch set by default on `2026.30.0` and later. Older or unreadable versions default to core patches.
-- Facebook 588 has fingerprint and unit coverage. Legacy 1.27 rules remain in the source and have yet to be revalidated on older APKs.
+- Facebook 588 and 591 have fingerprint and unit coverage. Legacy 1.27 rules remain in the source and have yet to be revalidated on older APKs.
 - Pinterest 14.45.0 has source and offline tests only. The current module excludes it from the app registry and LSPosed scope.
 
 ## Patches
@@ -354,8 +354,10 @@ The advanced quality menu uses the active player's menu for regular videos and S
 
 - Hide sponsored feed stories and cached ads, Reels/banner ads, in-stream ads, story ads and Marketplace ads.
 - Hide the stories tray strip (Create story, Music, friend requests) at the top of the feed.
-- **Download photos** adds photo downloads to the viewer on 588.0.0.42.55. On Android 10 and later, the post menu can save all eligible photos to `Pictures/Facebook`.
-- Ports the Facebook App Ads Remover 1.27 ad rules and adds 588-specific signature checks. Older rules remain; older host APKs and device behavior require separate validation.
+- **Download photos** adds photo downloads to the viewer on Facebook 588 and 591. On Android 10 and later, the post menu can save all eligible photos to `Pictures/Facebook`.
+- **Download feed videos**, **Download reels** and **Download stories** add download actions on Android 10 or later when Facebook provides compatible media.
+- Reels controls hide the tab, its notification dot or Reels in the feed independently.
+- Ports the Facebook App Ads Remover 1.27 ad rules and checks signatures on 588 and 591. Older rules remain; older host APKs and device behavior require separate validation.
 
 ### LinkedIn
 
