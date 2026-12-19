@@ -11,6 +11,14 @@ Load the matching section of [docs/REGRESSION_PLAYBOOK.md](docs/REGRESSION_PLAYB
 - **Live user bug / audio / PoToken investigations**: `Investigating a Reported Regression`
 - **Twitch 32.2.0 Hermes or Wikipedia 50625 notes**: `Host-Specific Notes`
 
+## Parallel Work and Build Limits
+
+- Start temporary worktrees from the current integration commit. Record the base SHA and owner. Reuse the main checkout for integration and final verification.
+- Coordinate one Gradle invocation at a time across all NexAlloy worktrees on the same machine. Parallelize editing and lightweight checks. Queue compilation, unit tests, DEX audits, fingerprint scans and packaging with one designated builder. Combine compatible test filters in one invocation.
+- Use `./gradlew --max-workers=2` for the commands below. The worker limit applies per invocation. Under memory pressure use `--max-workers=1 --no-parallel`. Wait for active builds to finish and leave unrelated daemons running.
+- Run `:app:assembleRelease` once from the integrated checkout. Keep build counters and output directories local to each checkout.
+- After integration, check `git worktree list --porcelain`, ancestry, untracked files and ignored local data. Preserve unique work before removal. Remove only inactive task worktrees with `git worktree remove`, review `git worktree prune --dry-run` before pruning and verify the remaining list.
+
 ## Quick Commands
 
 Run from the repository root (CI uses JDK 21, Android SDK 37.0, Build Tools 37.0.0; Java/Kotlin target JVM 17):
