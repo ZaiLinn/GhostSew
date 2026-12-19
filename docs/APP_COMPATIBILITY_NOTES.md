@@ -43,6 +43,29 @@ per item. A successful fingerprint scan only confirms the targets in the APK.
 10. With the local patches enabled, smoke-test AiSList, Glass, SponsorBlock and downloads
     after a cold start and a warm restart.
 
+### Feed, captions and chat checks on YouTube 21.45.82
+
+- With the old community-post switch enabled, upgrade and check all four page switches.
+  Disable one, restart, and confirm it stays disabled. Check channel community pages and
+  individual posts still open. Repeat on a clean profile with every switch off.
+- Under Feed, set the duration limits to 1 and 2 minutes. Check 59, 60, 120 and 121 seconds.
+  Compare Home, related videos, Subscriptions and Search individually. Check a view-count
+  limit with both plain and abbreviated counts. Zero disables that end of the range.
+- Enable the unwatched toolbar toggle, restart, and test at 90 percent. Refresh the page
+  after toggling. Unknown progress, mixes and playlists should remain. Check the toolbar
+  after moving from Search into a channel and back.
+- Enable thumbnail scrubbing and restart. Check horizontal dragging after a short hold,
+  normal vertical scrolling, two-finger cancellation, and the long press menu. Verify
+  preview-only mode and release-to-play separately. Check a missing storyboard.
+- Enable transcript search and restart. Search from the transcript panel and the player menu.
+  Select a matching line and verify its playback time. Repeat after switching videos.
+  For in-app downloads, select a language and restart. Check a new multilingual download,
+  a video missing the language and a previously cached download.
+- Translate and restore a community post on both renderers. Recycle its row. Check comment
+  preview text and carousel filters, then reopen chat with all messages enabled and disabled.
+  Check the four Library menu items independently. Disable vertical Shorts swiping and
+  verify autoplay and ordinary lists still scroll.
+
 ### Upgrading after a gap
 
 Keep the existing reference APK while testing the candidate. Compare both directly with

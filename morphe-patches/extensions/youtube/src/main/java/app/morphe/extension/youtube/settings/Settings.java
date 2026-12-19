@@ -214,6 +214,8 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting TRANSCRIPT_SEARCH = new BooleanSetting("morphe_transcript_search", FALSE, true);
     public static final BooleanSetting TRANSCRIPT_SEARCH_FLYOUT =
             new BooleanSetting("morphe_transcript_search_flyout", TRUE, false, parent(TRANSCRIPT_SEARCH));
+    public static final BooleanSetting SHOW_LIVE_CHAT_ALL_MESSAGES = new BooleanSetting("morphe_show_live_chat_all_messages", FALSE);
+    public static final BooleanSetting DISABLE_SHORTS_VERTICAL_SWIPING = new BooleanSetting("morphe_disable_shorts_vertical_swiping", FALSE);
     public static final BooleanSetting HIDE_COMMUNITY_POSTS = new BooleanSetting("morphe_hide_community_posts", FALSE);
     public static final BooleanSetting HIDE_COMMUNITY_POSTS_HOME = new BooleanSetting("morphe_hide_community_posts_home", FALSE);
     public static final BooleanSetting HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS = new BooleanSetting("morphe_hide_community_posts_subscriptions", FALSE);

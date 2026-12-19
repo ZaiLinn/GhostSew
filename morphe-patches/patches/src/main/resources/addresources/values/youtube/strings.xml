@@ -2532,4 +2532,7 @@ Refresh or reopen the page after changing the filter"</string>
     <string name="morphe_transcript_search_no_matches">No matches found</string>
     <string name="morphe_transcript_search_error">Could not load transcript</string>
     <string name="morphe_transcript_search_loading">Loading transcript…</string>
+    <string name="morphe_show_live_chat_all_messages_title">Show \'All messages\'</string>
+    <string name="morphe_show_live_chat_all_messages_summary">Live chat opens with \'All messages\' instead of \'Top messages\'</string>
+    <string name="morphe_disable_shorts_vertical_swiping_title">Disable vertical swiping</string>
 </resources>

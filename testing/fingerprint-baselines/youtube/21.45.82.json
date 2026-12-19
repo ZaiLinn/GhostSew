@@ -1731,6 +1731,15 @@
     "io.github.nexalloy.morphe.youtube.layout.hide.general.ListMenuItemViewOnMeasureFingerprint": [
       "Landroid/support/v7/view/menu/ListMenuItemView;->onMeasure(II)V"
     ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.LiveChatContinuationFactory": [
+      "Larkc;->u(Ljava/lang/Object;)Latif;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.LiveChatContinuationField": [
+      "Lblzo;->d:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.general.LiveChatControllerStartFingerprint": [
+      "Lamfl;->D(Lbitc;)V"
+    ],
     "io.github.nexalloy.morphe.youtube.layout.hide.general.LiveChatJewelsButtonOverlayFeatureFlagFingerprint": {
       "skip": "version"
     },
@@ -1943,14 +1952,35 @@
     "io.github.nexalloy.morphe.youtube.layout.hide.shorts.DoubleTapToLikeLogicFingerprint": [
       "Lmpn;->c(Landroid/view/MotionEvent;)Z"
     ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.shorts.RecyclerViewOnGenericMotionEventFingerprint": [
+      "Landroid/support/v7/widget/RecyclerView;->onGenericMotionEvent(Landroid/view/MotionEvent;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.shorts.RecyclerViewOnInterceptTouchEventFingerprint": [
+      "Landroid/support/v7/widget/RecyclerView;->onInterceptTouchEvent(Landroid/view/MotionEvent;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.shorts.RecyclerViewOnTouchEventFingerprint": [
+      "Landroid/support/v7/widget/RecyclerView;->onTouchEvent(Landroid/view/MotionEvent;)Z"
+    ],
     "io.github.nexalloy.morphe.youtube.layout.hide.shorts.RenderNextUIFeatureFlagFingerprint": [
       "Latyt;->bu()Z"
     ],
     "io.github.nexalloy.morphe.youtube.layout.hide.shorts.ShortsBottomBarContainerFingerprint": [
       "Lmrj;->kG(Landroid/view/View;Landroid/os/Bundle;)V"
     ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.shorts.ShortsCanScrollVerticallyMethod": [
+      "Lcom/google/android/libraries/youtube/reel/internal/pager/ReelLinearLayoutManager;->ao()Z"
+    ],
     "io.github.nexalloy.morphe.youtube.layout.hide.shorts.ShortsExperimentalPlayerFeatureFlagFingerprint": [
       "Latyt;->bu()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.shorts.ShortsTouchLayoutManagerField": [
+      "Landroid/support/v7/widget/RecyclerView;->m:Loj;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.shorts.SwipeRefreshLayoutCanChildScrollUpFingerprint": [
+      "Landroidx/swiperefreshlayout/widget/SwipeRefreshLayout;->n()Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.hide.shorts.SwipeRefreshLayoutChildField": [
+      "Landroidx/swiperefreshlayout/widget/SwipeRefreshLayout;->m:Landroid/view/View;"
     ],
     "io.github.nexalloy.morphe.youtube.layout.hide.shorts.oubleTapField": [
       "Lmpn;->d:Z"

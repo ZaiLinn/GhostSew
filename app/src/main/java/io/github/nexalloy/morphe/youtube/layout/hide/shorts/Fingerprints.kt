@@ -1,5 +1,7 @@
 package io.github.nexalloy.morphe.youtube.layout.hide.shorts
 
+import io.github.nexalloy.morphe.findMethodDirect
+import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
 import io.github.nexalloy.morphe.AccessFlags
 import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterWithin
@@ -60,4 +62,111 @@ internal object DoubleTapToLikeLogicFingerprint : Fingerprint(
 
 val isDoubleTapField = findFieldDirect {
     DoubleTapToLikeLogicFingerprint.instructionMatches[3].instruction.fieldRef!!
+}
+
+internal const val REEL_RECYCLER_VIEW_CLASS =
+    "com.google.android.libraries.youtube.reel.internal.pager.ReelRecyclerView"
+
+private const val RECYCLER_VIEW_CLASS = "Landroid/support/v7/widget/RecyclerView;"
+
+/**
+ * Reads canScrollHorizontally() and canScrollVertically() of the layout manager before handling a touch.
+ */
+private fun layoutManagerCanScrollFilters() = listOf(
+    // canScrollHorizontally()
+    methodCall(opcode = Opcode.INVOKE_VIRTUAL, returnType = "Z", parameters = listOf()),
+    opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+    // The layout manager field, read from this RecyclerView.
+    fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "this", location = MatchAfterWithin(5)),
+    // canScrollVertically()
+    methodCall(opcode = Opcode.INVOKE_VIRTUAL, returnType = "Z", parameters = listOf(), location = MatchAfterImmediately()),
+    opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+    fieldAccess(
+        opcode = Opcode.IGET_OBJECT,
+        definingClass = "this",
+        type = "Landroid/view/VelocityTracker;",
+        location = MatchAfterWithin(5)
+    )
+)
+
+internal object RecyclerViewOnInterceptTouchEventFingerprint : Fingerprint(
+    definingClass = RECYCLER_VIEW_CLASS,
+    name = "onInterceptTouchEvent",
+    returnType = "Z",
+    parameters = listOf("Landroid/view/MotionEvent;"),
+    filters = layoutManagerCanScrollFilters()
+)
+
+internal object RecyclerViewOnTouchEventFingerprint : Fingerprint(
+    definingClass = RECYCLER_VIEW_CLASS,
+    name = "onTouchEvent",
+    returnType = "Z",
+    parameters = listOf("Landroid/view/MotionEvent;"),
+    filters = layoutManagerCanScrollFilters()
+)
+
+/**
+ * Reads canScrollVertically() of the layout manager before handling a mouse wheel scroll.
+ */
+internal object RecyclerViewOnGenericMotionEventFingerprint : Fingerprint(
+    definingClass = RECYCLER_VIEW_CLASS,
+    name = "onGenericMotionEvent",
+    returnType = "Z",
+    parameters = listOf("Landroid/view/MotionEvent;"),
+    filters = listOf(
+        // Mouse wheel and other pointer scrolls.
+        methodCall(smali = "Landroid/view/MotionEvent;->getSource()I"),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+        // The layout manager field, read from this RecyclerView.
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "this", location = MatchAfterWithin(5)),
+        // canScrollVertically()
+        methodCall(opcode = Opcode.INVOKE_VIRTUAL, returnType = "Z", parameters = listOf(), location = MatchAfterImmediately()),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+        // MotionEvent.AXIS_VSCROLL
+        literal(9L, location = MatchAfterWithin(2))
+    )
+)
+
+internal object SwipeRefreshLayoutCanChildScrollUpFingerprint : Fingerprint(
+    definingClass = "Landroidx/swiperefreshlayout/widget/SwipeRefreshLayout;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Z",
+    parameters = listOf(),
+    filters = listOf(
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            definingClass = "this",
+            type = "Landroid/view/View;"
+        ),
+        methodCall(smali = "Landroid/widget/ListView;->canScrollList(I)Z"),
+        methodCall(smali = "Landroid/view/View;->canScrollVertically(I)Z")
+    )
+)
+
+internal val shortsCanScrollVerticallyMethod = findMethodDirect {
+    val interceptCall = RecyclerViewOnInterceptTouchEventFingerprint.instructionMatches[3].instruction.methodRef!!
+    val touchCall = RecyclerViewOnTouchEventFingerprint.instructionMatches[3].instruction.methodRef!!
+    val wheelCall = RecyclerViewOnGenericMotionEventFingerprint.instructionMatches[3].instruction.methodRef!!
+    check(interceptCall.descriptor == touchCall.descriptor && wheelCall.descriptor == touchCall.descriptor)
+
+    // All three event handlers call the base LayoutManager method virtually.
+    // The Shorts pager dispatches the call to its concrete override.
+    Fingerprint(
+        definingClass = "Lcom/google/android/libraries/youtube/reel/internal/pager/ReelLinearLayoutManager;",
+        name = touchCall.name,
+        returnType = "Z",
+        parameters = listOf()
+    )()
+}
+
+internal val shortsTouchLayoutManagerField = findFieldDirect {
+    val interceptField = RecyclerViewOnInterceptTouchEventFingerprint.instructionMatches[2].instruction.fieldRef!!
+    val touchField = RecyclerViewOnTouchEventFingerprint.instructionMatches[2].instruction.fieldRef!!
+    val wheelField = RecyclerViewOnGenericMotionEventFingerprint.instructionMatches[2].instruction.fieldRef!!
+    check(interceptField.descriptor == touchField.descriptor && wheelField.descriptor == touchField.descriptor)
+    interceptField
+}
+
+internal val swipeRefreshLayoutChildField = findFieldDirect {
+    SwipeRefreshLayoutCanChildScrollUpFingerprint.instructionMatches.first().instruction.fieldRef!!
 }

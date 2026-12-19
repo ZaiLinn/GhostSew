@@ -2,6 +2,9 @@
 
 package io.github.nexalloy.morphe.youtube.layout.hide.general
 
+import io.github.nexalloy.morphe.shared.misc.textcomponent.lithoSpannableStringPatch
+import io.github.nexalloy.morphe.shared.misc.textcomponent.hookLithoSpannableString
+import app.morphe.extension.youtube.patches.components.LiveChatFilterMode
 import app.morphe.extension.shared.settings.preference.SeekBarPreference
 import app.morphe.extension.youtube.patches.UnwatchedVideosButton
 import app.morphe.extension.youtube.patches.components.WatchedVideoFilter
@@ -99,6 +102,7 @@ val HideLayoutComponents = patch(
         TreeNodeElementHook,
         inclusiveSpanPatch,
         textComponentPatch,
+        lithoSpannableStringPatch,
     )
 
     PreferenceScreen.PLAYER.addPreferences(
@@ -134,17 +138,10 @@ val HideLayoutComponents = patch(
         PreferenceScreenPreference(
             "morphe_comments_screen",
             preferences = setOf(
-//                noTitleUnsortedPreferenceCategory(
-//                    SwitchPreference(
-//                        "morphe_hide_comments_carousel",
-//                        summary = true,
-//                        tag = BulletPointSwitchPreference::class.java
-//                    ),
-//                    TextPreference(
-//                        "morphe_hide_comments_carousel_filter_strings",
-//                        inputType = InputType.TEXT_MULTI_LINE
-//                    )
-//                ),
+                noTitleUnsortedPreferenceCategory(
+                    SwitchPreference("morphe_hide_comments_carousel", summary = true),
+                    TextPreference("morphe_hide_comments_carousel_filter_strings", inputType = InputType.TEXT_MULTI_LINE),
+                ),
                 SwitchPreference("morphe_disable_comment_replies_collapse", summary = true),
                 SwitchPreference("morphe_hide_comments_channel_guidelines"),
                 SwitchPreference("morphe_hide_comments_by_members_header"),
@@ -162,7 +159,7 @@ val HideLayoutComponents = patch(
                 SwitchPreference("morphe_hide_comments_gifs_and_images", summary = true),
                 SwitchPreference("morphe_hide_comments_info_button"),
                 SwitchPreference("morphe_hide_comments_menu_button", summary = true),
-//                SwitchPreference("morphe_hide_comments_preview_comment", summary = true),
+                SwitchPreference("morphe_hide_comments_preview_comment", summary = true),
                 SwitchPreference("morphe_hide_comments_none_yet"),
                 SwitchPreference("morphe_hide_comments_preview_comment_cards", summary = true),
                 SwitchPreference("morphe_hide_comments_thanks_button", titleKey = "morphe_hide_thanks_button_title"),
@@ -185,7 +182,8 @@ val HideLayoutComponents = patch(
                 SwitchPreference("morphe_hide_live_chat_thanks_button", titleKey = "morphe_hide_thanks_button_title"),
                 SwitchPreference("morphe_hide_live_chat_timed_reactions", summary = true),
                 SwitchPreference("morphe_hide_live_chat_tooltips", summary = true),
-                SwitchPreference("morphe_hide_live_chat_top_fans_button")
+                SwitchPreference("morphe_hide_live_chat_top_fans_button"),
+                SwitchPreference("morphe_show_live_chat_all_messages", summary = true)
             )
         ),
         SwitchPreference("morphe_hide_ask_gemini_button", summary = true),
@@ -549,7 +547,23 @@ val HideLayoutComponents = patch(
     // hide album cards
     // layout.album_card
 
-    // TODO hide comment preview
+    hookLithoSpannableString(CommentsFilter::onLithoTextLoaded)
+    installRenderNext("comment preview") {
+        hookRenderNextSpannableString(CommentsFilter::onLithoTextLoaded)
+    }
+
+    // Only the initial continuation contains the selected chat filter.
+    val continuationField = ::liveChatContinuationField.field
+    LiveChatControllerStartFingerprint.hookMethod(scopedHook(::liveChatContinuationFactory.method) {
+        before {
+            if (!Settings.SHOW_LIVE_CHAT_ALL_MESSAGES.get() || innerDepth != 0) return@before
+            val data = it.args[0]
+            if (!continuationField.declaringClass.isInstance(data)) return@before
+            val original = continuationField.get(data) as? String ?: return@before
+            val updated = LiveChatFilterMode.allMessages(original)
+            if (original != updated) continuationField.set(data, updated)
+        }
+    })
 
     // hide page header buttons
     hookElement(LayoutComponentsFilter::hidePageHeaderButtons)

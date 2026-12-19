@@ -1,5 +1,6 @@
 package io.github.nexalloy.morphe.youtube.layout.hide.shorts
 
+import io.github.nexalloy.scopedHook
 import android.view.View
 import app.morphe.extension.shared.ResourceUtils.getIdIdentifier
 import app.morphe.extension.youtube.patches.components.ShortsFilter
@@ -49,6 +50,7 @@ val HideShortsComponents = patch(
         // Vertical row of buttons on right side of the screen.
         // Like fountain may no longer be used by YT anymore.
         //SwitchPreference("morphe_hide_shorts_like_fountain"),
+        SwitchPreference("morphe_disable_shorts_vertical_swiping"),
         SwitchPreference("morphe_disable_shorts_double_tap_to_like"),
         SwitchPreference("morphe_hide_shorts_action_button_labels"),
         SwitchPreference("morphe_hide_shorts_like_button"),
@@ -186,4 +188,36 @@ val HideShortsComponents = patch(
     }
 
     // endregion
+
+    // Only touches and mouse wheels see a pager that cannot scroll vertically. Scrolls that the app starts,
+    // such as autoplay going to the next Short, check the layout manager as well and still work.
+    val reelRecyclerView = RecyclerViewOnTouchEventFingerprint.method.declaringClass.classLoader!!
+        .loadClass(REEL_RECYCLER_VIEW_CLASS)
+    val layoutManager = ::shortsTouchLayoutManagerField.field
+    val canScrollVertically = ::shortsCanScrollVerticallyMethod.method
+    listOf(
+        RecyclerViewOnInterceptTouchEventFingerprint,
+        RecyclerViewOnTouchEventFingerprint,
+        RecyclerViewOnGenericMotionEventFingerprint
+    ).forEach { event ->
+        event.hookMethod(scopedHook(canScrollVertically) {
+            after {
+                val pager = outerParam.thisObject
+                if (innerDepth == 0 && !it.hasThrowable() && reelRecyclerView.isInstance(pager) &&
+                    layoutManager.get(pager) === it.thisObject
+                ) {
+                    it.result = it.result as Boolean && !Settings.DISABLE_SHORTS_VERTICAL_SWIPING.get()
+                }
+            }
+        })
+    }
+
+    val refreshChild = ::swipeRefreshLayoutChildField.field
+    SwipeRefreshLayoutCanChildScrollUpFingerprint.hookMethod {
+        before {
+            if (Settings.DISABLE_SHORTS_VERTICAL_SWIPING.get() && reelRecyclerView.isInstance(refreshChild.get(it.thisObject))) {
+                it.result = true
+            }
+        }
+    }
 }
