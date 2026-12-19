@@ -204,6 +204,8 @@ abstract class CopyResourcesTask extends DefaultTask {
         Map<String, List<String>> resourcePaths = [
             "change-header/drawable"       : null,
             "channelsearch/drawable"       : null,
+            "commentsearch/drawable"       : null,
+            "playlistsearch/drawable"      : null,
             "qualitybutton/drawable"       : null,
             "settings/drawable"            : null,
             "settings/menu"                : null,

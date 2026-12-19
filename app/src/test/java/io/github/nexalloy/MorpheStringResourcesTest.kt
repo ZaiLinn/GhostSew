@@ -15,7 +15,7 @@ class MorpheStringResourcesTest {
     private val arrayDefRegex = Regex("""<string-array\s+name="([^"]+)"""")
     private val stringRefRegex = Regex("""\b(?:str|sf|sfc|StringRef)\(\s*"(morphe_[a-zA-Z0-9_]+)"""")
     private val arrayRefRegex = Regex("""\bgetStringArray\(\s*"(morphe_[a-zA-Z0-9_]+)"""")
-    private val drawableRefRegex = Regex("""(?:ResourceType\.DRAWABLE\s*,|\bCLEAR_SCREEN_ICON\s*=)\s*"(morphe_[a-zA-Z0-9_]+)"""")
+    private val drawableRefRegex = Regex("""(?:\bgetDrawable\(\s*|ResourceType\.DRAWABLE\s*,|\bCLEAR_SCREEN_ICON\s*=)\s*"(morphe_[a-zA-Z0-9_]+)"""")
 
     private fun activeExtensionFiles(): List<File> {
         val extensionsDir = File("../morphe-patches/extensions")
@@ -102,17 +102,8 @@ class MorpheStringResourcesTest {
 
     @Test
     fun activeExtensionDrawablesExistInPackagedResources() {
-        val resourceRoots = listOf(
-            File("../morphe-patches/patches/src/main/resources"),
-            File("src/main/res"),
-        )
-        val definedDrawables = buildSet {
-            for (root in resourceRoots) {
-                root.walkTopDown()
-                    .filter { it.isFile && it.parentFile?.name?.startsWith("drawable") == true }
-                    .forEach { add(it.nameWithoutExtension) }
-            }
-        }
+        // A vendored drawable is usable only if the variant actually includes it.
+        val definedDrawables = R.drawable::class.java.declaredFields.map { it.name }.toSet()
         assertTrue(definedDrawables.isNotEmpty(), "Expected Morphe drawable resources")
 
         val missing = linkedMapOf<String, MutableList<String>>()
