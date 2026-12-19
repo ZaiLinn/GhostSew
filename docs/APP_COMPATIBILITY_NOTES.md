@@ -26,6 +26,23 @@ per item. A successful fingerprint scan only confirms the targets in the APK.
 5. Force-stop and reopen Music. Check that a download menu reflects changes to download state
    without needing YouTube to run. Repeat a warm start of each host to exercise cached lookups.
 
+6. Under Feed, enable the video long press menu and Watch later button. Restart YouTube.
+   Verify a long press opens the correct menu and a scroll cancels it. On a test video,
+   add and remove Watch later, then confirm the list contents. Recycle rows by scrolling
+   and check the button and engagement counts still belong to the right video.
+7. Copy a video title and a comment, then download a post image. Compare the copied text
+   and saved image to the selected item. Verify the normal tap action is unchanged.
+8. Check restored titles and DeArrow with a slow connection. Scroll rows out of view and
+   back while a title is pending. Verify the placeholder clears, the icon changes the
+   intended thumbnail, and tapping nearby still opens the correct video. Check translated
+   messages in live chat and replay without scrolling to force a redraw.
+9. On an editable test playlist, try the widened handle and optional row long press.
+   Verify the new order after reopening the playlist, then restore the original order.
+   Check the trailing menu, normal scrolling, search results and a read-only playlist.
+   Classic rows get wider handles. Row long press targets Litho and RenderNext hosts.
+10. With the local patches enabled, smoke-test AiSList, Glass, SponsorBlock and downloads
+    after a cold start and a warm restart.
+
 ### Upgrading after a gap
 
 Keep the existing reference APK while testing the candidate. Compare both directly with

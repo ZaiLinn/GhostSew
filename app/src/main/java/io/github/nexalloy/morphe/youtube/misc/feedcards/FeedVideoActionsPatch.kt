@@ -7,6 +7,9 @@ import app.morphe.extension.youtube.settings.Settings
 import io.github.nexalloy.morphe.setExtensionIsPatchIncluded
 import io.github.nexalloy.morphe.shared.misc.settings.preference.SwitchPreference
 import io.github.nexalloy.morphe.youtube.interaction.copytext.ComponentHostDispatchTouchEventFingerprint
+import io.github.nexalloy.morphe.youtube.layout.flyout.flyoutPatch
+import io.github.nexalloy.morphe.youtube.misc.auth.authHookPatch
+import io.github.nexalloy.morphe.youtube.misc.commandrouter.commandRouterHookPatch
 import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.hookRenderNextTouch
 import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.installRenderNext
 import io.github.nexalloy.morphe.youtube.misc.settings.PreferenceScreen
@@ -21,7 +24,10 @@ internal val feedVideoActionsPatch = patch(
         SwitchPreference("morphe_feed_watch_later_button", summary = true),
     )
     if (!Settings.FEED_LONG_PRESS_MENU.get() && !Settings.FEED_WATCH_LATER_BUTTON.get()) return@patch
-    dependsOn(feedVideoCardsHookPatch)
+    dependsOn(feedVideoCardsHookPatch, flyoutPatch)
+    if (Settings.FEED_WATCH_LATER_BUTTON.get()) {
+        dependsOn(authHookPatch, commandRouterHookPatch)
+    }
     setExtensionIsPatchIncluded(FeedVideoActionsPatch::class.java)
     ComponentHostDispatchTouchEventFingerprint.hookMethod {
         before {
