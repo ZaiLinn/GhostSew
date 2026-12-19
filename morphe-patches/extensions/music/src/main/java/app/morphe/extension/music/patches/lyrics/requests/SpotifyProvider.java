@@ -35,6 +35,7 @@ import app.morphe.extension.music.patches.lyrics.model.LyricsLine;
 import app.morphe.extension.music.patches.lyrics.model.TrackInfo;
 import app.morphe.extension.music.patches.lyrics.model.Word;
 import app.morphe.extension.music.patches.lyrics.parsers.LRCParser;
+import app.morphe.extension.music.patches.lyrics.utils.HtmlEntities;
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -206,7 +207,7 @@ public final class SpotifyProvider implements LyricsProvider {
             }
 
             final int end = Math.min(charOffset + numChars, lineText.length());
-            final String wordText = lineText.substring(charOffset, end);
+            final String wordText = HtmlEntities.decode(lineText.substring(charOffset, end));
             final boolean spaceAfter = (end < lineText.length() && Character.isWhitespace(lineText.charAt(end)));
             words.add(new Word(startMs, endMs, wordText, null, spaceAfter));
             charOffset = end;
@@ -662,7 +663,7 @@ public final class SpotifyProvider implements LyricsProvider {
             }
 
             final long startTimeMs = parseStartTimeMs(lineObj);
-            final String text = lineObj.optString("words", "").trim();
+            final String text = HtmlEntities.decode(lineObj.optString("words", "").trim());
             if (text.isEmpty()) {
                 continue;
             }
@@ -691,20 +692,20 @@ public final class SpotifyProvider implements LyricsProvider {
             }
 
             final long startTimeMs = parseStartTimeMs(lineObj);
-            String text = lineObj.optString("words", "").trim();
-            if (text.isEmpty()) {
+            String rawText = lineObj.optString("words", "").trim();
+            if (rawText.isEmpty()) {
                 continue;
             }
 
             JSONArray syllablesArr = lineObj.optJSONArray("syllables");
             List<Word> words;
             if (syllablesArr != null && syllablesArr.length() > 0) {
-                words = parseSyllables(syllablesArr, text);
+                words = parseSyllables(syllablesArr, rawText);
             } else {
                 words = List.of();
             }
 
-            lines.add(new LyricsLine(startTimeMs, text, words));
+            lines.add(new LyricsLine(startTimeMs, HtmlEntities.decode(rawText), words));
         }
 
         if (lines.isEmpty()) {
@@ -727,7 +728,7 @@ public final class SpotifyProvider implements LyricsProvider {
                 continue;
             }
 
-            final String text = lineObj.optString("words", "").trim();
+            final String text = HtmlEntities.decode(lineObj.optString("words", "").trim());
             if (text.isEmpty()) {
                 continue;
             }

@@ -35,6 +35,7 @@ import app.morphe.extension.music.patches.lyrics.model.LyricsLine;
 import app.morphe.extension.music.patches.lyrics.model.TrackInfo;
 import app.morphe.extension.music.patches.lyrics.model.Word;
 import app.morphe.extension.music.patches.lyrics.parsers.LRCParser;
+import app.morphe.extension.music.patches.lyrics.utils.HtmlEntities;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.requests.Requester;
 
@@ -371,7 +372,7 @@ public final class KuwoProvider implements LyricsProvider {
 
             int millis = frac.length() == 2 ? Integer.parseInt(frac) * 10 : Integer.parseInt(frac);
             long start = Long.parseLong(mm) * 60000L + Long.parseLong(ss) * 1000L + millis;
-            String plain = stripTags(content).trim();
+            String plain = HtmlEntities.decode(stripTags(content).trim());
             if (plain.isEmpty()) continue;
 
             // translation line: starts with <0,0> and contains Chinese
@@ -393,7 +394,7 @@ public final class KuwoProvider implements LyricsProvider {
                     Logger.printDebug(() -> "Kuwo word timing out of range: " + timing);
                     continue;
                 }
-                String wordText = wm.group(3);
+                String wordText = HtmlEntities.decode(wm.group(3));
                 if (wordText == null || wordText.isEmpty()) continue;
                 long wordStart = start + Math.abs((p1 + p2) / (scale[0] * 2));
                 long wordEnd = wordStart + Math.abs((p1 - p2) / (scale[1] * 2));
@@ -482,7 +483,7 @@ public final class KuwoProvider implements LyricsProvider {
             JSONObject item = lrclist.optJSONObject(i);
             if (item == null) continue;
             String timeStr = item.optString("time", "");
-            String text = stripTags(item.optString("lineLyric", item.optString("lyric", ""))).trim();
+            String text = HtmlEntities.decode(stripTags(item.optString("lineLyric", item.optString("lyric", ""))).trim());
             if (text.isEmpty()) continue;
             double seconds;
             try {
