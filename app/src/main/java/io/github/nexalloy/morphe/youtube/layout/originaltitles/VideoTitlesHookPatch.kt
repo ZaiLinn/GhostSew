@@ -15,6 +15,9 @@ import io.github.nexalloy.morphe.shared.misc.litho.relayout.lithoRelayoutPatch
 import io.github.nexalloy.morphe.shared.misc.proto.hookElement
 import io.github.nexalloy.morphe.shared.misc.textcomponent.hookLithoSpannableString
 import io.github.nexalloy.morphe.shared.misc.textcomponent.lithoSpannableStringPatch
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.hookRenderNextSpannableString
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.installRenderNext
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.renderNextTextPatch
 import io.github.nexalloy.morphe.youtube.misc.proto.elementProtoParserHookPatch
 import io.github.nexalloy.morphe.youtube.video.videoid.VideoId
 import io.github.nexalloy.morphe.youtube.video.videoid.hookBackgroundPlayVideoId
@@ -34,6 +37,7 @@ internal val videoTitlesHookPatch = patch(
     if (!titlesActive) return@patch
 
     dependsOn(
+        renderNextTextPatch,
         elementProtoParserHookPatch,
         lithoSpannableStringPatch,
         lithoRelayoutPatch,
@@ -46,6 +50,9 @@ internal val videoTitlesHookPatch = patch(
     // fetched are shown as loading, and the Litho views are laid out again when fetched.
     hookElement(RestoreOriginalTitlesPatch::restoreOriginalTitle)
     hookLithoSpannableString(RestoreOriginalTitlesPatch::onLithoTextLoaded)
+    installRenderNext("originaltitles") {
+        hookRenderNextSpannableString(RestoreOriginalTitlesPatch::onLithoTextLoaded)
+    }
 
     // The original description is fetched when the video is opened,
     // and replaced when the description panel is opened.
@@ -118,7 +125,7 @@ internal val videoTitlesHookPatch = patch(
     LoadingVideoInformationBindFingerprint.hookMethod(scopedHook(findViewById) {
         after {
             if (innerDepth == 0 && it.args[0] == loadingTitleId) {
-                RestoreOriginalTitlesPatch.restoreKnownTitles(it.result as? TextView)
+                RestoreOriginalTitlesPatch.restoreLoadingVideoTitle(it.result as? TextView)
             }
         }
     })
@@ -149,7 +156,7 @@ internal val videoTitlesHookPatch = patch(
         method.hookMethod(scopedHook(findViewById) {
             after {
                 if (innerDepth == 0 && it.args[0] == nextVideoTitleId) {
-                    RestoreOriginalTitlesPatch.restoreKnownTitles(it.result as? TextView)
+                    RestoreOriginalTitlesPatch.restoreLoadingVideoTitle(it.result as? TextView)
                 }
             }
         })

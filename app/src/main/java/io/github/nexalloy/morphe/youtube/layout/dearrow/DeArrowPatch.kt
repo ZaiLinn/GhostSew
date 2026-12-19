@@ -1,6 +1,11 @@
 package io.github.nexalloy.morphe.youtube.layout.dearrow
 
+import android.graphics.drawable.Drawable
+import android.text.Layout
+import android.view.MotionEvent
+import android.view.View
 import app.morphe.extension.youtube.patches.dearrow.DeArrowPatch
+import app.morphe.extension.youtube.patches.dearrow.DeArrowTitleIcon
 import app.morphe.extension.youtube.patches.dearrow.DeArrowVoteButton
 import app.morphe.extension.youtube.settings.preference.DeArrowAboutPreference
 import app.morphe.extension.youtube.settings.preference.DeArrowAccountPreferenceCategory
@@ -8,9 +13,16 @@ import app.morphe.extension.youtube.settings.preference.DeArrowGuidelinesPrefere
 import app.morphe.extension.youtube.settings.preference.DeArrowPrivateUserIdPreference
 import app.morphe.extension.youtube.settings.preference.DeArrowTimeStepPreference
 import app.morphe.extension.youtube.settings.preference.DeArrowVoteButtonSwitchPreference
+import io.github.nexalloy.PatchExecutor
 import io.github.nexalloy.R
 import io.github.nexalloy.morphe.setExtensionIsPatchIncluded
+import io.github.nexalloy.morphe.shared.misc.glide.GlideRequestBuilderIntoFingerprint
 import io.github.nexalloy.morphe.shared.misc.glide.GlideRequestBuilderLoadGenericFingerprint
+import io.github.nexalloy.morphe.shared.misc.glide.GlideViewTargetGetRequestFingerprint
+import io.github.nexalloy.morphe.shared.misc.glide.glideBeginRequest
+import io.github.nexalloy.morphe.shared.misc.glide.glideClearRequest
+import io.github.nexalloy.morphe.shared.misc.glide.glideImageModel
+import io.github.nexalloy.morphe.shared.misc.glide.glideTargetView
 import io.github.nexalloy.morphe.shared.misc.litho.relayout.lithoRelayoutPatch
 import io.github.nexalloy.morphe.shared.misc.settings.preference.InputType
 import io.github.nexalloy.morphe.shared.misc.settings.preference.ListPreference
@@ -20,19 +32,26 @@ import io.github.nexalloy.morphe.shared.misc.settings.preference.PreferenceScree
 import io.github.nexalloy.morphe.shared.misc.settings.preference.SwitchPreference
 import io.github.nexalloy.morphe.shared.misc.settings.preference.TextPreference
 import io.github.nexalloy.morphe.shared.misc.settings.preference.screenInfoPreferenceCategory
+import io.github.nexalloy.morphe.youtube.interaction.posttranslate.postDrawableLayoutField
 import io.github.nexalloy.morphe.youtube.layout.originaltitles.videoTitlesHookPatch
 import io.github.nexalloy.morphe.youtube.misc.imageurlhook.addImageUrlErrorCallbackHook
 import io.github.nexalloy.morphe.youtube.misc.imageurlhook.addImageUrlHook
 import io.github.nexalloy.morphe.youtube.misc.imageurlhook.addImageUrlSuccessCallbackHook
 import io.github.nexalloy.morphe.youtube.misc.imageurlhook.cronetImageUrlHookPatch
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.hookRenderNextTouch
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.imageDrawables
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.installRenderNext
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.renderNextSupportPatch
 import io.github.nexalloy.morphe.youtube.misc.navigation.NavigationBarHook
 import io.github.nexalloy.morphe.youtube.misc.playercontrols.ControlInitializer
 import io.github.nexalloy.morphe.youtube.misc.playercontrols.LegacyPlayerControls
 import io.github.nexalloy.morphe.youtube.misc.playercontrols.addTopControl
 import io.github.nexalloy.morphe.youtube.misc.playercontrols.initializeTopControl
+import io.github.nexalloy.morphe.youtube.misc.playservice.is_21_12_or_greater
 import io.github.nexalloy.morphe.youtube.misc.settings.PreferenceScreen
 import io.github.nexalloy.morphe.youtube.video.information.VideoInformationPatch
 import io.github.nexalloy.patch
+import java.lang.reflect.Modifier
 
 val deArrowPatch = patch(
     name = "DeArrow",
@@ -40,6 +59,7 @@ val deArrowPatch = patch(
             "or replace video thumbnails with image captures from the video.",
 ) {
     dependsOn(
+        renderNextSupportPatch,
         NavigationBarHook,
         LegacyPlayerControls,
         VideoInformationPatch,
@@ -142,4 +162,82 @@ val deArrowPatch = patch(
     addImageUrlHook(DeArrowPatch::overrideImageURL)
     addImageUrlSuccessCallbackHook(DeArrowPatch::handleCronetSuccess)
     addImageUrlErrorCallbackHook(DeArrowPatch::handleCronetFailure)
+
+    installRenderNext("Glide thumbnail reload") {
+        // The views that load the thumbnails are remembered, so a thumbnail that is loaded again
+        // mounts again only the Litho views that show the thumbnail, instead of all the shown Litho views.
+        val model = ::glideImageModel.field
+        val view = ::glideTargetView.field
+        GlideRequestBuilderIntoFingerprint.hookMethod {
+            before {
+                val target = it.args[0]
+                val imageView = if (view.declaringClass.isInstance(target)) view.get(target) as View? else null
+                DeArrowPatch.onImageLoadStarted(imageView, target, model.get(it.thisObject))
+            }
+        }
+
+        // A thumbnail that is loaded again with the same image model clears and begins again
+        // the request of its view target, as Glide restarts failed requests.
+        val getRequest = GlideViewTargetGetRequestFingerprint.method
+        val clear = ::glideClearRequest.method
+        val begin = ::glideBeginRequest.method
+        DeArrowPatch.IMAGE_TARGET.register(getRequest.declaringClass) { target ->
+            DeArrowPatch.ImageTargetInterface {
+                val request = getRequest.invoke(target) ?: return@ImageTargetInterface false
+                clear.invoke(request)
+                begin.invoke(request)
+                true
+            }
+        }
+    }
+    if (is_21_12_or_greater) installRenderNext("thumbnail paint units") { registerPaintUnitReload() }
+
+    // Litho texts handle touches only inside the bounds of the text, so a touch just above or before
+    // the DeArrow icon of a title opens the video. Touches around the icon are moved onto the icon.
+    val layoutField = ::postDrawableLayoutField.field
+    listOf(
+        LithoTextDrawableShouldHandleTouchEventFingerprint,
+        LithoTextDrawableOnTouchEventFingerprint
+    ).forEach { fingerprint ->
+        fingerprint.hookMethod {
+            before {
+                it.args[0] = DeArrowTitleIcon.iconTouchEvent(
+                    it.thisObject as Drawable, it.args[0] as MotionEvent, layoutField.get(it.thisObject) as Layout?
+                )
+            }
+        }
+    }
+
+    // RenderNext draws its texts as paint units and handles touches itself,
+    // so taps of the DeArrow icon are detected in its view groups instead.
+    installRenderNext("DeArrow icon") { hookRenderNextTouch(DeArrowTitleIcon::onRenderNextTouch) }
+}
+
+// RenderNext loads its images in image paint units, with Glide targets that have no view. From 21.12 a paint
+// unit does not load again an image source that it loaded, so the thumbnail of a video whose DeArrow icon
+// was tapped is not loaded with its new image model when the Litho views are mounted again.
+// The paint unit forgets the source that it loaded, and loads its source again.
+private fun PatchExecutor.registerPaintUnitReload() {
+    val load = ImagePaintUnitLoadImageFingerprint.method
+    val drawable = ::imageDrawables.fieldList.single { it.declaringClass == load.declaringClass }
+    val loaded = ::loadedImageSource.field
+    val pending = load.declaringClass.declaredFields.filter {
+        !Modifier.isStatic(it.modifiers) && it.type == loaded.type && it != loaded
+    }.onEach { it.isAccessible = true }
+    DeArrowPatch.PAINT_UNIT.register(load.declaringClass) { unit ->
+        DeArrowPatch.ImagePaintUnitInterface { context ->
+            if (drawable.get(unit) == null) return@ImagePaintUnitInterface
+            val source = pending.firstNotNullOfOrNull { it.get(unit) }
+                ?: loaded.get(unit) ?: return@ImagePaintUnitInterface
+            loaded.set(unit, null)
+            // The source is loaded at once, like when the paint unit is drawn.
+            if (load.parameterCount == 3) load.invoke(unit, context, source, false)
+            else load.invoke(unit, context, source)
+        }
+    }
+
+    val paintUnit = ::targetPaintUnit.field
+    DeArrowPatch.PAINT_TARGET.register(paintUnit.declaringClass) { target ->
+        DeArrowPatch.ImagePaintUnitTargetInterface { paintUnit.get(target) }
+    }
 }

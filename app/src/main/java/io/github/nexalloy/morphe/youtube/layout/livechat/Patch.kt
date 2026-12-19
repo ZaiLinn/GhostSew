@@ -12,6 +12,9 @@ import io.github.nexalloy.morphe.shared.misc.settings.preference.SwitchPreferenc
 import io.github.nexalloy.morphe.shared.misc.settings.preference.TextPreference
 import io.github.nexalloy.morphe.shared.misc.textcomponent.hookLithoSpannableString
 import io.github.nexalloy.morphe.shared.misc.textcomponent.lithoSpannableStringPatch
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.hookRenderNextSpannableString
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.installRenderNext
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.renderNextTextPatch
 import io.github.nexalloy.morphe.youtube.misc.settings.PreferenceScreen
 import io.github.nexalloy.patch
 
@@ -20,6 +23,7 @@ val LiveChatTranslate = patch(
     description = "Adds an option to translate live chat and live chat replay messages.",
 ) {
     dependsOn(
+        renderNextTextPatch,
         lithoSpannableStringPatch,
         // Shows the translation in the chat rows that are already on screen.
         lithoRelayoutPatch,
@@ -62,4 +66,7 @@ val LiveChatTranslate = patch(
 
     // Chat rows are Litho texts, which are replaced when created and when reused.
     hookLithoSpannableString(LiveChatTranslatePatch::onLithoTextLoaded)
+    installRenderNext("livechat") {
+        hookRenderNextSpannableString(LiveChatTranslatePatch::onLithoTextLoaded)
+    }
 }

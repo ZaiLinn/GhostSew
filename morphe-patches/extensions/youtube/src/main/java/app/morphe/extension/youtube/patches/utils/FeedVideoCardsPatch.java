@@ -7,6 +7,7 @@
 
 package app.morphe.extension.youtube.patches.utils;
 
+import app.morphe.extension.youtube.patches.dearrow.DeArrowTitleIcon;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
@@ -1065,7 +1066,7 @@ public final class FeedVideoCardsPatch {
         for (CharSequence text : ElementHostsPatch.getTexts(host)) {
             if (text != null) {
                 // The titles of the video are known without the DeArrow icon.
-                String item = normalizeText(text);
+                String item = normalizeText(DeArrowTitleIcon.removeIcon(text));
                 if (isVideoText(item) && !texts.contains(item)) {
                     texts.add(item);
                 }

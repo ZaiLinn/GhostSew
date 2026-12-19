@@ -15,15 +15,20 @@ import android.text.Spannable;
 import android.text.Spanned;
 import android.text.style.ClickableSpan;
 import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewGroup;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.Set;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.patches.ElementHostsPatch;
 import app.morphe.extension.shared.patches.LithoRelayoutPatch;
 import app.morphe.extension.shared.ui.IconSpan;
 import app.morphe.extension.youtube.settings.Settings;
@@ -31,13 +36,14 @@ import app.morphe.extension.youtube.settings.Settings;
 /**
  * Shows the DeArrow icon before the titles submitted to DeArrow,
  * so they can be told apart from the titles of the uploader. The icon is also shown before the title
- * of a video whose thumbnail is replaced with its DeArrow thumbnail, where titles are replaced.
+ * of a video whose thumbnail is replaced with its DeArrow thumbnail or a still capture,
+ * where titles are replaced.
  * <p>
  * The icon is the DeArrow icon of the settings, tinted with the color of the title
  * so it matches the theme.
  * <p>
  * Tapping the icon shows the original title and thumbnail of the video instead, with a faded icon,
- * and tapping it again shows the DeArrow title and thumbnail. If only the thumbnail is from DeArrow,
+ * and tapping it again shows the DeArrow title and thumbnail. If only the thumbnail is replaced,
  * then only the thumbnail is changed.
  */
 public final class DeArrowTitleIcon {
@@ -45,9 +51,14 @@ public final class DeArrowTitleIcon {
     private static final boolean SHOW_ICON = DeArrowPatch.DeArrowTitlesAvailability.usingDeArrowTitlesAnywhere()
             && Settings.DEARROW_TITLES_ICON.get();
 
-    private static final boolean SHOW_THUMBNAIL_ICON =
-            DeArrowPatch.DeArrowThumbnailsAvailability.usingDeArrowThumbnailsAnywhere()
-                    && Settings.DEARROW_TITLES_ICON.get();
+    private static final boolean SHOW_THUMBNAIL_ICON = DeArrowPatch.replacesThumbnailsAnywhere()
+            && Settings.DEARROW_TITLES_ICON.get();
+
+    /**
+     * If the DeArrow thumbnails must be fetched to know if the icon is shown for a thumbnail.
+     */
+    private static final boolean FETCH_THUMBNAILS = SHOW_THUMBNAIL_ICON
+            && DeArrowPatch.DeArrowThumbnailsAvailability.usingDeArrowThumbnailsAnywhere();
 
     /**
      * Bullseye character that the icon is drawn over. The text of the title is not used to find the icon,
@@ -64,7 +75,7 @@ public final class DeArrowTitleIcon {
      * Icon of the DeArrow settings, or null if not loaded.
      * Each icon span draws its own copy, so the icons of different titles can have different opacities.
      */
-    private static final Drawable ICON = ResourceUtils.getDrawable("morphe_settings_screen_02_dearrow_bold");
+    private static final Drawable ICON = ResourceUtils.getDrawable("morphe_settings_screen_dearrow_bold");
 
     /**
      * Size of the icon relative to the text size.
@@ -97,6 +108,29 @@ public final class DeArrowTitleIcon {
     private static final Set<String> originalBrandingVideoIds = Collections.newSetFromMap(
             Collections.synchronizedMap(Utils.createSizeRestrictedMap(1000)));
 
+    /**
+     * Tap of the icon of a RenderNext text, taken until it is released in the icon or moved out of it.
+     * Used only on the main thread.
+     */
+    private static final class RenderNextIconTap {
+        @Nullable
+        WeakReference<View> viewRef;
+        @Nullable
+        ClickableSpan span;
+        float centerX;
+        float centerY;
+        float radius;
+        float downX;
+        float downY;
+
+        void reset() {
+            viewRef = null;
+            span = null;
+        }
+    }
+
+    private static final RenderNextIconTap renderNextIconTap = new RenderNextIconTap();
+
     private DeArrowTitleIcon() {
     }
 
@@ -119,10 +153,10 @@ public final class DeArrowTitleIcon {
      * Does not start fetching the DeArrow thumbnail. Can be called on any thread.
      *
      * @return If the icon is shown before the title of the video because its thumbnail
-     *         is replaced with its DeArrow thumbnail for the current navigation.
+     *         is replaced with its DeArrow thumbnail or a still capture for the current navigation.
      */
     public static boolean isShownForThumbnail(String videoId) {
-        return SHOW_THUMBNAIL_ICON && DeArrowPatch.showsDeArrowThumbnailForCurrentNavigation(videoId);
+        return SHOW_THUMBNAIL_ICON && DeArrowPatch.replacesThumbnailForCurrentNavigation(videoId);
     }
 
     /**
@@ -130,7 +164,7 @@ public final class DeArrowTitleIcon {
      * so it's known if the icon is shown when the title is shown. Must be called off the main thread.
      */
     public static void fetchThumbnailIfNeeded(String videoId) {
-        if (SHOW_THUMBNAIL_ICON) {
+        if (FETCH_THUMBNAILS) {
             DeArrowBrandingRequest.fetchThumbnailTime(videoId, DeArrowPatch.DEARROW_BRANDING_TIMEOUT_MILLISECONDS);
         }
     }
@@ -215,11 +249,133 @@ public final class DeArrowTitleIcon {
     }
 
     /**
+     * Injection point. Called for each touch of a RenderNext view group, before its children.
+     * <p>
+     * RenderNext draws its texts as paint units and handles touches itself, so the tap of the icon
+     * is detected here instead of {@link #iconTouchEvent}. A touch in the touch area around the icon
+     * is taken, and the icon is tapped when the touch is released there, so the video is not opened.
+     *
+     * @return If the touch is taken.
+     */
+    public static boolean onRenderNextTouch(ViewGroup host, MotionEvent event) {
+        if (!SHOW_ICON && !SHOW_THUMBNAIL_ICON) {
+            return false;
+        }
+
+        try {
+            final int action = event.getActionMasked();
+            if (renderNextIconTap.span == null) {
+                if (action == MotionEvent.ACTION_DOWN) {
+                    findIconTap(host, host, event);
+                }
+                return renderNextIconTap.span != null;
+            }
+
+            if (action == MotionEvent.ACTION_UP) {
+                ClickableSpan span = renderNextIconTap.span;
+                View view = renderNextIconTap.viewRef == null ? null : renderNextIconTap.viewRef.get();
+                boolean tapped = view != null
+                        && Math.abs(event.getX() - renderNextIconTap.centerX) <= renderNextIconTap.radius
+                        && Math.abs(event.getY() - renderNextIconTap.centerY) <= renderNextIconTap.radius;
+                renderNextIconTap.reset();
+                if (tapped) {
+                    span.onClick(view);
+                }
+                return true;
+            }
+            if (action == MotionEvent.ACTION_CANCEL) {
+                renderNextIconTap.reset();
+                return true;
+            }
+            if (action == MotionEvent.ACTION_MOVE) {
+                final float dx = event.getRawX() - renderNextIconTap.downX;
+                final float dy = event.getRawY() - renderNextIconTap.downY;
+                final int slop = ViewConfiguration.get(host.getContext()).getScaledTouchSlop();
+                if (dx * dx + dy * dy > slop * slop) {
+                    renderNextIconTap.reset();
+                    return false;
+                }
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "onRenderNextTouch failure", ex);
+            renderNextIconTap.reset();
+        }
+        return renderNextIconTap.span != null;
+    }
+
+    /**
+     * Finds the icon tapped by the touch, in the texts drawn by the view and its children.
+     * The center and touch area of the icon are calculated like in {@link #iconTouchEvent}.
+     */
+    private static boolean findIconTap(ViewGroup host, View view, MotionEvent event) {
+        if (view.getVisibility() != View.VISIBLE) {
+            return false;
+        }
+
+        for (ElementHostsPatch.DrawnText drawnText : ElementHostsPatch.getDrawnTexts(view)) {
+            Layout layout = ElementHostsPatch.getTextLayout(drawnText.unit());
+            if (layout == null || !hasIcon(layout.getText())) {
+                continue;
+            }
+
+            Rect bounds = new Rect(drawnText.bounds());
+            if (view != host) {
+                host.offsetDescendantRectToMyCoords(view, bounds);
+            }
+            final float iconStart = layout.getPrimaryHorizontal(0);
+            final float iconEnd = layout.getPrimaryHorizontal(ICON_PLACEHOLDER.length());
+            Paint.FontMetrics metrics = layout.getPaint().getFontMetrics();
+            // Same center as the icon is drawn with.
+            final float centerX = bounds.left + (iconStart + iconEnd) / 2;
+            final float centerY = bounds.top + layout.getLineBaseline(0) + (metrics.ascent + metrics.descent) / 2;
+            final float touchRadius = Math.abs(iconEnd - iconStart) * ICON_TOUCH_SIZE / 2;
+
+            if (Math.abs(event.getX() - centerX) > touchRadius
+                    || Math.abs(event.getY() - centerY) > touchRadius) {
+                continue;
+            }
+
+            Spanned spanned = (Spanned) layout.getText();
+            for (ClickableSpan span : spanned.getSpans(
+                    0, ICON_PLACEHOLDER.length() + ICON_SEPARATOR.length(), ClickableSpan.class)) {
+                if (spanned.getSpanStart(span) == 0) {
+                    renderNextIconTap.viewRef = new WeakReference<>(host);
+                    renderNextIconTap.span = span;
+                    renderNextIconTap.centerX = centerX;
+                    renderNextIconTap.centerY = centerY;
+                    renderNextIconTap.radius = touchRadius;
+                    renderNextIconTap.downX = event.getRawX();
+                    renderNextIconTap.downY = event.getRawY();
+                    return true;
+                }
+            }
+        }
+
+        if (view instanceof ViewGroup group) {
+            for (int i = 0, count = group.getChildCount(); i < count; i++) {
+                if (findIconTap(host, group.getChildAt(i), event)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * @return If the text starts with the icon added by this class.
      */
     public static boolean hasIcon(@Nullable CharSequence text) {
         return text instanceof Spanned spanned && Utils.isNotEmpty(spanned)
                 && spanned.getSpans(0, 1, IconSpan.class).length > 0;
+    }
+
+    /**
+     * @return The text without the icon added by this class, such as to match the text with the titles of the video.
+     */
+    public static CharSequence removeIcon(CharSequence text) {
+        return hasIcon(text)
+                ? text.subSequence(Math.min(text.length(), ICON_PLACEHOLDER.length() + ICON_SEPARATOR.length()), text.length())
+                : text;
     }
 
     /**

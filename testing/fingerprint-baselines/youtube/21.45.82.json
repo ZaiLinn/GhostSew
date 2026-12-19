@@ -148,8 +148,35 @@
     "io.github.nexalloy.morphe.shared.misc.downloads.FormatStreamXtagsMethod": [
       "Lallc;->C()Ljava/lang/String;"
     ],
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideBeginRequest": [
+      "Lhbh;->b()V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideClearRequest": [
+      "Lhbh;->c()V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideImageModel": [
+      "Lgpz;->A:Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideRequestBuilderIntoFingerprint": [
+      "Lgpz;->q(Lhby;Lhbl;Lhbe;Ljava/util/concurrent/Executor;)V"
+    ],
     "io.github.nexalloy.morphe.shared.misc.glide.GlideRequestBuilderLoadGenericFingerprint": [
       "Lgpz;->k(Ljava/lang/Object;)Lgpz;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideRequestTrackerClearAndRemoveFingerprint": [
+      "Lhat;->a(Lhbh;)Z"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideRequestTrackerToStringFingerprint": [
+      "Lhat;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideSingleRequestBeginFingerprint": [
+      "Lhbn;->b()V"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideTargetView": [
+      "Lhca;->a:Landroid/view/View;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideViewTargetGetRequestFingerprint": [
+      "Lhca;->d()Lhbh;"
     ],
     "io.github.nexalloy.morphe.shared.misc.initialization.GlobalConfigGroupFingerprint": [
       "Lalpy;->a(Lalqj;Lbhbw;Laqjw;)V"
@@ -1403,6 +1430,21 @@
     ],
     "io.github.nexalloy.morphe.youtube.layout.captions.language.TracksManagerVideoIdField": [
       "Latao;->d:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.dearrow.ImagePaintUnitLoadImageFingerprint": [
+      "Lyjn;->e(Landroid/content/Context;Lbsjn;Z)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.dearrow.LithoTextDrawableOnTouchEventFingerprint": [
+      "Lhtm;->d(Landroid/view/MotionEvent;Landroid/view/View;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.dearrow.LithoTextDrawableShouldHandleTouchEventFingerprint": [
+      "Lhtm;->e(Landroid/view/MotionEvent;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.dearrow.LoadedImageSource": [
+      "Lyjn;->d:Lbsjn;"
+    ],
+    "io.github.nexalloy.morphe.youtube.layout.dearrow.TargetPaintUnit": [
+      "Lyjo;->k:Lyjn;"
     ],
     "io.github.nexalloy.morphe.youtube.layout.disableupdates.CronetHeaderFingerprint": [
       "Lbyaj;->a(Ljava/lang/String;Ljava/lang/String;)V"
