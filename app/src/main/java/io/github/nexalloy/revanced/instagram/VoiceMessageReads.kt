@@ -36,22 +36,31 @@ internal class IgxVoiceReads private constructor(
     private val mediaField: Field,
     private val viewModeField: Field,
     private val mediaTreeRead: Method,
-    private val audioModelStep: Method,
-    private val audioSourceField: Field,
+    private val audioModelStep: Method?,
+    private val audioSourceField: Field?,
     private val audioSourceGetter: Method,
 ) {
     companion object {
         fun resolve(loader: ClassLoader): IgxVoiceReads {
-            val messageClass = IgxReflect.clazz(loader, IGX_VOICE_MESSAGE_CLASS)
+            val modern = loader.isInstagram459
+            val messageClass = IgxReflect.clazz(loader, if (modern) "X.02Pk" else IGX_VOICE_MESSAGE_CLASS)
             // X.02wO.A0L -> X.07Qx, the voice media (verified in the player's reads on 457).
             val voiceMediaField = IgxReflect.field(messageClass, "A0L")
             val voiceMediaClass = voiceMediaField.type
             // X.07Qx.A02 -> Media, and X.07Qx.A0D -> the view_mode string the parser kept.
-            val mediaClass = IgxReflect.clazz(loader, "com.instagram.feed.media.Media")
+            val mediaClass = IgxReflect.clazz(loader, if (modern) MEDIA_459 else "com.instagram.feed.media.Media")
             val mediaField = IgxReflect.field(voiceMediaClass, "A02")
             require(mediaClass.isAssignableFrom(mediaField.type)) { "voice media's media field is ${mediaField.type}" }
             val viewModeField = IgxReflect.field(voiceMediaClass, "A0D")
             require(viewModeField.type == String::class.java) { "voice media's view mode field is ${viewModeField.type}" }
+            if (modern) {
+                // 459 exposes AudioInfoIntf directly under the media's audio key.
+                val audio = loader.loadClass("com.instagram.api.schemas.AudioInfoIntf")
+                return IgxVoiceReads(
+                    messageClass, voiceMediaField, mediaField, viewModeField,
+                    mediaClass.igGetter("ATW"), null, null, IgxReflect.method(audio, "B65"),
+                )
+            }
             // Media.ATW(schema, type) reads the Media itself as the audio model tree; X.04hC.A01 turns
             // that tree into the audio model; the audio's source interface has the one address getter.
             val mediaTreeRead = IgxReflect.method(
@@ -91,6 +100,10 @@ internal class IgxVoiceReads private constructor(
         return runCatching {
             val voiceMedia = IgxReflect.get(message, voiceMediaField) ?: return null
             val media = IgxReflect.get(voiceMedia, mediaField) ?: return null
+            if (audioModelStep == null || audioSourceField == null) {
+                val source = mediaTreeRead.readIgField(media, "audio") ?: return null
+                return IgxReflect.invokeOrNull(audioSourceGetter, source) as? String
+            }
             val tree = IgxReflect.invoke(mediaTreeRead, media, IGX_VOICE_AUDIO_SCHEMA, IGX_VOICE_AUDIO_TYPE)
                 ?: return null
             val audio = IgxReflect.invoke(audioModelStep, null, tree) ?: return null

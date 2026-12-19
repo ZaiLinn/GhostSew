@@ -11,9 +11,6 @@ import app.morphe.extension.shared.Logger
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
 
-/** Instagram release the photo-HDR bindings were verified against. */
-internal const val PHOTO_HDR_SUPPORTED_INSTAGRAM_VERSION = "457.0.0.55.73"
-
 /**
  * Instagram's check for keeping Ultra HDR on photos: the one static (UserSession)Z method
  * that ThumbnailPreviewFragment.onResume calls on Android 14+ before putting the window in
@@ -42,7 +39,7 @@ private const val PHOTO_HDR_COLOR_PROVIDER_FIELD = "A03"
 internal object PhotoHdrColorFlag {
     fun install(loader: ClassLoader): Boolean {
         return runCatching {
-            val owner = Class.forName(PHOTO_HDR_COLOR_OWNER_CLASS, false, loader)
+            val owner = Class.forName(if (loader.isInstagram459) "X.0cRz" else PHOTO_HDR_COLOR_OWNER_CLASS, false, loader)
             val providerField = owner.getDeclaredField(PHOTO_HDR_COLOR_PROVIDER_FIELD).apply {
                 isAccessible = true
             }
@@ -87,7 +84,7 @@ internal object PhotoHdrColorFlag {
 
 /**
  * Lets an Ultra HDR photo you post keep its HDR gain map on Android 14 and newer
- * (Instagram 457.0.0.55.73 only). Experimental.
+ * (Instagram 457 and 459). Experimental.
  *
  * An Ultra HDR photo is a JPEG with a gain map beside the picture, which tells an HDR
  * screen how much brighter each part may go. Instagram keeps it only when one of two
@@ -103,12 +100,12 @@ internal object PhotoHdrColorFlag {
 val InstagramKeepHdrOnPhotoUploads = patch(
     name = "Keep HDR on photo uploads",
     description = "Lets an Ultra HDR photo you post keep its HDR gain map on Android 14 and newer. " +
-        "Experimental. (Instagram $PHOTO_HDR_SUPPORTED_INSTAGRAM_VERSION only)",
-    supportedVersions = setOf(PHOTO_HDR_SUPPORTED_INSTAGRAM_VERSION),
+        "Experimental. (Instagram 457 and 459)",
+    supportedVersions = instagramVersions,
 ) {
     // The Ultra HDR gate.
     val gate = runCatching {
-        val gateClass = Class.forName(PHOTO_HDR_GATE_CLASS, false, classLoader)
+        val gateClass = Class.forName(if (installedVersionName == INSTAGRAM_459) "X.0bUM" else PHOTO_HDR_GATE_CLASS, false, classLoader)
         gateClass.declaredMethods.single {
             it.name == PHOTO_HDR_GATE_METHOD && it.returnType == Boolean::class.javaPrimitiveType &&
                 it.parameterCount == 1
@@ -139,5 +136,5 @@ val InstagramKeepHdrOnPhotoUploads = patch(
         }
     }
 
-    Logger.printInfo { "Keep HDR on photo uploads installed (Instagram $PHOTO_HDR_SUPPORTED_INSTAGRAM_VERSION)" }
+    Logger.printInfo { "Keep HDR on photo uploads installed (Instagram $installedVersionName)" }
 }

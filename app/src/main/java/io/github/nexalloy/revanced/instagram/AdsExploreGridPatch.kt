@@ -56,13 +56,13 @@ import java.util.WeakHashMap
 val InstagramHideExploreGrid = patch(
     name = "Hide the Explore grid",
     description = "Empties the grid of posts and reels on the Search tab. Search, recent " +
-        "searches and search results stay. Instagram $SUPPORTED_INSTAGRAM_VERSION only.",
+        "searches and search results stay. Instagram 457 and 459.",
     use = false,
-    supportedVersions = setOf(SUPPORTED_INSTAGRAM_VERSION),
+    supportedVersions = instagramVersions,
 ) {
     // 1. The pages: every page the parser hands back leaves empty, with nothing more behind it.
     val parser = ::explorePageParser.memberOrNull as? Method
-    val pageClass = IgxReflect.classOrNull(classLoader, EXPLORE_PAGE_CLASS)
+    val pageClass = IgxReflect.classOrNull(classLoader, if (installedVersionName == INSTAGRAM_459) "X.09D1" else EXPLORE_PAGE_CLASS)
         ?.takeIf { parser?.returnType?.isAssignableFrom(it) == true }
     val pageFields = pageClass?.let(::explorePageFields)
     if (parser == null || pageClass == null || pageFields == null) {
@@ -121,8 +121,6 @@ val InstagramHideExploreGrid = patch(
     }
 }
 
-/** Instagram release the obfuscated bindings were verified against. */
-private const val SUPPORTED_INSTAGRAM_VERSION = "457.0.0.55.73"
 internal const val EXPLORE_PAGE_CLASS = "X.086M"
 
 /** The Explore fragments' load-more row states, held weakly the way the extension held them. */
@@ -157,7 +155,10 @@ private fun explorePageFields(page: Class<*>): Triple<Field, Field, Field>? =
  */
 internal val explorePageParser = findMethodDirect {
     findMethod {
-        matcher { strings("sectional_items", "session_paging_token") }
+        matcher {
+            name("unsafeParseFromJson")
+            strings("session_paging_token")
+        }
     }.single()
 }
 
@@ -203,10 +204,11 @@ private val exploreRowCheck = findMethodDirect {
  * name held nowhere in a string, so it's fixed here and the patch is version-guarded.
  */
 private val exploreGridAdapterConstructor = findMethodDirect {
+    val modern = isInstagram459
     val state = exploreSetViewType().paramTypeNames.first()
     findMethod {
         matcher {
-            declaredClass("X.0C3c")
+            declaredClass(if (modern) "X.0D8H" else "X.0C3c")
             name("<init>")
         }
     }.filter { it.paramTypeNames.contains(state) }.single()
@@ -218,11 +220,12 @@ private val exploreGridAdapterConstructor = findMethodDirect {
  * scoped hook on the constructor only fires while this method is on the stack.
  */
 private val exploreGridAdapterSite = findMethodDirect {
+    val modern = isInstagram459
     findMethod {
-        matcher { declaredClass("X.0GGz") }
+        matcher { declaredClass(if (modern) "X.0J6m" else "X.0GGz") }
     }.filter { method ->
         method.instructions.orEmpty().any {
-            it.methodRef?.name == "<init>" && it.methodRef?.className == "X.0C3c"
+            it.methodRef?.name == "<init>" && it.methodRef?.className == (if (modern) "X.0D8H" else "X.0C3c")
         }
     }.single()
 }

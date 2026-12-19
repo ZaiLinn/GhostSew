@@ -1,0 +1,51 @@
+package io.github.nexalloy.revanced.instagram
+
+import io.github.nexalloy.activity.defaultSettingsState
+import io.github.nexalloy.activity.forHostVersion
+import io.github.nexalloy.appPatchConfigurations
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.luckypray.dexkit.DexKitBridge
+
+class InstagramCompatibilityTest {
+    @Test fun bothReleasesExposeAllSettings() {
+        val info = appPatchConfigurations.single { it.appName == "Instagram" }
+        for (version in listOf("457.0.0.55.73", "459.1.0.56.68")) {
+            assertEquals(defaultSettingsState(info), defaultSettingsState(info.forHostVersion(version)))
+            assertTrue(InstagramPlaybackQuality.supportsVersion(version))
+        }
+    }
+
+    @Test fun playerAndMediaBindingsOn459() {
+        val apk = File("binaries/com.instagram.android_459.1.0.56.68.apk")
+        assumeTrue(apk.isFile, "Missing Instagram 459.1.0.56.68 base APK")
+        System.loadLibrary("dexkit")
+        DexKitBridge.create(apk.absolutePath).use { bridge ->
+            assertTrue(bridge.isInstagram459)
+            assertEquals("X.02n5", heroVideoSourceValidation(bridge).declaredClassName)
+            assertEquals("LX/05MQ;->A03(LX/0Yfm;Lcom/instagram/common/session/UserSession;LX/02xD;)LX/05t5;",
+                reelsItemConverter(bridge).descriptor)
+            assertEquals("LX/05MQ;->A04(LX/0UyO;)LX/05t5;", reelsFriendsTabPageMaker(bridge).descriptor)
+            assertTrue(explorePageParser(bridge).instructions.any { it.classRef?.name == "X.09D1" })
+            fun method(owner: String, signature: String) {
+                assertTrue(bridge.getClassData(owner)!!.methods.any { it.descriptor.endsWith("->$signature") },
+                    "$owner.$signature")
+            }
+            for (type in listOf(MEDIA_459, "X.02gr")) method(type, "Bu7(I)Ljava/lang/Object;")
+            method(MEDIA_459, "CNx()Ljava/lang/String;")
+            method("X.09dk", "A0Q(Landroid/content/Context;LX/06ym;)Lcom/instagram/model/mediasize/ExtendedImageUrl;")
+            method("com.instagram.api.schemas.AudioInfoIntf", "B65()Ljava/lang/String;")
+            method("com.instagram.model.mediasize.ImageInfo", "BHi()Ljava/util/List;")
+            method("com.instagram.api.schemas.VideoVersionIntf", "Dvd()Ljava/lang/Integer;")
+            method("com.instagram.api.schemas.VideoVersionIntf", "C5x()Ljava/lang/Integer;")
+            method("X.0lFz", "<init>(LX/0lGo;)V")
+            method("X.0Bm4", "A01(Landroid/view/View;)V")
+            method("X.0eXQ", "A08()Z")
+            method("X.0bUM", "A00(Lcom/instagram/common/session/UserSession;)Z")
+            method("X.0KEb", "A00(LX/0KIB;IIZZZ)Ljava/util/HashSet;")
+        }
+    }
+}

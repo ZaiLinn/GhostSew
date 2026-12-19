@@ -219,6 +219,9 @@
     "io.github.nexalloy.revanced.instagram.PhotoLocationPatchKt.photoLocationGalleryItemReader": [
       "Lcom/instagram/common/gallery/Medium;->A0B(Landroid/content/ContentResolver;)[D"
     ],
+    "io.github.nexalloy.revanced.instagram.PlaybackQualityPatchKt.heroVideoSourceValidation": [
+      "LX/04kH;->A03()Landroid/util/Pair;"
+    ],
     "io.github.nexalloy.revanced.instagram.RecentSearchPatchKt.recentSearchCacheAdd": [
       "LX/0C1a;->A04(Ljava/lang/Object;)V"
     ],

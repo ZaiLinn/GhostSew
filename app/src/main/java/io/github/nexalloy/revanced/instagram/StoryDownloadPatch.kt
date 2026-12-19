@@ -30,7 +30,7 @@ val InstagramDownloadStory = patch(
     name = "Download any story",
     description = "Adds a Download row to the menu of anyone's story, saving the story's video at " +
         "its best quality or its photo at the largest size Instagram sent.",
-    supportedVersions = setOf(IGX_SUPPORTED_INSTAGRAM_VERSION),
+    supportedVersions = instagramVersions,
 ) {
     val versionName = installedVersionName
     val bindings = runCatching { IgxStoryBindings.resolve(classLoader) }.getOrElse { t ->
@@ -123,18 +123,19 @@ internal class IgxStoryBindings(
         const val MEDIA_TYPE_PHOTO = 1
 
         fun resolve(loader: ClassLoader): IgxStoryBindings {
-            val helperClass = IgxReflect.clazz(loader, "X.0NnR")
+            val modern = loader.isInstagram459
+            val helperClass = IgxReflect.clazz(loader, if (modern) "X.0naz" else "X.0NnR")
             // Fail-closed: this class is bound by obfuscated name, so verify its original name too.
             val originalName = runCatching {
                 helperClass.getDeclaredField("__redex_internal_original_name")
                     .apply { isAccessible = true }.get(null) as? String
             }.getOrNull()
             require(originalName == "ReelOptionsOverflowHelper") {
-                "X.0NnR is $originalName, not the story menu helper of $IGX_SUPPORTED_INSTAGRAM_VERSION"
+                "Unexpected story helper identity $originalName"
             }
 
             val reelItemClass = IgxReflect.clazz(loader, "com.instagram.model.reels.ReelItem")
-            val mediaClass = IgxReflect.clazz(loader, "com.instagram.feed.media.Media")
+            val mediaClass = IgxReflect.clazz(loader, if (modern) MEDIA_459 else "com.instagram.feed.media.Media")
             val reelItemField = IgxReflect.fieldOfType(helperClass, reelItemClass)
                 ?: throw NoSuchFieldException("story menu helper's ReelItem field")
             // The menu handlers read the current story from A1B. ReelItem also has
@@ -144,14 +145,14 @@ internal class IgxStoryBindings(
 
             // Media's getters are bound by the obfuscated names verified on 457.0.0.55.73; the whole
             // resolve runs inside runCatching, so a renamed getter skips this patch cleanly.
-            val mediaTypeMethod = IgxReflect.method(mediaClass, "A64")
-            val mediaIdMethod = runCatching { IgxReflect.method(mediaClass, "A82") }.getOrNull()
-            val mediaCodeMethod = runCatching { IgxReflect.method(mediaClass, "A72") }.getOrNull()
-            val videoVersionsMethod = IgxReflect.method(mediaClass, "AAM")
+            val mediaTypeMethod = mediaClass.igGetter("A64")
+            val mediaIdMethod = runCatching { IgxReflect.method(mediaClass, if (modern) "CNx" else "A82") }.getOrNull()
+            val mediaCodeMethod = runCatching { mediaClass.igGetter("A72") }.getOrNull()
+            val videoVersionsMethod = mediaClass.igGetter("AAM")
             val videoVersionClass = IgxReflect.clazz(loader, "com.instagram.api.schemas.VideoVersionIntf")
             val videoUrlMethod = videoVersionClass.getDeclaredMethod("getUrl").apply { isAccessible = true }
-            val videoWidthMethod = videoVersionClass.getDeclaredMethod("E8l").apply { isAccessible = true }
-            val videoHeightMethod = videoVersionClass.getDeclaredMethod("CHg").apply { isAccessible = true }
+            val videoWidthMethod = videoVersionClass.getDeclaredMethod(if (modern) "Dvd" else "E8l").apply { isAccessible = true }
+            val videoHeightMethod = videoVersionClass.getDeclaredMethod(if (modern) "C5x" else "CHg").apply { isAccessible = true }
 
             fun statics(): List<Method> = helperClass.declaredMethods.filter {
                 Modifier.isStatic(it.modifiers)
@@ -208,7 +209,7 @@ internal fun igxSaveStory(bindings: IgxStoryBindings, helper: Any, context: Cont
     val reelItem = IgxReflect.get(helper, bindings.reelItemField) ?: return false
     val media = IgxReflect.get(reelItem, bindings.reelItemMediaField) ?: return false
     val baseName = igxStoryBaseName(bindings, media)
-    val type = IgxReflect.invokeOrNull(bindings.mediaTypeMethod, media) as? Int
+    val type = bindings.mediaTypeMethod.readIgField(media, "media_type") as? Int
     if (type == null || type != IgxStoryBindings.MEDIA_TYPE_PHOTO) {
         igxBestVideoUrl(bindings, media)?.let { url ->
             IgxMediaSaver.enqueue(
@@ -220,7 +221,7 @@ internal fun igxSaveStory(bindings: IgxStoryBindings, helper: Any, context: Cont
             return true
         }
     }
-    val imageInfo = IgxReflect.invokeOrNull(bindings.imageBindings.mediaImageInfoMethod, media)
+    val imageInfo = bindings.imageBindings.mediaImageInfoMethod.readIgField(media, "image_versions2")
     val candidates = igxImageCandidatesOfInfo(bindings.imageBindings, imageInfo)
     val best = igxBestImage(bindings.imageBindings, candidates)
     if (best != null) {
@@ -239,14 +240,14 @@ internal fun igxSaveStory(bindings: IgxStoryBindings, helper: Any, context: Cont
 private fun igxStoryBaseName(bindings: IgxStoryBindings, media: Any): String {
     val id = bindings.mediaIdMethod?.let { IgxReflect.invokeOrNull(it, media) as? String }
     if (!id.isNullOrBlank()) return id.substringBefore('_')
-    val code = bindings.mediaCodeMethod?.let { IgxReflect.invokeOrNull(it, media) as? String }
+    val code = bindings.mediaCodeMethod?.readIgField(media, "code") as? String
     if (!code.isNullOrBlank()) return code
     return "story"
 }
 
 /** The story's video at the largest listed resolution, on Meta's media servers only. */
 private fun igxBestVideoUrl(bindings: IgxStoryBindings, media: Any): java.net.URI? {
-    val versions = IgxReflect.invokeOrNull(bindings.videoVersionsMethod, media) as? Iterable<*> ?: return null
+    val versions = bindings.videoVersionsMethod.readIgField(media, "video_versions") as? Iterable<*> ?: return null
     var best: java.net.URI? = null
     var bestArea = -1L
     for (version in versions) {

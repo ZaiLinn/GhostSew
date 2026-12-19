@@ -21,13 +21,6 @@ import java.lang.reflect.Method
 import java.net.HttpURLConnection
 import java.net.URI
 
-/**
- * Instagram release the obfuscated bindings of this port were verified against. Every class or member
- * bound by name below was resolved against this exact build with a local dex inspection of
- * Instagram_457.0.0.55.73.apks; a different build must skip installation cleanly.
- */
-internal const val IGX_SUPPORTED_INSTAGRAM_VERSION = "457.0.0.55.73"
-
 /** True when [rawUrl] is an https URL on Meta's media servers, the only host the saver accepts. */
 internal fun igxIsMetaMediaUrl(rawUrl: String?): Boolean {
     if (rawUrl.isNullOrBlank()) return false

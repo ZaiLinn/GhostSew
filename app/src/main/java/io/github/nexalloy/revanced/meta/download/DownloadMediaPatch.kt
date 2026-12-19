@@ -1,5 +1,10 @@
 package io.github.nexalloy.revanced.meta.download
 
+import io.github.nexalloy.revanced.instagram.instagramVersions
+import io.github.nexalloy.revanced.instagram.isInstagram459
+import io.github.nexalloy.revanced.instagram.MEDIA_459
+import io.github.nexalloy.revanced.instagram.igGetter
+import io.github.nexalloy.revanced.instagram.readIgField
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
@@ -28,13 +33,13 @@ import java.util.concurrent.atomic.AtomicInteger
  * downloading the highest-resolution image or progressive MP4 video (including active carousel
  * slides) in the background and publishing it to MediaStore.
  *
- * Obfuscated X.* and Media member bindings are locked to [SUPPORTED_INSTAGRAM_VERSION] and
+ * Obfuscated X.* and Media member bindings are locked to [instagramVersions] and
  * resolved fail-closed up front so an incompatible build skips installation cleanly.
  */
 val DownloadMedia = patch(
     name = "Download media",
-    description = "Add a Download option to the feed post menu (Instagram $SUPPORTED_INSTAGRAM_VERSION only).",
-    supportedVersions = setOf(SUPPORTED_INSTAGRAM_VERSION),
+    description = "Add a Download option to the feed post menu (Instagram 457 and 459).",
+    supportedVersions = instagramVersions,
 ) {
     val bindings = try {
         SheetAndMediaBindings.resolve(classLoader)
@@ -77,11 +82,8 @@ val DownloadMedia = patch(
         }
     }
 
-    Logger.printInfo { "Download media installed (Instagram $SUPPORTED_INSTAGRAM_VERSION)" }
+    Logger.printInfo { "Download media installed (Instagram $installedVersionName)" }
 }
-
-/** Instagram release the obfuscated X.* and Media bindings were verified against. */
-private const val SUPPORTED_INSTAGRAM_VERSION = "457.0.0.55.73"
 
 private const val OVERFLOW_HELPER_CLASS = "X.03Qf"
 private const val SHEET_BUILDER_CLASS = "X.0Zwh"
@@ -195,7 +197,7 @@ private class SheetAndMediaBindings(
     }
 
     fun resolveDownloadTarget(rootMedia: Any, carouselIndex: Int, helper: Any): DownloadTarget? {
-        val carouselItems = (invokeUnwrapped(mediaCarouselMethod, rootMedia) as? List<*>)
+        val carouselItems = (mediaCarouselMethod.readIgField(rootMedia, "carousel_media") as? List<*>)
             ?.filterNotNull()
         val activeMedia = if (!carouselItems.isNullOrEmpty()) {
             carouselItems[carouselIndex.coerceIn(0, carouselItems.lastIndex)]
@@ -207,11 +209,11 @@ private class SheetAndMediaBindings(
             .getOrNull()
             ?.substringBefore('_')
             ?.takeIf { it.isNotBlank() }
-            ?: runCatching { invokeUnwrapped(mediaCodeMethod, activeMedia) as? String }
+            ?: runCatching { mediaCodeMethod.readIgField(activeMedia, "code") as? String }
                 .getOrNull()
                 ?.takeIf { it.isNotBlank() }
 
-        val mediaType = invokeUnwrapped(mediaTypeMethod, activeMedia) as? Int
+        val mediaType = mediaTypeMethod.readIgField(activeMedia, "media_type") as? Int
         if (mediaType != MEDIA_TYPE_PHOTO) {
             bestVideoUri(activeMedia)?.let { videoUri ->
                 return DownloadTarget(videoUri, mediaId, isVideo = true)
@@ -232,7 +234,7 @@ private class SheetAndMediaBindings(
                         it.type.name == "com.instagram.common.session.UserSession"
                     }.apply { isAccessible = true }
                     val session = sessionField.get(helper)
-                    val authClass = Class.forName("X.02uq", false, helper.javaClass.classLoader)
+                    val authClass = Class.forName(if (mediaIdMethod.declaringClass.name == MEDIA_459) "X.02wn" else "X.02uq", false, helper.javaClass.classLoader)
                     val factory = authClass.declaredMethods.single {
                         it.name == "A00" && it.parameterCount == 1 && it.returnType == authClass &&
                             it.parameterTypes[0].isInstance(session)
@@ -249,13 +251,13 @@ private class SheetAndMediaBindings(
     }
 
     private fun originalArea(media: Any): Pair<Int, Int> {
-        val w = (invokeUnwrapped(mediaOriginalWidthMethod, media) as? Int) ?: -1
-        val h = (invokeUnwrapped(mediaOriginalHeightMethod, media) as? Int) ?: -1
+        val w = (mediaOriginalWidthMethod.readIgField(media, "original_width") as? Int) ?: -1
+        val h = (mediaOriginalHeightMethod.readIgField(media, "original_height") as? Int) ?: -1
         return w to h
     }
 
     private fun bestVideoUri(media: Any): URI? {
-        val versions = (invokeUnwrapped(mediaVideoVersionsMethod, media) as? Iterable<*>)
+        val versions = (mediaVideoVersionsMethod.readIgField(media, "video_versions") as? Iterable<*>)
             ?.filterNotNull()
             ?.filter { videoVersionIntfClass.isInstance(it) }
             ?: return null
@@ -291,7 +293,7 @@ private class SheetAndMediaBindings(
         val (origW, origH) = originalArea(media)
         val variants = ArrayList<Any>(8)
 
-        val imageInfo = invokeUnwrapped(mediaImageInfoMethod, media)
+        val imageInfo = mediaImageInfoMethod.readIgField(media, "image_versions2")
         if (imageInfo != null) {
             val candidates = (invokeUnwrapped(imageCandidatesMethod, imageInfo) as? Iterable<*>)
                 ?.filterNotNull()
@@ -352,10 +354,11 @@ private class SheetAndMediaBindings(
 
     companion object {
         fun resolve(loader: ClassLoader): SheetAndMediaBindings {
-            val mediaClass = Class.forName(MEDIA_CLASS, false, loader)
-            val sheetBuilderClass = Class.forName(SHEET_BUILDER_CLASS, false, loader)
-            val overflowHelperClass = Class.forName(OVERFLOW_HELPER_CLASS, false, loader)
-            val buttonItemClass = Class.forName(BUTTON_ITEM_CLASS, false, loader)
+            val modern = loader.isInstagram459
+            val mediaClass = Class.forName(if (modern) MEDIA_459 else MEDIA_CLASS, false, loader)
+            val sheetBuilderClass = Class.forName(if (modern) "X.0lGo" else SHEET_BUILDER_CLASS, false, loader)
+            val overflowHelperClass = Class.forName(if (modern) "X.017d" else OVERFLOW_HELPER_CLASS, false, loader)
+            val buttonItemClass = Class.forName(if (modern) "X.0mMU" else BUTTON_ITEM_CLASS, false, loader)
             val mediaOptionEnumClass = Class.forName(MEDIA_OPTION_ENUM_CLASS, false, loader)
             val imageInfoClass = Class.forName(IMAGE_INFO_CLASS, false, loader)
             val extendedImageUrlClass = Class.forName(EXTENDED_IMAGE_URL_CLASS, false, loader)
@@ -371,7 +374,7 @@ private class SheetAndMediaBindings(
             }?.apply { isAccessible = true }
                 ?: throw NoSuchMethodException("$OVERFLOW_HELPER_CLASS.A08")
 
-            val helperFragmentField = overflowHelperClass.getDeclaredField("A02").apply {
+            val helperFragmentField = overflowHelperClass.getDeclaredField(if (modern) "A05" else "A02").apply {
                 isAccessible = true
             }
             val fragmentGetContextMethod = helperFragmentField.type
@@ -384,14 +387,14 @@ private class SheetAndMediaBindings(
                 String::class.java,
                 Int::class.javaPrimitiveType,
             ).apply { isAccessible = true }
-            val sheetItemsField = sheetBuilderClass.getDeclaredField("A0H").apply {
+            val sheetItemsField = sheetBuilderClass.getDeclaredField(if (modern) "A0I" else "A0H").apply {
                 isAccessible = true
             }
 
             val buttonItemIconField = buttonItemClass.getDeclaredField("A01").apply {
                 isAccessible = true
             }
-            val buttonItemClickField = buttonItemClass.getDeclaredField("A08").apply {
+            val buttonItemClickField = buttonItemClass.getDeclaredField(if (modern) "A07" else "A08").apply {
                 isAccessible = true
             }
 
@@ -402,35 +405,35 @@ private class SheetAndMediaBindings(
                 isAccessible = true
             }
 
-            val mediaCarouselMethod = mediaClass.getDeclaredMethod("A8U").apply {
+            val mediaCarouselMethod = mediaClass.igGetter("A8U").apply {
                 isAccessible = true
             }
-            val mediaVideoVersionsMethod = mediaClass.getDeclaredMethod("AAM").apply {
+            val mediaVideoVersionsMethod = mediaClass.igGetter("AAM").apply {
                 isAccessible = true
             }
-            val mediaImageInfoMethod = mediaClass.getDeclaredMethod("A3C").apply {
+            val mediaImageInfoMethod = mediaClass.igGetter("A3C").apply {
                 isAccessible = true
             }
-            val mediaTypeMethod = mediaClass.getDeclaredMethod("A64").apply {
+            val mediaTypeMethod = mediaClass.igGetter("A64").apply {
                 isAccessible = true
             }
-            val mediaOriginalWidthMethod = mediaClass.getDeclaredMethod("A68").apply {
+            val mediaOriginalWidthMethod = mediaClass.igGetter("A68").apply {
                 isAccessible = true
             }
-            val mediaOriginalHeightMethod = mediaClass.getDeclaredMethod("A66").apply {
+            val mediaOriginalHeightMethod = mediaClass.igGetter("A66").apply {
                 isAccessible = true
             }
-            val mediaIdMethod = mediaClass.getDeclaredMethod("A82").apply {
+            val mediaIdMethod = mediaClass.getDeclaredMethod(if (modern) "CNx" else "A82").apply {
                 isAccessible = true
             }
-            val mediaCodeMethod = mediaClass.getDeclaredMethod("A72").apply {
+            val mediaCodeMethod = mediaClass.igGetter("A72").apply {
                 isAccessible = true
             }
             val mediaFallbackImageField = mediaClass.getDeclaredField("A03").apply {
                 isAccessible = true
             }
 
-            val imageCandidatesMethod = imageInfoClass.getDeclaredMethod("BTg").apply {
+            val imageCandidatesMethod = imageInfoClass.getDeclaredMethod(if (modern) "BHi" else "BTg").apply {
                 isAccessible = true
             }
             val imageUrlMethod = extendedImageUrlClass.getDeclaredMethod("getUrl").apply {
@@ -449,10 +452,10 @@ private class SheetAndMediaBindings(
             val videoUrlMethod = videoVersionIntfClass.getDeclaredMethod("getUrl").apply {
                 isAccessible = true
             }
-            val videoWidthMethod = videoVersionIntfClass.getDeclaredMethod("E8l").apply {
+            val videoWidthMethod = videoVersionIntfClass.getDeclaredMethod(if (modern) "Dvd" else "E8l").apply {
                 isAccessible = true
             }
-            val videoHeightMethod = videoVersionIntfClass.getDeclaredMethod("CHg").apply {
+            val videoHeightMethod = videoVersionIntfClass.getDeclaredMethod(if (modern) "C5x" else "CHg").apply {
                 isAccessible = true
             }
 

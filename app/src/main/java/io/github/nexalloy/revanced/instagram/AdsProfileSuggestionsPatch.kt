@@ -65,9 +65,9 @@ val InstagramHideProfileSuggestions = patch(
     name = "Hide suggested people on profiles",
     description = "Takes Suggested for you, the person-plus button and the header's own row of " +
         "suggested accounts off profiles, and the Suggested for you fetch and Suggested tab off " +
-        "the follow lists. Bios, counts and posts stay. Instagram $SUPPORTED_INSTAGRAM_VERSION only.",
+        "the follow lists. Bios, counts and posts stay. Instagram 457 and 459.",
     use = false,
-    supportedVersions = setOf(SUPPORTED_INSTAGRAM_VERSION),
+    supportedVersions = instagramVersions,
 ) {
     // 1. The action row's inline suggestions: the model's show flag is answered false.
     val rowModelCtor = runCatching { ::profileInlineRowModelConstructor.constructor }.getOrNull()
@@ -144,9 +144,6 @@ val InstagramHideProfileSuggestions = patch(
     }
 }
 
-/** Instagram release the obfuscated bindings were verified against. */
-private const val SUPPORTED_INSTAGRAM_VERSION = "457.0.0.55.73"
-
 /** The action row's model (X.0CnK on 457) builds with twelve arguments, its show flag the ninth. */
 private const val PROFILE_ROW_MODEL_PARAMETER_COUNT = 12
 private const val PROFILE_ROW_MODEL_SHOW_FLAG_INDEX = 8
@@ -178,7 +175,7 @@ private fun profileStandaloneRowType(
             !Modifier.isStatic(it.modifiers) && it.type == Int::class.javaPrimitiveType
         }
         if (intFields.size != 1) return null
-        val collectorInterface = runCatching { loader.loadClass("X.09ot") }.getOrNull() ?: return null
+        val collectorInterface = runCatching { loader.loadClass(if (loader.isInstagram459) "X.0Jmo" else "X.09ot") }.getOrNull() ?: return null
         val rowType = intFields.single().apply { isAccessible = true }.get(constant) as Int
         rowType to collectorInterface
     }.getOrNull()
@@ -215,9 +212,10 @@ private fun hookFollowListGates(): Boolean = runCatching {
  * anything is hooked.
  */
 private val profileInlineRowModelConstructor = findMethodDirect {
+    val modern = isInstagram459
     findMethod {
         matcher {
-            declaredClass("X.0CnK")
+            declaredClass(if (modern) "X.0Clc" else "X.0CnK")
             name("<init>")
             paramCount(PROFILE_ROW_MODEL_PARAMETER_COUNT)
         }
@@ -231,9 +229,10 @@ private val profileInlineRowModelConstructor = findMethodDirect {
  * so the class and the eight-argument void shape are fixed here, version-guarded.
  */
 private val profileActionRowBinder = findMethodDirect {
+    val modern = isInstagram459
     findMethod {
         matcher {
-            declaredClass("X.0CkR")
+            declaredClass(if (modern) "X.0Cie" else "X.0CkR")
             paramCount(8)
             returnType("void")
         }
@@ -274,9 +273,10 @@ internal val profileHeaderRowTypesSetup = findMethodDirect {
  * assignment to the interface before anything is hooked.
  */
 private val profileRowTypeCollectors = findMethodListDirect {
+    val modern = isInstagram459
     val names = findMethod {
         matcher {
-            declaredClass("X.09ot")
+            declaredClass(if (modern) "X.0Jmo" else "X.09ot")
             paramTypes("int")
             returnType("void")
         }

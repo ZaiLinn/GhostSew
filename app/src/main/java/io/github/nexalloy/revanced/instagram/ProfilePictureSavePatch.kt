@@ -25,7 +25,7 @@ val InstagramSaveProfilePicture = patch(
     name = "Save profile picture",
     description = "Adds a Save profile picture row to the menu on someone's profile, saving the " +
         "picture at the largest size Instagram has of it.",
-    supportedVersions = setOf(IGX_SUPPORTED_INSTAGRAM_VERSION),
+    supportedVersions = instagramVersions,
 ) {
     val versionName = installedVersionName
     val bindings = runCatching { IgxProfilePictureBindings.resolve(classLoader) }.getOrElse { t ->
@@ -108,24 +108,25 @@ internal class IgxProfilePictureBindings(
         private val MENU_NAMES = setOf("UserOptionsBottomSheetOverflowHelper", "UserOptionsOverflowHelper")
 
         fun resolve(loader: ClassLoader): IgxProfilePictureBindings {
+            val modern = loader.isInstagram459
             val fragmentClass = IgxReflect.clazz(loader, "com.instagram.profile.fragment.UserDetailFragment")
-            val userClass = IgxReflect.clazz(loader, "com.instagram.user.model.User")
+            val userClass = IgxReflect.clazz(loader, if (modern) "X.02gr" else "com.instagram.user.model.User")
 
             // UserDetailFragment.A1L(User, long, boolean, boolean, boolean): the user-updated callback.
             val boolean = Boolean::class.javaPrimitiveType!!
             val userUpdatedMethod = IgxReflect.method(
-                fragmentClass, "A1L", userClass, Long::class.javaPrimitiveType!!,
+                fragmentClass, if (modern) "A1Y" else "A1L", userClass, Long::class.javaPrimitiveType!!,
                 boolean, boolean, boolean,
             )
 
-            val menuClass = IgxReflect.clazz(loader, "X.0Bts")
+            val menuClass = IgxReflect.clazz(loader, if (modern) "X.0Bm4" else "X.0Bts")
             val menuMethod = IgxReflect.method(menuClass, "A01", View::class.java)
             val menuFragmentField = IgxReflect.field(menuClass, "A07")
             check(menuFragmentField.type == fragmentClass) { "Profile menu fragment type changed" }
 
-            val sheetClass = IgxReflect.clazz(loader, "X.0Zwh")
-            val sheetNameField = IgxReflect.field(sheetClass, "A0G")
-            val sheetPresenterConstructor = IgxReflect.clazz(loader, "X.0Ztd")
+            val sheetClass = IgxReflect.clazz(loader, if (modern) "X.0lGo" else "X.0Zwh")
+            val sheetNameField = IgxReflect.field(sheetClass, if (modern) "A0H" else "A0G")
+            val sheetPresenterConstructor = IgxReflect.clazz(loader, if (modern) "X.0lFz" else "X.0Ztd")
                 .getDeclaredConstructor(sheetClass)
             // A04 creates a listener row with the sheet's standard defaults.
             val addSaveRowMethod = IgxReflect.method(
@@ -137,8 +138,8 @@ internal class IgxProfilePictureBindings(
             // on 457 by the JSON keys their bodies read.
             val fullSizeInfoClass = IgxReflect.clazz(loader, "com.instagram.api.schemas.ProfilePicUrlInfo")
             val shownInfoClass = IgxReflect.clazz(loader, "com.instagram.common.typedurl.ImageUrl")
-            val fullSizeMethod = IgxReflect.method(userClass, "A1D")
-            val shownMethod = IgxReflect.method(userClass, "A1k")
+            val fullSizeMethod = userClass.igGetter("A1D")
+            val shownMethod = userClass.igGetter("A1k")
             fun sizeMethods(infoClass: Class<*>): Triple<Method, Method, Method> = Triple(
                 infoClass.getDeclaredMethod("getUrl").apply { isAccessible = true },
                 infoClass.getDeclaredMethod("getWidth").apply { isAccessible = true },
@@ -191,7 +192,7 @@ internal fun igxSaveProfilePicture(context: android.content.Context, bindings: I
         var bestArea = -1L
         var bestName = "profile"
         for ((method, kind) in listOf(bindings.fullSizeMethod to "full", bindings.shownMethod to "shown")) {
-            val info = IgxReflect.invokeOrNull(method, user) ?: continue
+            val info = method.readIgField(user, if (kind == "full") "hd_profile_pic_url_info" else "profile_pic_url") ?: continue
             val infoType = bindings.urlMethods.keys.firstOrNull { it.isInstance(info) } ?: continue
             val url = IgxReflect.invokeOrNull(bindings.urlMethods[infoType], info) as? String
             if (!igxIsMetaMediaUrl(url)) continue

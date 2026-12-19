@@ -60,15 +60,14 @@ import org.luckypray.dexkit.result.MethodData
  *  - the same settings' ad card types come null, the type of a sheet with no card above the
  *    comments, so the comments open on their own.
  *
- * Pure switch with no UI: on when the patch is (fixed default). Instagram 457.0.0.55.73 only;
- * every binding was verified against that build, so anything else skips whole, logged.
+ * Opt-in on the two reviewed Instagram releases.
  */
 val InstagramHideAds = patch(
     name = "Hide ads in feed and comments",
     description = "Hides sponsored posts, reels, stories and the ad in comments, and leaves " +
-        "no gap where an ad would have been. Instagram 457.0.0.55.73 only.",
+        "no gap where an ad would have been. Instagram 457 and 459.",
     use = false,
-    supportedVersions = setOf(ADS_HIDE_SUPPORTED_VERSION),
+    supportedVersions = instagramVersions,
 ) {
     // --- 1. Instagram's own ad insert ---
     runCatching {
@@ -212,9 +211,6 @@ val InstagramHideAds = patch(
     }.onFailure { Logger.printException { "NexAlloy IG hide ads: comments card half not installed" } }
 }
 
-/** Instagram release every binding of this patch was verified against. */
-private const val ADS_HIDE_SUPPORTED_VERSION = "457.0.0.55.73"
-
 /** The model of a feed item's post, a name Instagram keeps. */
 private const val ADS_HIDE_MEDIA_CLASS = "com.instagram.feed.media.Media"
 
@@ -272,7 +268,10 @@ private val adsHideFeedInjector = findMethodDirect {
  * out.
  */
 private val adsHideFeedItemPost = findFieldDirect {
-    val post = findMethod { matcher { strings(ADS_HIDE_MEDIA_OR_AD, "clips_netego") } }
+    val mediaType = if (isInstagram459) MEDIA_459 else ADS_HIDE_MEDIA_CLASS
+    val post = if (isInstagram459) {
+        getClassData("X.08rj")!!.fields.single { it.name == "A0z" && it.typeName == mediaType }
+    } else findMethod { matcher { strings(ADS_HIDE_MEDIA_OR_AD, "clips_netego") } }
         .mapNotNull { adsHideMediaOrAdField(it) }
         .distinct()
         .singleOrNull()
@@ -280,11 +279,11 @@ private val adsHideFeedItemPost = findFieldDirect {
     val item = post.declaredClass ?: error("the feed item serializer reads its post off nothing")
     val factory = item.methods.filter { method ->
         (method.accessFlags and DexAccessFlags.STATIC) != 0 &&
-            method.paramTypeNames == listOf(ADS_HIDE_MEDIA_CLASS) &&
+            method.paramTypeNames == listOf(mediaType) &&
             method.returnType?.descriptor == item.descriptor
     }.singleOrNull() ?: error("expected one static factory of ${item.name} taking a post")
     val written = factory.instructions.mapNotNull { it.fieldRef }
-        .filter { it.declaredClass?.descriptor == item.descriptor && it.typeName == ADS_HIDE_MEDIA_CLASS }
+        .filter { it.declaredClass?.descriptor == item.descriptor && it.typeName == mediaType }
         .distinct()
     if (written.singleOrNull()?.descriptor != post.descriptor) {
         error("the feed item's factory keeps its post in $written, not $post")
@@ -317,6 +316,7 @@ private val adsHideFeedItemHelper = findMethodDirect {
  * the boolean checks of the same key fall out by their answers.
  */
 private val adsHideMediaAdDetailsGetter = findMethodDirect {
+    if (isInstagram459) return@findMethodDirect getClassData(MEDIA_459)!!.methods.single { it.name == "Bu7" }
     findMethod {
         matcher {
             declaredClass(ADS_HIDE_MEDIA_CLASS)
@@ -486,6 +486,6 @@ private object AdsHideFeedItems {
         }
         val post = runCatching { postField?.get(item) }.getOrNull() ?: return false
         val getter = adDetailsGetter ?: return false
-        return runCatching { getter.invoke(post) != null }.getOrDefault(false)
+        return runCatching { getter.readIgField(post, ADS_HIDE_AD_DETAILS) != null }.getOrDefault(false)
     }
 }

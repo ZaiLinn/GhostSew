@@ -44,9 +44,9 @@ val InstagramHideInboxSuggestions = patch(
     name = "Hide suggested accounts in DMs",
     description = "Takes the Accounts to follow section off the bottom of your messages, and More " +
         "suggestions out of Messages search. Your chats and follow requests stay. " +
-        "Instagram $SUPPORTED_INSTAGRAM_VERSION only.",
+        "Instagram 457 and 459.",
     use = false,
-    supportedVersions = setOf(SUPPORTED_INSTAGRAM_VERSION),
+    supportedVersions = instagramVersions,
 ) {
     // 1. The section builder: an empty units list in, so Accounts to follow isn't built.
     val sectionBuilder = ::inboxSuggestionsSectionBuilder.memberOrNull
@@ -92,9 +92,6 @@ val InstagramHideInboxSuggestions = patch(
     }
 }
 
-/** Instagram release the obfuscated section builder was verified against. */
-private const val SUPPORTED_INSTAGRAM_VERSION = "457.0.0.55.73"
-
 /** The name Instagram's unit of accounts to follow carries (InboxSuggestions.ACCOUNTS_TO_FOLLOW). */
 private const val INBOX_ACCOUNTS_TO_FOLLOW = "suggested_accounts_to_follow"
 
@@ -120,9 +117,10 @@ private fun inboxUnitName(unit: Any): String? = runCatching {
  * closed at the fingerprint instead of touching the wrong method.
  */
 private val inboxSuggestionsSectionBuilder = findMethodDirect {
+    val modern = isInstagram459
     findMethod {
         matcher {
-            declaredClass("X.02Ds")
+            declaredClass(if (modern) "X.07DK" else "X.02Ds")
             paramTypes("java.util.List", "java.lang.String")
             returnType("void")
         }

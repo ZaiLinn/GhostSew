@@ -21,7 +21,7 @@ import io.github.nexalloy.hookMethod
 val InstagramFullResolutionPhotos = patch(
     name = "Full resolution photos",
     description = "Loads feed photos at the largest size Instagram sends instead of one picked for your screen. Uses more data.",
-    supportedVersions = setOf(IGX_SUPPORTED_INSTAGRAM_VERSION),
+    supportedVersions = instagramVersions,
 ) {
     val versionName = installedVersionName
     val bindings = runCatching { IgxFullResBindings.resolve(classLoader) }.getOrElse {
@@ -87,8 +87,9 @@ internal class IgxFullResBindings(
 ) {
     companion object {
         fun resolve(loader: ClassLoader): IgxFullResBindings {
-            val mediaExtKt = IgxReflect.clazz(loader, "com.instagram.feed.media.MediaExtKt")
-            val mediaClass = IgxReflect.clazz(loader, "com.instagram.feed.media.Media")
+            val modern = loader.isInstagram459
+            val mediaExtKt = IgxReflect.clazz(loader, if (modern) "X.09dk" else "com.instagram.feed.media.MediaExtKt")
+            val mediaClass = IgxReflect.clazz(loader, if (modern) MEDIA_459 else "com.instagram.feed.media.Media")
             val imageInfoClass = IgxReflect.clazz(loader, "com.instagram.model.mediasize.ImageInfo")
             val extendedImageUrlClass = IgxReflect.clazz(loader, "com.instagram.model.mediasize.ExtendedImageUrl")
             val contextClass = android.content.Context::class.java
@@ -116,7 +117,7 @@ internal class IgxFullResBindings(
             val imageFallbackField = runCatching {
                 extendedImageUrlClass.getDeclaredField("A01").apply { isAccessible = true }
             }.getOrNull()
-            val mediaImageInfoMethod = IgxReflect.method(mediaClass, "A3C")
+            val mediaImageInfoMethod = mediaClass.igGetter("A3C")
                 .takeIf { it.parameterCount == 0 && it.returnType == imageInfoClass }
                 ?: throw NoSuchMethodException("Media.A3C")
             val mediaFallbackImageField = runCatching {
@@ -147,7 +148,7 @@ internal class IgxFullResBindings(
 internal fun igxImageCandidatesOfMedia(bindings: IgxFullResBindings, media: Any?): List<Any> {
     if (media == null) return emptyList()
     val out = ArrayList<Any>(12)
-    val imageInfo = IgxReflect.invokeOrNull(bindings.mediaImageInfoMethod, media)
+    val imageInfo = bindings.mediaImageInfoMethod.readIgField(media, "image_versions2")
     igxAddCandidates(out, bindings, imageInfo)
     val fallback = bindings.mediaFallbackImageField?.let { IgxReflect.get(media, it) }
     if (fallback != null && bindings.extendedImageUrlClass.isInstance(fallback)) {

@@ -30,7 +30,7 @@ If a patch is missing, check the installed app version. NexAlloy filters version
 | Reddit | `com.reddit.frontpage` | 2026.39.1 |
 | Google Photos | `com.google.android.apps.photos` | — |
 | Gmail | `com.google.android.gm` | 2026.11.09.1019722178.Release |
-| Instagram | `com.instagram.android` | 457.0.0.55.73 |
+| Instagram | `com.instagram.android` | 457.0.0.55.73, 459.1.0.56.68 |
 | Threads | `com.instagram.barcelona` | 450.0.0.51.78 |
 | Facebook | `com.facebook.katana` | 588.0.0.42.55 |
 | LinkedIn | `com.linkedin.android` | 4.1.1278 |
@@ -271,8 +271,10 @@ The advanced quality menu uses the active player's menu for regular videos and S
 - **Redirect paywalled posts to Freedium** automatically opens paywalled Medium posts in Medium's built-in WebView via Freedium mirrors (`freedium-mirror.cfd`, `freedium.cfd`, `freedium.net`) with automatic mirror fallback.
 
 ### Instagram
+
+- **Highest quality for Reels and Explore** keeps the largest resolution in each video codec family for inline DASH streams, preferring higher bitrate on ties. Enabled by default. This can increase data use and buffering. Single-file streams and live manifests stay unchanged.
 - Hide ads
-- Download the active feed photo, carousel slide or video through the post menu (**Download media**, Instagram 457.0.0.55.73).
+- Download the active feed photo, carousel slide or video through the post menu (**Download media**).
 - Photo downloads refresh media information using the current Instagram session and select a higher-resolution signed candidate when available. The reported example was verified at **2048×1184**, compared with the previous 1080×624 preview. Downloads save to `Pictures/Instagram` or `Movies/Instagram` without the system Download Manager.
 - **Instagram: Hide ads in feed and comments** removes sponsored posts, reels, stories and the ad in comments in one switch.
 - **Instagram: Hide Instagram Plus prompts** removes the Meta Plus subscription upsell prompts.
@@ -303,7 +305,7 @@ The advanced quality menu uses the active player's menu for regular videos and S
 - **Instagram: Don't report screenshots** stops the screenshot listeners from reporting what you screenshot.
 - **Instagram: Skip the ad data reminder** dismisses the periodic "ad data" consent prompts without answering them.
 - **Instagram: Lock your messages** rewrites DM notifications to show only "New message" (notification content hiding; biometric chat locking is not available as a runtime hook).
-- The story download, profile picture and call recording bindings were checked offline against Instagram 457.0.0.55.73. Device verification of these fixes is pending.
+- The Instagram bindings were checked offline on both listed versions. Device verification is pending. On 459 the ad data reminder patch covers the evergreen and UCF launchers. The older quick promotion callback is specific to 457.
 
 ### Twitch
 

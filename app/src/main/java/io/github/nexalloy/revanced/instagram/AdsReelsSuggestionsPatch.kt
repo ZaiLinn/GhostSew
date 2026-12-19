@@ -53,9 +53,9 @@ val InstagramHideReelsSuggestions = patch(
     name = "Hide suggested accounts in Reels",
     description = "Leaves out the cards of accounts to follow that Instagram puts between " +
         "reels, and the page of people to follow the Reels friends tab shows when it has no " +
-        "reels. Every reel still plays. Instagram $SUPPORTED_INSTAGRAM_VERSION only.",
+        "reels. Every reel still plays. Instagram 457 and 459.",
     use = false,
-    supportedVersions = setOf(SUPPORTED_INSTAGRAM_VERSION),
+    supportedVersions = instagramVersions,
 ) {
     // 1. The converter: every return passes through the same filter the build-time patch
     //    injected at each of them.
@@ -84,9 +84,6 @@ val InstagramHideReelsSuggestions = patch(
         Logger.printInfo { "NexAlloy IG reels suggestions: filtering the friends tab page maker" }
     }
 }
-
-/** Instagram release the obfuscated bindings were verified against. */
-private const val SUPPORTED_INSTAGRAM_VERSION = "457.0.0.55.73"
 
 /** The clips item kinds of a card of accounts or creators to follow (ReelsSuggestions.KINDS). */
 private val REELS_SUGGESTED_KINDS = setOf(
@@ -162,7 +159,7 @@ private fun reelsItemKind(item: Any): String? {
 
 /** The netego unit type of a NETEGO item, read through its combined dict, or null. */
 private fun reelsNetegoType(item: Any): String? = runCatching {
-    val dict = item.javaClass.getMethod(REELS_ITEM_COMBINED_GETTER).apply { isAccessible = true }
+    val dict = item.javaClass.getMethod(if (item.javaClass.name == "X.05t5") "A0E" else REELS_ITEM_COMBINED_GETTER).apply { isAccessible = true }
         .invoke(item) ?: return null
     val type = dict.javaClass.getDeclaredField(REELS_NETEGO_TYPE_FIELD)
         .apply { isAccessible = true }.get(dict)
@@ -173,12 +170,13 @@ private fun reelsNetegoType(item: Any): String? = runCatching {
 
 /** The 457 converter that turns a server item into a Reels item. */
 internal val reelsItemConverter = findMethodDirect {
+    val modern = isInstagram459
     findMethod {
         matcher {
-            declaredClass("X.05ZB")
-            name("A04")
-            paramTypes("X.0Hpp", "com.instagram.common.session.UserSession", "X.06eQ")
-            returnType("X.075A")
+            declaredClass(if (modern) "X.05MQ" else "X.05ZB")
+            name(if (modern) "A03" else "A04")
+            paramTypes(if (modern) "X.0Yfm" else "X.0Hpp", "com.instagram.common.session.UserSession", if (modern) "X.02xD" else "X.06eQ")
+            returnType(if (modern) "X.05t5" else "X.075A")
             accessFlags(AccessFlags.STATIC)
         }
     }.single()
@@ -186,12 +184,13 @@ internal val reelsItemConverter = findMethodDirect {
 
 /** The 457 friends tab's fallback page of suggested accounts. */
 internal val reelsFriendsTabPageMaker = findMethodDirect {
+    val modern = isInstagram459
     findMethod {
         matcher {
-            declaredClass("X.05ZB")
-            name("A05")
-            paramTypes("X.0c8n")
-            returnType("X.075A")
+            declaredClass(if (modern) "X.05MQ" else "X.05ZB")
+            name(if (modern) "A04" else "A05")
+            paramTypes(if (modern) "X.0UyO" else "X.0c8n")
+            returnType(if (modern) "X.05t5" else "X.075A")
             accessFlags(AccessFlags.STATIC)
         }
     }.single()

@@ -11,9 +11,6 @@ import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
 import java.util.HashSet
 
-/** Instagram release the encoder-search bindings were verified against. */
-internal const val VIDEO_HDR_SUPPORTED_INSTAGRAM_VERSION = "457.0.0.55.73"
-
 /** The encoder search on the arm64 build; the x86_64 build has the same shape in [VIDEO_HDR_SEARCH_X86]. */
 private const val VIDEO_HDR_SEARCH_ARM64 = "X.0KCB"
 private const val VIDEO_HDR_SEARCH_X86 = "X.0KEq"
@@ -24,7 +21,7 @@ private const val VIDEO_HDR_CANDIDATE = "X.0KEo"
 /**
  * Marks every encoder candidate Instagram's upload encoder search would mark SDR as
  * keeping HLG, so an HDR video you post is encoded in HDR on Android 13 and newer, on
- * phones where Instagram would make it SDR (Instagram 457.0.0.55.73 only).
+ * phones where Instagram would make it SDR (Instagram 457 and 459).
  *
  * Before Instagram uploads a video it re-encodes it, and for an HDR source (HLG, or PQ on
  * Android 10+) it asks for a 10-bit HEVC encoder that keeps HLG. Instagram's search marks a
@@ -37,11 +34,11 @@ private const val VIDEO_HDR_CANDIDATE = "X.0KEo"
 val InstagramKeepHdrOnVideoUploads = patch(
     name = "Keep HDR on video uploads",
     description = "Encodes an HDR video you post in HDR on Android 13 and newer, on phones where Instagram " +
-        "would make it SDR. Experimental. (Instagram $VIDEO_HDR_SUPPORTED_INSTAGRAM_VERSION only)",
-    supportedVersions = setOf(VIDEO_HDR_SUPPORTED_INSTAGRAM_VERSION),
+        "would make it SDR. Experimental. (Instagram 457 and 459)",
+    supportedVersions = instagramVersions,
 ) {
     val candidateInit = runCatching {
-        val candidateClass = Class.forName(VIDEO_HDR_CANDIDATE, false, classLoader)
+        val candidateClass = Class.forName(if (installedVersionName == INSTAGRAM_459) "X.0KIF" else VIDEO_HDR_CANDIDATE, false, classLoader)
         candidateClass.declaredConstructors.single { it.parameterCount == 6 }.apply {
             isAccessible = true
         }
@@ -51,7 +48,7 @@ val InstagramKeepHdrOnVideoUploads = patch(
     }
 
     var searchesHooked = 0
-    for (searchClassName in listOf(VIDEO_HDR_SEARCH_ARM64, VIDEO_HDR_SEARCH_X86)) {
+    for (searchClassName in if (installedVersionName == INSTAGRAM_459) listOf("X.0KEb") else listOf(VIDEO_HDR_SEARCH_ARM64, VIDEO_HDR_SEARCH_X86)) {
         runCatching {
             val searchClass = Class.forName(searchClassName, false, classLoader)
             val search = searchClass.declaredMethods.single {
@@ -96,7 +93,7 @@ val InstagramKeepHdrOnVideoUploads = patch(
         }
     }
 
-    Logger.printInfo { "Keep HDR on video uploads installed ($searchesHooked searches, Instagram $VIDEO_HDR_SUPPORTED_INSTAGRAM_VERSION)" }
+    Logger.printInfo { "Keep HDR on video uploads installed ($searchesHooked searches, Instagram $installedVersionName)" }
 }
 
 /** Whether the current search on this thread asked for an encoder that keeps HLG. */

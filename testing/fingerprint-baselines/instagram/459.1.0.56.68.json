@@ -1,0 +1,354 @@
+{
+  "app": "instagram",
+  "checks": {
+    "io.github.nexalloy.revanced.instagram.AdsExploreGridPatchKt.exploreGridAdapterConstructor": [
+      "LX/0D8H;-><init>(Landroid/content/Context;LX/0KzW;LX/062m;LX/0hbt;Lcom/instagram/common/session/UserSession;LX/0I5D;LX/0I5F;LX/03l6;LX/0oo1;LX/1UAD;LX/0Qr4;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;IZZZ)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsExploreGridPatchKt.exploreGridAdapterSite": [
+      "LX/0J6m;->onCreate(Landroid/os/Bundle;)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsExploreGridPatchKt.explorePageParser": [
+      "LX/0EUa;->unsafeParseFromJson(LX/02X1;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsExploreGridPatchKt.exploreRowCheck": [
+      "LX/01Wk;->A01(LX/1UAD;)Z"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsExploreGridPatchKt.exploreSetViewType": [
+      "Lcom/instagram/ui/widget/loadmore/LoadMoreButton;->setViewType(LX/1UAD;LX/0hfn;)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsExplorePersonalizationPatchKt.exploreOlderSuggestionSections": {
+      "skip": "optional_empty"
+    },
+    "io.github.nexalloy.revanced.instagram.AdsExplorePersonalizationPatchKt.exploreRecommendationAskers": [
+      "LX/0RVW;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+      "LX/0RWR;->A03(LX/0RV5;Ljava/util/List;Ljava/util/List;I)Ljava/lang/Integer;",
+      "LX/0RWr;->A00(LX/0a6A;LX/0RVR;LX/0aAR;LX/0H8h;Lkotlin/jvm/functions/Function2;IZ)LX/0H8h;",
+      "LX/0RZI;->A00(Landroid/content/Context;LX/0DHY;Lcom/instagram/common/session/UserSession;LX/0Zzz;LX/0qyq;LX/0a6A;LX/0aAR;LX/0H8h;LX/0ZbV;Ljava/util/List;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ZZZ)LX/0MC0;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsExplorePersonalizationPatchKt.exploreRecommendationCheck": [
+      "LX/0RWR;->A02(LX/0RV5;)Z"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsExplorePersonalizationPatchKt.exploreRecommendationReducers": [
+      "LX/0RWr;->A00(LX/0a6A;LX/0RVR;LX/0aAR;LX/0H8h;Lkotlin/jvm/functions/Function2;IZ)LX/0H8h;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsExplorePersonalizationPatchKt.exploreResultsPageMore": [
+      "LX/0RVR;->E5K()Z"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsExplorePersonalizationPatchKt.exploreResultsPageUnitsFields": [
+      "LX/0RVR;->A0B:Ljava/util/List;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsExplorePersonalizationPatchKt.exploreSuggestionBuilder": [
+      "LX/0V9I;->A00(LX/0U3D;LX/0V9I;Ljava/util/List;Z)LX/0V9F;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsHidePatchKt.adsHideCommentAdsFlag": [
+      "LX/0WtX;->A1J:Z"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsHidePatchKt.adsHideCommentAdsFlagWriters": [
+      "LX/0WtX;-><init>(LX/05LX;LX/07Cm;LX/0PHO;LX/09Xg;LX/0K85;Lcom/instagram/search/common/analytics/SearchContext;Lcom/instagram/search/common/analytics/SearchContext;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;FIIIZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsHidePatchKt.adsHideCommentCardFields": [
+      "LX/0WtX;->A0Q:Ljava/lang/String;",
+      "LX/0WtX;->A0k:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsHidePatchKt.adsHideCommentCardWriters": [
+      "LX/0WtX;-><init>(LX/05LX;LX/07Cm;LX/0PHO;LX/09Xg;LX/0K85;Lcom/instagram/search/common/analytics/SearchContext;Lcom/instagram/search/common/analytics/SearchContext;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;FIIIZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsHidePatchKt.adsHideFeedInjector": [
+      "LX/03dY;->A02(LX/03dY;LX/07IX;LX/05fg;)Z"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsHidePatchKt.adsHideFeedItemHelper": [
+      "LX/08rj;->A02(LX/08qx;)LX/08rj;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsHidePatchKt.adsHideFeedItemPost": [
+      "LX/08rj;->A0z:LX/06ym;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsHidePatchKt.adsHideMediaAdDetailsGetter": [
+      "LX/06ym;->Bu7(I)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsInboxSuggestionsPatchKt.inboxSearchSuggestionsSort": [
+      "LX/0OOB;->A00(Lcom/instagram/common/session/UserSession;Ljava/util/List;)Ljava/util/List;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsInboxSuggestionsPatchKt.inboxSuggestionsSectionBuilder": [
+      "LX/07DK;->A0F(Ljava/util/List;Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsNewMessagePatchKt.newMessageBinder": [
+      "Lcom/instagram/igds/components/actionbar/IgdsActionBar;->A01(Landroid/widget/ImageView;LX/07UZ;)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsNewMessagePatchKt.newMessageModelMakers": [
+      "LX/07GE;->A06(LX/07GC;)LX/07UZ;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsNewMessagePatchKt.newMessagePickerInit": [
+      "LX/0JUe;-><init>(LX/0L4B;Lcom/instagram/common/session/UserSession;LX/06St;LX/0Xok;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZZZZZZ)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsNewMessagePatchKt.newMessageRowsMarker": [
+      "LX/0PvS;->A02()V"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsNewMessagePatchKt.newMessageRowsResults": [
+      "LX/0PvS;->A04(Ljava/lang/String;Ljava/util/List;)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsNewMessagePatchKt.newMessageRowsSuggested": [
+      "LX/0PvS;->A05(Ljava/util/List;)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsNewMessagePatchKt.newMessageStarts": [
+      "LX/06TY;->A0L()V"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsNewMessagePatchKt.newMessageTap": [
+      "LX/06Vo;->A06()V"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsNewMessagePatchKt.newMessageTapLambdas": [
+      "LX/08Ls;->invoke()Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsPaidPartnershipPatchKt.partnershipBoostGetter": [
+      "LX/06ym;->Ci8(I)Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsPaidPartnershipPatchKt.partnershipFlagGetter": [
+      "LX/06ym;->Chw(I)Ljava/lang/Boolean;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsPaidPartnershipPatchKt.partnershipPageCallback": [
+      "LX/05KU;->A0H(LX/0ZA7;)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsPaidPartnershipPatchKt.partnershipPageFetchers": [
+      "LX/05CB;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/05CB;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Jgd;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Jgd;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Ods;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Ods;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Odt;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Odt;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Odu;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Odu;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Pvm;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Pvm;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Wyu;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Wyu;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Wyv;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Wyv;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0c9H;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0c9H;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l8t;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l8t;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l8w;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l8w;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l94;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l94;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l95;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l95;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l96;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l96;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l99;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l99;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0n7J;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0n7J;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0n7K;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0n7K;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0n7L;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0n7L;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsPlusUpsellPatchKt.adsPlusOfferBuilder": [
+      "Lcom/meta/foa/subs/entrypointexperience/MetaSubsEntrypointExperienceResolver;->A00(Landroid/content/Context;LX/0msr;Lcom/meta/foa/subs/entrypointexperience/MetaSubsEntrypointExperienceSnapshot;Z)LX/0BEJ;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsPlusUpsellPatchKt.adsPlusOfferCheck": [
+      "LX/07vo;->A02(Lcom/instagram/common/session/UserSession;LX/03d5;Ljava/lang/Boolean;Lkotlin/jvm/functions/Function0;)Z"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsProfileSuggestionsPatchKt.profileActionRowBinder": [
+      "LX/0Cie;->A03(LX/0Qvo;LX/0QIm;LX/0Cif;LX/0BPp;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;I)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsProfileSuggestionsPatchKt.profileChainingButtonSetup": [
+      "Lcom/instagram/follow/chaining/FollowChainingButton;->A01(LX/0BeR;Ljava/lang/Integer;Z)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsProfileSuggestionsPatchKt.profileHeaderRowTypesSetup": [
+      "LX/0Bgh;-><clinit>()V"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsProfileSuggestionsPatchKt.profileInlineRowModelConstructor": [
+      "LX/0Clc;-><init>(Landroid/os/Parcelable;LX/0BeR;LX/0RDr;LX/0ldI;LX/0PEl;LX/0ClZ;LX/0Clb;Ljava/lang/String;ZZZZ)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsProfileSuggestionsPatchKt.profileRowTypeCollectors": [
+      "LX/04yF;->A9q(I)V",
+      "LX/09ES;->A9q(I)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsReelsSuggestionsPatchKt.reelsFriendsTabPageMaker": [
+      "LX/05MQ;->A04(LX/0UyO;)LX/05t5;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsReelsSuggestionsPatchKt.reelsItemConverter": [
+      "LX/05MQ;->A03(LX/0Yfm;Lcom/instagram/common/session/UserSession;LX/02xD;)LX/05t5;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsRemoveAdIdPatchKt.removeAdIdReader": [
+      "LX/0tRl;->A00(Landroid/content/Context;)LX/0tRl;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsRemoveAdIdPatchKt.removeAdIdReaderFields": [
+      "LX/0tRl;->A01:Ljava/lang/String;",
+      "LX/0tRl;->A03:Z"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsSuggestedPostsPatchKt.suggestedFeedItemParseHelper": [
+      "LX/08rj;->A02(LX/08qx;)LX/08rj;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsSuggestedPostsPatchKt.suggestedFeedItemParser": [
+      "LX/08rm;->unsafeParseFromJson(LX/02X1;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsSuggestedStoriesPatchKt.trayItemParser": [
+      "LX/01fU;->unsafeParseFromJson(LX/02X1;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.revanced.instagram.AdsSuggestedStoriesPatchKt.trayResponseParser": [
+      "LX/04sk;->unsafeParseFromJson(LX/02X1;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.revanced.instagram.CommentPhotoZoomPatchKt.commentPhotoOverlayOpen": [
+      "LX/0Vx0;->A01(Landroid/app/Activity;LX/0R5U;LX/0KzW;Lcom/instagram/common/session/UserSession;Lcom/instagram/common/typedurl/ImageUrl;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Z)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.DataReminderSkipAdDataReminderPatchKt.dataReminderConsentQpCallback": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.revanced.instagram.DataReminderSkipAdDataReminderPatchKt.dataReminderEvergreenLaunch": [
+      "Lcom/instagram/consent/evergreenlaunch/AcvEvergreenConsentLauncher;->A02(Landroid/content/Context;LX/0KzW;Lcom/instagram/common/session/UserSession;LX/0ZUL;LX/0atM;)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.DataReminderSkipAdDataReminderPatchKt.dataReminderTriggerFlow": [
+      "Lcom/instagram/consent/ucf/IGUCFLauncher;->A00(Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;LX/0KgB;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.revanced.instagram.LinkSanitizePatchKt.linkSanitizeBrowserMenuHandler": [
+      "LX/0682;->handleMessage(Landroid/os/Message;)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.LinkSanitizePatchKt.linkSanitizePermalinkParser": [
+      "LX/0rv8;->unsafeParseFromJson(LX/02X1;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.revanced.instagram.MessageLockLockMessagesPatchKt.messageLockInAppBanner": [
+      "LX/09kd;->A02(Landroid/content/Context;LX/0ccA;LX/09kd;)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.MessageLockLockMessagesPatchKt.messageLockNotificationPoster": [
+      "LX/00Jy;->A02(Ljava/lang/String;ILandroid/app/Notification;)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.PhotoLocationPatchKt.photoLocationExifPlaceReader": [
+      "LX/0HwT;->A04(LX/02gD;)[D"
+    ],
+    "io.github.nexalloy.revanced.instagram.PhotoLocationPatchKt.photoLocationGalleryItemReader": [
+      "Lcom/instagram/common/gallery/Medium;->A0J(Landroid/content/ContentResolver;)[D"
+    ],
+    "io.github.nexalloy.revanced.instagram.PlaybackQualityPatchKt.heroVideoSourceValidation": [
+      "LX/02n5;->A03()Landroid/util/Pair;"
+    ],
+    "io.github.nexalloy.revanced.instagram.RecentSearchPatchKt.recentSearchCacheAdd": [
+      "LX/0S98;->A04(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.RecentSearchPatchKt.recentSearchRegisterClick": [
+      "LX/0VUU;->A00(Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;I)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.ScreenshotReportDontReportScreenshotsPatchKt.screenshotReportContentHandOff": [
+      "LX/0aiy;->ARB(JLjava/lang/String;Ljava/util/List;)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.ScreenshotReportDontReportScreenshotsPatchKt.screenshotReportFolderReport": [
+      "LX/05gL;->A01(LX/05gL;Ljava/lang/String;Ljava/util/List;)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.SeenReelsPatchKt.seenReelsDataSourceAdd": [
+      "LX/09RR;->A0e(Ljava/util/List;)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.SeenReelsPatchKt.seenReelsDataSourceInsert": [
+      "LX/09RR;->A0h(ILjava/util/List;)Z"
+    ],
+    "io.github.nexalloy.revanced.instagram.SeenReelsPatchKt.seenReelsPageCallback": [
+      "LX/05KU;->A0H(LX/0ZA7;)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.SeenReelsPatchKt.seenReelsPageFetchers": [
+      "LX/05CB;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/05CB;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Jgd;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Jgd;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Ods;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Ods;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Odt;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Odt;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Odu;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Odu;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Pvm;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Pvm;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Wyu;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Wyu;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Wyv;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0Wyv;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0c9H;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0c9H;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l8t;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l8t;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l8w;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l8w;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l94;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l94;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l95;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l95;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l96;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l96;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l99;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0l99;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0n7J;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0n7J;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0n7K;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0n7K;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0n7L;->BMz(Lcom/instagram/common/session/UserSession;)Ljava/util/List;",
+      "LX/0n7L;->BN1(Lcom/instagram/common/session/UserSession;)Ljava/util/List;"
+    ],
+    "io.github.nexalloy.revanced.instagram.SeenReelsPatchKt.seenReelsWatchedRecord": [
+      "LX/01hJ;->A0b(Ljava/lang/String;Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.SeenReelsPatchKt.seenReelsWatchedRequest": [
+      "LX/01hJ;->A0X(LX/01hM;)LX/03g8;"
+    ],
+    "io.github.nexalloy.revanced.instagram.VideoCodecVp9PatchKt.videoCodecDecoderCapabilityReport": [
+      "LX/08P2;->A01(Ljava/lang/String;)Z"
+    ],
+    "io.github.nexalloy.revanced.instagram.ViewHistoryDontSendFeedViewHistoryPatchKt.viewHistoryFeedViewInfoAddParam": [
+      "LX/08d7;->A0L(Ljava/lang/String;Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.VoiceMessageDownloadPatchKt.voiceMessageCanSaveImpls": [
+      "LX/02MB;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02MC;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02MF;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02MG;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02MK;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02MM;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02MN;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02MZ;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02Mk;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02Ml;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02Mt;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02Mw;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02NB;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02NC;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02ND;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02NF;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02NH;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02NJ;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02NK;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02NN;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02NY;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02Nn;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02Nr;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02Nt;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02Nu;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02Nv;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02Nw;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02OC;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02OD;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02OG;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02OH;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02OI;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02OJ;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02OK;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02OL;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+      "LX/02OM;->AP0(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z"
+    ],
+    "io.github.nexalloy.revanced.instagram.VoiceMessageDownloadPatchKt.voiceMessageSaverCheck": [
+      "LX/0QGV;->A04(LX/0Z69;LX/0QGV;LX/0BeM;Lkotlin/jvm/functions/Function2;Z)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.VoiceMessageDownloadPatchKt.voiceMessageSaverEntry": [
+      "LX/0QGV;->A03(LX/0Z69;LX/0QGV;LX/0BeM;Lkotlin/jvm/functions/Function2;Z)V"
+    ],
+    "io.github.nexalloy.revanced.instagram.WatchHistoryDontSendReelWatchHistoryPatchKt.watchHistoryRecordMethods": [
+      "LX/01hJ;->A01(LX/01hJ;Ljava/lang/String;JJ)V",
+      "LX/01hJ;->A0b(Ljava/lang/String;Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.revanced.meta.ads.AdInjectorFingerprint": [
+      "LX/03dY;->A02(LX/03dY;LX/07IX;LX/05fg;)Z"
+    ]
+  },
+  "schema": 1,
+  "sha256": "fc5ec720dda0f7a92cfed8441a3bfb8dd9773a45f18038d41078d145479f67a0",
+  "version": "459.1.0.56.68"
+}

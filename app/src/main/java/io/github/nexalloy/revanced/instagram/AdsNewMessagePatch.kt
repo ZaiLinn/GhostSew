@@ -228,6 +228,17 @@ private val newMessageTapLambdas = findMethodListDirect {
  * than hide the wrong button.
  */
 private val newMessageModelMakers = findMethodListDirect {
+    if (isInstagram459) {
+        // The inbox action uses a FunctionReferenceImpl on 459.
+        val action = newMessageBinder().paramTypeNames[1]
+        return@findMethodListDirect findMethod {
+            matcher {
+                declaredClass("X.07GE")
+                name("A06")
+                returnType(action)
+            }
+        }.filter { method -> method.instructions.any { it.methodRef?.className == "X.08Ln" } }
+    }
     val actionType = newMessageBinder().paramTypes[1].descriptor
     newMessageTapLambdas().flatMap { lambda ->
         findMethod { matcher { declaredClass(lambda.className); name("<init>") } }
@@ -296,9 +307,10 @@ private const val PICKER_ADAPTER = "igRecyclerViewAdapter must not be null"
  * it, so its rows are never marked.
  */
 private val newMessagePickerInit = findMethodDirect {
+    val modern = isInstagram459
     findMethod {
         matcher {
-            strings(PICKER_ADAPTER)
+            if (modern) declaredClass("X.0JUe") else strings(PICKER_ADAPTER)
             name("<init>")
         }
     }.singleOrNull()

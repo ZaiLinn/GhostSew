@@ -61,7 +61,7 @@ val InstagramHidePaidPartnershipReels = patch(
     partnership.isAccessible = true
     boosted.isAccessible = true
     val mediaClass = runCatching {
-        Class.forName(PARTNERSHIP_MEDIA_CLASS, false, classLoader)
+        Class.forName(if (installedVersionName == INSTAGRAM_459) MEDIA_459 else PARTNERSHIP_MEDIA_CLASS, false, classLoader)
     }.getOrElse {
         Logger.printException({ "NexAlloy IG partnership reels: no $PARTNERSHIP_MEDIA_CLASS, reels stay" }, it as? Exception)
         return@patch
@@ -175,6 +175,7 @@ private val partnershipPageFetchers = findMethodListDirect {
  * The build-time patch found the same getter the same way.
  */
 private val partnershipFlagGetter = findMethodDirect {
+    if (isInstagram459) return@findMethodDirect getClassData(MEDIA_459)!!.methods.single { it.name == "Chw" }
     findMethod {
         matcher {
             declaredClass(PARTNERSHIP_MEDIA_CLASS)
@@ -189,6 +190,7 @@ private val partnershipFlagGetter = findMethodDirect {
 
 /** Media's getter for boosted_status, answering String, found the same way (Media.A6v on 457). */
 private val partnershipBoostGetter = findMethodDirect {
+    if (isInstagram459) return@findMethodDirect getClassData(MEDIA_459)!!.methods.single { it.name == "Ci8" }
     findMethod {
         matcher {
             declaredClass(PARTNERSHIP_MEDIA_CLASS)
@@ -250,8 +252,8 @@ private object PartnershipReels {
     private fun goesFor(media: Any): Boolean {
         val partnership = partnershipGetter ?: return false
         val boosted = boostedGetter ?: return false
-        if (partnership.invoke(media) as? Boolean == true) return true
-        val status = boosted.invoke(media) as? String ?: return false
+        if (partnership.readIgField(media, "is_paid_partnership") as? Boolean == true) return true
+        val status = boosted.readIgField(media, "boosted_status") as? String ?: return false
         return BOOST_RAN.any { it.equals(status, ignoreCase = true) }
     }
 

@@ -34,15 +34,14 @@ import org.luckypray.dexkit.DexAccessFlags
  *    ever reaching the check, now answers no offer without building one, and every spot treats
  *    no offer as nothing to show.
  *
- * Instagram 457.0.0.55.73 only; every binding was verified against that build, so anything
- * else skips whole, logged.
+ * Restricted to the two reviewed Instagram releases.
  */
 val InstagramHidePlusPrompts = patch(
     name = "Hide Instagram Plus prompts",
     description = "Takes Instagram's offers to try Plus out of chats, stories and menus. " +
-        "Nothing that comes with Plus is turned on. Instagram 457.0.0.55.73 only.",
+        "Nothing that comes with Plus is turned on. Instagram 457 and 459.",
     use = false,
-    supportedVersions = setOf(ADS_PLUS_SUPPORTED_VERSION),
+    supportedVersions = instagramVersions,
 ) {
     // --- 1. the offer check ---
     runCatching {
@@ -70,9 +69,6 @@ val InstagramHidePlusPrompts = patch(
         }
     }.onFailure { Logger.printException { "NexAlloy IG plus upsell: offer builder half not installed" } }
 }
-
-/** Instagram release every binding of this patch was verified against. */
-private const val ADS_PLUS_SUPPORTED_VERSION = "457.0.0.55.73"
 
 /** What the offer check logs when it decides a spot, held by no other method of 457. */
 private const val ADS_PLUS_DECISION = "eligibility_decision"

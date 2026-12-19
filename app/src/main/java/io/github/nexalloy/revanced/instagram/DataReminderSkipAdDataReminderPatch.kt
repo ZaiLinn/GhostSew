@@ -44,7 +44,7 @@ val InstagramSkipAdDataReminder = patch(
     use = false,
 ) {
     var held = 0
-    runCatching {
+    if (installedVersionName != INSTAGRAM_459) runCatching {
         ::dataReminderConsentQpCallback.hookMethod { before { it.result = null } }
         held++
         Logger.printInfo { "Skip the ad data reminder: quick promotion route held" }
@@ -66,7 +66,7 @@ val InstagramSkipAdDataReminder = patch(
         Logger.printException({ "Skip the ad data reminder: trigger route not found, skipping it" }, t)
     }
     if (held > 0) {
-        Logger.printInfo { "Skip the ad data reminder installed ($held/3 routes held)" }
+        Logger.printInfo { "Skip the ad data reminder installed ($held routes held)" }
     }
 }
 
@@ -78,6 +78,7 @@ private const val SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val STRING = "Ljava/lang/String;"
 
 /** The Quick Promotion callback that shows the parsed consent Bloks. */
+@get:io.github.nexalloy.RequireAppVersion(maxVersion = INSTAGRAM_457)
 internal val dataReminderConsentQpCallback: FindMethodFunc = findMethodDirect {
     findMethod {
         matcher {

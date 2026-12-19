@@ -15,9 +15,6 @@ import java.lang.reflect.Constructor
 import java.lang.reflect.Method
 import java.util.function.Consumer
 
-/** Instagram release the rsys call-engine bindings were verified against. */
-internal const val CALL_RECORD_SUPPORTED_INSTAGRAM_VERSION = "457.0.0.55.73"
-
 /** The call engine's audio API as Java holds it, a native proxy Instagram keeps by name. */
 private const val AUDIO_API_PROXY = "com.facebook.rsys.audio.gen.AudioApi\$CProxy"
 
@@ -30,7 +27,7 @@ private const val AUDIO_SINK_BRIDGE = "io.github.nexalloy.revanced.instagram.Cal
 
 /**
  * Adds a record button to the Instagram call screen that saves both sides of the call as
- * an .m4a in Music/Instagram (Instagram 457.0.0.55.73 only).
+ * an .m4a in Music/Instagram (Instagram 457 and 459).
  *
  * Instagram's calls run in its native call engine, which plays and records below Java,
  * so the recording taps the engine's own sinks instead: one per person on the call,
@@ -45,8 +42,8 @@ val InstagramCallRecorder = patch(
     name = "Record calls",
     description = "Adds a record button to the call screen that saves both sides of the call to Music/Instagram. " +
         "Recording calls may require consent and may be illegal where you live; comply with local laws. " +
-        "(Instagram $CALL_RECORD_SUPPORTED_INSTAGRAM_VERSION only)",
-    supportedVersions = setOf(CALL_RECORD_SUPPORTED_INSTAGRAM_VERSION),
+        "(Instagram 457 and 459)",
+    supportedVersions = instagramVersions,
 ) {
     val audioApiClass = runCatching { Class.forName(AUDIO_API_PROXY, false, classLoader) }
         .getOrElse {
@@ -102,7 +99,7 @@ val InstagramCallRecorder = patch(
         Logger.printException({ "Record calls: call screen watcher failed" }, it)
     }
 
-    Logger.printInfo { "Record calls installed (Instagram $CALL_RECORD_SUPPORTED_INSTAGRAM_VERSION)" }
+    Logger.printInfo { "Record calls installed (Instagram $installedVersionName)" }
 }
 
 internal class CallRecordSinkBindings(

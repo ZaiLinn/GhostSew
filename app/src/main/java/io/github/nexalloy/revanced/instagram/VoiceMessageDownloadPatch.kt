@@ -46,9 +46,9 @@ val InstagramDownloadVoiceMessages = patch(
     name = "Download voice messages",
     description = "Adds Save to the menu you get when you hold a voice message in a chat, saving " +
         "the recording as an audio file under Music/Instagram. Only a recording anyone in the " +
-        "chat can play again gets Save. (Instagram $IGX_SUPPORTED_INSTAGRAM_VERSION only)",
+        "chat can play again gets Save. (Instagram 457 and 459)",
     use = false,
-    supportedVersions = setOf(IGX_SUPPORTED_INSTAGRAM_VERSION),
+    supportedVersions = instagramVersions,
 ) {
     val versionName = installedVersionName
     val reads = runCatching { IgxVoiceReads.resolve(classLoader) }.getOrElse { t ->
@@ -192,10 +192,11 @@ private val voiceMessageSaverEntry = findMethodDirect {
  * they answer; the abstract interface declaration itself is filtered out at hook time.
  */
 private val voiceMessageCanSaveImpls = findMethodListDirect {
+    val modern = isInstagram459
     findMethod {
         matcher {
-            name("AcV")
-            paramTypes("com.instagram.common.session.UserSession", IGX_VOICE_MESSAGE_CLASS)
+            name(if (modern) "AP0" else "AcV")
+            paramTypes("com.instagram.common.session.UserSession", if (modern) "X.02Pk" else IGX_VOICE_MESSAGE_CLASS)
             returnType("boolean")
         }
     }.filterNot { Modifier.isAbstract(it.modifiers) }

@@ -84,11 +84,11 @@ internal object SeenReelsStore {
     /** Opens the id file and resolves the Media bindings once, when the patch installs. */
     fun init(context: Context, loader: ClassLoader) {
         store = (context.applicationContext ?: context).getSharedPreferences(FILE, Context.MODE_PRIVATE)
-        val media = loader.loadClass(MEDIA_CLASS)
+        val media = loader.loadClass(if (loader.isInstagram459) MEDIA_459 else MEDIA_CLASS)
         mediaClass = media
         // 457's Redex renamed Media's getId() to CZr (verified on 457.0.0.55.73, build of
         // 386314341's line); getId() stays as the fallback a kept name gives.
-        mediaIdGetter = sequenceOf("CZr", "getId")
+        mediaIdGetter = sequenceOf(if (loader.isInstagram459) "CNx" else "CZr", "getId")
             .mapNotNull { name ->
                 runCatching {
                     media.getDeclaredMethod(name).takeIf {

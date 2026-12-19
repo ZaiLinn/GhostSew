@@ -12,9 +12,6 @@ import app.morphe.extension.shared.Logger
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
 
-/** Instagram release the upload-quality bindings were verified against. */
-internal const val STORY_UPLOAD_SUPPORTED_INSTAGRAM_VERSION = "457.0.0.55.73"
-
 /**
  * The per-upload transcode settings check: an instance ()Z method of the upload's
  * transcode-parameter holder that asks the high_quality_media_upload pref reader and
@@ -50,7 +47,7 @@ internal const val STORY_UPLOAD_BITRATE_FLOOR = 16_000_000
 
 /**
  * Sends the video stories you post at 1080p and a higher bitrate, as Instagram does with
- * its own Upload at highest quality setting on (Instagram 457.0.0.55.73 only).
+ * its own Upload at highest quality setting on (Instagram 457 and 459).
  *
  * Before a video is transcoded for upload, Instagram's per-upload transcode settings ask
  * whether the upload gets the high quality treatment; for a story the answer is that
@@ -68,8 +65,8 @@ val InstagramUploadStoriesAtFullQuality = patch(
     name = "Upload stories at full quality",
     description = "Sends the video stories you post at 1080p and a bitrate of at least 16 Mbps, as Instagram does " +
         "with its own Upload at highest quality setting on. Instagram still shrinks story videos on its servers, " +
-        "so viewers see a small difference. (Instagram $STORY_UPLOAD_SUPPORTED_INSTAGRAM_VERSION only)",
-    supportedVersions = setOf(STORY_UPLOAD_SUPPORTED_INSTAGRAM_VERSION),
+        "so viewers see a small difference. (Instagram 457 and 459)",
+    supportedVersions = instagramVersions,
 ) {
     val bindings = runCatching { StoryUploadBindings.resolve(classLoader) }
         .getOrElse {
@@ -101,7 +98,7 @@ val InstagramUploadStoriesAtFullQuality = patch(
         }
     }
 
-    Logger.printInfo { "Upload stories at full quality installed (Instagram $STORY_UPLOAD_SUPPORTED_INSTAGRAM_VERSION)" }
+    Logger.printInfo { "Upload stories at full quality installed (Instagram $installedVersionName)" }
 }
 
 /** The 457 upload-quality bindings, resolved fail-closed before anything is hooked. */
@@ -144,7 +141,7 @@ private class StoryUploadBindings(
 
     companion object {
         fun resolve(loader: ClassLoader): StoryUploadBindings {
-            val owner = Class.forName(STORY_UPLOAD_CHECK_CLASS, false, loader)
+            val owner = Class.forName(if (loader.isInstagram459) "X.0eXQ" else STORY_UPLOAD_CHECK_CLASS, false, loader)
             val checkMethod = owner.declaredMethods.single {
                 it.name == STORY_UPLOAD_CHECK_METHOD &&
                     it.returnType == Boolean::class.javaPrimitiveType &&

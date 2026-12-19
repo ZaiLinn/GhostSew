@@ -45,9 +45,9 @@ val InstagramHideSeenReels = patch(
     name = "Hide reels you've seen",
     description = "Leaves reels you've already watched out of the Reels tab when Instagram shows " +
         "them again. Reels you open from a profile or a chat still play. " +
-        "Instagram $SUPPORTED_INSTAGRAM_VERSION only.",
+        "Instagram 457 and 459.",
     use = false,
-    supportedVersions = setOf(SUPPORTED_INSTAGRAM_VERSION),
+    supportedVersions = instagramVersions,
 ) {
     SeenReelsStore.init(appContext, classLoader)
 
@@ -111,9 +111,6 @@ val InstagramHideSeenReels = patch(
         }
     }
 }
-
-/** Instagram release every obfuscated binding was verified against. */
-private const val SUPPORTED_INSTAGRAM_VERSION = "457.0.0.55.73"
 
 /** Filters the hooked data source method's list argument through the store, fail-closed. */
 private fun filterListArg(
