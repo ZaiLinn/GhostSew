@@ -1,5 +1,6 @@
-package io.github.nexalloy.morphe.shared
+package io.github.nexalloy.morphe.shared.version
 
+import io.github.nexalloy.morphe.shared.YouTubeVersion
 import kotlin.test.*
 
 class YouTubeVersionTest {
