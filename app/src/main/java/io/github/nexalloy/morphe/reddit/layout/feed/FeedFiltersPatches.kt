@@ -88,7 +88,7 @@ private fun filterModernFeed(
  * Posts are not hidden in the feed of their own subreddit, in post details, or in personal and
  * moderation lists, where hidden posts can not be found anymore.
  */
-private object CommunityFilters {
+internal object CommunityFilters {
     private const val POST_ID_PREFIX = "t3_"
 
     /**
@@ -163,7 +163,7 @@ private object CommunityFilters {
         return patterns
     }
 
-    private fun matches(patterns: List<Pattern>, community: String?): Boolean {
+    internal fun matches(patterns: List<Pattern>, community: String?): Boolean {
         if (community == null) return false
         if (patterns.any { it.matcher(community).find() }) return true
 
@@ -198,7 +198,7 @@ private object CommunityFilters {
     /**
      * The subreddit name without its prefix, or null if the name is empty or a user profile.
      */
-    private fun subredditNameOf(name: String?): String? {
+    internal fun subredditNameOf(name: String?): String? {
         if (name == null) return null
 
         val header = getHeaderName(name)
@@ -215,7 +215,7 @@ private object CommunityFilters {
      * the same check Reddit does to choose the header label. Some headers show the subreddit
      * name in the author name instead.
      */
-    private fun headerSubredditName(authorName: String?, details: String?): String? {
+    internal fun headerSubredditName(authorName: String?, details: String?): String? {
         if (details != null) {
             val name = getHeaderName(details)
             if (hasPrefix(name, SUBREDDIT_PREFIX) || authorName == null ||
@@ -237,7 +237,7 @@ private object CommunityFilters {
      * Posts are not hidden in the feed of their own subreddit, in post details, or in personal
      * and moderation lists.
      */
-    private fun isFilteredFeed(feedType: Any?): Boolean {
+    internal fun isFilteredFeed(feedType: Any?): Boolean {
         val type = feedType as? Enum<*> ?: return false
         return type.name !in UNFILTERED_FEED_TYPES
     }

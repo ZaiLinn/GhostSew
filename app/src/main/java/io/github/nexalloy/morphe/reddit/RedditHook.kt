@@ -20,6 +20,7 @@ import io.github.nexalloy.morphe.reddit.interaction.reply.FullScreenReply
 import io.github.nexalloy.morphe.reddit.interaction.screenshots.DisableScreenshotPopup
 import io.github.nexalloy.morphe.reddit.layout.bottombar.RedditHighContrastNavigationButtons
 import io.github.nexalloy.morphe.reddit.layout.bottombar.RedditSwipeBottomBar
+import io.github.nexalloy.morphe.reddit.layout.collapseall.RedditCollapseAllComments
 import io.github.nexalloy.morphe.reddit.layout.collapsedheaders.RedditCollapsedHeaders
 import io.github.nexalloy.morphe.reddit.layout.contenttypefilter.contentTypeFilterPatch
 import io.github.nexalloy.morphe.reddit.layout.copytext.RedditCopyText
@@ -54,6 +55,7 @@ import io.github.nexalloy.morphe.reddit.layout.hide.RedditHideSidebarComponents
 import io.github.nexalloy.morphe.reddit.layout.hide.RedditHideTrendingShelves
 import io.github.nexalloy.morphe.reddit.layout.hide.RedditSettingsInSidebar
 import io.github.nexalloy.morphe.reddit.layout.hide.RedditShowFlairsInHomeFeed
+import io.github.nexalloy.morphe.reddit.layout.hidepost.RedditAlwaysShowHide
 import io.github.nexalloy.morphe.reddit.layout.post.RedditCustomizePostLayout
 import io.github.nexalloy.morphe.reddit.layout.posttext.RedditShowPostTextInFeed
 import io.github.nexalloy.morphe.reddit.layout.sidepanel.RedditPostSidePanel
@@ -64,6 +66,7 @@ import io.github.nexalloy.morphe.reddit.layout.suspensionbanner.HideSuspensionBa
 import io.github.nexalloy.morphe.reddit.layout.theme.RedditTheme
 import io.github.nexalloy.morphe.reddit.layout.upsell.RedditHidePremiumUpsells
 import io.github.nexalloy.morphe.reddit.layout.videoquality.RedditDefaultVideoQuality
+import io.github.nexalloy.morphe.reddit.layout.videosforyou.RedditHideVideosForYouShelf
 import io.github.nexalloy.morphe.reddit.layout.viewedposts.hideViewedPosts
 import io.github.nexalloy.morphe.reddit.layout.volumekeys.RedditVolumeKeyNavigation
 import io.github.nexalloy.morphe.reddit.misc.debugging.EnableRedditDebugging
@@ -115,6 +118,8 @@ private val redditVersionPatches = arrayOf(
     RedditHideCommunityMenuBadge,
     RedditHideCommunitiesShelf,
     RedditHideTrendingShelves,
+    RedditHideVideosForYouShelf,
+    RedditAlwaysShowHide,
     RedditHideInteractivePosts,
     RedditShowFlairsInHomeFeed,
     RedditHideRelatedPostsSection,
@@ -123,6 +128,7 @@ private val redditVersionPatches = arrayOf(
     RedditHidePeopleAlsoSearchFor,
     RedditHideRedditSearch,
     RedditAutoModeratorComments,
+    RedditCollapseAllComments,
     RedditColorizeCommentIndentLines,
     RedditSettingsInSidebar,
     RememberCollapsedComments,
