@@ -4,14 +4,11 @@
     <string name="morphe_settings">Morphe</string>
     <string name="app_description">ChsBuffer\'s LSPosed module, powered by Morphe, ReVanced, and beyond.</string>
     <string name="app_launcher_name">PLACEHOLDER</string>
-    <string name="check_for_update_title">Check for update</string>
+    <string name="settings_version_title">Version</string>
     <string name="about_title">About</string>
     <string name="open_source_license">Open-source licenses</string>
     <string name="hide_icon_title">Hide icon from launcher</string>
     <string name="hide_icon_summary">You must also disable \"Force apps to show launcher icons\" in LSPosed Manager.</string>
-    <string name="faq_title">Frequently Asked Questions</string>
-    <string name="disable_auto_check_update_title">Disable auto update check</string>
-    <string name="check_beta_updates_title">Check for Nightly build updates</string>
     <string name="module_not_activated_summary">Activate this module in Module Management!</string>
     <string name="module_not_activated_title">Module not activated</string>
     <string name="settings_installed_apps">Installed apps</string>
@@ -21,7 +18,6 @@
     <string name="settings_not_in_scope_banner">Enable %1$s in your Xposed module scope for these patches to take effect.</string>
     <string name="settings_active_patches">%1$d/%2$d enabled</string>
     <string name="settings_module_info">Module &amp; Info</string>
-    <string name="settings_faq_summary">Troubleshooting and module documentation</string>
     <string name="settings_morphe_summary">This app uses code from Morphe. Visit morphe.software</string>
     <string name="settings_licenses_summary">Third-party libraries and patch sources</string>
     <string name="settings_search_patches">Search patches</string>
@@ -47,5 +43,4 @@
     <string name="settings_clear_search">Clear search</string>
     <string name="settings_reddit_version">Installed version: %1$s (verified baseline: %2$s). Incompatible hooks fail closed automatically.</string>
     <string name="settings_write_failed">Could not save patch settings.</string>
-    <string name="slogan_summary">ChsBuffer\'s LSPosed module, powered by Morphe, ReVanced, and beyond.\n\nThis is not an official Morphe or ReVanced project, do not ask their developers for help.</string>
 </resources>

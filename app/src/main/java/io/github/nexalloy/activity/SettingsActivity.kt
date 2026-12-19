@@ -9,7 +9,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.format.DateUtils
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -84,8 +83,6 @@ import io.github.nexalloy.AppPatchInfo
 import io.github.nexalloy.BuildConfig
 import io.github.nexalloy.R
 import io.github.nexalloy.appPatchConfigurations
-import io.github.nexalloy.common.CHECK_BETA_UPDATES
-import io.github.nexalloy.common.UpdateChecker
 
 private data class LicenseEntry(val title: String, val summary: String, val url: String)
 
@@ -135,11 +132,6 @@ class SettingsActivity : ComponentActivity(), SettingApplication.ServiceStateLis
     }
 
     private lateinit var aboutPreference: MorpheAboutPreference
-    private val updateChecker = UpdateChecker {
-        runCatching {
-            mService?.getRemotePreferences("prefs")?.getBoolean(CHECK_BETA_UPDATES, false)
-        }.getOrNull() ?: false
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -152,7 +144,6 @@ class SettingsActivity : ComponentActivity(), SettingApplication.ServiceStateLis
         })
 
         Utils.setContext(this)
-        updateChecker.setActivity(this)
         @Suppress("DEPRECATION")
         aboutPreference = MorpheAboutPreference(this).apply {
             setTitle(R.string.about_title)
@@ -170,7 +161,6 @@ class SettingsActivity : ComponentActivity(), SettingApplication.ServiceStateLis
                     refreshTick = refreshTick,
                     hideLauncherIcon = hideLauncherIcon,
                     onToggleHideIcon = ::toggleLauncherIcon,
-                    onCheckForUpdate = { updateChecker.checkUpdate(silent = false) },
                     onOpenAbout = {
                         @Suppress("DEPRECATION")
                         aboutPreference.onPreferenceClickListener?.onPreferenceClick(aboutPreference)
@@ -276,7 +266,6 @@ private fun SettingsHomeScreen(
     refreshTick: Int,
     hideLauncherIcon: Boolean,
     onToggleHideIcon: () -> Unit,
-    onCheckForUpdate: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenUrl: (String) -> Unit,
     onOpenApp: (AppPatchInfo) -> Unit,
@@ -458,24 +447,14 @@ private fun SettingsHomeScreen(
                 }
 
                 item(key = "footer_card") {
-                    val buildAge = remember {
-                        DateUtils.getRelativeTimeSpanString(BuildConfig.COMMIT_DATE * 1000).toString()
-                    }
                     Surface(
                         shape = RoundedCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                     ) {
                         Column {
                             InfoRow(
-                                title = stringResource(R.string.check_for_update_title),
-                                subtitle = "${BuildConfig.VERSION_NAME} (${BuildConfig.COMMIT_HASH}) · ${BuildConfig.BUILD_TYPE} · $buildAge",
-                                onClick = onCheckForUpdate,
-                            )
-                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                            InfoRow(
-                                title = stringResource(R.string.faq_title),
-                                subtitle = stringResource(R.string.settings_faq_summary),
-                                onClick = { onOpenUrl("https://github.com/NexAlloy/NexAlloy/wiki/Frequently-Asked-Questions") },
+                                title = stringResource(R.string.settings_version_title),
+                                subtitle = BuildConfig.VERSION_NAME,
                             )
                             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                             InfoRow(
@@ -491,15 +470,6 @@ private fun SettingsHomeScreen(
                             )
                         }
                     }
-                }
-
-                item(key = "slogan") {
-                    Text(
-                        text = stringResource(R.string.slogan_summary),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-                    )
                 }
 
                 item(key = "bottom_spacer") {
@@ -660,12 +630,12 @@ private fun AppCard(
 private fun InfoRow(
     title: String,
     subtitle: String,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -682,10 +652,12 @@ private fun InfoRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Icon(
-            imageVector = NexIcons.ChevronRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (onClick != null) {
+            Icon(
+                imageVector = NexIcons.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
