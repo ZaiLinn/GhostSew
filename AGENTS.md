@@ -8,7 +8,6 @@ Use the Gradle wrapper from the repository root. CI uses JDK 21, Android SDK Pla
 
 ```sh
 # Local iteration and production builds
-./gradlew :app:assembleFastRelease
 ./gradlew :app:assembleRelease
 
 # APK-free tests and a targeted example
@@ -33,9 +32,10 @@ Keep host APKs under `app/binaries/`. Some tests need additional fixtures. `PINT
 ### Build & Packaging Constraints
 
 - The application ID is `io.github.zailinn.nexalloy`. The source namespace is `io.github.nexalloy`. SDK levels are min 27, compile 37 and target 37. Package only `arm64-v8a` and English resources.
-- `fastRelease` inherits `release` signing from the root `signing.properties` when present. Both disable R8 and resource shrinking. See [Building](README.md#building) for signing keys. Keep signing credentials and the local counter `build-number.properties` private.
-- APK-producing Gradle runs increment the local version counter. Variant assembly archives versioned APKs under `dist/Release/`, `dist/fastRelease/` and `dist/debug/`. Preserve previous builds. Use the exact APK path for installation because a wildcard can select several versions.
-- Use `assembleFastRelease` for local iteration and `assembleRelease` for the final artifact. After installing a module update, run `adb shell am force-stop <target.package>` before relaunching each target so LSPosed loads the new APK.
+- Use `./gradlew :app:assembleRelease` for both local iteration and final APKs. Keep R8 minification, obfuscation and resource shrinking disabled for Release. Release uses the root `signing.properties` when present. See [Building](README.md#building) for signing keys. Keep signing credentials and the local counter `build-number.properties` private.
+- APK-producing Gradle runs increment the local version counter. Archive APKs directly in the repository root's `dist/` directory without variant subdirectories. Release uses `NexAlloy-v<version>.apk` and Debug uses `NexAlloy-v<version>-debug.apk`.
+- Keep the five newest NexAlloy APKs across Release and Debug combined. After archiving, automatically delete older matching files by modification time, oldest first. Leave unrelated files and existing subdirectories alone.
+- Use the exact APK path for installation because a wildcard can select several versions. After installing a module update, run `adb shell am force-stop <target.package>` before relaunching each target so LSPosed loads the new APK.
 
 ## Project Architecture
 

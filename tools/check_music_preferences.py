@@ -111,7 +111,7 @@ def check(variant, app="music"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--variant", choices=["Debug", "Release", "FastRelease"], default="Debug")
+    parser.add_argument("--variant", choices=["Debug", "Release"], default="Debug")
     parser.add_argument("--app", choices=["music", "youtube"], default="music")
     args = parser.parse_args()
     check(args.variant, args.app)

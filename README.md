@@ -432,13 +432,14 @@ KEYSTORE_ALIAS=your-key-alias
 KEYSTORE_ALIAS_PASSWORD=your-key-password
 ```
 
-Keep the keystore and passwords private. Use the same key for updates. Both release variants disable R8 and resource shrinking and share the same application ID and signing configuration. Without `signing.properties`, sign the release APK separately before installation.
+Keep the keystore and passwords private. Use the same key for updates. Use Release for local iteration and distribution. R8 minification, obfuscation and resource shrinking are disabled. Without `signing.properties`, sign the release APK separately before installation.
 
 | Build | Command | Archived APK |
 | --- | --- | --- |
-| Release | `./gradlew :app:assembleRelease` | `dist/Release/NexAlloy-v<version>.apk` |
-| Local iteration | `./gradlew :app:assembleFastRelease` | `dist/fastRelease/NexAlloy-v<version>-fastRelease.apk` |
-| Debug | `./gradlew :app:assembleDebug` | `dist/debug/NexAlloy-v<version>-debug.apk` |
+| Release | `./gradlew :app:assembleRelease` | `dist/NexAlloy-v<version>.apk` |
+| Debug | `./gradlew :app:assembleDebug` | `dist/NexAlloy-v<version>-debug.apk` |
+
+Gradle keeps the five newest NexAlloy APKs in `dist/` across both builds and automatically deletes older ones by modification time. Move any APK you want to keep permanently outside `dist/`.
 
 The local build counter in `build-number.properties` advances on APK-producing runs. Keep it across builds to preserve increasing version codes.
 

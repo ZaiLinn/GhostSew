@@ -1,4 +1,6 @@
 import com.android.build.api.variant.BuildConfigField
+import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.security.MessageDigest
 import com.google.protobuf.gradle.proto
 import groovy.json.JsonGenerator
@@ -187,18 +189,9 @@ android {
         release {
             isMinifyEnabled = false
             isShrinkResources = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
-            )
             if (ksFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
             }
-        }
-        create("fastRelease") {
-            initWith(getByName("release"))
-            isMinifyEnabled = false
-            isShrinkResources = false
-            matchingFallbacks += listOf("release")
         }
     }
 
@@ -655,7 +648,6 @@ androidComponents {
         )
 
         val buildTypeName = variant.buildType ?: variant.name
-        val distSubDir = if (buildTypeName == "release") "Release" else buildTypeName
         val apkDir = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK)
         val versionName = android.defaultConfig.versionName ?: "0"
         val apkFileName = if (buildTypeName == "release") {
@@ -668,7 +660,20 @@ androidComponents {
                 include("*.apk")
                 rename { apkFileName }
             }
-            into(rootProject.layout.projectDirectory.dir("dist/$distSubDir"))
+            into(rootProject.layout.projectDirectory.dir("dist"))
+            doLast {
+                // One retention limit across variants. Only prune our own top-level archives.
+                val archiveName = Regex("""NexAlloy-v\d+\.\d+\.\d+(?:-debug)?\.apk""")
+                val files = checkNotNull(destinationDir.listFiles()) { "Cannot list $destinationDir" }
+                files.filter {
+                    archiveName.matches(it.name) && Files.isRegularFile(it.toPath(), LinkOption.NOFOLLOW_LINKS)
+                }.sortedWith(compareBy<File> { it.lastModified() }.thenBy { it.name == apkFileName }.thenBy { it.name })
+                    .dropLast(5)
+                    .forEach { old ->
+                        Files.delete(old.toPath())
+                        logger.lifecycle("Removed old APK: ${old.name}")
+                    }
+            }
         }
         project.tasks.matching { it.name == "assemble$variantName" }.configureEach {
             finalizedBy(archiveTask)
