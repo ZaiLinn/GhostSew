@@ -40,6 +40,23 @@ class LithoLazyReadTest {
     }
 
     @Test
+    fun rendererAwareRejectionUsesTheOriginalContextBeforeReadingTheBuffer() {
+        val filter = object : Filter() {
+            override fun acceptsMatch(
+                context: ContextInterface, identifier: String, path: CharSequence,
+                group: StringFilterGroup, type: FilterContentType, index: Int
+            ): Boolean {
+                assertSame(this@LithoLazyReadTest.context, context)
+                return false
+            }
+        }
+        val reader = Reader("id", "label")
+        val parameters = parameters(reader, Any(), byteArrayOf(1))
+        assertEquals(false, parameters.matches(filter, StringFilterGroup(null, "button"), Filter.FilterContentType.PATH, 0))
+        assertEquals(0, reader.reads + reader.encodes)
+    }
+
+    @Test
     fun readsOnceOnlyWhenRequested() {
         val reader = Reader("id", "label")
         val bytes = byteArrayOf(1)

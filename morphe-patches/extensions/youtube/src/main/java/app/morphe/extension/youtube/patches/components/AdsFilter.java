@@ -246,7 +246,7 @@ public final class AdsFilter extends Filter {
     }
 
     @Override
-    protected boolean acceptsMatch(ContextInterface context, String identifier, CharSequence path, StringFilterGroup group,
+    protected boolean acceptsMatch(String identifier, CharSequence path, StringFilterGroup group,
                                    FilterContentType type, int index) {
         return type == FilterContentType.IDENTIFIER || index == 0
                 || (group != buyMovieAd && group != emlMovieShelf && group != premiumVideo);
