@@ -9,6 +9,7 @@
 
 package io.github.nexalloy.morphe.youtube.layout.miniplayer
 
+import io.github.nexalloy.RequireAppVersion
 import io.github.nexalloy.morphe.AccessFlags
 import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
@@ -60,6 +61,7 @@ internal object MiniplayerRoundedCornersFingerprint : Fingerprint(
 )
 
 /** 21.44. */
+@RequireAppVersion(minVersion = "21.44.0", maxVersion = "21.44.99")
 internal object MiniplayerRoundedCorners2144Fingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.FINAL),
     returnType = "V",
@@ -68,6 +70,7 @@ internal object MiniplayerRoundedCorners2144Fingerprint : Fingerprint(
 )
 
 /** 21.30 - 21.43. */
+@RequireAppVersion(minVersion = "21.30.0", maxVersion = "21.43.99")
 internal object MiniplayerRoundedCornersLegacyFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
@@ -328,6 +331,7 @@ internal object MiniplayerSnapToCornerLegacyFingerprint : Fingerprint(
 )
 
 /** 21.46+. */
+@RequireAppVersion(minVersion = "21.46.0")
 internal object MiniplayerSnapToCornerFingerprint : Fingerprint(
     definingClass = { miniplayerControllerType() },
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -353,6 +357,7 @@ val miniplayerLegacyCornerRectMethod = findMethodDirect {
     MiniplayerSnapToCornerLegacyFingerprint.instructionMatches.first().instruction.methodRef!!
 }
 
+@get:RequireAppVersion(minVersion = "21.46.0")
 val miniplayerCornerRectMethod = findMethodDirect {
     MiniplayerSnapToCornerFingerprint.instructionMatches.first().instruction.methodRef!!
 }

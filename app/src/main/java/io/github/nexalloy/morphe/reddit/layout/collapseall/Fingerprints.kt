@@ -78,7 +78,7 @@ private fun drawCommentButtonFilters() = listOf(
  * [ActionBarCommentButtonGroupFingerprint] and [ActionBarCommentRowFingerprint],
  * and by the action bar refresh variant.
  */
-internal object DrawCommentButtonFingerprint : Fingerprint(
+private object DrawCommentButtonFingerprint : Fingerprint(
     classFingerprint = ActionBarCommentButtonFingerprint,
     filters = drawCommentButtonFilters(),
 )

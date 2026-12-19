@@ -7,10 +7,12 @@
 
 package io.github.nexalloy.morphe.reddit.layout.videosforyou
 
+import io.github.nexalloy.RequireAppVersion
 import io.github.nexalloy.morphe.AccessFlags
 import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.string
 
+@RequireAppVersion(minVersion = "2026.40.0")
 internal object VideoCarouselSectionKeyFingerprint : Fingerprint(
     returnType = "Ljava/lang/String;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -20,6 +22,7 @@ internal object VideoCarouselSectionKeyFingerprint : Fingerprint(
     ),
 )
 
+@RequireAppVersion(minVersion = "2026.40.0")
 internal object VideoCarouselSectionComposeMethodFingerprint : Fingerprint(
     classFingerprint = VideoCarouselSectionKeyFingerprint,
     returnType = "V",

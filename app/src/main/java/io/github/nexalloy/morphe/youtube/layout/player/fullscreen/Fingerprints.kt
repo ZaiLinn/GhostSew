@@ -14,6 +14,7 @@
 
 package io.github.nexalloy.morphe.youtube.layout.player.fullscreen
 
+import io.github.nexalloy.RequireAppVersion
 import io.github.nexalloy.morphe.AccessFlags
 import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
@@ -172,6 +173,18 @@ internal object VideoZoomScaleBeginFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "Z",
     parameters = listOf("Landroid/view/ScaleGestureDetector;"),
+    custom = {
+        declaredClass {
+            interfaces {
+                count = 1
+                add("android.view.ScaleGestureDetector\$OnScaleGestureListener")
+            }
+            fields {
+                add { type("android.view.ScaleGestureDetector") }
+                add { type("android.view.GestureDetector") }
+            }
+        }
+    },
 )
 
 /**
@@ -220,6 +233,7 @@ internal object ShortsPinchToZoomFeatureFlagFingerprint : Fingerprint(
 /**
  * Shorts pinch-to-zoom flag, 20.51 - 21.29.
  */
+@RequireAppVersion(minVersion = "20.51.0", maxVersion = "21.29.99")
 internal object ShortsPinchToZoomLegacyFeatureFlagFingerprint : Fingerprint(
     returnType = "Z",
     parameters = listOf(),

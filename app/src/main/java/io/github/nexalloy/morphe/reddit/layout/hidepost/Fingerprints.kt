@@ -7,6 +7,7 @@
 
 package io.github.nexalloy.morphe.reddit.layout.hidepost
 
+import io.github.nexalloy.RequireAppVersion
 import io.github.nexalloy.morphe.AccessFlags
 import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
@@ -29,6 +30,7 @@ private const val X_ON_POSTS_VARIANT_CLASS =
  * Reddit 2026.42.0 and newer: a single experiment check (FeedType)Z decides whether
  * recommendation options replace Hide.
  */
+@RequireAppVersion(minVersion = "2026.42.0")
 @StrictQuery
 internal object PostMenuHideCheckFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
@@ -43,6 +45,7 @@ internal object PostMenuHideCheckFingerprint : Fingerprint(
     ),
 )
 
+@get:RequireAppVersion(minVersion = "2026.42.0")
 internal val postMenuHideCheckMethod = findMethodDirect {
     PostMenuHideCheckFingerprint.instructionMatches[1].instruction.methodRef!!
 }
