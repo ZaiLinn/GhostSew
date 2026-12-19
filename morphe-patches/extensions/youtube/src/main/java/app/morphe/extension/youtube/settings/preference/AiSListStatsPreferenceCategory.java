@@ -19,6 +19,8 @@ import android.util.AttributeSet;
 import android.util.Pair;
 import android.widget.LinearLayout;
 
+import androidx.annotation.Nullable;
+
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Set;
@@ -30,6 +32,7 @@ import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.preference.BulletPointPreference;
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.youtube.patches.components.AiSListFilter;
+import app.morphe.extension.youtube.patches.utils.requests.AiSListRequester;
 import app.morphe.extension.youtube.settings.Settings;
 
 /**
@@ -46,8 +49,7 @@ public class AiSListStatsPreferenceCategory extends PreferenceCategory {
             Settings.AISLIST_HIDE_COUNT_HOME.key,
             Settings.AISLIST_HIDE_COUNT_SEARCH.key,
             Settings.AISLIST_HIDES_24H.key,
-            Settings.AISLIST_BLOCKLIST_CACHE.key,
-            Settings.AISLIST_WARNLIST_CACHE.key,
+            Settings.AISLIST_LAST_FETCH_MS.key,
             Settings.HIDE_AISLIST_BLOCKLIST_HOME.key,
             Settings.HIDE_AISLIST_BLOCKLIST_SEARCH.key,
             Settings.HIDE_AISLIST_WARNLIST_HOME.key,
@@ -146,15 +148,28 @@ public class AiSListStatsPreferenceCategory extends PreferenceCategory {
         });
         addPreference(hiddenAllTime);
 
+        AiSListRequester.Lists lists = AiSListRequester.getLoadedLists();
+        if (lists == null) {
+            // The rows are built on the main thread, which must not wait for the disk.
+            Utils.runOnBackgroundThread(() -> {
+                AiSListRequester.getLists();
+                Utils.runOnMainThread(this::refresh);
+            });
+        }
+
         Preference blocklistPref = new Preference(context);
         blocklistPref.setTitle(str("morphe_hide_aislist_stats_blocklist_channels_title"));
-        blocklistPref.setSummary(channelsSummary(Settings.AISLIST_BLOCKLIST_CACHE.get()));
+        blocklistPref.setSummary(lists == null
+                ? channelsSummary(null, 0)
+                : channelsSummary(lists.blocklist, lists.blocklistHandles));
         blocklistPref.setSelectable(false);
         addPreference(blocklistPref);
 
         Preference warnlistPref = new Preference(context);
         warnlistPref.setTitle(str("morphe_hide_aislist_stats_warnlist_channels_title"));
-        warnlistPref.setSummary(channelsSummary(Settings.AISLIST_WARNLIST_CACHE.get()));
+        warnlistPref.setSummary(lists == null
+                ? channelsSummary(null, 0)
+                : channelsSummary(lists.warnlist, lists.warnlistHandles));
         warnlistPref.setSelectable(false);
         addPreference(warnlistPref);
     }
@@ -164,9 +179,9 @@ public class AiSListStatsPreferenceCategory extends PreferenceCategory {
      * explains the reason it is empty: no toggle is on (nothing has been requested) or the
      * fetch is still in flight after the first toggle flip.
      */
-    private String channelsSummary(String cache) {
-        if (cache != null && !cache.isBlank()) {
-            return nf.format(countHandles(cache));
+    private String channelsSummary(@Nullable String list, int handles) {
+        if (list != null && !list.isBlank()) {
+            return nf.format(handles);
         }
         if (Settings.HIDE_AISLIST_BLOCKLIST_HOME.get()
                 || Settings.HIDE_AISLIST_BLOCKLIST_SEARCH.get()
@@ -191,14 +206,5 @@ public class AiSListStatsPreferenceCategory extends PreferenceCategory {
                 true
         );
         dialogPair.first.show();
-    }
-
-    private static int countHandles(String raw) {
-        if (raw == null || raw.isBlank()) return 0;
-        int count = 0;
-        for (String line : raw.split("\n")) {
-            if (!line.isEmpty() && line.charAt(0) == '@') count++;
-        }
-        return count;
     }
 }
