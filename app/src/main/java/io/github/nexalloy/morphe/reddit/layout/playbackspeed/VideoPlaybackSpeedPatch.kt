@@ -52,8 +52,8 @@ val RedditVideoPlaybackSpeed = patch(
             val depth = (parserDepth.get() ?: 1) - 1
             val matched = matchedBranch.get() == true
             if (depth <= 0) {
-                parserDepth.set(0)
-                matchedBranch.set(false)
+                parserDepth.remove()
+                matchedBranch.remove()
             } else {
                 parserDepth.set(depth)
             }

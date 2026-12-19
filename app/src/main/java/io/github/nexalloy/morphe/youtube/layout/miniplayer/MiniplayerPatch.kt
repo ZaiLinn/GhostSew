@@ -219,8 +219,10 @@ val miniplayerPatch = patch(
     MiniplayerHorizontalRepositionFingerprint.hookMethod {
         before { param ->
             val controller = param.thisObject ?: return@before
-            val proxy = boundsProxies.getOrPut(controller) {
-                BoundsControllerProxy(controller, repositionMethod)
+            val proxy = synchronized(boundsProxies) {
+                boundsProxies.getOrPut(controller) {
+                    BoundsControllerProxy(controller, repositionMethod)
+                }
             }
             MinimalMiniplayerPatch.setBoundsController(proxy)
 
@@ -236,7 +238,7 @@ val miniplayerPatch = patch(
             inReposition.set(true)
         }
         after {
-            inReposition.set(false)
+            inReposition.remove()
         }
     }
 
@@ -384,15 +386,17 @@ val miniplayerPatch = patch(
             WeakHashMap<Any, MiniplayerPatch.MiniplayerCornerController>(),
         )
         fun proxyFor(controller: Any): MiniplayerPatch.MiniplayerCornerController =
-            cornerProxies.getOrPut(controller) {
-                CornerControllerProxy(
-                    controller = controller,
-                    rectField = rectField,
-                    destinationField = destinationField,
-                    animatorField = animatorField,
-                    cornerRectMethod = cornerRectMethod,
-                    cornerValues = cornerValues,
-                )
+            synchronized(cornerProxies) {
+                cornerProxies.getOrPut(controller) {
+                    CornerControllerProxy(
+                        controller = controller,
+                        rectField = rectField,
+                        destinationField = destinationField,
+                        animatorField = animatorField,
+                        cornerRectMethod = cornerRectMethod,
+                        cornerValues = cornerValues,
+                    )
+                }
             }
 
         val cornerMode = ThreadLocal.withInitial { CORNER_MODE_NONE }
@@ -437,17 +441,17 @@ val miniplayerPatch = patch(
 
         snapToCornerFingerprint.hookMethod {
             before { cornerMode.set(CORNER_MODE_SNAP) }
-            after { cornerMode.set(CORNER_MODE_NONE) }
+            after { cornerMode.remove() }
         }
 
         MiniplayerLayoutFingerprint.hookMethod {
             before { cornerMode.set(CORNER_MODE_LAYOUT) }
-            after { cornerMode.set(CORNER_MODE_NONE) }
+            after { cornerMode.remove() }
         }
 
         MiniplayerBottomBarChangeFingerprint.hookMethod {
             before { cornerMode.set(CORNER_MODE_BOTTOM_BAR) }
-            after { cornerMode.set(CORNER_MODE_NONE) }
+            after { cornerMode.remove() }
         }
 
         MiniplayerFlingFingerprint.hookMethod {
@@ -481,8 +485,8 @@ val miniplayerPatch = patch(
                     }
                 }
                 after {
-                    skipReset.set(false)
-                    savedCorner.set(null)
+                    skipReset.remove()
+                    savedCorner.remove()
                 }
             }
 
@@ -557,7 +561,7 @@ val miniplayerPatch = patch(
             val inContainerVisibility = ThreadLocal<Boolean>()
             MiniplayerContainerVisibilityFingerprint.hookMethod {
                 before { inContainerVisibility.set(true) }
-                after { inContainerVisibility.set(false) }
+                after { inContainerVisibility.remove() }
             }
             ::miniplayerContainerVisibilityHelperMethod.method.hookMethod {
                 before { param ->

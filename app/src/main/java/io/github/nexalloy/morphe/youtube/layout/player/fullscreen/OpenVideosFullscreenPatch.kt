@@ -33,7 +33,7 @@ import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 import java.lang.reflect.Proxy
-import java.util.WeakHashMap
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Internal plumbing shared by [openVideosFullscreenPatch] and [exitFullscreenPatch]. Not a
@@ -50,8 +50,9 @@ internal val openVideosFullscreenHookPatch = patch(
     )
 
     // Watch layout instances hold the fullscreen controller in a field of the controller type.
-    // Keep only a weak reference: the proxy must not pin the host layout.
-    val controllerRef = WeakHashMap<Any, WeakReference<Any>>()
+    // Keep only a weak reference to the latest active controller so the proxy never pins the layout
+    // and never iterates an unsynchronized WeakHashMap.
+    val latestController = AtomicReference<WeakReference<Any>?>(null)
 
     fun findControllerField(owner: Class<*>): Field? {
         var current: Class<*>? = owner
@@ -69,8 +70,8 @@ internal val openVideosFullscreenHookPatch = patch(
             val layout = param.thisObject ?: return@after
             val field = findControllerField(layout.javaClass) ?: return@after
             field.isAccessible = true
-            val controller = field.get(layout) ?: return@after
-            controllerRef[layout] = WeakReference(controller)
+            val controller = runCatching { field.get(layout) }.getOrNull() ?: return@after
+            latestController.set(WeakReference(controller))
         }
     }
 
@@ -78,11 +79,13 @@ internal val openVideosFullscreenHookPatch = patch(
         OpenVideosFullscreenHookPatch.FullscreenInterface::class.java.classLoader,
         arrayOf(OpenVideosFullscreenHookPatch.FullscreenInterface::class.java),
     ) { _, method, _ ->
-        val controller = controllerRef.values.firstOrNull()?.get()
+        val controller = latestController.get()?.get()
         if (controller != null) {
-            when (method.name) {
-                "patch_exitFullscreen" -> exitMethod.invoke(controller)
-                "patch_enterFullscreen" -> enterMethod.invoke(controller)
+            runCatching {
+                when (method.name) {
+                    "patch_exitFullscreen" -> exitMethod.invoke(controller)
+                    "patch_enterFullscreen" -> enterMethod.invoke(controller)
+                }
             }
         }
         null
