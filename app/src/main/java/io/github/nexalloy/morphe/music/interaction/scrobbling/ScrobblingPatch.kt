@@ -30,7 +30,7 @@ import io.github.nexalloy.scopedHook
  * upstream music settings patch, so the screen and its preferences keep their translations.
  */
 private val scrobblingScreen = PreferenceScreen.Screen(
-    key = "morphe_scrobbling_screen",
+    key = "morphe_settings_music_screen_08_scrobbling",
     summaryKey = null,
     icon = "@drawable/morphe_settings_screen_13_scrobbling",
     iconBold = "@drawable/morphe_settings_screen_13_scrobbling_bold",
@@ -54,26 +54,39 @@ val scrobblingPatch = patch(
         PreferenceCategory(
             key = "morphe_music_listenbrainz",
             preferences = setOf(
-                SwitchPreference("morphe_music_listenbrainz_enabled"),
+                SwitchPreference(
+                    key = "morphe_music_listenbrainz_enabled",
+                    titleKey = "morphe_music_scrobbling_enabled_title",
+                ),
                 NonInteractivePreference(
                     key = "morphe_music_listenbrainz_token",
+                    titleKey = "morphe_music_listenbrainz_token_title",
                     summaryKey = null,
                     tag = ListenBrainzTokenPreference::class.java,
                     selectable = true,
                 ),
-                SwitchPreference("morphe_music_listenbrainz_now_playing"),
+                SwitchPreference(
+                    key = "morphe_music_listenbrainz_now_playing",
+                    titleKey = "morphe_music_scrobbling_now_playing_title",
+                ),
                 NonInteractivePreference(
                     key = "morphe_music_listenbrainz_min_song_duration",
+                    titleKey = "morphe_music_scrobbling_min_song_duration_title",
+                    summaryKey = "morphe_music_scrobbling_min_song_duration_summary",
                     tag = SeekBarPreference::class.java,
                     selectable = true,
                 ),
                 NonInteractivePreference(
                     key = "morphe_music_listenbrainz_delay_percent",
+                    titleKey = "morphe_music_scrobbling_delay_percent_title",
+                    summaryKey = "morphe_music_scrobbling_delay_percent_summary",
                     tag = SeekBarPreference::class.java,
                     selectable = true,
                 ),
                 NonInteractivePreference(
                     key = "morphe_music_listenbrainz_delay_seconds",
+                    titleKey = "morphe_music_scrobbling_delay_seconds_title",
+                    summaryKey = "morphe_music_scrobbling_delay_seconds_summary",
                     tag = SeekBarPreference::class.java,
                     selectable = true,
                 ),
@@ -82,27 +95,40 @@ val scrobblingPatch = patch(
         PreferenceCategory(
             key = "morphe_music_lastfm",
             preferences = setOf(
-                SwitchPreference("morphe_music_lastfm_enabled"),
+                SwitchPreference(
+                    key = "morphe_music_lastfm_enabled",
+                    titleKey = "morphe_music_scrobbling_enabled_title",
+                ),
                 NonInteractivePreference(
                     key = "morphe_music_lastfm_session_key",
+                    titleKey = "morphe_music_lastfm_token_title",
                     summaryKey = null,
                     tag = LastFMTokenPreference::class.java,
                     selectable = true,
                 ),
                 SwitchPreference("morphe_music_lastfm_love_on_like", summary = true),
-                SwitchPreference("morphe_music_lastfm_now_playing"),
+                SwitchPreference(
+                    key = "morphe_music_lastfm_now_playing",
+                    titleKey = "morphe_music_scrobbling_now_playing_title",
+                ),
                 NonInteractivePreference(
                     key = "morphe_music_lastfm_min_song_duration",
+                    titleKey = "morphe_music_scrobbling_min_song_duration_title",
+                    summaryKey = "morphe_music_scrobbling_min_song_duration_summary",
                     tag = SeekBarPreference::class.java,
                     selectable = true,
                 ),
                 NonInteractivePreference(
                     key = "morphe_music_lastfm_delay_percent",
+                    titleKey = "morphe_music_scrobbling_delay_percent_title",
+                    summaryKey = "morphe_music_scrobbling_delay_percent_summary",
                     tag = SeekBarPreference::class.java,
                     selectable = true,
                 ),
                 NonInteractivePreference(
                     key = "morphe_music_lastfm_delay_seconds",
+                    titleKey = "morphe_music_scrobbling_delay_seconds_title",
+                    summaryKey = "morphe_music_scrobbling_delay_seconds_summary",
                     tag = SeekBarPreference::class.java,
                     selectable = true,
                 ),
