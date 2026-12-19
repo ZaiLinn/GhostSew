@@ -2,6 +2,11 @@
 
 package io.github.nexalloy.morphe.youtube.layout.hide.general
 
+import app.morphe.extension.shared.settings.preference.SeekBarPreference
+import app.morphe.extension.youtube.patches.UnwatchedVideosButton
+import app.morphe.extension.youtube.patches.components.WatchedVideoFilter
+import io.github.nexalloy.morphe.youtube.misc.toolbar.hookToolBar
+import io.github.nexalloy.morphe.youtube.misc.toolbar.toolBarHookPatch
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
@@ -205,6 +210,20 @@ val HideLayoutComponents = patch(
 
     if (is_20_31_or_greater) {
         PreferenceScreen.FEED.addPreferences(
+        PreferenceScreenPreference(
+            key = "morphe_unwatched_videos_screen",
+            sorting = Sorting.UNSORTED,
+            preferences = setOf(
+                SwitchPreference("morphe_hide_watched_videos", summary = true),
+                NonInteractivePreference("morphe_watched_video_percentage", tag = SeekBarPreference::class.java, selectable = true),
+                SwitchPreference("morphe_unwatched_videos_button", summary = true),
+                SwitchPreference("morphe_unwatched_videos_home"),
+                SwitchPreference("morphe_unwatched_videos_subscriptions"),
+                SwitchPreference("morphe_unwatched_videos_search"),
+                SwitchPreference("morphe_unwatched_videos_channels"),
+                NonInteractivePreference("morphe_unwatched_videos_about", titleKey = null, tag = BulletPointPreference::class.java),
+            ),
+        ),
             PreferenceScreenPreference(
                 key = "morphe_explore_menu_screen",
                 sorting = Sorting.UNSORTED,
@@ -478,6 +497,14 @@ val HideLayoutComponents = patch(
     addLithoFilter(KeywordContentFilter())
     addLithoFilter(ViewCountFilter())
     addLithoFilter(VideoDurationFilter())
+    addLithoFilter(WatchedVideoFilter())
+    hookElement(WatchedVideoFilter::filterElement)
+    if (Settings.UNWATCHED_VIDEOS_BUTTON.get()) {
+        dependsOn(toolBarHookPatch)
+        hookToolBar(UnwatchedVideosButton::onToolbarIcon)
+        addBrowseIdHook { UnwatchedVideosButton.refresh() }
+        addSearchResultsHook(UnwatchedVideosButton::refresh)
+    }
     addLithoFilter(CustomFilter())
     addSpanFilter(SanitizeVideoSubtitleFilter())
     addSpanFilter(SearchLinksFilter())

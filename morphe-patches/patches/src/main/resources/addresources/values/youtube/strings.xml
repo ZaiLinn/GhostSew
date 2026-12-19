@@ -2491,4 +2491,26 @@ Automatic recording is optional. It stops in incognito or when the account chang
 <string name="morphe_enable_shorts_incognito_scrolling_title">Enable scrolling in incognito</string>
 <string name="morphe_enable_shorts_incognito_scrolling_summary">Shows recommended Shorts while incognito, without using your watch history</string>
 <string name="morphe_shorts_feed_category_title">Shorts feed</string>
+    <string name="morphe_unwatched_videos_screen_title">Unwatched videos</string>
+    <string name="morphe_unwatched_videos_screen_summary">Filter watched videos and choose where to show the toolbar toggle</string>
+    <string name="morphe_hide_watched_videos_title">Hide watched videos</string>
+    <string name="morphe_hide_watched_videos_summary">Hide videos whose watch progress reaches the selected percentage</string>
+    <string name="morphe_watched_video_percentage_title">Watched percentage</string>
+    <string name="morphe_watched_video_percentage_summary">Minimum watch progress for a video to count as watched</string>
+    <string name="morphe_unwatched_videos_button_title">Show toolbar toggle</string>
+    <string name="morphe_unwatched_videos_button_summary">Switch between all videos and unwatched videos from the toolbar</string>
+    <string name="morphe_unwatched_videos_screens_title">Show the toggle and filter on</string>
+    <string name="morphe_unwatched_videos_home_title">Home</string>
+    <string name="morphe_unwatched_videos_subscriptions_title">Subscriptions</string>
+    <string name="morphe_unwatched_videos_search_title">Search results</string>
+    <string name="morphe_unwatched_videos_channels_title">Channel pages</string>
+    <string name="morphe_unwatched_videos_about_category_title">About unwatched videos</string>
+    <string name="morphe_unwatched_videos_about_summary">"Videos are hidden by the watch progress bar of their thumbnail
+Videos without a progress bar are always shown. Shorts, playlists and mixes are never hidden
+The selected screens are filtered and show the toolbar toggle
+Refresh or reopen the page after changing the filter"</string>
+    <string name="morphe_unwatched_videos_show_all">Show all videos</string>
+    <string name="morphe_unwatched_videos_chip">Unwatched</string>
+    <string name="morphe_unwatched_videos_show_unwatched">Show unwatched videos</string>
+    <string name="morphe_unwatched_videos_refresh">Refresh or reopen this page to apply the video filter</string>
 </resources>
