@@ -10,7 +10,6 @@ import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
-import android.util.Log
 import android.view.View
 import app.morphe.extension.shared.Logger
 import app.morphe.extension.shared.Utils
@@ -243,7 +242,7 @@ private class SheetAndMediaBindings(
                     val authorization = invokeUnwrapped(authClass.getDeclaredMethod("A04"), auth) as? String
                     if (authorization.isNullOrBlank()) null
                     else requestOriginalPhoto(id, minimumArea, authorization)?.also { photo ->
-                        Log.i("NexAlloyIG", "original image model=${width}x$height API=${photo.width}x${photo.height}")
+                        Logger.printDebug { "Original image model=${width}x$height API=${photo.width}x${photo.height}" }
                     }
                 }
             })
@@ -335,7 +334,7 @@ private class SheetAndMediaBindings(
         }
 
         if (bestUri != null) {
-            Log.i("NexAlloyIG", "image orig=${origW}x${origH} variants=${variants.size} picked=$bestDesc")
+            Logger.printDebug { "Image orig=${origW}x${origH} variants=${variants.size} picked=$bestDesc" }
         }
         return bestUri?.let { it to bestArea }
     }
@@ -588,7 +587,10 @@ private class InstagramMediaDownloads(private val context: Context) {
                 try {
                     var qualityLookupFailed = false
                     val original = if (target.isVideo) null else runCatching { target.originalPhoto?.invoke() }
-                        .onFailure { qualityLookupFailed = true; Log.w("NexAlloyIG", "Original image lookup failed: ${it.javaClass.simpleName}: ${it.message}") }
+                        .onFailure { failure ->
+                            qualityLookupFailed = true
+                            Logger.printDebug { "Original image lookup failed: ${failure.javaClass.simpleName}: ${failure.message}" }
+                        }
                         .getOrNull()
                     save(if (original != null) target.copy(uri = original.uri) else target)
                     XposedBridge.log(
