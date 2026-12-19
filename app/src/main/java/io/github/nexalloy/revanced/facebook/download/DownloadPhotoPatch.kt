@@ -8,33 +8,31 @@ import de.robv.android.xposed.XposedBridge
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
 
-private const val SUPPORTED_VERSION = "588.0.0.42.55"
 private const val SAVE_PHOTO_ID = 2005
-internal const val SAVE_PHOTO_ICON = 0x7f1a02ef
 internal const val MEDIA_CAN_SAVE = 0x001831a6
 internal const val STORY_DISALLOWS_SAVING = 0x08d4d02f
 
 internal val FacebookDownloadPhoto = patch(
     name = "Download photos",
-    description = "Download photos from the viewer and post menus ($SUPPORTED_VERSION).",
+    description = "Download photos from the viewer and post menus (Facebook 588 and 591).",
     prewarmDexKit = false,
-    supportedVersions = setOf(SUPPORTED_VERSION),
+    supportedVersions = facebookDownloadVersions,
 ) {
 
-    val helper = classLoader.loadClass("X.0Bjg")
-    val builder = classLoader.loadClass("X.0D2m")
-    val media = classLoader.loadClass("X.0DVU")
-    val session = classLoader.loadClass("com.facebook.auth.usersession.FbUserSession")
-    val story = classLoader.loadClass("com.facebook.graphql.model.GraphQLStory")
-    val gallery = classLoader.loadClass("X.0fSC")
-    val imageLoader = classLoader.loadClass("X.0Bjq")
+    val bindings = facebookMenuBindings(installedVersionName)
+    val viewer = ::photoViewerMenus.dexMethodList.single().toMethod()
+    val createSaveAction = ::photoSaveActions.dexMethodList.single().toMethod()
+    val helper = viewer.declaringClass
+    val builder = createSaveAction.declaringClass
+    val media = viewer.parameterTypes[4]
+    val session = viewer.parameterTypes[1]
+    val story = viewer.parameterTypes[3]
     val tree = classLoader.loadClass("com.facebook.graphservice.tree.TreeJNI")
     val getTypeName = media.getMethod("getTypeName")
-    val getImage = media.getMethod("EOx")
+    val getImage = media.getMethod(bindings.imageGetter)
     val getMediaFlag = tree.getMethod("getBooleanValue", Int::class.javaPrimitiveType)
     val getStoryFlag = story.getMethod("getCachedBoolean", Int::class.javaPrimitiveType)
     val newBuilder = builder.getConstructor(session, helper)
-    val createSaveAction = builder.getMethod("newSavePhotoAction", media)
     val addItem = builder.getDeclaredMethod(
         "A01", Menu::class.java, MenuItem.OnMenuItemClickListener::class.java,
         CharSequence::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType,
@@ -61,16 +59,14 @@ internal val FacebookDownloadPhoto = patch(
             }
         }
         runCatching {
-            hookFacebookPostPhotoMenu(classLoader, story, getStoryFlag, models, downloads)
+            val builders = ::postPhotoMenus.dexMethodList.map { it.toMethod() }
+            hookFacebookPostPhotoMenu(classLoader, bindings, builders, story, getStoryFlag, models, downloads)
         }.onFailure { error ->
             XposedBridge.log("NexAlloy Facebook: post photo menu setup failed (${error.javaClass.simpleName})")
         }
     }
 
-    helper.getDeclaredMethod(
-        "A08", Menu::class.java, session, gallery, story, media, imageLoader,
-        String::class.java, String::class.java, String::class.java, List::class.java,
-    ).hookMethod {
+    viewer.hookMethod {
         after { param ->
             if (param.hasThrowable()) return@after
             val menu = param.args[0] as? Menu ?: return@after
@@ -97,7 +93,7 @@ internal val FacebookDownloadPhoto = patch(
             }
             val save = createSaveAction.invoke(actions, currentPhoto) as? MenuItem.OnMenuItemClickListener
                 ?: return@after
-            addItem.invoke(null, menu, save, title, SAVE_PHOTO_ID, SAVE_PHOTO_ICON)
+            addItem.invoke(null, menu, save, title, SAVE_PHOTO_ID, bindings.icon)
         }
     }
 }

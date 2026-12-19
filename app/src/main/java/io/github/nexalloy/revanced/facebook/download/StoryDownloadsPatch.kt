@@ -8,16 +8,15 @@ import io.github.nexalloy.patch
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 
-private const val SUPPORTED_VERSION = "588.0.0.42.55"
 private const val TREE = "com.facebook.graphservice.tree.TreeJNI"
 private const val STORY_CARD = "com.facebook.stories.model.StoryCard"
 private const val STORY_ROW_ID = "nexalloy_download_story"
 
 internal val FacebookDownloadStories = patch(
     name = "Download stories",
-    description = "Add a Download row to the More menu of video and photo stories ($SUPPORTED_VERSION).",
+    description = "Add a Download row to the More menu of video and photo stories (Facebook 588 and 591).",
     prewarmDexKit = false,
-    supportedVersions = setOf(SUPPORTED_VERSION),
+    supportedVersions = facebookDownloadVersions,
 ) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@patch
 
@@ -54,7 +53,7 @@ internal val FacebookDownloadStories = patch(
         }
         count++
     }
-    check(count > 0) { "No Facebook story More-menu hooks matched for $SUPPORTED_VERSION" }
+    check(count > 0) { "No Facebook story More-menu hooks matched for $installedVersionName" }
 }
 
 private fun storyCard(receiver: Any?): Any? {

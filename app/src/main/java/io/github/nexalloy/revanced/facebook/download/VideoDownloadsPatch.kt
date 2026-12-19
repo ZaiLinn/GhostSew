@@ -7,19 +7,19 @@ import app.morphe.extension.shared.Utils
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
 
-private const val SUPPORTED_VERSION = "588.0.0.42.55"
 private const val TREE = "com.facebook.graphservice.tree.TreeJNI"
 private const val FEED_VIDEO_MENU_ID = 0x4e410701
 private const val REEL_ROW_ID = "nexalloy_download_reel"
 
 internal val FacebookDownloadFeedVideos = patch(
     name = "Download feed videos",
-    description = "Add a Download video item to the menu of videos in the feed and Watch ($SUPPORTED_VERSION).",
+    description = "Add a Download video item to the menu of videos in the feed and Watch (Facebook 588 and 591).",
     prewarmDexKit = false,
-    supportedVersions = setOf(SUPPORTED_VERSION),
+    supportedVersions = facebookDownloadVersions,
 ) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@patch
 
+    val icon = facebookMenuBindings(installedVersionName).icon
     val models = FacebookMediaModels(classLoader.loadClass(TREE))
     val downloads = FacebookMediaDownloads(appContext)
     var count = 0
@@ -40,7 +40,7 @@ internal val FacebookDownloadFeedVideos = patch(
                     if (sources.isEmpty()) return@runCatching
                     val title = appContext.facebookPhotoText("下载视频", "Download video")
                     target.add(Menu.NONE, FEED_VIDEO_MENU_ID, Menu.NONE, title)
-                        .setIcon(SAVE_PHOTO_ICON)
+                        .setIcon(icon)
                         .setOnMenuItemClickListener {
                             downloads.enqueue(sources)
                             true
@@ -52,14 +52,14 @@ internal val FacebookDownloadFeedVideos = patch(
         }
         count++
     }
-    check(count > 0) { "No Facebook feed video menu hooks matched for $SUPPORTED_VERSION" }
+    check(count > 0) { "No Facebook feed video menu hooks matched for $installedVersionName" }
 }
 
 internal val FacebookDownloadReels = patch(
     name = "Download reels",
-    description = "Add a Download row to the More menu of reels ($SUPPORTED_VERSION).",
+    description = "Add a Download row to the More menu of reels (Facebook 588 and 591).",
     prewarmDexKit = false,
-    supportedVersions = setOf(SUPPORTED_VERSION),
+    supportedVersions = facebookDownloadVersions,
 ) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@patch
 
@@ -92,5 +92,5 @@ internal val FacebookDownloadReels = patch(
         }
         count++
     }
-    check(count > 0) { "No Facebook reel More-menu hooks matched for $SUPPORTED_VERSION" }
+    check(count > 0) { "No Facebook reel More-menu hooks matched for $installedVersionName" }
 }

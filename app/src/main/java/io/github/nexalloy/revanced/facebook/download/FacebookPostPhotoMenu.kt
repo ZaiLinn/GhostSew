@@ -12,28 +12,18 @@ private const val MAX_ATTACHMENT_DEPTH = 4
 
 internal fun hookFacebookPostPhotoMenu(
     loader: ClassLoader,
+    bindings: FacebookMenuBindings,
+    builders: List<Method>,
     story: Class<*>,
     getStoryFlag: Method,
     models: FacebookPhotoModels,
     downloads: FacebookPhotoDownloads,
 ) {
-    val props = loader.loadClass("X.02df")
+    val props = builders.first().parameterTypes[2]
     val post = props.getField("A01")
-    val sheetMenu = loader.loadClass("X.0Rbr")
+    val sheetMenu = loader.loadClass(bindings.sheetMenu)
     val attachment = loader.loadClass("com.facebook.graphql.model.GraphQLStoryAttachment")
     val photos = FacebookPostPhotos(story, attachment, getStoryFlag, models)
-    val signature = arrayOf(
-        Menu::class.java, View::class.java, props,
-        loader.loadClass("X.0MEM"), loader.loadClass("X.04I3"), loader.loadClass("X.02iu"),
-        loader.loadClass("com.facebook.video.common.playerorigin.PlayerOrigin"),
-    )
-
-    // Facebook's A0E and A0F creators dispatch BHQ before reading the populated sheet menu.
-    val builders = listOf(
-        "02sM", "0QmU", "0QmV", "0QmW", "0Qmd", "0Qme", "0Qmf", "0Af2", "0CPs",
-        "0Dv5", "0EgN", "0ZfG", "0Zi9", "0ZuT", "0ZuU", "0znS", "0znT", "0znU",
-        "0znV", "11QV", "12Ss",
-    ).map { loader.loadClass("X.$it").getDeclaredMethod("BHQ", *signature) }
 
     for (builder in builders) {
         builder.hookMethod {
@@ -64,7 +54,7 @@ internal fun hookFacebookPostPhotoMenu(
                             }
                             true
                         }
-                        .setIcon(SAVE_PHOTO_ICON)
+                        .setIcon(bindings.icon)
                 }
             }
         }
