@@ -161,6 +161,8 @@ internal val HideMediaViewerComponents = patch(
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && is_2026_40_0_or_greater) {
         runCatching {
             val resume = MediaViewerOnResumeFingerprint.method
+            val finish = MediaViewerFinishAfterTransitionFingerprint.method
+            val superFinish = checkNotNull(finish.declaringClass.superclass).getMethod("finishAfterTransition")
             val screen = ActiveMediaViewerChromeFingerprint.method
             val chromeState = ::activeMediaViewerChromeState.method
             val chromeStateKey = "nexalloyMediaViewerChromeState"
@@ -172,6 +174,14 @@ internal val HideMediaViewerComponents = patch(
                     }
                 }
             }
+            // Reddit ignores Back while another transition is running.
+            finish.hookMethod(scopedHook(superFinish) {
+                before {
+                    if (innerDepth == 0 && it.thisObject === outerParam.thisObject) {
+                        HideMediaViewerComponentsPatch.onMediaViewerClosing(it.thisObject as Activity)
+                    }
+                }
+            })
             screen.hookMethod(scopedHook(chromeState) {
                 after {
                     if (innerDepth == 0 && !it.hasThrowable()) {

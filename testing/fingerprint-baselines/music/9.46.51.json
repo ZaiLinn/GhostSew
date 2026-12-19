@@ -631,6 +631,9 @@
     "io.github.nexalloy.morphe.music.layout.miniplayer.WatchWhileLayoutSetPlayerStateFingerprint": [
       "Lcom/google/android/apps/youtube/music/watchpage/ui/WatchWhileLayout;->I(Lhzi;F)V"
     ],
+    "io.github.nexalloy.morphe.music.layout.sponsorblock.MiniPlayerTimeBarDrawFingerprint": [
+      "Lids;->onDraw(Landroid/graphics/Canvas;)V"
+    ],
     "io.github.nexalloy.morphe.music.layout.sponsorblock.MusicRemoveOfflineTrackActionFingerprint": [
       "Lhph;->c(Ljava/lang/String;)V"
     ],

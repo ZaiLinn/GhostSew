@@ -1,11 +1,13 @@
 package io.github.nexalloy.morphe.music.layout.sponsorblock
 
 import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.Rect
 import app.morphe.extension.music.sponsorblock.MusicSponsorBlockConfig
 import app.morphe.extension.shared.Logger
 import app.morphe.extension.shared.sponsorblock.ui.SponsorBlockAboutPreference
 import io.github.nexalloy.hookMethod
+import io.github.nexalloy.scopedHook
 import io.github.nexalloy.morphe.music.interaction.downloads.musicSaveOfflineVideoMethod
 import io.github.nexalloy.morphe.music.misc.settings.PreferenceScreen
 import io.github.nexalloy.morphe.music.video.information.musicVideoIdHook
@@ -110,11 +112,9 @@ val musicSponsorBlockPatch = patch(
 
     // endregion
 
-    // region Compact-player seekbar.
+    // region Seekbar segment overlays.
 
-    // Hook draw() to paint the segment markers over the timeline. The upstream injects right
-    // after super.draw() so the markers are drawn every frame regardless of the scrubber thumb;
-    // the runtime hook runs after the whole method instead, on every frame alike.
+    // Full player: hook draw() after the played part is drawn so segment markers stay visible.
     hookRegion("segment time bars") {
         val rectField = ::musicTimeBarRectField.field
         MusicTimeBarDrawFingerprint.hookMethod {
@@ -123,6 +123,49 @@ val musicSponsorBlockPatch = patch(
                 val timeBar = it.thisObject ?: return@after
                 val canvas = it.args[0] as? Canvas ?: return@after
                 MusicSponsorBlockConfig.setSeekbarRectangle(rectField.get(timeBar) as? Rect)
+                MusicSponsorBlockConfig.drawSegmentTimeBars(canvas)
+            }
+        }
+    }
+
+    // Miniplayer: capture the track bounds rect on the first Rect.height() call inside onDraw,
+    // then paint the segment markers right before the thumb (or after onDraw if no thumb is drawn).
+    hookRegion("miniplayer segment time bars") {
+        val rectHeight = Rect::class.java.getMethod("height")
+        val drawCircle = Canvas::class.java.getMethod(
+            "drawCircle",
+            Float::class.javaPrimitiveType,
+            Float::class.javaPrimitiveType,
+            Float::class.javaPrimitiveType,
+            Paint::class.java
+        )
+        val boundsKey = "nexalloyMiniPlayerBounds"
+        val drawnKey = "nexalloyMiniPlayerSegmentsDrawn"
+        MiniPlayerTimeBarDrawFingerprint.hookMethod(scopedHook(
+            rectHeight to {
+                before {
+                    if (innerDepth == 0 && outerParam.getObjectExtra(boundsKey) == null) {
+                        outerParam.setObjectExtra(boundsKey, it.thisObject as Rect)
+                    }
+                }
+            },
+            drawCircle to {
+                before {
+                    if (innerDepth != 0 || outerParam.getObjectExtra(drawnKey) == true) return@before
+                    val bounds = outerParam.getObjectExtra(boundsKey) as? Rect ?: return@before
+                    val canvas = it.thisObject as? Canvas ?: return@before
+                    outerParam.setObjectExtra(drawnKey, true)
+                    MusicSponsorBlockConfig.setSeekbarRectangle(bounds)
+                    MusicSponsorBlockConfig.drawSegmentTimeBars(canvas)
+                }
+            }
+        ))
+        MiniPlayerTimeBarDrawFingerprint.hookMethod {
+            after {
+                if (it.hasThrowable() || it.getObjectExtra(drawnKey) == true) return@after
+                val bounds = it.getObjectExtra(boundsKey) as? Rect ?: return@after
+                val canvas = it.args[0] as? Canvas ?: return@after
+                MusicSponsorBlockConfig.setSeekbarRectangle(bounds)
                 MusicSponsorBlockConfig.drawSegmentTimeBars(canvas)
             }
         }

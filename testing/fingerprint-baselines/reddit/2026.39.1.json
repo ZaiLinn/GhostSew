@@ -167,6 +167,9 @@
     "io.github.nexalloy.morphe.reddit.interaction.media.MediaViewerColorCopy": [
       "Lr59;->b(JF)J"
     ],
+    "io.github.nexalloy.morphe.reddit.interaction.media.MediaViewerFinishAfterTransitionFingerprint": {
+      "skip": "version"
+    },
     "io.github.nexalloy.morphe.reddit.interaction.media.MediaViewerOnResumeFingerprint": {
       "skip": "version"
     },

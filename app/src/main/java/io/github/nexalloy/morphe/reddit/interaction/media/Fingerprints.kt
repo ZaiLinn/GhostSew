@@ -57,13 +57,27 @@ internal object FullBleedChromeStateToStringFingerprint : Fingerprint(
     )
 )
 
+private const val MEDIA_VIEWER_ACTIVITY = "Lcom/reddit/fullbleedplayer/common/FbpActivity;"
+
 @RequireAppVersion(minVersion = "2026.40.0")
 @StrictQuery
 internal object MediaViewerOnResumeFingerprint : Fingerprint(
-    definingClass = "Lcom/reddit/fullbleedplayer/common/FbpActivity;",
+    definingClass = MEDIA_VIEWER_ACTIVITY,
     name = "onResume",
     returnType = "V",
     parameters = emptyList()
+)
+
+@RequireAppVersion(minVersion = "2026.40.0")
+@StrictQuery
+internal object MediaViewerFinishAfterTransitionFingerprint : Fingerprint(
+    definingClass = MEDIA_VIEWER_ACTIVITY,
+    name = "finishAfterTransition",
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        methodCall(opcode = Opcode.INVOKE_SUPER, name = "finishAfterTransition")
+    )
 )
 
 /** The screen-level composable that reads the current post's controls. */

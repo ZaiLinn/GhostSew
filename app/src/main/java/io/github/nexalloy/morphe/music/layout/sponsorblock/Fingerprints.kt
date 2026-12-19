@@ -25,6 +25,21 @@ internal object MusicTimeBarDrawFingerprint : Fingerprint(
 )
 
 /**
+ * The progress bar of the miniplayer, which has the same superclass as the seekbar of the full player.
+ * The first match is called on the bounds of the bar, and the last match draws the thumb.
+ */
+internal object MiniPlayerTimeBarDrawFingerprint : Fingerprint(
+    superclass = { MusicTimeBarDrawFingerprint().declaredClass!!.superClass!!.descriptor },
+    name = "onDraw",
+    returnType = "V",
+    parameters = listOf("Landroid/graphics/Canvas;"),
+    filters = listOf(
+        methodCall(smali = "Landroid/graphics/Rect;->height()I"),
+        methodCall(definingClass = "Landroid/graphics/Canvas;", name = "drawCircle", location = MatchAfterLast())
+    )
+)
+
+/**
  * Matches {@code MusicPlaybackControlsTimeBar.onMeasure(int, int)}.
  * Resolves the Rect field used for seekbar bounds.
  * Anchor (9.46.51): `Lcom/google/android/apps/youtube/music/watchpage/MusicPlaybackControlsTimeBar;->onMeasure(II)V`.
