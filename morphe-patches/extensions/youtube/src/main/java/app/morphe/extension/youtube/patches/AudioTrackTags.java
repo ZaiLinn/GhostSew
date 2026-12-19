@@ -7,8 +7,6 @@
 
 package app.morphe.extension.youtube.patches;
 
-
-
 import androidx.annotation.Nullable;
 
 import com.google.protobuf.InvalidProtocolBufferException;
@@ -17,7 +15,6 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
-
 
 import app.morphe.extension.shared.innertube.PlayerResponseOuterClass.StreamTag;
 import app.morphe.extension.shared.innertube.PlayerResponseOuterClass.StreamTags;
@@ -33,8 +30,6 @@ public final class AudioTrackTags {
     private static final String LANGUAGE = "lang";
     private static final String CONTENT = "acont";
     private static final String STABLE_VOLUME = "drc";
-    private static final String URL_TAGS_PARAMETER = "xtags";
-    private static final String URL_STABLE_VOLUME_TAG = STABLE_VOLUME + "=1";
 
     private final Map<String, String> tags;
 
