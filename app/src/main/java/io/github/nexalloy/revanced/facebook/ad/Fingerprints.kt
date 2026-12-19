@@ -98,10 +98,21 @@ internal val storiesTrayRoots = findMethodListDirect {
 }
 
 internal val reelsDispatchers = findMethodListDirect {
-    // 1.27 already restricts these to void. In 588 the same query literal also
-    // occurs in a ListenableFuture factory; suppress the dispatcher, not that factory.
-    anchored("FBFetchReelsVideoAdsQuery", "REPLACE_POSTLOOP_WITH_BANNER",
-        "ReelsIsEligibleForInContentAds").filter { it.returnTypeName == "void" }
+    // 591 moved the request into a Runnable. Its Future factory must still return
+    // a Future, so intercept the void dispatcher that submits the ad job instead.
+    val async = anchored("reels_ad_query_send").filter {
+        it.returnTypeName == "void" && it.paramCount == 4 &&
+            it.paramTypeNames[0] == "com.facebook.auth.usersession.FbUserSession" &&
+            it.paramTypeNames[1] == it.declaredClassName && it.paramTypeNames[3] == "int" &&
+            it.invokes.any { call ->
+                call.descriptor == "Ljava/util/concurrent/Executor;->execute(Ljava/lang/Runnable;)V"
+            }
+    }
+    // The eligibility flag shares a metadata builder with normal playback fields
+    // on 588/591. Only use that legacy anchor on hosts without the async dispatcher.
+    val direct = anchored("FBFetchReelsVideoAdsQuery", "REPLACE_POSTLOOP_WITH_BANNER")
+    val legacy = if (async.isEmpty()) anchored("ReelsIsEligibleForInContentAds") else emptyList()
+    (direct + async + legacy).filter { it.returnTypeName == "void" }.distinctBy { it.descriptor }
 }
 
 internal val reelsBannerRenderers = findMethodListDirect {
@@ -116,7 +127,16 @@ internal val videoAdFetchers = findMethodListDirect {
 }
 
 internal val storyAdParsers = findMethodListDirect {
-    anchored("AdBucketParser.parse validation").filter { it.returnType?.descriptor?.startsWith("L") == true }
+    val parsers = anchored("AdBucketParser.parse validation")
+    // The 591 onSuccess callback also parses buckets inline. Both paths test
+    // this same predicate before reading stories. Never short-circuit onSuccess.
+    val validators = anchored("fb_story_ads_invalidation").filter { method ->
+        method.returnTypeName == "boolean" && Modifier.isStatic(method.modifiers) &&
+            method.paramTypeNames == listOf(
+                "com.facebook.auth.usersession.FbUserSession", GRAPHQL_STORY, method.declaredClassName,
+            ) && parsers.any { parser -> parser.invokes.any { it.descriptor == method.descriptor } }
+    }
+    validators.ifEmpty { parsers.filter { it.returnType?.descriptor?.startsWith("L") == true } }
 }
 
 @get:io.github.nexalloy.OptionalFingerprint

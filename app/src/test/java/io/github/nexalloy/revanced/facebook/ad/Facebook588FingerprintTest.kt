@@ -42,7 +42,20 @@ class Facebook588FingerprintTest {
             assertEquals(2, groups.getValue("feedRequests").size)
             assertEquals(dispatchers, groups.getValue("reelsDispatchers").size)
             assertEquals(3, groups.getValue("videoAdFetchers").size)
-            assertEquals(1, groups.getValue("storyAdParsers").size)
+            val adGate = groups.getValue("storyAdParsers").single()
+            assertEquals("boolean", adGate.returnTypeName)
+            val parsers = bridge.findMethod { matcher { usingStrings("AdBucketParser.parse validation") } }
+            val paths = parsers.filter { caller -> caller.invokes.any { it.descriptor == adGate.descriptor } }
+            assertTrue(paths.any { it.returnTypeName != "void" })
+            if (version == "591") assertTrue(paths.any { it.name == "onSuccess" })
+            val reels = groups.getValue("reelsDispatchers")
+            assertTrue(reels.none { "ReelsIsEligibleForInContentAds" in it.usingStrings })
+            assertTrue(reels.any { "reels_ad_query_send" in it.usingStrings })
+            assertTrue(searchRoleEnums(bridge).single().usingStrings.containsAll(SEARCH_AD_ROLES))
+            val role = searchRoleEnums(bridge).single().declaredClassName
+            assertTrue(searchModuleConverters(bridge).single().declaredClass!!.methods.any {
+                it.paramCount == 0 && it.returnTypeName == role
+            })
             assertTrue(legacyVideoTargets(bridge).isEmpty(), "$version event builder must not be treated as a renderer")
         }
     }
