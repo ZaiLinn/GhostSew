@@ -455,6 +455,24 @@ public final class FeedViewCountPatch {
         }
     }
 
+    /** Offsets for removing RenderNext metadata while keeping the channel and its spans. */
+    @Nullable
+    public static int[] findSubtitleSections(CharSequence text) {
+        if (text.length() == 0 || text.length() > MAX_SUBTITLE_LENGTH) return null;
+        String value = text.toString();
+        if (value.indexOf('·') < 0 && value.indexOf('•') < 0
+                && !value.contains("  ") && !value.contains("\t\t")) return null;
+        ViewCountMatch match = findViewCount(value, Locale.getDefault());
+        if (match == null) return null;
+        List<Segment> segments = match.segments;
+        int index = match.index;
+        boolean last = index == segments.size() - 1;
+        Segment segment = segments.get(index);
+        int uploadStart = last ? value.length() : segment.end;
+        if (index > 0) return new int[]{segments.get(index - 1).end, segment.end, uploadStart};
+        return new int[]{0, last ? segment.end : segments.get(1).start, uploadStart};
+    }
+
     /**
      * @return The view count of the texts below the title, or null if not found.
      */

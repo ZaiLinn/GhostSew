@@ -87,7 +87,7 @@ public final class LithoFilterPatch {
         }
 
         boolean matches(Filter filter, StringFilterGroup group, Filter.FilterContentType type, int index) {
-            return filter.acceptsMatch(identifier, path, group, type, index)
+            return filter.acceptsMatch(contextInterface, identifier, path, group, type, index)
                     && filter.isFiltered(contextInterface, identifier, accessibility(), path,
                             buffer(), asciiStrings(), group, type, index);
         }

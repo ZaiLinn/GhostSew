@@ -1,6 +1,7 @@
 /*
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches
+ * https://github.com/MorpheApp/morphe-patches/pull/6375
  *
  * Original hard forked code:
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
@@ -43,6 +44,7 @@ import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.StringTrieSearch;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.patches.ElementHostsPatch;
 import app.morphe.extension.shared.patches.components.BufferAsciiStrings;
 import app.morphe.extension.shared.patches.components.ByteArrayFilterGroup;
 import app.morphe.extension.shared.patches.components.ByteArrayFilterGroupList;
@@ -80,15 +82,6 @@ public final class LayoutComponentsFilter extends Filter {
      */
     private static final String AUTO_CHAPTERS_ENTITY_KEY_PREFIX = "Eg1BVVRPX0NIQVBURVJT";
 
-    private static final String FIRST_CONTAINER_PATH = "|CellType|ContainerType|";
-
-    private static final String MEMBERS_ONLY_BADGE_ICON = "yt_fill_experimental_star_circle";
-
-    /**
-     * Icon of the 'Members only' badge in older app versions, such as 20.26.
-     */
-    private static final String MEMBERS_ONLY_BADGE_LEGACY_ICON = "yt_fill_memberships_black";
-
     private static final ByteArrayFilterGroup mixPlaylistUrlBuffer = new ByteArrayFilterGroup(
             null,
             "?list=RD",
@@ -105,7 +98,6 @@ public final class LayoutComponentsFilter extends Filter {
      */
     private static final String LOCKUP_TEMPLATE = "lockup.e";
     private static final int[] BADGE_VIEW_MODEL_PATH = {194476615, 7, 1147};
-    private static final int BADGE_ICON_FIELD = 7;
     /**
      * Part of the name of the mix icon on the thumbnail of a card, such as "yt_outline_experimental_mix_black_24".
      */
@@ -199,6 +191,8 @@ public final class LayoutComponentsFilter extends Filter {
     private final ByteArrayFilterGroup liveStreamBuffer;
     private final StringFilterGroup libraryItem;
     private final ByteArrayFilterGroupList libraryItemGroupList = new ByteArrayFilterGroupList();
+    private final StringFilterGroup membersOnlyShelfHeader;
+    private final ByteArrayFilterGroup membersOnlyShelfHeaderBuffer = new ByteArrayFilterGroup(null, "VLUUMO");
     private final StringFilterGroup membersOnlyVideo;
     private final ByteArrayFilterGroup membersOnlyVideoBuffer;
     private final StringFilterGroup notificationsMenuHeader;
@@ -336,6 +330,7 @@ public final class LayoutComponentsFilter extends Filter {
 
         // Feed, channel page and related video items. The feed cards of the newer layout are lockups,
         // and the videos of the channel tabs are compact videos.
+        membersOnlyShelfHeader = new StringFilterGroup(Settings.HIDE_MEMBERS_ONLY_VIDEOS, "shelf_header.e");
         membersOnlyVideo = new StringFilterGroup(
                 Settings.HIDE_MEMBERS_ONLY_VIDEOS,
                 "compact_video.e",
@@ -346,8 +341,8 @@ public final class LayoutComponentsFilter extends Filter {
 
         membersOnlyVideoBuffer = new ByteArrayFilterGroup(
                 null,
-                MEMBERS_ONLY_BADGE_ICON,
-                MEMBERS_ONLY_BADGE_LEGACY_ICON
+                LayoutElementMatcher.MEMBER_ICON,
+                LayoutElementMatcher.LEGACY_MEMBER_ICON
         );
 
         final var privacyPolicyToS = new StringFilterGroup(
@@ -368,6 +363,7 @@ public final class LayoutComponentsFilter extends Filter {
                 liveChatReplay,
                 liveStream,
                 libraryItem,
+                membersOnlyShelfHeader,
                 membersOnlyVideo,
                 privacyPolicyToS,
                 seekEduOverlay
@@ -676,7 +672,7 @@ public final class LayoutComponentsFilter extends Filter {
         // 'Members only' badge of the videos of channel memberships.
         membersOnlyBadgeIconBuffer = new ByteArrayFilterGroup(
                 null,
-                MEMBERS_ONLY_BADGE_ICON
+                LayoutElementMatcher.MEMBER_ICON
         );
 
         // Labels such as 'Auto-dubbed' or 'Hyped' in the metadata of the feed cards of a newer A/B test.
@@ -811,12 +807,12 @@ public final class LayoutComponentsFilter extends Filter {
         if (element != null) {
             for (ProtoNode model : ProtoNode.findMessages(element, BADGE_VIEW_MODEL_PATH)) {
                 hasBadgeModel = true;
-                ProtoNode icon = ProtoNode.field(model.children, BADGE_ICON_FIELD);
+                ProtoNode icon = ProtoNode.field(model.children, LayoutElementMatcher.BADGE_ICON_FIELD);
                 if (icon == null || !icon.isText()) {
                     continue;
                 }
                 String iconName = icon.getText();
-                if (Utils.startsWithAny(iconName, MEMBERS_ONLY_BADGE_ICON, MEMBERS_ONLY_BADGE_LEGACY_ICON)) {
+                if (Utils.startsWithAny(iconName, LayoutElementMatcher.MEMBER_ICON, LayoutElementMatcher.LEGACY_MEMBER_ICON)) {
                     return false;
                 }
                 hasLabelIcon |= Utils.startsWithAny(iconName, "yt_fill_", "yt_outline_");
@@ -855,26 +851,6 @@ public final class LayoutComponentsFilter extends Filter {
     }
 
     /**
-     * Only the root lockup holds the whole item buffer. Its nested components share
-     * a common icon list that also contains the LIVE badge, so checking them would
-     * cause false positives.
-     *
-     * @return If the path is the root of a feed item: {@code identifier|hash|CellType|}.
-     */
-    private static boolean isLockupRoot(CharSequence path) {
-        return Utils.endsWith(path, "|CellType|");
-    }
-
-    /**
-     * @return If the path is the first container below the root of the element:
-     *         {@code identifier|CellType|ContainerType|}.
-     */
-    private static boolean isFirstContainer(String identifier, CharSequence path) {
-        return path.length() == identifier.length() + FIRST_CONTAINER_PATH.length()
-                && Utils.endsWith(path, FIRST_CONTAINER_PATH);
-    }
-
-    /**
      * YouTube now also shows community posts on a dedicated community page for channels,
      * and hiding its posts prevents any posts from loading (the page shows a loading
      * spinner forever) (<a href="https://github.com/MorpheApp/morphe-patches/issues/4101">...</a>).
@@ -901,14 +877,16 @@ public final class LayoutComponentsFilter extends Filter {
     }
 
     @Override
-    protected boolean acceptsMatch(String identifier, CharSequence path, StringFilterGroup group,
+    protected boolean acceptsMatch(ContextInterface context, String identifier, CharSequence path, StringFilterGroup group,
                                    FilterContentType type, int index) {
         if (group == linearLayout || group == chipBar) return index == 0;
         // Only the root contains the full shelf or video. Nested components can
         // include unrelated badge icons from the shared icon table.
-        if (group == communityPostsShelf || group == communityPostsNew
-                || group == liveStream || group == libraryItem) return isLockupRoot(path);
-        return group != membersOnlyVideo || isFirstContainer(identifier, path);
+        if (group == communityPostsShelf || group == communityPostsNew || group == liveStream
+                || group == libraryItem || group == membersOnlyShelfHeader || group == membersOnlyVideo) {
+            return LayoutElementMatcher.accepts(context, identifier, path, group == membersOnlyVideo);
+        }
+        return true;
     }
 
     @Override
@@ -1021,20 +999,23 @@ public final class LayoutComponentsFilter extends Filter {
         }
 
         if (matchedGroup == libraryItem) {
-            return NavigationButton.getSelectedNavigationButton(contextInterface) == NavigationButton.LIBRARY
-                    && libraryItemGroupList.check(buffer).isFiltered();
+            if (!libraryItemGroupList.check(buffer).isFiltered()) return false;
+            // Only the selected tab can confirm a Library item. Never remove an ambiguous CSS card.
+            return NavigationButton.getSelectedNavigationButton(contextInterface) == NavigationButton.LIBRARY;
+        }
+
+        if (matchedGroup == membersOnlyShelfHeader) {
+            return membersOnlyShelfHeaderBuffer.check(buffer).isFiltered();
         }
 
         if (matchedGroup == membersOnlyVideo) {
-            // The text of the badge is localized, so the video is found by the icon of the badge.
-            // Only newer app versions have the icon in the root of the video, but all have it
-            // in the first container below the root, which holds the whole video.
-            if (membersOnlyVideoBuffer.check(buffer).isFiltered()) {
-                // Not the root, so the list item would stay in the list as an empty item.
+            if (!membersOnlyVideoBuffer.check(buffer).isFiltered()
+                    || !LayoutElementMatcher.hasMembersOnlyBadge(buffer)) return false;
+            if (!ElementHostsPatch.isRenderNextContext(contextInterface)) {
+                // A hidden first container would otherwise leave an empty list item.
                 LithoFilterPatch.removeFilteredElementListItem(contextInterface);
-                return true;
             }
-            return false;
+            return true;
         }
 
         if (matchedGroup == notificationsMenuHeader) {
@@ -1941,6 +1922,44 @@ public final class LayoutComponentsFilter extends Filter {
         }
 
         return original;
+    }
+
+    /**
+     * Injection point.
+     * <p>
+     * Called when a RenderNext text is created. Removes the view count and the upload time from the texts
+     * below the titles of the RenderNext cards, such as "Channel   1.2M   3d ago",
+     * which are not created by {@link #modifyFeedSubtitleSpan(SpannableString, float)}.
+     */
+    public static CharSequence onLithoTextLoaded(ContextInterface contextInterface, CharSequence text) {
+        try {
+            final boolean hideViewCount = Settings.HIDE_VIEW_COUNT.get();
+            final boolean hideUploadTime = Settings.HIDE_UPLOAD_TIME.get();
+            if ((!hideViewCount && !hideUploadTime) || text == null
+                    || !ElementHostsPatch.isRenderNextContext(contextInterface)) {
+                return text;
+            }
+
+            String id = contextInterface.patch_getIdentifier();
+            if (id == null || !(id.startsWith("lockup.") || id.startsWith("lockup_css.")
+                    || id.startsWith("video_lockup_with_attachment.") || id.startsWith("compact_video."))) {
+                return text;
+            }
+            int[] sections = FeedViewCountPatch.findSubtitleSections(text);
+            if (sections == null) {
+                return text;
+            }
+
+            // Before the view count is hidden, so the Feed view count patch can still find it.
+            SpannableString original = FeedViewCountPatch.onFeedSubtitleCreated(new SpannableString(text));
+            SpannableString replacement = new SpannableString(
+                    removeSubtitleSections(original, sections, hideViewCount, hideUploadTime));
+            return replacement;
+        } catch (Exception ex) {
+            Logger.printException(() -> "onLithoTextLoaded failure", ex);
+        }
+
+        return text;
     }
 
     /**

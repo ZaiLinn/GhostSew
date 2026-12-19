@@ -82,7 +82,7 @@ public abstract class Filter {
     }
 
     /** Cheap structural checks run before encoding the component or reading accessibility data. */
-    protected boolean acceptsMatch(String identifier, CharSequence path, StringFilterGroup group,
+    protected boolean acceptsMatch(ContextInterface context, String identifier, CharSequence path, StringFilterGroup group,
                                    FilterContentType type, int index) {
         return true;
     }

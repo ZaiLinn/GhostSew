@@ -54,6 +54,9 @@ import io.github.nexalloy.morphe.youtube.misc.navigation.NavigationBarHook
 import io.github.nexalloy.morphe.youtube.misc.navigation.addBrowseIdHook
 import io.github.nexalloy.morphe.youtube.misc.navigation.addSearchResultsHook
 import io.github.nexalloy.morphe.youtube.misc.navigation.browseIdHookPatch
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.hookRenderNextSpannableString
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.installRenderNext
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.renderNextSupportPatch
 import io.github.nexalloy.morphe.youtube.misc.playservice.VersionCheck
 import io.github.nexalloy.morphe.youtube.misc.playservice.is_20_31_or_greater
 import io.github.nexalloy.morphe.youtube.misc.playservice.is_21_11_or_greater
@@ -80,6 +83,7 @@ val HideLayoutComponents = patch(
         browseIdHookPatch,
         aiSListPatch,
         LithoFilter,
+        renderNextSupportPatch,
         EngagementPanelHook,
         NavigationBarHook,
         VersionCheck,
@@ -354,18 +358,18 @@ val HideLayoutComponents = patch(
         SwitchPreference("morphe_hide_surveys", summary = true),
         SwitchPreference("morphe_hide_ticket_shelf"),
         SwitchPreference("morphe_hide_unavailable_videos_hidden_banner", summary = true),
-//        SwitchPreference(
-//            "morphe_hide_upload_time",
-//            summary = true,
-//            tag = app.morphe.extension.shared.settings.preference.BulletPointSwitchPreference::class.java,
-//        ),
+        SwitchPreference(
+            "morphe_hide_upload_time",
+            summary = true,
+            tag = app.morphe.extension.shared.settings.preference.BulletPointSwitchPreference::class.java,
+        ),
         SwitchPreference("morphe_hide_video_thumbnail"),
         SwitchPreference("morphe_hide_video_labels", summary = true),
-//        SwitchPreference(
-//            "morphe_hide_view_count",
-//            summary = true,
-//            tag = app.morphe.extension.shared.settings.preference.BulletPointSwitchPreference::class.java,
-//        ),
+        SwitchPreference(
+            "morphe_hide_view_count",
+            summary = true,
+            tag = app.morphe.extension.shared.settings.preference.BulletPointSwitchPreference::class.java,
+        ),
         SwitchPreference("morphe_hide_web_search_results", summary = true),
 //        SwitchPreference("morphe_hide_youtube_doodles", summary = true),
     )
@@ -409,6 +413,9 @@ val HideLayoutComponents = patch(
 
     hookElement(LayoutComponentsFilter::setPostButtons)
     addLithoFilter(LayoutComponentsFilter())
+    installRenderNext("card subtitles") {
+        hookRenderNextSpannableString(LayoutComponentsFilter::onLithoTextLoaded)
+    }
     addLithoFilter(DescriptionComponentsFilter())
     if (is_20_31_or_greater) {
         addLithoFilter(ExploreMenuFilter())

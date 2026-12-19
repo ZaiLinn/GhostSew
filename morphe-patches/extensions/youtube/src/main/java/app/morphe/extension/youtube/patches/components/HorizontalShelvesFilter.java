@@ -163,7 +163,7 @@ public final class HorizontalShelvesFilter extends Filter {
     }
 
     @Override
-    protected boolean acceptsMatch(String identifier, CharSequence path, StringFilterGroup group,
+    protected boolean acceptsMatch(ContextInterface context, String identifier, CharSequence path, StringFilterGroup group,
                                    FilterContentType type, int index) {
         return index == 0;
     }
