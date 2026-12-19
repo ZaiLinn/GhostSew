@@ -1475,6 +1475,12 @@
     "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeadersFingerprint": {
       "skip": "target_app"
     },
+    "io.github.nexalloy.morphe.shared.misc.litho.hosts.ComponentHostTextContentFingerprint": [
+      "Lcom/facebook/litho/ComponentHost;->getTextContent()Lcom/facebook/litho/TextContent;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.hosts.TextContentGetTextItemsFingerprint": [
+      "Lcom/facebook/litho/TextContent;->getTextItems()Ljava/util/List;"
+    ],
     "io.github.nexalloy.morphe.shared.misc.litho.node.TreeNodeResultListFingerprint": [
       "Lmhm;->e(Lfim;Lnpv;Lmzh;Lnqq;Ljava/util/List;Z)Ljava/util/List;"
     ],

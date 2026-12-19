@@ -5,7 +5,7 @@ import kotlin.jvm.internal.ClassBasedDeclarationContainer
 import kotlin.reflect.KProperty0
 
 // Increment when persisted query identities or their encoding change.
-internal const val FINGERPRINT_CACHE_SCHEMA = 4
+internal const val FINGERPRINT_CACHE_SCHEMA = 5
 
 /** Shared by registration, prefetch and on-demand resolution. */
 internal val Fingerprint.cacheKey: String

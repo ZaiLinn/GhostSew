@@ -289,6 +289,12 @@
     "io.github.nexalloy.morphe.shared.misc.litho.filter.StickyHeadersFingerprint": [
       "Lavsw;->i()V"
     ],
+    "io.github.nexalloy.morphe.shared.misc.litho.hosts.ComponentHostTextContentFingerprint": [
+      "Lcom/facebook/litho/ComponentHost;->getTextContent()Lcom/facebook/litho/TextContent;"
+    ],
+    "io.github.nexalloy.morphe.shared.misc.litho.hosts.TextContentGetTextItemsFingerprint": [
+      "Lcom/facebook/litho/TextContent;->getTextItems()Ljava/util/List;"
+    ],
     "io.github.nexalloy.morphe.shared.misc.litho.node.TreeNodeResultListFingerprint": [
       "Lvle;->f(Lhgv;Lwze;Lwhu;Lwzy;Ljava/util/List;Z)Ljava/util/List;"
     ],
@@ -2643,22 +2649,99 @@
     "io.github.nexalloy.morphe.youtube.misc.imageurlhook.UrlField": [
       "Lorg/chromium/net/impl/CronetUrlRequest;->n:Ljava/lang/String;"
     ],
-    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.BackgroundPaintUnitDrawFingerprint": {
-      "skip": "skip_test"
-    },
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.BackgroundPaintUnitBorder": [
+      "Lyke;->m:Lykf;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.BackgroundPaintUnitColor": [
+      "Lyke;->g:I"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.BackgroundPaintUnitDrawFingerprint": [
+      "Lyke;->h(Landroid/graphics/Canvas;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.BackgroundPaintUnitDrawable": [
+      "Lyke;->n:Landroid/graphics/drawable/Drawable;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.BackgroundPaintUnitOwner": [
+      "Lyke;->l:Lcom/google/android/libraries/multiplatform/elements/paintunit/PaintUnitOwner;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.ImageDrawables": [
+      "Lauio;->g:Landroid/graphics/drawable/Drawable;",
+      "Lyjn;->c:Landroid/graphics/drawable/Drawable;"
+    ],
     "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.ImagePaintUnitDrawFingerprint": {
       "skip": "skip_test"
     },
-    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.NodeTreeProcessorAttachFingerprint": {
-      "skip": "skip_test"
-    },
-    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.PaintUnitLayerGetPaintUnitsFingerprint": {
-      "skip": "skip_test"
-    },
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.ImageSourceIconFingerprint": [
+      "Lyjq;->d(Landroid/content/Context;Lbsiy;Lbsiy;Lbsiy;Lzxx;II)Lyjp;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.ImageSourceIconGetter": [
+      "Lbqbx;->aQ()Lbqkc;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.NodeTreeProcessorAttachFingerprint": [
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->v(Lyek;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.NodeTreeProcessorNativeCalls": [
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->B(III)V",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->D(II)Z",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->G(II)V",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->O(Lcom/google/android/libraries/multiplatform/elements/ElementsRetainedState;)V",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->R(IIJ)Z",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->T(Lbqe;)V",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->V(Lbsgp;IILcom/google/android/libraries/multiplatform/elements/ElementsRetainedState;JZ)V",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->X(IIZ)J",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->a(I)I",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->b()I",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->close()V",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->d(FF)I",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->e(FF)J",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->f(I)Landroid/graphics/Rect;",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->g()Landroid/util/Size;",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->i(II)Landroid/util/Size;",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->n(I)Lbsdo;",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->p(I)Ljava/lang/String;",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->q(I)Ljava/lang/String;",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->x()V",
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->y(ILjava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.NodeTreeProcessorRelayoutNodeFingerprint": [
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->y(ILjava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.NodeTreeProcessorSetElementFingerprint": [
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->t([BLcom/google/android/libraries/multiplatform/elements/ElementsRetainedState;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.NodeViewGetKeyPathFingerprint": [
+      "Lcom/google/android/libraries/multiplatform/elements/NodeViewInterface;->R(Lcom/google/android/libraries/multiplatform/elements/NodeTreeProcessor;)Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.NodeViewGetProcessorFingerprint": [
+      "Lcom/google/android/libraries/multiplatform/elements/NodeViewInterface;->O()Lcom/google/android/libraries/multiplatform/elements/NodeTreeProcessor;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.NodeViewLayouts": [
+      "Lyoq;->onLayout(ZIIII)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.PaintLayerOwner": [
+      "Lyko;->r:Lcom/google/android/libraries/multiplatform/elements/paintunit/PaintUnitOwner;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.PaintLayerRenderNode": [
+      "Lyko;->q:Landroid/graphics/RenderNode;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.PaintUnitDrawFingerprint": [
+      "Lcom/google/android/libraries/multiplatform/elements/paintunit/PaintUnit;->h(Landroid/graphics/Canvas;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.PaintUnitGetBoundsFingerprint": [
+      "Lcom/google/android/libraries/multiplatform/elements/paintunit/PaintUnit;->im()Landroid/graphics/Rect;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.PaintUnitGetNodeIdFingerprint": [
+      "Lcom/google/android/libraries/multiplatform/elements/paintunit/PaintUnit;->il()I"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.PaintUnitLayerGetPaintUnitsFingerprint": [
+      "Lyko;->J()Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.PaintUnitLists": [
+      "Lyek;->o:Ljava/util/ArrayList;",
+      "Lyoq;->E:Ljava/util/ArrayList;",
+      "Lyot;->o:Ljava/util/ArrayList;"
+    ],
     "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.PaintUnitOwnerLayoutFingerprint": {
-      "skip": "skip_test"
-    },
-    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.PaintUnitOwnerOnDrawFingerprint": {
       "skip": "skip_test"
     },
     "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.PaintUnitOwnerTouchFingerprint": {
@@ -2667,22 +2750,17 @@
     "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextEnablementCheckCallerFingerprint": {
       "skip": "skip_test"
     },
-    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextEnablementCheckCallers": {
-      "skip": "skip_test"
-    },
     "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextEnablementCheckFingerprint": [
+      "Lxaq;->c([B)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextFilterTargets": [
       "Lxaq;->c([B)Z"
     ],
     "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextHooksKt.backgroundPaintUnitDrawMethods": [
       "Lyke;->h(Landroid/graphics/Canvas;)V"
     ],
     "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextHooksKt.imagePaintUnitDrawMethods": [
-      "Lafvn;->draw(Landroid/graphics/Canvas;)V",
-      "Lafwb;->draw(Landroid/graphics/Canvas;)V",
       "Lauio;->h(Landroid/graphics/Canvas;)V",
-      "Laxex;->draw(Landroid/graphics/Canvas;)V",
-      "Lhjw;->draw(Landroid/graphics/Canvas;)V",
-      "Lhk;->draw(Landroid/graphics/Canvas;)V",
       "Lyjn;->h(Landroid/graphics/Canvas;)V"
     ],
     "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextHooksKt.paintUnitOwnerLayoutMethods": [
@@ -2703,48 +2781,25 @@
     "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextStyledTextFingerprint": {
       "skip": "skip_test"
     },
-    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextSupportPatchKt.backgroundPaintUnitDrawMethods": [
-      "Lyke;->h(Landroid/graphics/Canvas;)V"
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.SetMeasuredElements": [
+      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->u([BIILcom/google/android/libraries/multiplatform/elements/ElementsRetainedState;)V"
     ],
-    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextSupportPatchKt.imagePaintUnitDrawMethods": [
-      "Lafvn;->draw(Landroid/graphics/Canvas;)V",
-      "Lafwb;->draw(Landroid/graphics/Canvas;)V",
-      "Lauio;->h(Landroid/graphics/Canvas;)V",
-      "Laxex;->draw(Landroid/graphics/Canvas;)V",
-      "Lhjw;->draw(Landroid/graphics/Canvas;)V",
-      "Lhk;->draw(Landroid/graphics/Canvas;)V",
-      "Lyjn;->h(Landroid/graphics/Canvas;)V"
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.SinglePaintUnits": [
+      "Lykp;->a:Lcom/google/android/libraries/multiplatform/elements/paintunit/PaintUnit;",
+      "Lykq;->a:Lcom/google/android/libraries/multiplatform/elements/paintunit/PaintUnit;"
     ],
-    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextSupportPatchKt.nodeTreeProcessorAttachMethods": [
-      "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;->v(Lyek;)V"
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.TextLayout": [
+      "Lynd;->m:Landroid/text/Layout;"
     ],
-    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextSupportPatchKt.paintUnitLayerGetPaintUnitsMethods": [
-      "Lyko;->J()Ljava/util/List;"
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.TextPaintUnitDraw": [
+      "Lynd;->h(Landroid/graphics/Canvas;)V"
     ],
-    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextSupportPatchKt.paintUnitOwnerOnDrawMethods": [
-      "Lyek;->onDraw(Landroid/graphics/Canvas;)V",
-      "Lyoq;->onDraw(Landroid/graphics/Canvas;)V",
-      "Lyot;->onDraw(Landroid/graphics/Canvas;)V"
-    ],
-    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextSupportPatchKt.singlePaintUnitOwnerOnDrawMethods": [
-      "Lykp;->onDraw(Landroid/graphics/Canvas;)V",
-      "Lykq;->onDraw(Landroid/graphics/Canvas;)V"
-    ],
-    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextSupportPatchKt.textPaintUnitGetTextMethods": [
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.TextPaintUnitGetTextFingerprint": [
       "Lynd;->g()Ljava/lang/CharSequence;"
     ],
-    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextSupportPatchKt.textPaintUnitSetLayoutMethods": [
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.TextPaintUnitSetLayoutFingerprint": [
       "Lynd;->n(Landroid/text/Layout;)V"
     ],
-    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.SinglePaintUnitOwnerOnDrawFingerprint": {
-      "skip": "skip_test"
-    },
-    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.TextPaintUnitGetTextFingerprint": {
-      "skip": "skip_test"
-    },
-    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.TextPaintUnitSetLayoutFingerprint": {
-      "skip": "skip_test"
-    },
     "io.github.nexalloy.morphe.youtube.misc.loadvideo.AppWatchDescriptorToStringFingerprint": [
       "Ljlb;->toString()Ljava/lang/String;"
     ],

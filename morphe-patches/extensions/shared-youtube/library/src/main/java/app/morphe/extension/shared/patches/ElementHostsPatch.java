@@ -8,9 +8,7 @@
 package app.morphe.extension.shared.patches;
 
 import android.graphics.Canvas;
-import android.graphics.Outline;
 import android.graphics.Rect;
-import android.graphics.RectF;
 import android.graphics.RenderNode;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
@@ -24,141 +22,247 @@ import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
-import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.patches.components.ContextInterface;
 
 /**
  * Reads the views that draw the elements of the app, which are rendered either with Litho
  * or with RenderNext. Both draw their texts on the views, so a text is not a child view.
- * <p>
- * The upstream patch adds interfaces with accessors to the host classes while the app is patched.
- * This module hooks the app at runtime and cannot add methods to its classes, so the module
- * registers the host classes, methods and fields it resolved, and this class reads them with
- * reflection. Every accessor returns nothing when its host member is not registered, such as
- * when the app version does not have it.
  */
 @SuppressWarnings("unused")
 public final class ElementHostsPatch {
 
-    /**
-     * The host classes, methods and fields of the app, registered by the module.
-     */
-    public static final class Hosts {
-        /** The Litho component host, the view group Litho mounts its components in. */
-        public static volatile Class<?> lithoHostClass;
-        /** {@code getTextContent()} of the Litho component host. */
-        public static volatile Method lithoHostTextContentMethod;
-        /** The Litho text content interface, such as the Litho text drawables. */
-        public static volatile Class<?> textContentClass;
-        /** {@code getTextItems()} of the Litho text content interface. */
-        public static volatile Method textContentItemsMethod;
+    // NexAlloy cannot add interfaces to the host classes. Keep the original objects in
+    // the tree and in DrawnText/DrawnImage, and adapt them only when calling a getter.
+    public static final class HostAdapter<T> {
+        private final Class<T> patchInterface;
+        private final List<Binding<T>> bindings = new ArrayList<>();
 
-        /** The RenderNext paint unit interface. */
-        public static volatile Class<?> paintUnitClass;
-        /** {@code draw(Canvas)} of the paint unit interface. */
-        public static volatile Method paintUnitDrawMethod;
-        /** The method of the paint unit interface that returns its bounds, a Rect or a RectF. */
-        public static volatile Method paintUnitBoundsMethod;
+        private record Binding<T>(Class<?> type, Function<Object, T> factory) {}
 
-        /** The RenderNext paint unit owner interface. */
-        public static volatile Class<?> paintUnitOwnerClass;
-        /** The field of each paint unit owner that holds the paint units it draws. */
-        public static final Map<Class<?>, Field> ownerUnitsFields = new ConcurrentHashMap<>();
-        /** The field of each paint unit owner that holds the single paint unit it draws after its other units. */
-        public static final Map<Class<?>, Field> ownerSingleUnitFields = new ConcurrentHashMap<>();
+        public HostAdapter(Class<T> patchInterface) {
+            this.patchInterface = patchInterface;
+        }
 
-        /** The RenderNext layer class, which draws paint units in a render node. */
-        public static volatile Class<?> paintUnitLayerClass;
-        /** The method of the layer that returns the paint units it draws. */
-        public static volatile Method layerUnitsMethod;
-        /** The render node field of the layer. */
-        public static volatile Field layerRenderNodeField;
-        /** The owner field of the layer. */
-        public static volatile Field layerOwnerField;
+        public void register(Class<?> type, Function<Object, T> factory) {
+            bindings.add(new Binding<>(type, factory));
+        }
 
-        /** The RenderNext background paint unit class. */
-        public static volatile Class<?> backgroundPaintUnitClass;
-        /** The owner field of the background paint unit. */
-        public static volatile Field backgroundOwnerField;
+        public boolean supports(Class<?> type) {
+            if (patchInterface.isAssignableFrom(type)) return true;
+            for (Binding<T> binding : bindings) {
+                if (binding.type.isAssignableFrom(type)) return true;
+            }
+            return false;
+        }
 
-        /** The RenderNext text paint unit class. */
-        public static volatile Class<?> textPaintUnitClass;
-        /** The layout field of the text paint unit. */
-        public static volatile Field textLayoutField;
-        /** The render node field of the text paint unit, which is cleared when its layout is replaced. */
-        public static volatile Field textRenderNodeField;
-        /** The method of the text paint unit that returns its text, if the app version has one. */
-        public static volatile Method textGetTextMethod;
+        public boolean matches(@Nullable Object value) {
+            return value != null && supports(value.getClass());
+        }
 
-        /** The field of each image paint unit that holds the drawable it draws. */
-        public static final Map<Class<?>, Field> imageDrawableFields = new ConcurrentHashMap<>();
-        /** The class of the image sources of the image paint units, if the app version passes them. */
-        public static volatile Class<?> imageSourceClass;
-
-        /** The RenderNext node view interface. */
-        public static volatile Class<?> nodeViewClass;
-        /** The method of the node view interface that returns its node tree processor. */
-        public static volatile Method nodeViewProcessorMethod;
-        /** The method of the node view interface that returns the path of element keys, given its processor. */
-        public static volatile Method nodeViewKeyPathMethod;
-
-        private Hosts() {
+        @Nullable
+        public T get(@Nullable Object value) {
+            if (value == null) return null;
+            if (patchInterface.isInstance(value)) return patchInterface.cast(value);
+            for (Binding<T> binding : bindings) {
+                if (binding.type.isInstance(value)) return binding.factory.apply(value);
+            }
+            return null;
         }
     }
 
+    public static final HostAdapter<LithoHostInterface> LITHO_HOST = new HostAdapter<>(LithoHostInterface.class);
+    public static final HostAdapter<TextContentInterface> TEXT_CONTENT = new HostAdapter<>(TextContentInterface.class);
+    public static final HostAdapter<PaintUnitsInterface> PAINT_UNITS = new HostAdapter<>(PaintUnitsInterface.class);
+    public static final HostAdapter<PaintUnitInterface> PAINT_UNIT = new HostAdapter<>(PaintUnitInterface.class);
+    public static final HostAdapter<PaintUnitLayerInterface> LAYER = new HostAdapter<>(PaintUnitLayerInterface.class);
+    public static final HostAdapter<BackgroundPaintUnitInterface> BACKGROUND = new HostAdapter<>(BackgroundPaintUnitInterface.class);
+    public static final HostAdapter<NodeTreeProcessorInterface> NODE_TREE_PROCESSOR = new HostAdapter<>(NodeTreeProcessorInterface.class);
+    public static final HostAdapter<NodeViewInterface> NODE_VIEW = new HostAdapter<>(NodeViewInterface.class);
+    public static final HostAdapter<TextPaintUnitInterface> TEXT = new HostAdapter<>(TextPaintUnitInterface.class);
+    public static final HostAdapter<ImagePaintUnitInterface> IMAGE = new HostAdapter<>(ImagePaintUnitInterface.class);
+
     /**
-     * Kept for the sources that name the interfaces of the upstream patch.
-     * The host classes cannot implement them at runtime, so they are never used to read the hosts.
+     * Interface added to the Litho component host class during patching.
      */
     public interface LithoHostInterface {
-    }
-
-    public interface TextContentInterface {
-    }
-
-    public interface PaintUnitsInterface {
-    }
-
-    public interface SinglePaintUnitInterface {
-    }
-
-    public interface PaintUnitInterface {
-    }
-
-    public interface PaintUnitLayerInterface {
-    }
-
-    public interface BackgroundPaintUnitInterface {
-    }
-
-    public interface NodeViewInterface {
-    }
-
-    public interface TextPaintUnitInterface {
-    }
-
-    public interface ImagePaintUnitInterface {
+        /**
+         * @return The text content of the host, a {@link TextContentInterface}.
+         */
+        @Nullable
+        Object patch_getTextContent();
     }
 
     /**
-     * A text drawn by a view, and where it is drawn.
+     * Interface added to the Litho text content interface during patching,
+     * so every Litho text content has it, such as the Litho text drawables.
+     */
+    public interface TextContentInterface {
+        /**
+         * @return The texts drawn by the content.
+         */
+        List<CharSequence> patch_getTextItems();
+    }
+
+    /**
+     * Interface added during patching to the RenderNext views that draw paint units,
+     * and to the RenderNext layers, which are paint units that draw other paint units.
+     */
+    public interface PaintUnitsInterface {
+        /**
+         * @return The paint units drawn, in drawing order.
+         */
+        @Nullable
+        List<?> patch_getPaintUnits();
+    }
+
+    /**
+     * Interface added during patching to the RenderNext views that draw a single paint unit
+     * after their other paint units, such as a text with links or a "Read more" button.
+     */
+    public interface SinglePaintUnitInterface {
+        /**
+         * @return The paint unit drawn after the other paint units of the view.
+         */
+        @Nullable
+        Object patch_getPaintUnit();
+    }
+
+    /**
+     * Interface added to the RenderNext paint unit interface during patching,
+     * so every paint unit has it.
+     */
+    public interface PaintUnitInterface {
+        /**
+         * @return The bounds of the paint unit, relative to the view that draws it,
+         *         or null if the app version has no bounds.
+         */
+        @Nullable
+        Rect patch_getBounds();
+
+        /**
+         * Draws the paint unit where its bounds are, on a canvas of the view that draws it.
+         */
+        void patch_draw(Canvas canvas);
+
+        /**
+         * @return The id of the node that the paint unit draws.
+         */
+        int patch_getNodeId();
+    }
+
+    /**
+     * Interface added during patching to the RenderNext layers.
+     */
+    public interface PaintUnitLayerInterface {
+        /**
+         * @return The {@link RenderNode} the layer is drawn in, which clips the layer with its outline,
+         *         or null if the layer has none.
+         */
+        @Nullable
+        Object patch_getRenderNode();
+
+        /**
+         * @return The view or the layer that draws the layer, or null if nothing draws it.
+         */
+        @Nullable
+        Object patch_getOwner();
+    }
+
+    /**
+     * Interface added during patching to the RenderNext paint unit class that draws a background color.
+     */
+    public interface BackgroundPaintUnitInterface {
+        /**
+         * @return The view or the layer that draws the paint unit, or null if nothing draws it.
+         */
+        @Nullable
+        Object patch_getOwner();
+
+        /**
+         * @return If the paint unit has no color, border or drawable, such as the space around a badge.
+         */
+        boolean patch_drawsNothing();
+    }
+
+    /**
+     * Interface added to the RenderNext node view classes during patching.
+     */
+    public interface NodeViewInterface {
+        /**
+         * @return The path of element keys of the node the view draws, from the node to the root of the element,
+         *         such as "Key_VideoActionButtonWithVmInputController,1,0,1,0,video_action_bar_cell".
+         *         Null if the view is not attached to a node tree processor.
+         */
+        @Nullable
+        String patch_getElementKeyPath();
+    }
+
+    /**
+     * Interface added to the RenderNext node tree processor class during patching.
+     */
+    public interface NodeTreeProcessorInterface {
+        /**
+         * Measures the node again, and resizes its element if the size changed.
+         */
+        void patch_relayoutNode(int nodeId);
+    }
+
+    /**
+     * Interface added to the RenderNext text paint unit class during patching.
+     */
+    public interface TextPaintUnitInterface {
+        /**
+         * @return The text drawn, or null if the paint unit has no text yet.
+         */
+        @Nullable
+        CharSequence patch_getText();
+
+        /**
+         * @return The layout of the text, or null if the paint unit has no text yet.
+         */
+        @Nullable
+        Layout patch_getLayout();
+
+        /**
+         * Sets the layout the paint unit draws. The view that draws the paint unit must be invalidated.
+         */
+        void patch_setLayout(Layout layout);
+    }
+
+    /**
+     * Interface added during patching to the RenderNext paint unit classes that draw an image,
+     * such as a thumbnail, an avatar or an icon.
+     */
+    public interface ImagePaintUnitInterface {
+        /**
+         * @return The image drawn, or null if the paint unit has no image yet.
+         */
+        @Nullable
+        Drawable patch_getDrawable();
+
+        /**
+         * @return The image sources of the paint unit, such as the current and the next image.
+         *         An item is null if the paint unit has no such source.
+         */
+        Object[] patch_getImageSources();
+    }
+
+    /**
+     * A text drawn by a view.
      *
-     * @param text   The text.
-     * @param bounds Where the text is drawn, relative to the view.
-     * @param unit   The RenderNext paint unit that draws the text, or null if Litho draws it.
+     * @param bounds Where the text is drawn, relative to the view. A Litho component host
+     *               draws its texts in the whole host, so the bounds are the host.
+     * @param unit   The RenderNext text paint unit that draws the text, or null for a Litho component host.
      */
     public record DrawnText(CharSequence text, Rect bounds, @Nullable Object unit) {
     }
@@ -180,7 +284,7 @@ public final class ElementHostsPatch {
 
     /**
      * The RenderNext node tree processor whose method runs on the thread, such as the one that lays out the texts
-     * of its element. Not cleared when the method ends, as RenderNext lays out texts only for a processor.
+     * of its element. Nested native calls restore their caller on exit.
      */
     private static final ThreadLocal<Object> runningProcessor = new ThreadLocal<>();
 
@@ -205,6 +309,13 @@ public final class ElementHostsPatch {
      */
     private static final Map<View, WeakReference<Object>> rootViewProcessors =
             Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * Layouts of the placeholders drawn by RenderNext text paint units -> layout of the text
+     * that RenderNext laid out, see {@link #createPlaceholderLayout(Layout, CharSequence)}.
+     * Placeholders are created on the layout threads of RenderNext.
+     */
+    private static final Map<Layout, Layout> placeholderLayouts = Collections.synchronizedMap(new WeakHashMap<>());
 
     /**
      * Injection point.
@@ -240,10 +351,14 @@ public final class ElementHostsPatch {
 
     /**
      * Injection point.
-     * A method of a RenderNext node tree processor runs on the thread.
+     * Enter or leave a native processor call, returning the previous processor for nested calls.
      */
-    public static void setRunningProcessor(Object processor) {
-        runningProcessor.set(processor);
+    @Nullable
+    public static Object swapRunningProcessor(@Nullable Object processor) {
+        Object previous = runningProcessor.get();
+        if (processor == null) runningProcessor.remove();
+        else runningProcessor.set(processor);
+        return previous;
     }
 
     /**
@@ -391,90 +506,38 @@ public final class ElementHostsPatch {
         return -1;
     }
 
-    // region Host access.
-
+    /**
+     * @return The path of element keys of the node a RenderNext node view draws, see
+     *         {@link NodeViewInterface#patch_getElementKeyPath()}. Null if the view is not a RenderNext node view,
+     *         or the app version has no key paths.
+     */
     @Nullable
-    private static Object invoke(@Nullable Method method, @Nullable Object object, Object... args) {
-        if (method == null || object == null) {
-            return null;
-        }
-        try {
-            return method.invoke(object, args);
-        } catch (Throwable ex) {
-            Logger.printException(() -> "ElementHostsPatch: " + method + " failure", ex);
-            return null;
-        }
-    }
-
-    @Nullable
-    private static Object read(@Nullable Field field, @Nullable Object object) {
-        if (field == null || object == null) {
-            return null;
-        }
-        try {
-            return field.get(object);
-        } catch (Throwable ex) {
-            Logger.printException(() -> "ElementHostsPatch: " + field + " failure", ex);
-            return null;
-        }
-    }
-
-    private static void write(@Nullable Field field, @Nullable Object object, @Nullable Object value) {
-        if (field == null || object == null) {
-            return;
-        }
-        try {
-            field.set(object, value);
-        } catch (Throwable ex) {
-            Logger.printException(() -> "ElementHostsPatch: " + field + " failure", ex);
-        }
+    public static String getElementKeyPath(@Nullable View view) {
+        NodeViewInterface node = NODE_VIEW.get(view);
+        return node != null ? node.patch_getElementKeyPath() : null;
     }
 
     /**
-     * @return If the object is a Litho component host.
+     * @return The RenderNext root view of a node view, which draws the element, or null if the view is not drawn by RenderNext.
+     */
+    @Nullable
+    public static View getRootView(View view) {
+        if (!PAINT_UNITS.matches(view)) {
+            return null;
+        }
+        View root = view;
+        while (PAINT_UNITS.matches(root.getParent()) && root.getParent() instanceof View parent) {
+            root = parent;
+        }
+        return root;
+    }
+
+    /**
+     * @return If the object is a Litho component host, the view group that Litho mounts the
+     *         views and drawables of its components in.
      */
     public static boolean isLithoHost(@Nullable Object object) {
-        Class<?> hostClass = Hosts.lithoHostClass;
-        return object != null && hostClass != null && hostClass.isInstance(object);
-    }
-
-    /**
-     * @return If the object is a view or a layer that draws paint units.
-     */
-    private static boolean isPaintUnitsOwner(@Nullable Object object) {
-        if (object == null) {
-            return false;
-        }
-        Class<?> type = object.getClass();
-        if (Hosts.ownerUnitsFields.containsKey(type) || Hosts.ownerSingleUnitFields.containsKey(type)) {
-            return true;
-        }
-        Class<?> layerClass = Hosts.paintUnitLayerClass;
-        return layerClass != null && layerClass.isInstance(object) && Hosts.layerUnitsMethod != null;
-    }
-
-    private static boolean isPaintUnit(@Nullable Object object) {
-        Class<?> unitClass = Hosts.paintUnitClass;
-        return object != null && unitClass != null && unitClass.isInstance(object);
-    }
-
-    private static boolean isTextPaintUnit(@Nullable Object object) {
-        Class<?> unitClass = Hosts.textPaintUnitClass;
-        return object != null && unitClass != null && unitClass.isInstance(object);
-    }
-
-    private static boolean isImagePaintUnit(@Nullable Object object) {
-        return object != null && Hosts.imageDrawableFields.containsKey(object.getClass());
-    }
-
-    private static boolean isBackgroundPaintUnit(@Nullable Object object) {
-        Class<?> unitClass = Hosts.backgroundPaintUnitClass;
-        return object != null && unitClass != null && unitClass.isInstance(object);
-    }
-
-    private static boolean isLayer(@Nullable Object object) {
-        Class<?> layerClass = Hosts.paintUnitLayerClass;
-        return object != null && layerClass != null && layerClass.isInstance(object);
+        return LITHO_HOST.matches(object);
     }
 
     /**
@@ -483,7 +546,8 @@ public final class ElementHostsPatch {
      *         does with its hosts, and draws the texts and the images of the node as paint units.
      */
     public static boolean isElementHost(@Nullable Object object) {
-        return isLithoHost(object) || (object instanceof View && isPaintUnitsOwner(object));
+        return LITHO_HOST.matches(object)
+                || (object instanceof View && PAINT_UNITS.matches(object));
     }
 
     /**
@@ -494,73 +558,15 @@ public final class ElementHostsPatch {
     }
 
     /**
-     * @return If the object is a RenderNext image paint unit, such as a thumbnail, an avatar or an icon.
-     */
-    public static boolean isImagePaintUnitObject(@Nullable Object object) {
-        return isImagePaintUnit(object);
-    }
-
-    /**
-     * @return The path of element keys of the node a RenderNext node view draws. Null if the view is not
-     *         a RenderNext node view, or the app version has no key paths.
-     */
-    @Nullable
-    public static String getElementKeyPath(@Nullable View view) {
-        Class<?> nodeViewClass = Hosts.nodeViewClass;
-        if (view == null || nodeViewClass == null || !nodeViewClass.isInstance(view)) {
-            return null;
-        }
-        Object processor = invoke(Hosts.nodeViewProcessorMethod, view);
-        if (processor == null) {
-            return null;
-        }
-        Object keyPath = invoke(Hosts.nodeViewKeyPathMethod, view, processor);
-        return keyPath instanceof String path ? path : null;
-    }
-
-    /**
-     * @return The RenderNext root view of a node view, which draws the element,
-     *         or null if the view is not drawn by RenderNext.
-     */
-    @Nullable
-    public static View getRootView(View view) {
-        if (!isPaintUnitsOwner(view)) {
-            return null;
-        }
-        View root = view;
-        while (root.getParent() instanceof View parent && isPaintUnitsOwner(parent)) {
-            root = parent;
-        }
-        return root;
-    }
-
-    /**
      * @return The texts of a Litho text content, such as a Litho text drawable,
      *         or null if the object is not a Litho text content.
      */
     @Nullable
     private static List<CharSequence> getTextItems(@Nullable Object textContent) {
-        Class<?> contentClass = Hosts.textContentClass;
-        if (textContent == null || contentClass == null || !contentClass.isInstance(textContent)) {
-            return null;
-        }
-        Object items = invoke(Hosts.textContentItemsMethod, textContent);
-        if (!(items instanceof List<?> list)) {
-            return null;
-        }
-        List<CharSequence> texts = new ArrayList<>(list.size());
-        for (Object item : list) {
-            if (item instanceof CharSequence text) {
-                texts.add(text);
-            }
-        }
-        return texts;
-    }
-
-    @Nullable
-    private static List<CharSequence> getLithoHostTexts(View host) {
-        Object textContent = invoke(Hosts.lithoHostTextContentMethod, host);
-        return getTextItems(textContent);
+        TextContentInterface content = TEXT_CONTENT.get(textContent);
+        return content != null
+                ? content.patch_getTextItems()
+                : null;
     }
 
     /**
@@ -569,17 +575,17 @@ public final class ElementHostsPatch {
      *         Empty if the view draws no texts.
      */
     public static List<CharSequence> getTexts(@Nullable View view) {
-        if (view == null) {
-            return Collections.emptyList();
-        }
-        if (isLithoHost(view)) {
-            List<CharSequence> texts = getLithoHostTexts(view);
+        LithoHostInterface host = LITHO_HOST.get(view);
+        if (host != null) {
+            List<CharSequence> texts = getTextItems(host.patch_getTextContent());
             return texts != null ? texts : Collections.emptyList();
         }
-        if (isPaintUnitsOwner(view)) {
+        PaintUnitsInterface paintUnits = PAINT_UNITS.get(view);
+        if (paintUnits != null) {
             List<CharSequence> texts = new ArrayList<>();
-            forEachDrawnUnit(view, unit -> {
-                CharSequence text = getTextOfUnit(unit);
+            forEachDrawnUnit(paintUnits, unit -> {
+                TextPaintUnitInterface textUnit = TEXT.get(unit);
+                CharSequence text = textUnit != null ? textUnit.patch_getText() : null;
                 if (text != null) {
                     texts.add(text);
                 }
@@ -594,11 +600,9 @@ public final class ElementHostsPatch {
      *         Empty if the view draws no texts. See {@link #getTexts(View)}.
      */
     public static List<DrawnText> getDrawnTexts(@Nullable View view) {
-        if (view == null) {
-            return Collections.emptyList();
-        }
-        if (isLithoHost(view)) {
-            List<CharSequence> texts = getLithoHostTexts(view);
+        LithoHostInterface host = LITHO_HOST.get(view);
+        if (host != null) {
+            List<CharSequence> texts = getTextItems(host.patch_getTextContent());
             if (texts == null || texts.isEmpty()) {
                 return Collections.emptyList();
             }
@@ -610,10 +614,12 @@ public final class ElementHostsPatch {
             }
             return drawnTexts;
         }
-        if (isPaintUnitsOwner(view)) {
+        PaintUnitsInterface paintUnits = PAINT_UNITS.get(view);
+        if (paintUnits != null) {
             List<DrawnText> drawnTexts = new ArrayList<>();
-            forEachDrawnUnit(view, unit -> {
-                CharSequence text = getTextOfUnit(unit);
+            forEachDrawnUnit(paintUnits, unit -> {
+                TextPaintUnitInterface textUnit = TEXT.get(unit);
+                CharSequence text = textUnit != null ? textUnit.patch_getText() : null;
                 if (text != null) {
                     drawnTexts.add(new DrawnText(text, getBounds(view, unit), unit));
                 }
@@ -621,20 +627,6 @@ public final class ElementHostsPatch {
             return drawnTexts;
         }
         return Collections.emptyList();
-    }
-
-    @Nullable
-    private static CharSequence getTextOfUnit(@Nullable Object unit) {
-        if (!isTextPaintUnit(unit)) {
-            return null;
-        }
-        Method getText = Hosts.textGetTextMethod;
-        if (getText != null) {
-            Object text = invoke(getText, unit);
-            return text instanceof CharSequence sequence ? sequence : null;
-        }
-        Object layout = read(Hosts.textLayoutField, unit);
-        return layout instanceof Layout textLayout ? textLayout.getText() : null;
     }
 
     /**
@@ -659,60 +651,16 @@ public final class ElementHostsPatch {
     }
 
     /**
-     * @return The image sources of an image paint unit, such as the current and the next image.
-     */
-    private static List<Object> getImageSources(Object unit) {
-        Class<?> sourceClass = Hosts.imageSourceClass;
-        if (sourceClass == null) {
-            return Collections.emptyList();
-        }
-        List<Object> sources = new ArrayList<>();
-        for (Class<?> type = unit.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
-            for (Field field : type.getDeclaredFields()) {
-                if (Modifier.isStatic(field.getModifiers())) {
-                    continue;
-                }
-                field.setAccessible(true);
-                Object value = read(field, unit);
-                if (value == null) {
-                    continue;
-                }
-                if (sourceClass.isInstance(value)) {
-                    sources.add(value);
-                    continue;
-                }
-                // An image that has its sources, such as the current and the next image.
-                for (Class<?> valueType = value.getClass(); valueType != null && valueType != Object.class;
-                     valueType = valueType.getSuperclass()) {
-                    for (Method getter : valueType.getDeclaredMethods()) {
-                        if (getter.getParameterCount() != 0
-                                || !Modifier.isPublic(getter.getModifiers())
-                                || Modifier.isStatic(getter.getModifiers())
-                                || !sourceClass.isAssignableFrom(getter.getReturnType())) {
-                            continue;
-                        }
-                        getter.setAccessible(true);
-                        Object source = invoke(getter, value);
-                        if (source != null) {
-                            sources.add(source);
-                        }
-                    }
-                }
-            }
-        }
-        return sources;
-    }
-
-    /**
      * @return The names of the icon types of an image paint unit, such as YTICON_OUTLINE_OVERFLOW_VERTICAL_S24.
      *         Empty if the image is not an icon of the app, such as a thumbnail, or not loaded yet.
      */
     public static List<String> getImageIcons(Object unit) {
-        if (!isImagePaintUnit(unit)) {
+        ImagePaintUnitInterface imageUnit = IMAGE.get(unit);
+        if (imageUnit == null) {
             return Collections.emptyList();
         }
         List<String> icons = new ArrayList<>();
-        for (Object source : getImageSources(unit)) {
+        for (Object source : imageUnit.patch_getImageSources()) {
             String icon = source != null ? imageSourceIcons.get(source) : null;
             if (icon != null) {
                 icons.add(icon);
@@ -726,15 +674,15 @@ public final class ElementHostsPatch {
      *         Empty if the view is not a RenderNext view, as Litho shows its images with child views.
      */
     public static List<DrawnImage> getDrawnImages(@Nullable View view) {
-        if (view == null || !isPaintUnitsOwner(view)) {
+        PaintUnitsInterface paintUnits = PAINT_UNITS.get(view);
+        if (paintUnits == null) {
             return Collections.emptyList();
         }
         List<DrawnImage> drawnImages = new ArrayList<>();
-        forEachDrawnUnit(view, unit -> {
-            if (isImagePaintUnit(unit)) {
-                Object drawable = read(Hosts.imageDrawableFields.get(unit.getClass()), unit);
-                drawnImages.add(new DrawnImage(unit, drawable instanceof Drawable image ? image : null,
-                        getBounds(view, unit)));
+        forEachDrawnUnit(paintUnits, unit -> {
+            ImagePaintUnitInterface imageUnit = IMAGE.get(unit);
+            if (imageUnit != null) {
+                drawnImages.add(new DrawnImage(unit, imageUnit.patch_getDrawable(), getBounds(view, unit)));
             }
         });
         return drawnImages;
@@ -756,7 +704,7 @@ public final class ElementHostsPatch {
             return bounds;
         }
         for (Object unit : getDrawnUnits(view)) {
-            if (isTextPaintUnit(unit) || isImagePaintUnit(unit)) {
+            if (TEXT.matches(unit) || IMAGE.matches(unit) || isEmptyBackground(unit)) {
                 continue;
             }
             Rect unitBounds = getBounds(view, unit);
@@ -769,16 +717,26 @@ public final class ElementHostsPatch {
     }
 
     /**
+     * @return If the paint unit is a RenderNext background that draws nothing, such as the space around a badge,
+     *         which is not part of what is shown.
+     */
+    public static boolean isEmptyBackground(Object unit) {
+        BackgroundPaintUnitInterface background = BACKGROUND.get(unit);
+        return background != null && background.patch_drawsNothing();
+    }
+
+    /**
      * @return The paint units drawn by a RenderNext view itself, not by its child views, in drawing order,
      *         such as its texts, images and backgrounds. The paint units of its layers are included,
      *         not the layers. Empty if the view is not a RenderNext view.
      */
     public static List<Object> getDrawnUnits(@Nullable View view) {
-        if (view == null || !isPaintUnitsOwner(view)) {
+        PaintUnitsInterface paintUnits = PAINT_UNITS.get(view);
+        if (paintUnits == null) {
             return Collections.emptyList();
         }
         List<Object> drawnUnits = new ArrayList<>();
-        forEachDrawnUnit(view, drawnUnits::add);
+        forEachDrawnUnit(paintUnits, drawnUnits::add);
         return drawnUnits;
     }
 
@@ -786,7 +744,8 @@ public final class ElementHostsPatch {
      * @return If the RenderNext view still draws the paint unit itself.
      */
     public static boolean isDrawnBy(@Nullable View view, Object unit) {
-        return view != null && isPaintUnitsOwner(view) && isDrawnBy(view, unit);
+        PaintUnitsInterface paintUnits = PAINT_UNITS.get(view);
+        return paintUnits != null && isDrawnBy(paintUnits, unit);
     }
 
     /**
@@ -796,8 +755,9 @@ public final class ElementHostsPatch {
      * in its own render node, moved back by the position of the layer, and draws the render node there.
      */
     public static void drawUnit(Object unit, Canvas canvas) {
-        if (isPaintUnit(unit)) {
-            invoke(Hosts.paintUnitDrawMethod, unit, canvas);
+        PaintUnitInterface paintUnit = PAINT_UNIT.get(unit);
+        if (paintUnit != null) {
+            paintUnit.patch_draw(canvas);
         }
     }
 
@@ -807,11 +767,8 @@ public final class ElementHostsPatch {
      */
     @Nullable
     public static Layout getTextLayout(@Nullable Object unit) {
-        if (!isTextPaintUnit(unit)) {
-            return null;
-        }
-        Object layout = read(Hosts.textLayoutField, unit);
-        return layout instanceof Layout textLayout ? textLayout : null;
+        TextPaintUnitInterface textUnit = TEXT.get(unit);
+        return textUnit != null ? textUnit.patch_getLayout() : null;
     }
 
     /**
@@ -820,12 +777,26 @@ public final class ElementHostsPatch {
      * RenderNext sets the layout again when it lays out the text again.
      */
     public static void setTextLayout(@Nullable Object unit, Layout layout) {
-        if (!isTextPaintUnit(unit)) {
-            return;
+        TextPaintUnitInterface textUnit = TEXT.get(unit);
+        if (textUnit != null) {
+            textUnit.patch_setLayout(layout);
         }
-        write(Hosts.textLayoutField, unit, layout);
-        // The text is recorded once in a render node, which is recorded again only once cleared.
-        write(Hosts.textRenderNodeField, unit, null);
+    }
+
+    /**
+     * Measures a RenderNext text again, and resizes its element if the text size changed.
+     * Must be called on the main thread.
+     *
+     * @param view The view that draws the text paint unit.
+     */
+    public static void relayoutText(View view, Object unit) {
+        WeakReference<Object> reference = rootViewProcessors.get(getRootView(view));
+        Object processor = reference == null ? null : reference.get();
+        var tree = NODE_TREE_PROCESSOR.get(processor);
+        var paintUnit = PAINT_UNIT.get(unit);
+        if (tree != null && paintUnit != null) {
+            tree.patch_relayoutNode(paintUnit.patch_getNodeId());
+        }
     }
 
     /**
@@ -834,26 +805,95 @@ public final class ElementHostsPatch {
      * RenderNext lays out its elements in its native code, so a text can't be laid out bigger than it was.
      * Must be called on the main thread.
      *
+     * @param view            The view that draws the paint unit, which is invalidated.
+     * @param layout          The current layout of the paint unit, see {@link #getTextLayout(Object)}.
+     * @param allowEllipsized If the new text can be replaced even if it is cut with an ellipsis
+     *                        in the bounds while the text was not.
+     * @return If the text was replaced. Not replaced if the new text does not fit, and is cut with an ellipsis
+     *         while the text was not (unless ellipsized replacements are allowed),
+     *         or if RenderNext laid out the paint unit again meanwhile.
+     */
+    public static boolean replaceText(View view, Object unit, Layout layout, CharSequence newText,
+                                      boolean allowEllipsized) {
+        // A placeholder is replaced in the bounds of the text it's drawn in place of.
+        Layout placeholderLayout = placeholderLayouts.get(layout);
+        Layout laidOutLayout = placeholderLayout != null ? placeholderLayout : layout;
+        Layout newLayout = buildLayout(newText, laidOutLayout);
+        if ((!allowEllipsized && isEllipsized(newLayout) && !isEllipsized(laidOutLayout))
+                || getTextLayout(unit) != layout) {
+            return false;
+        }
+        setTextLayout(unit, newLayout);
+        invalidateDrawnUnit(view, unit);
+        return true;
+    }
+
+    /**
+     * @return A layout of a placeholder drawn by a RenderNext text paint unit in place of the text of the layout,
+     *         in the same width and number of lines. The text is drawn again with
+     *         {@link #restorePlaceholderText(View, Object, Layout)}, and a text that replaces the placeholder
+     *         with {@link #replaceText(View, Object, Layout, CharSequence, boolean)} is laid out in the bounds of the text.
+     */
+    public static Layout createPlaceholderLayout(Layout layout, CharSequence placeholder) {
+        Layout placeholderLayout = buildLayout(placeholder, layout);
+        placeholderLayouts.put(placeholderLayout, layout);
+        return placeholderLayout;
+    }
+
+    /**
+     * @return If the layout is a placeholder, see {@link #createPlaceholderLayout(Layout, CharSequence)}.
+     */
+    public static boolean isPlaceholderLayout(Layout layout) {
+        return placeholderLayouts.containsKey(layout);
+    }
+
+    /**
+     * Draws again the text of a RenderNext text paint unit in place of its placeholder,
+     * see {@link #createPlaceholderLayout(Layout, CharSequence)}. Must be called on the main thread.
+     *
      * @param view   The view that draws the paint unit, which is invalidated.
      * @param layout The current layout of the paint unit, see {@link #getTextLayout(Object)}.
-     * @return If the text was replaced. Not replaced if the new text does not fit, and is cut with an ellipsis
-     *         while the text was not, or if RenderNext laid out the paint unit again meanwhile.
+     * @return If the layout was a placeholder, and the text is drawn again.
      */
-    public static boolean replaceText(View view, Object unit, Layout layout, CharSequence newText) {
-        final int lineCount = layout.getLineCount();
-        Layout newLayout = StaticLayout.Builder.obtain(newText, 0, newText.length(), layout.getPaint(), layout.getWidth())
+    public static boolean restorePlaceholderText(View view, Object unit, Layout layout) {
+        Layout laidOutLayout = placeholderLayouts.get(layout);
+        if (laidOutLayout == null || getTextLayout(unit) != layout) {
+            return false;
+        }
+        setTextLayout(unit, laidOutLayout);
+        invalidateDrawnUnit(view, unit);
+        return true;
+    }
+
+    /**
+     * Draws a RenderNext view again after a paint unit it draws changed. The layers that draw the paint unit
+     * keep what they have drawn until their display list is discarded, such as the cells of the Shorts shelves.
+     */
+    private static void invalidateDrawnUnit(View view, Object unit) {
+        PaintUnitsInterface paintUnits = PAINT_UNITS.get(view);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && paintUnits != null) {
+            forEachLayer(paintUnits, (layer, renderNode) -> {
+                PaintUnitsInterface layerUnits = PAINT_UNITS.get(layer);
+                if (layerUnits != null && isDrawnBy(layerUnits, unit)) {
+                    renderNode.discardDisplayList();
+                }
+            });
+        }
+        view.invalidate();
+    }
+
+    /**
+     * @return A layout of the text with the same paint, width and number of lines as the layout,
+     *         cut with an ellipsis if the text does not fit.
+     */
+    private static Layout buildLayout(CharSequence text, Layout layout) {
+        return StaticLayout.Builder.obtain(text, 0, text.length(), layout.getPaint(), layout.getWidth())
                 .setAlignment(layout.getAlignment())
                 .setLineSpacing(layout.getSpacingAdd(), layout.getSpacingMultiplier())
                 .setIncludePad(layout.getTopPadding() != 0 || layout.getBottomPadding() != 0)
                 .setEllipsize(TextUtils.TruncateAt.END)
-                .setMaxLines(lineCount)
+                .setMaxLines(layout.getLineCount())
                 .build();
-        if ((isEllipsized(newLayout) && !isEllipsized(layout)) || getTextLayout(unit) != layout) {
-            return false;
-        }
-        setTextLayout(unit, newLayout);
-        view.invalidate();
-        return true;
     }
 
     private static boolean isEllipsized(Layout layout) {
@@ -881,7 +921,7 @@ public final class ElementHostsPatch {
     }
 
     private static void forEachDrawnText(View view, BiConsumer<View, DrawnText> action) {
-        if (isPaintUnitsOwner(view)) {
+        if (PAINT_UNITS.matches(view)) {
             for (DrawnText text : getDrawnTexts(view)) {
                 action.accept(view, text);
             }
@@ -899,9 +939,11 @@ public final class ElementHostsPatch {
      */
     @Nullable
     public static View getBackgroundView(@Nullable Object unit) {
-        Object owner = isBackgroundPaintUnit(unit) ? read(Hosts.backgroundOwnerField, unit) : null;
-        while (isLayer(owner)) {
-            owner = read(Hosts.layerOwnerField, owner);
+        BackgroundPaintUnitInterface background = BACKGROUND.get(unit);
+        Object owner = background != null ? background.patch_getOwner() : null;
+        PaintUnitLayerInterface layer;
+        while ((layer = LAYER.get(owner)) != null) {
+            owner = layer.patch_getOwner();
         }
         return owner instanceof View view ? view : null;
     }
@@ -910,48 +952,44 @@ public final class ElementHostsPatch {
      * Draws a RenderNext view again with its layers, which otherwise keep what they have drawn.
      */
     public static void invalidateWithLayers(View view) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && isPaintUnitsOwner(view)) {
-            forEachLayer(view, (layer, renderNode) -> renderNode.discardDisplayList());
+        PaintUnitsInterface paintUnits = PAINT_UNITS.get(view);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && paintUnits != null) {
+            forEachLayer(paintUnits, (layer, renderNode) -> renderNode.discardDisplayList());
         }
         view.invalidate();
     }
 
     /**
-     * @return The bounds of the biggest background that a RenderNext view draws itself, relative to the view,
-     *         such as of a card without its margins. The whole view if it draws no background.
+     * @return If a layer of a RenderNext view clips to its outline and covers the bounds,
+     *         such as the rounded corners of a thumbnail or a card.
      */
-    public static Rect getBackgroundBounds(View view) {
-        Rect biggest = new Rect();
-        for (Object unit : getDrawnUnits(view)) {
-            if (isBackgroundPaintUnit(unit)) {
-                Rect bounds = getBounds(view, unit);
-                if (bounds.width() * bounds.height() > biggest.width() * biggest.height()) {
-                    biggest = bounds;
-                }
-            }
+    public static boolean hasClippedLayer(View view, Rect bounds, int tolerance) {
+        boolean[] found = {false};
+        PaintUnitsInterface paintUnits = PAINT_UNITS.get(view);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && paintUnits != null) {
+            forEachLayer(paintUnits, (layer, renderNode) -> found[0] |= renderNode.getClipToOutline()
+                    && coversBounds(getBounds(view, layer), bounds, tolerance));
         }
-        return biggest.isEmpty() ? new Rect(0, 0, view.getWidth(), view.getHeight()) : biggest;
+        return found[0];
     }
 
     /**
-     * Sets the outline of the layers of a RenderNext view that have the bounds, such as the rounded corners
-     * of a card. RenderNext sets its own outline again when it lays out the layers.
+     * @return If the outer bounds have the same left, top and right edges as the bounds, within the tolerance,
+     *         and end at their bottom or below it, such as a card with a thumbnail at its top.
      */
-    public static void setLayerOutline(View view, Rect bounds, Outline outline) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && isPaintUnitsOwner(view)) {
-            forEachLayer(view, (layer, renderNode) -> {
-                if (!renderNode.getClipToOutline()) {
-                    return;
-                }
-                // The bounds can differ by a rounded pixel.
-                Rect layerBounds = getBounds(view, layer);
-                if (Math.abs(layerBounds.left - bounds.left) <= 1 && Math.abs(layerBounds.top - bounds.top) <= 1
-                        && Math.abs(layerBounds.right - bounds.right) <= 1
-                        && Math.abs(layerBounds.bottom - bounds.bottom) <= 1) {
-                    renderNode.setOutline(outline);
-                }
-            });
-        }
+    public static boolean coversBounds(Rect outer, Rect bounds, int tolerance) {
+        return Math.abs(outer.left - bounds.left) <= tolerance
+                && Math.abs(outer.top - bounds.top) <= tolerance
+                && Math.abs(outer.right - bounds.right) <= tolerance
+                && outer.bottom >= bounds.bottom - tolerance;
+    }
+
+    /**
+     * @return If the paint unit has its own bounds in this app version, see {@link #getBounds(View, Object)}.
+     */
+    public static boolean hasBounds(@Nullable Object unit) {
+        PaintUnitInterface paintUnit = PAINT_UNIT.get(unit);
+        return paintUnit != null && paintUnit.patch_getBounds() != null;
     }
 
     /**
@@ -959,16 +997,8 @@ public final class ElementHostsPatch {
      *         The whole view if the paint unit has no bounds in this app version.
      */
     public static Rect getBounds(View view, Object unit) {
-        Rect bounds = null;
-        if (isPaintUnit(unit)) {
-            Object value = invoke(Hosts.paintUnitBoundsMethod, unit);
-            if (value instanceof Rect rect) {
-                bounds = rect;
-            } else if (value instanceof RectF rectF) {
-                bounds = new Rect();
-                rectF.roundOut(bounds);
-            }
-        }
+        PaintUnitInterface paintUnit = PAINT_UNIT.get(unit);
+        Rect bounds = paintUnit != null ? paintUnit.patch_getBounds() : null;
         return bounds != null
                 ? new Rect(bounds)
                 : new Rect(0, 0, view.getWidth(), view.getHeight());
@@ -978,21 +1008,12 @@ public final class ElementHostsPatch {
      * @return The paint units drawn by a RenderNext view or layer, in drawing order, or null if none.
      */
     @Nullable
-    private static List<?> getPaintUnits(Object owner) {
-        List<?> units;
-        if (isLayer(owner)) {
-            Object value = invoke(Hosts.layerUnitsMethod, owner);
-            units = value instanceof List<?> list ? list : null;
-        } else {
-            Object value = read(Hosts.ownerUnitsFields.get(owner.getClass()), owner);
-            units = value instanceof List<?> list ? list : null;
-        }
-
-        Field singleField = Hosts.ownerSingleUnitFields.get(owner.getClass());
-        if (singleField == null) {
+    private static List<?> getPaintUnits(PaintUnitsInterface paintUnits) {
+        List<?> units = paintUnits.patch_getPaintUnits();
+        if (!(paintUnits instanceof SinglePaintUnitInterface single)) {
             return units;
         }
-        Object unit = read(singleField, owner);
+        Object unit = single.patch_getPaintUnit();
         if (unit == null) {
             return units;
         }
@@ -1009,14 +1030,15 @@ public final class ElementHostsPatch {
      * Calls the action for every paint unit drawn by a RenderNext view or layer, in drawing order.
      * The paint units of the layers are given, which have bounds relative to the view too, and not the layers.
      */
-    private static void forEachDrawnUnit(Object owner, Consumer<Object> action) {
-        List<?> units = getPaintUnits(owner);
+    private static void forEachDrawnUnit(PaintUnitsInterface paintUnits, Consumer<Object> action) {
+        List<?> units = getPaintUnits(paintUnits);
         if (units == null) {
             return;
         }
         for (Object unit : units) {
-            if (isPaintUnitsOwner(unit)) {
-                forEachDrawnUnit(unit, action);
+            PaintUnitsInterface layer = PAINT_UNITS.get(unit);
+            if (layer != null) {
+                forEachDrawnUnit(layer, action);
             } else if (unit != null) {
                 action.accept(unit);
             }
@@ -1027,36 +1049,35 @@ public final class ElementHostsPatch {
      * Calls the action for every layer of a RenderNext view or layer that is drawn in a render node.
      */
     @RequiresApi(Build.VERSION_CODES.Q)
-    private static void forEachLayer(Object owner, BiConsumer<Object, RenderNode> action) {
-        List<?> units = getPaintUnits(owner);
+    private static void forEachLayer(PaintUnitsInterface paintUnits, BiConsumer<Object, RenderNode> action) {
+        List<?> units = getPaintUnits(paintUnits);
         if (units == null) {
             return;
         }
         for (Object unit : units) {
-            if (isLayer(unit)) {
-                Object node = read(Hosts.layerRenderNodeField, unit);
-                if (node instanceof RenderNode renderNode) {
-                    action.accept(unit, renderNode);
-                }
+            PaintUnitLayerInterface paintLayer = LAYER.get(unit);
+            if (paintLayer != null && paintLayer.patch_getRenderNode() instanceof RenderNode renderNode) {
+                action.accept(unit, renderNode);
             }
-            if (isPaintUnitsOwner(unit)) {
-                forEachLayer(unit, action);
+            PaintUnitsInterface layer = PAINT_UNITS.get(unit);
+            if (layer != null) {
+                forEachLayer(layer, action);
             }
         }
     }
 
-    private static boolean isDrawnBy(Object owner, Object unit) {
-        List<?> units = getPaintUnits(owner);
+    private static boolean isDrawnBy(PaintUnitsInterface paintUnits, Object unit) {
+        List<?> units = getPaintUnits(paintUnits);
         if (units == null) {
             return false;
         }
         for (Object item : units) {
-            if (item == unit || (isPaintUnitsOwner(item) && isDrawnBy(item, unit))) {
+            if (item == unit) return true;
+            PaintUnitsInterface layer = PAINT_UNITS.get(item);
+            if (layer != null && isDrawnBy(layer, unit)) {
                 return true;
             }
         }
         return false;
     }
-
-    // endregion
 }

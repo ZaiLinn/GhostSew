@@ -7,7 +7,6 @@ import android.view.ViewGroup
 import app.morphe.extension.shared.patches.ElementHostsPatch
 import app.morphe.extension.shared.patches.components.ContextInterface
 import io.github.nexalloy.PatchExecutor
-import io.github.nexalloy.SkipTest
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.findMethodListDirect
 import io.github.nexalloy.morphe.youtube.misc.playservice.is_20_51_or_greater
@@ -22,27 +21,22 @@ import io.github.nexalloy.scopedHook
  * Each helper does nothing if the app version has no matching methods.
  */
 
-@get:SkipTest
 private val paintUnitOwnerLayoutMethods = findMethodListDirect {
     PaintUnitOwnerLayoutFingerprint.matchAllOrNull()?.map { it.method } ?: emptyList()
 }
 
-@get:SkipTest
 private val paintUnitOwnerTouchMethods = findMethodListDirect {
     PaintUnitOwnerTouchFingerprint.matchAllOrNull()?.map { it.method } ?: emptyList()
 }
 
-@get:SkipTest
 private val renderNextStyledTextMethods = findMethodListDirect {
     RenderNextStyledTextFingerprint.matchAllOrNull()?.map { it.method } ?: emptyList()
 }
 
-@get:SkipTest
 private val backgroundPaintUnitDrawMethods = findMethodListDirect {
     BackgroundPaintUnitDrawFingerprint.matchAllOrNull()?.map { it.method } ?: emptyList()
 }
 
-@get:SkipTest
 private val imagePaintUnitDrawMethods = findMethodListDirect {
     ImagePaintUnitDrawFingerprint.matchAllOrNull()?.map { it.method } ?: emptyList()
 }
@@ -149,6 +143,7 @@ internal fun PatchExecutor.hookRenderNextSpannableString(
         runCatching {
             dexMethod.hookMethod {
                 after { param ->
+                    if (param.hasThrowable()) return@after
                     val context = ElementHostsPatch.getRunningProcessorContext() ?: return@after
                     val text = param.result as? CharSequence ?: return@after
                     param.result = action(context, text)

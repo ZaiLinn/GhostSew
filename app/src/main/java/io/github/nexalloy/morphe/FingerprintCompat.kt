@@ -1056,6 +1056,9 @@ open class Fingerprint private constructor(
         return results.single()
     }
 
+    /** Additional structural constraints on DexKit candidates, before enforcing uniqueness. */
+    protected open fun matchesMethod(method: MethodData): Boolean = true
+
     private fun signatureMatches(method: MethodData, values: Values): Boolean {
         fun matches(type: String?, actual: String?) = type == null ||
                 (actual != null && StringComparisonType.typeDeclarationToComparison(type).compare(actual, type))
@@ -1091,7 +1094,7 @@ open class Fingerprint private constructor(
             }
         }
 
-        val candidates = results.filter { signatureMatches(it, values) }
+        val candidates = results.filter { signatureMatches(it, values) && matchesMethod(it) }
         val filteredResults = if (candidates.size > 1 && isStrict) {
             candidates.filter { matchOrNull(it) != null }
         } else {
