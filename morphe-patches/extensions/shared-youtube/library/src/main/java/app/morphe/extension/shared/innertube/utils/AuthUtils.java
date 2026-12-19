@@ -80,6 +80,10 @@ public class AuthUtils {
         return visitorId;
     }
 
+    public static boolean isIncognito() {
+        return incognitoStatus;
+    }
+
     public static boolean isNotLoggedIn() {
         return authorization.isEmpty() || (pageId.isEmpty() && incognitoStatus);
     }

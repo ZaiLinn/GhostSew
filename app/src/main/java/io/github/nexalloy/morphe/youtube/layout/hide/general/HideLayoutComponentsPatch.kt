@@ -508,6 +508,7 @@ val HideLayoutComponents = patch(
     addSpanFilter(SearchLinksFilter())
     hookElement(KeywordContentFilter::onElementLoaded)
     hookElement(ViewCountFilter::onElementLoaded)
+    hookElement(LayoutComponentsFilter::hideChannelCardButtons)
     hookTreeNodeResult(CommentsFilter::hideCommentsFilterBarOptions)
 
     // region hide mix playlists

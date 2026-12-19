@@ -53,6 +53,7 @@ import app.morphe.extension.shared.patches.components.Filter;
 import app.morphe.extension.shared.patches.components.FilterGroup.FilterGroupResult;
 import app.morphe.extension.shared.patches.components.LithoFilterPatch;
 import app.morphe.extension.shared.patches.components.StringFilterGroup;
+import app.morphe.extension.youtube.innertube.ElementTexts;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.Element;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ElementModel;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.LockupViewModel;
@@ -97,6 +98,16 @@ public final class LayoutComponentsFilter extends Filter {
      * Template of the cards of a newer layout, which have no url of the mix.
      */
     private static final String LOCKUP_TEMPLATE = "lockup.e";
+    private static final String CHANNEL_CARD_TEMPLATE = "compact_channel.e";
+
+    private static final int[] CHANNEL_CARD_BUTTON_PATH = {
+            ElementTexts.Element.TYPE_FIELD_NUMBER,
+            ElementTexts.ElementType.COMPONENTTYPE_FIELD_NUMBER,
+            ElementTexts.ComponentType.MODEL_FIELD_NUMBER,
+            ElementTexts.ElementModel.COMPACTCHANNELMODEL_FIELD_NUMBER,
+            ElementTexts.CompactChannelModel.DATA_FIELD_NUMBER,
+            ElementTexts.CompactChannelData.BUTTONS_FIELD_NUMBER
+    };
     private static final int[] BADGE_VIEW_MODEL_PATH = {194476615, 7, 1147};
     /**
      * Part of the name of the mix icon on the thumbnail of a card, such as "yt_outline_experimental_mix_black_24".
@@ -1399,6 +1410,38 @@ public final class LayoutComponentsFilter extends Filter {
             return modified ? ProtoNode.write(element) : bytes;
         } catch (Exception ex) {
             Logger.printException(() -> "hidePageHeaderButtons failure", ex);
+        }
+
+        return bytes;
+    }
+
+    /**
+     * Injection point.
+     */
+    public static byte[] hideChannelCardButtons(byte[] bytes) {
+        try {
+            if (!Settings.HIDE_CHANNEL_BUTTONS.get()
+                    || !FeedVideoCardsPatch.getElementText(bytes).contains(CHANNEL_CARD_TEMPLATE)) {
+                return bytes;
+            }
+
+            List<ProtoNode> element = ProtoNode.parse(bytes);
+            if (element == null) {
+                return bytes;
+            }
+
+            List<ProtoNode> buttons = ProtoNode.findMessages(element, CHANNEL_CARD_BUTTON_PATH);
+            if (buttons.isEmpty()) {
+                return bytes;
+            }
+
+            for (ProtoNode button : buttons) {
+                button.remove();
+            }
+            Logger.printDebug(() -> "Removed channel card buttons");
+            return ProtoNode.write(element);
+        } catch (Exception ex) {
+            Logger.printException(() -> "hideChannelCardButtons failure", ex);
         }
 
         return bytes;

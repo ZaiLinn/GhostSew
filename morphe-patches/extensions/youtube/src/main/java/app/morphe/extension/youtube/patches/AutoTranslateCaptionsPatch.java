@@ -410,15 +410,16 @@ public final class AutoTranslateCaptionsPatch {
      */
     public static String getLanguageKey(String languageCode) {
         String code = normalizeLanguageCode(languageCode);
-        String primary = code.split("-")[0];
+        int dash = code.indexOf('-');
+        String primary = dash < 0 ? code : code.substring(0, dash);
         switch (primary) {
             // Traditional and Simplified Chinese are different translations.
             case "zh":
-                // Script takes priority over region.
+                // Script takes priority over region. A generic tag is Simplified Chinese.
                 if (code.contains("-hant")) return "zh-hant";
                 if (code.contains("-hans")) return "zh-hans";
-                if (code.endsWith("-tw") || code.endsWith("-hk")) return "zh-hant";
-                if (code.endsWith("-cn") || code.endsWith("-sg")) return "zh-hans";
+                if (code.endsWith("-tw") || code.endsWith("-hk") || code.endsWith("-mo")) return "zh-hant";
+                if (dash < 0 || code.endsWith("-cn") || code.endsWith("-sg")) return "zh-hans";
                 return code;
             // YouTube translates to Brazilian (pt) and European (pt-PT) Portuguese.
             case "pt":
