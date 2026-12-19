@@ -29,6 +29,7 @@ import io.github.nexalloy.morphe.fingerprintCacheIdentity
 import io.github.nexalloy.morphe.canReuseFingerprintCache
 import io.github.nexalloy.morphe.FingerprintPrefetchPlan
 import io.github.nexalloy.morphe.PrefetchBudget
+import io.github.nexalloy.morphe.PrefetchWorker
 import org.luckypray.dexkit.DexKitBridge
 import org.luckypray.dexkit.DexKitCacheBridge
 import org.luckypray.dexkit.annotations.DexKitExperimentalApi
@@ -94,6 +95,7 @@ class PatchExecutor(
      * and the host dex is never parsed. The first cache miss pays that cost instead.
      * Synchronized: the prefetch pool and the main thread can race on first use.
      */
+    @Volatile
     private var dexkitBridge: DexKitCacheBridge.RecyclableBridge? = null
 
     @Synchronized
@@ -107,10 +109,10 @@ class PatchExecutor(
 
     // QueryCache currently serializes each bridge. One speculative worker limits
     // contention while the patch thread executes required work in order.
-    private var prefetchPool: java.util.concurrent.ExecutorService? = null
+    private val prefetch = PrefetchWorker()
 
     private fun startFingerprintPrefetch() {
-        if (DEBUG) return
+        if (DEBUG || prefetch.stopped) return
         val enabledNames = patches.map { it.name }.filter { it.isNotEmpty() }.distinct()
         val names = FingerprintPrefetchPlan.select(lpparam.packageName, enabledNames) {
             cache.getString(FingerprintPrefetchPlan.PREFIX + it, null)
@@ -123,20 +125,16 @@ class PatchExecutor(
         // Class initialization can be arbitrarily expensive, so the budget is checked
         // before every load, not only before the loop.
         val loaded = names.mapNotNull { name ->
-            if (!budget.hasTime()) return@mapNotNull null
+            if (prefetch.stopped || !budget.hasTime()) return@mapNotNull null
             runCatching {
                 val type = Class.forName(name, true, javaClass.classLoader)
                 type.getDeclaredField("INSTANCE").apply { isAccessible = true }.get(null) as Fingerprint
             }.getOrNull()
         }
         if (loaded.isEmpty() || !budget.hasTime()) return
-        val pool = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
-            Thread(r, "NexAlloy-Prefetch").apply { isDaemon = true }
-        }
-        prefetchPool = pool
-        loaded.forEach { fingerprint ->
-            pool.execute {
-                if (!budget.hasTime() || Thread.currentThread().isInterrupted) return@execute
+        prefetch.start {
+            for (fingerprint in loaded) {
+                if (prefetch.stopped || !budget.hasTime() || Thread.currentThread().isInterrupted) break
                 startupMetrics.started.incrementAndGet()
                 runCatching {
                     getDexMethod(fingerprint.cacheKey) {
@@ -148,22 +146,12 @@ class PatchExecutor(
         }
     }
 
-    private fun stopFingerprintPrefetch() {
-        prefetchPool?.let { pool ->
-            pool.shutdownNow()
-            // Native queries cannot be interrupted. Wait for in-flight writers before
-            // persisting the final snapshot or releasing their native bridge.
-            var interrupted = false
-            while (!pool.isTerminated) {
-                try {
-                    pool.awaitTermination(100, java.util.concurrent.TimeUnit.MILLISECONDS)
-                } catch (_: InterruptedException) {
-                    interrupted = true
-                }
-            }
-            if (interrupted) Thread.currentThread().interrupt()
+    private fun closeDexKit() {
+        try {
+            dexkitBridge?.close()
+        } finally {
+            FingerprintQueryCache.shared.clearClosedBridges()
         }
-        prefetchPool = null
     }
 
     private fun compatible(patch: Patch) =
@@ -208,9 +196,9 @@ class PatchExecutor(
             Thread({
                 try {
                     runColdIndexAndPrefetch()
-                    future.complete(Unit)
                 } catch (t: Throwable) {
                     XposedBridge.log(t)
+                } finally {
                     future.complete(Unit)
                 }
             }, "NexAlloy-ColdIndex").apply {
@@ -293,8 +281,7 @@ class PatchExecutor(
             if (coldStart && this.patches.any(Patch::prewarmDexKit)) {
                 if (prewarm != null) {
                     // Bound the wait: a wedged native index must not block the host's
-                    // onCreate indefinitely. On timeout the ColdIndex thread is abandoned
-                    // (it is a daemon) and queries fall back to lazy on-demand execution.
+                    // onCreate indefinitely. A late index retains its bridge until it exits.
                     try {
                         prewarm.get(PREWARM_JOIN_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
                     } catch (_: java.util.concurrent.TimeoutException) {
@@ -316,15 +303,20 @@ class PatchExecutor(
 
                 startupMetrics.patchesMs = measureTimeMillis { executePatches() }
             } finally {
-                startupMetrics.drainMs = measureTimeMillis { stopFingerprintPrefetch() }
+                startupMetrics.drainMs = measureTimeMillis { prefetch.stopAndJoin() }
+                val indexing = prewarm != null && !prewarm.isDone
                 try {
-                    dexkitBridge?.withBridge { queryStats = FingerprintQueryCache.shared.stats(it) }
+                    if (!indexing) dexkitBridge?.withBridge { queryStats = FingerprintQueryCache.shared.stats(it) }
                     startupMetrics.saveMs = measureTimeMillis { cache.saveCache() }
                 } finally {
-                    try {
-                        dexkitBridge?.close()
-                    } finally {
-                        FingerprintQueryCache.shared.clearClosedBridges()
+                    // Timeout or interruption may leave a native index running. Completion
+                    // handles both a late return and a race with callback registration.
+                    if (indexing) {
+                        prewarm!!.whenComplete { _, _ ->
+                            runCatching { closeDexKit() }.onFailure { XposedBridge.log(it) }
+                        }
+                    } else {
+                        closeDexKit()
                     }
                 }
             }

@@ -8,15 +8,15 @@ import java.util.concurrent.atomic.AtomicInteger
 
 internal class StartupMetrics {
     var cacheLoadMs = 0L
-    var indexMs = 0L
-    var prefetchInitMs = 0L
+    @Volatile var indexMs = 0L
+    @Volatile var prefetchInitMs = 0L
     var patchesMs = 0L
     var drainMs = 0L
     var saveMs = 0L
     var cacheHits = 0L
     var cacheMisses = 0L
     val missKeys = linkedSetOf<String>()
-    var planned = 0
+    @Volatile var planned = 0
     val started = AtomicInteger()
     val completed = ConcurrentHashMap.newKeySet<String>()
     val used = ConcurrentHashMap.newKeySet<String>()
