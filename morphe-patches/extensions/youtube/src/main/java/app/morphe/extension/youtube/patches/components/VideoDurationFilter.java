@@ -87,7 +87,7 @@ public final class VideoDurationFilter extends BufferPhraseFilter {
      * @param maximumMinutes Zero or less if there is no maximum.
      */
     static boolean isOutsideRange(long seconds, long minimumMinutes, long maximumMinutes) {
-        if (seconds <= 0) {
+        if (seconds <= 0 || (maximumMinutes > 0 && minimumMinutes > maximumMinutes)) {
             return false; // Unknown duration.
         }
         // The conversion does not overflow if a very large value is entered in the settings.
@@ -132,8 +132,9 @@ public final class VideoDurationFilter extends BufferPhraseFilter {
         }
 
         long seconds = 0;
-        for (String part : parts) {
-            if (part.isEmpty()) {
+        for (int index = 0; index < parts.length; index++) {
+            String part = parts[index];
+            if (part.isEmpty() || part.length() > 4 || (index > 0 && part.length() != 2)) {
                 return 0;
             }
 
@@ -145,6 +146,7 @@ public final class VideoDurationFilter extends BufferPhraseFilter {
                 }
                 value = value * 10 + digit;
             }
+            if (index > 0 && value >= 60) return 0;
             seconds = seconds * 60 + value;
         }
         return seconds;

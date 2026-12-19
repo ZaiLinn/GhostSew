@@ -18,6 +18,8 @@ import app.morphe.extension.youtube.patches.components.DescriptionComponentsFilt
 import app.morphe.extension.youtube.patches.components.ExploreMenuFilter
 import app.morphe.extension.youtube.patches.components.KeywordContentFilter
 import app.morphe.extension.youtube.patches.components.LayoutComponentsFilter
+import app.morphe.extension.youtube.patches.components.VideoDurationFilter
+import app.morphe.extension.youtube.patches.components.ViewCountFilter
 import app.morphe.extension.youtube.patches.spans.SanitizeVideoSubtitleFilter
 import app.morphe.extension.youtube.patches.spans.SearchLinksFilter
 import app.morphe.extension.youtube.settings.Settings
@@ -142,6 +144,8 @@ val HideLayoutComponents = patch(
                 SwitchPreference("morphe_hide_comments_channel_guidelines"),
                 SwitchPreference("morphe_hide_comments_by_members_header"),
                 SwitchPreference("morphe_hide_comments_section"),
+                SwitchPreference("morphe_hide_comments_topics", summary = true),
+                SwitchPreference("morphe_hide_comments_visit_the_community_section"),
                 SwitchPreference("morphe_hide_comments_section_in_home_feed"),
                 SwitchPreference("morphe_hide_comments_community_guidelines"),
                 SwitchPreference("morphe_hide_comments_contexts"),
@@ -270,6 +274,48 @@ val HideLayoutComponents = patch(
             )
         ),
         PreferenceScreenPreference(
+            key = "morphe_hide_videos_by_views_screen",
+            sorting = Sorting.UNSORTED,
+            preferences = setOf(
+                SwitchPreference("morphe_hide_videos_by_views_home"),
+                SwitchPreference("morphe_hide_videos_by_views_search"),
+                SwitchPreference("morphe_hide_videos_by_views_subscriptions"),
+                TextPreference("morphe_hide_videos_by_views_minimum", inputType = InputType.NUMBER),
+                TextPreference("morphe_hide_videos_by_views_maximum", inputType = InputType.NUMBER),
+                screenInfoPreferenceCategory(
+                    key = "morphe_hide_videos_by_views_about_category",
+                    preferences = setOf(
+                        NonInteractivePreference(
+                            key = "morphe_hide_videos_by_views_about",
+                            titleKey = null,
+                            tag = BulletPointPreference::class.java
+                        )
+                    )
+                )
+            )
+        ),
+        PreferenceScreenPreference(
+            key = "morphe_hide_videos_by_duration_screen",
+            sorting = Sorting.UNSORTED,
+            preferences = setOf(
+                SwitchPreference("morphe_hide_videos_by_duration_home"),
+                SwitchPreference("morphe_hide_videos_by_duration_search"),
+                SwitchPreference("morphe_hide_videos_by_duration_subscriptions"),
+                TextPreference("morphe_hide_videos_by_duration_minimum", inputType = InputType.NUMBER),
+                TextPreference("morphe_hide_videos_by_duration_maximum", inputType = InputType.NUMBER),
+                screenInfoPreferenceCategory(
+                    key = "morphe_hide_videos_by_duration_about_category",
+                    preferences = setOf(
+                        NonInteractivePreference(
+                            key = "morphe_hide_videos_by_duration_about",
+                            titleKey = null,
+                            tag = BulletPointPreference::class.java
+                        )
+                    )
+                )
+            )
+        ),
+        PreferenceScreenPreference(
             key = "morphe_hide_filter_bar_screen",
             preferences = setOf(
                 SwitchPreference("morphe_hide_filter_bar_in_channel_page"),
@@ -302,7 +348,17 @@ val HideLayoutComponents = patch(
         SwitchPreference("morphe_hide_album_cards", summary = true),
         SwitchPreference("morphe_hide_artist_cards", summary = true),
         SwitchPreference("morphe_hide_channel_buttons", summary = true),
-        SwitchPreference("morphe_hide_community_posts"),
+        PreferenceScreenPreference(
+            key = "morphe_hide_community_posts_screen",
+            titleKey = "morphe_hide_community_posts_title",
+            summaryKey = null,
+            preferences = setOf(
+                SwitchPreference("morphe_hide_community_posts_home", titleKey = "morphe_hide_shorts_home_title"),
+                SwitchPreference("morphe_hide_community_posts_subscriptions", titleKey = "morphe_hide_shorts_subscriptions_title"),
+                SwitchPreference("morphe_hide_community_posts_channel", titleKey = "morphe_hide_shorts_channel_title"),
+                SwitchPreference("morphe_hide_community_posts_search", titleKey = "morphe_hide_shorts_search_title"),
+            ),
+        ),
             PreferenceScreenPreference(
                 key = "morphe_post_buttons_screen",
                 sorting = Sorting.UNSORTED,
@@ -324,14 +380,12 @@ val HideLayoutComponents = patch(
                 inputType = InputType.TEXT_MULTI_LINE
             )
         ),
-//        noTitleUnsortedPreferenceCategory(
-//            SwitchPreference("morphe_hide_account_menu"),
-//            TextPreference(
-//                "morphe_hide_account_menu_filter_strings",
-//                inputType = InputType.TEXT_MULTI_LINE
-//            ),
-//            SwitchPreference("morphe_hide_account_menu_downloads") // TODO: Account menu filtering.
-//        ),
+        noTitleUnsortedPreferenceCategory(
+            SwitchPreference("morphe_hide_account_menu_badges"),
+            SwitchPreference("morphe_hide_account_menu_downloads"),
+            SwitchPreference("morphe_hide_account_menu_liked_videos"),
+            SwitchPreference("morphe_hide_account_menu_watch_later"),
+        ),
         SwitchPreference("morphe_hide_account_menu_privacy_tos_footer"),
 //        SwitchPreference("morphe_hide_floating_microphone_button", summary = true),
         SwitchPreference("morphe_hide_get_premium_button"),
@@ -422,6 +476,8 @@ val HideLayoutComponents = patch(
     }
     addLithoFilter(CommentsFilter())
     addLithoFilter(KeywordContentFilter())
+    addLithoFilter(ViewCountFilter())
+    addLithoFilter(VideoDurationFilter())
     addLithoFilter(CustomFilter())
     addSpanFilter(SanitizeVideoSubtitleFilter())
     addSpanFilter(SearchLinksFilter())

@@ -112,7 +112,7 @@ public final class ViewCountFilter extends BufferPhraseFilter {
                 return null;
             }
 
-            if ((minimum > 0 && views < minimum) || (maximum > 0 && views > maximum)) {
+            if (isOutsideRange(views, minimum, maximum)) {
                 return viewCountText;
             }
             return null;
@@ -120,6 +120,11 @@ public final class ViewCountFilter extends BufferPhraseFilter {
             Logger.printException(() -> "matchBuffer failure", ex);
             return null;
         }
+    }
+
+    static boolean isOutsideRange(long views, long minimum, long maximum) {
+        if (maximum > 0 && minimum > maximum) return false;
+        return (minimum > 0 && views < minimum) || (maximum > 0 && views > maximum);
     }
 
     @Override

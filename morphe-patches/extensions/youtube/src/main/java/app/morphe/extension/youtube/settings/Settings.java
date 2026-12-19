@@ -196,6 +196,10 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting HIDE_ARTIST_CARDS = new BooleanSetting("morphe_hide_artist_cards", FALSE);
     public static final BooleanSetting HIDE_CHANNEL_BUTTONS = new BooleanSetting("morphe_hide_channel_buttons", FALSE);
     public static final BooleanSetting HIDE_COMMUNITY_POSTS = new BooleanSetting("morphe_hide_community_posts", FALSE);
+    public static final BooleanSetting HIDE_COMMUNITY_POSTS_HOME = new BooleanSetting("morphe_hide_community_posts_home", FALSE);
+    public static final BooleanSetting HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS = new BooleanSetting("morphe_hide_community_posts_subscriptions", FALSE);
+    public static final BooleanSetting HIDE_COMMUNITY_POSTS_CHANNEL = new BooleanSetting("morphe_hide_community_posts_channel", FALSE);
+    public static final BooleanSetting HIDE_COMMUNITY_POSTS_SEARCH = new BooleanSetting("morphe_hide_community_posts_search", FALSE);
     public static final EnumSetting<PostButtonsLayout> POST_BUTTONS_LAYOUT = new EnumSetting<>("morphe_post_buttons_layout", PostButtonsLayout.SERVER);
     public static final BooleanSetting HIDE_POST_LIKE_DISLIKE_BUTTONS = new BooleanSetting("morphe_hide_post_like_dislike_buttons", FALSE);
     public static final BooleanSetting HIDE_POST_DISLIKE_BUTTON = new BooleanSetting("morphe_hide_post_dislike_button", FALSE, parentNot(HIDE_POST_LIKE_DISLIKE_BUTTONS));
@@ -1296,6 +1300,14 @@ public class Settings extends SharedYouTubeSettings {
         migrateDownloadButtonOverride();
         migrateToolbarCastButton();
         migrateCommentsVisitTheCommunity();
+        // Consume the old switch after the comments migration has read it.
+        if (HIDE_COMMUNITY_POSTS.get()) {
+            HIDE_COMMUNITY_POSTS_HOME.save(true);
+            HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS.save(true);
+            HIDE_COMMUNITY_POSTS_CHANNEL.save(true);
+            HIDE_COMMUNITY_POSTS_SEARCH.save(true);
+            HIDE_COMMUNITY_POSTS.resetToDefault();
+        }
 
         // SponsorBlock key namespace unification (sb_* -> morphe_sb_*).
         migrateOldSettingToNew(DEPRECATED_SB_ENABLED, SB_ENABLED);
@@ -1545,8 +1557,7 @@ public class Settings extends SharedYouTubeSettings {
 
     /**
      * The 'Visit the Community' section of the comments was hidden with the community posts before it got
-     * its own setting, so the section stays hidden if the posts are. The community posts setting stays in use,
-     * so a marker is the only way to tell this already ran.
+     * its own setting, so the section stays hidden if the posts are. Run before the per-page post settings migration.
      */
     private static void migrateCommentsVisitTheCommunity() {
         if (COMMENTS_VISIT_THE_COMMUNITY_MIGRATED.get()) {

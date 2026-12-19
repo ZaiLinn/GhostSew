@@ -474,7 +474,7 @@ public final class LayoutComponentsFilter extends Filter {
         );
 
         communityPosts = new StringFilterGroup(
-                Settings.HIDE_COMMUNITY_POSTS,
+                null,
                 "images_post_responsive_root.e",
                 "images_post_root.e",
                 "images_post_root_slim.e",
@@ -496,7 +496,7 @@ public final class LayoutComponentsFilter extends Filter {
         );
 
         communityPostsNew = new StringFilterGroup(
-                Settings.HIDE_COMMUNITY_POSTS,
+                null,
                 "lockup.e"
         );
 
@@ -507,7 +507,7 @@ public final class LayoutComponentsFilter extends Filter {
 
         // Shelf of the latest posts of a channel in the search results, such as "Latest posts from ...".
         communityPostsShelf = new StringFilterGroup(
-                Settings.HIDE_COMMUNITY_POSTS,
+                Settings.HIDE_COMMUNITY_POSTS_SEARCH,
                 "horizontal_shelf.e"
         );
 
@@ -869,11 +869,19 @@ public final class LayoutComponentsFilter extends Filter {
     }
 
     private static boolean isCommunityPostHidden(ContextInterface contextInterface) {
-        if (isCommunityPostPage()) {
+        if (!Settings.HIDE_COMMUNITY_POSTS_HOME.get() && !Settings.HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS.get()
+                && !Settings.HIDE_COMMUNITY_POSTS_CHANNEL.get() && !Settings.HIDE_COMMUNITY_POSTS_SEARCH.get()) {
             return false;
         }
+        if (isCommunityPostPage() || !(contextInterface.isHomeFeedOrRelatedVideo()
+                || contextInterface.isSubscriptionOrLibrary())) return false;
 
-        return contextInterface.isHomeFeedOrRelatedVideo() || contextInterface.isSubscriptionOrLibrary();
+        if (PlayerType.getCurrent().isMaximizedOrFullscreen()) return Settings.HIDE_COMMUNITY_POSTS_HOME.get();
+        if (NavigationBar.isSearchBarActive()) return Settings.HIDE_COMMUNITY_POSTS_SEARCH.get();
+        if (browseId.startsWith("UC")) return Settings.HIDE_COMMUNITY_POSTS_CHANNEL.get();
+        NavigationButton tab = NavigationButton.getSelectedNavigationButton(contextInterface);
+        if (tab == NavigationButton.SUBSCRIPTIONS) return Settings.HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS.get();
+        return (tab == null || tab == NavigationButton.HOME) && Settings.HIDE_COMMUNITY_POSTS_HOME.get();
     }
 
     @Override
@@ -946,8 +954,8 @@ public final class LayoutComponentsFilter extends Filter {
         if (matchedGroup == communityPostsNew) {
             // Only the root lockup holds the post endpoint, and the identifier is shared with
             // other feed items, such as videos.
-            return communityPostsNewBuffer.check(buffer).isFiltered()
-                    && isCommunityPostHidden(contextInterface);
+            return isCommunityPostHidden(contextInterface)
+                    && communityPostsNewBuffer.check(buffer).isFiltered();
         }
 
         if (matchedGroup == compactChannel) {
