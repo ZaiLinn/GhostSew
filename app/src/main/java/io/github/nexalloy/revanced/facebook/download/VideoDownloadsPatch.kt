@@ -19,7 +19,7 @@ internal val FacebookDownloadFeedVideos = patch(
 ) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@patch
 
-    val icon = facebookMenuBindings(installedVersionName).icon
+    val icon = resolveFacebookDownloadIcon(appContext, facebookMenuBindings(installedVersionName).icon)
     val models = FacebookMediaModels(classLoader.loadClass(TREE))
     val downloads = FacebookMediaDownloads(appContext)
     var count = 0
@@ -71,10 +71,10 @@ internal val FacebookDownloadReels = patch(
         // Argument 6 holds a weak reference to the active player. Capture its params
         // while building the menu so a later click cannot select a different reel.
         val manager = method.parameterTypes[6]
-        val active = manager.getMethod(if (installedVersionName == FACEBOOK_591) "A0F" else "A0E")
-        val params = active.returnType.declaredMethods.single {
-            it.parameterCount == 0 && it.returnType.name == VIDEO_PLAYER_PARAMS
-        }
+        val (active, params) = resolveReelPlayerGetters(
+            manager,
+            if (installedVersionName == FACEBOOK_591) "A0F" else "A0E",
+        )
         method.hookMethod {
             after { param ->
                 if (param.hasThrowable()) return@after

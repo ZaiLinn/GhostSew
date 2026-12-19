@@ -20,6 +20,7 @@ internal val FacebookDownloadPhoto = patch(
 ) {
 
     val bindings = facebookMenuBindings(installedVersionName)
+    val downloadIcon = resolveFacebookDownloadIcon(appContext, bindings.icon)
     val viewer = ::photoViewerMenus.dexMethodList.single().toMethod()
     val createSaveAction = ::photoSaveActions.dexMethodList.single().toMethod()
     val helper = viewer.declaringClass
@@ -33,11 +34,19 @@ internal val FacebookDownloadPhoto = patch(
     val getMediaFlag = tree.getMethod("getBooleanValue", Int::class.javaPrimitiveType)
     val getStoryFlag = story.getMethod("getCachedBoolean", Int::class.javaPrimitiveType)
     val newBuilder = builder.getConstructor(session, helper)
-    val addItem = builder.getDeclaredMethod(
+    val addItem = builder.declaredMethods.singleOrNull {
+        it.parameterTypes.contentEquals(
+            arrayOf(
+                Menu::class.java, MenuItem.OnMenuItemClickListener::class.java,
+                CharSequence::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType,
+            ),
+        )
+    } ?: builder.getDeclaredMethod(
         "A01", Menu::class.java, MenuItem.OnMenuItemClickListener::class.java,
         CharSequence::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType,
     )
-    val menuContext = helper.getField("A05")
+    val menuContext = helper.fields.singleOrNull { it.type == Context::class.java }
+        ?: helper.getField("A05")
     // The host listener captures the builder. Populate the same fields as the gallery.
     val builderArguments = listOf("A00", "A01", "A02", "A03", "A04", "A07", "A05", "A06")
         .map(builder::getField)
@@ -60,7 +69,9 @@ internal val FacebookDownloadPhoto = patch(
         }
         runCatching {
             val builders = ::postPhotoMenus.dexMethodList.map { it.toMethod() }
-            hookFacebookPostPhotoMenu(classLoader, bindings, builders, story, getStoryFlag, models, downloads)
+            hookFacebookPostPhotoMenu(
+                classLoader, bindings, downloadIcon, builders, story, getStoryFlag, models, downloads,
+            )
         }.onFailure { error ->
             XposedBridge.log("NexAlloy Facebook: post photo menu setup failed (${error.javaClass.simpleName})")
         }
@@ -93,7 +104,7 @@ internal val FacebookDownloadPhoto = patch(
             }
             val save = createSaveAction.invoke(actions, currentPhoto) as? MenuItem.OnMenuItemClickListener
                 ?: return@after
-            addItem.invoke(null, menu, save, title, SAVE_PHOTO_ID, bindings.icon)
+            addItem.invoke(null, menu, save, title, SAVE_PHOTO_ID, downloadIcon)
         }
     }
 }

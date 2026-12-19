@@ -6,6 +6,7 @@ import io.github.nexalloy.appPatchConfigurations
 import io.github.nexalloy.revanced.facebook.reels.FEED_CATEGORY
 import io.github.nexalloy.revanced.facebook.reels.WATCH_TAB
 import java.io.File
+import java.util.zip.ZipFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -46,7 +47,17 @@ class FacebookCompatibilityTest {
             method(args[4], "${bindings.imageGetter}()")
             method(args[4], "getTypeName()Ljava/lang/String;")
             method(save.declaredClassName, "<init>(Lcom/facebook/auth/usersession/FbUserSession;${viewer.declaredClass!!.descriptor})V")
-            method(save.declaredClassName, "A01(Landroid/view/Menu;Landroid/view/MenuItem\$OnMenuItemClickListener;Ljava/lang/CharSequence;II)V")
+            val addItemSignature = "(Landroid/view/Menu;Landroid/view/MenuItem\$OnMenuItemClickListener;Ljava/lang/CharSequence;II)V"
+            assertEquals(
+                "A01$addItemSignature",
+                type(save.declaredClassName).methods
+                    .single { it.descriptor.substringAfter("->").endsWith(addItemSignature) }
+                    .descriptor.substringAfter("->"),
+            )
+            assertEquals(
+                "A05",
+                viewer.declaredClass!!.fields.single { it.typeName == "android.content.Context" }.name,
+            )
             val fields = type(save.declaredClassName).fields.associate { it.name to it.typeName }
             listOf(0, 2, 3, 4, 5, 7, 8, 6).forEachIndexed { index, arg ->
                 assertEquals(args[arg], fields["A0$index"])
@@ -65,13 +76,24 @@ class FacebookCompatibilityTest {
             val argsReel = reelMoreSheetRows(bridge).single().paramTypeNames
             assertEquals("java.util.List", argsReel.last())
             val getter = if (version == FACEBOOK_591) "A0F" else "A0E"
-            val player = type(argsReel[6]).methods.single { it.name == getter && it.paramCount == 0 }
+            val structuralGetters = type(argsReel[6]).methods.filter { candidate ->
+                candidate.paramCount == 0 && bridge.getClassData(candidate.returnTypeName)?.methods?.count {
+                    it.paramCount == 0 && it.returnTypeName == VIDEO_PLAYER_PARAMS
+                } == 1
+            }
+            assertEquals(listOf(getter), structuralGetters.map { it.name })
+            val player = structuralGetters.single()
             assertEquals(1, type(player.returnTypeName).methods.count {
                 it.paramCount == 0 && it.returnTypeName == VIDEO_PLAYER_PARAMS
             })
             assertEquals(1, type(VIDEO_PLAYER_PARAMS).fields.count {
                 it.typeName == "com.facebook.video.engine.api.VideoDataSource"
             })
+            val resources = ZipFile(apk).use { zip ->
+                zip.getInputStream(zip.getEntry("resources.arsc")).readBytes()
+                    .toString(Charsets.ISO_8859_1).replace("\u0000", "")
+            }
+            assertTrue(DOWNLOAD_ICON_NAME in resources, "$DOWNLOAD_ICON_NAME missing in Facebook $version")
         }
     }
 }

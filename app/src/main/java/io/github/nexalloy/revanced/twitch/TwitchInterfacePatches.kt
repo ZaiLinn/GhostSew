@@ -59,10 +59,12 @@ internal val TwitchHidePlayerButtons = patch(
     castAttached.hookMethod {
         after { param -> (param.thisObject as View).visibility = View.GONE }
     }
+    val shareButtonId = appContext.resources.getIdentifier("share_button", "id", appContext.packageName)
+        .takeIf { it != 0 } ?: 0x7f0b1257
     seekableOverlay.hookMethod {
         after { param ->
             if (!param.hasThrowable()) {
-                (param.args[1] as View).findViewById<View>(0x7f0b1257)?.visibility = View.GONE
+                (param.args[1] as View).findViewById<View>(shareButtonId)?.visibility = View.GONE
             }
         }
     }

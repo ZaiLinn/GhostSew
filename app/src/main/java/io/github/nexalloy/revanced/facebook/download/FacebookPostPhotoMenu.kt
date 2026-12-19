@@ -13,6 +13,7 @@ private const val MAX_ATTACHMENT_DEPTH = 4
 internal fun hookFacebookPostPhotoMenu(
     loader: ClassLoader,
     bindings: FacebookMenuBindings,
+    downloadIcon: Int,
     builders: List<Method>,
     story: Class<*>,
     getStoryFlag: Method,
@@ -54,7 +55,7 @@ internal fun hookFacebookPostPhotoMenu(
                             }
                             true
                         }
-                        .setIcon(bindings.icon)
+                        .setIcon(downloadIcon)
                 }
             }
         }
