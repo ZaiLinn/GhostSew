@@ -70,6 +70,26 @@ Keep host APKs under `app/binaries/`. Some tests need additional fixtures. `PINT
 4. **Leave the device in a known state.** Restore temporary changes and verify them by reading back the setting. If ADB disconnects, report the last confirmed state and any outstanding changes. Keep visitor IDs, tokens, private settings and account details out of logs shared with the user.
 5. **Separate mitigation from recovery.** For missing PoTokens, record the failing stage and sanitized error category. Test that retries are bounded, cached successes remain usable, a later request can recover and unrelated exceptions remain visible. Suppressing the toast or adding a delay establishes only a mitigation.
 
+### Instagram and Facebook version upgrades
+
+**Establish what changed**
+
+- Verify the package, version name and code in the supplied base APK. Keep each version under `app/binaries/` and inspect splits if a target is missing. Test the previous and new APKs independently. Keep Instagram and Facebook evidence separate even when features share a name.
+- Inventory every registered patch, including disabled defaults, dependencies and shared readers under `revanced/meta/`. Compare settings keys, defaults and version gates on both releases and an unknown version. Extending `supportedVersions` only makes a patch selectable.
+- Trace each changed target from its caller to the value consumed by the host. Check receiver, argument order, return and field types, null behavior, model keys and resource names. Prefer stable strings and signatures. Isolate unavoidable version-specific bindings and test them against each APK. Facebook 588's download icon ID selected a close icon on 591.
+
+**Test beyond fingerprint matches**
+
+- Exercise the production reflection checks and field reads with representative objects. Instagram 459 replaced 457's typed `Media.A3C()` with `Bu7(int): Object` keyed by the hash of `image_versions2`. A leftover zero-argument check broke both full-resolution photos and Story downloads. Test every consumer of a changed binding, including missing values and the original host fallback.
+- Test interacting toggles separately and together. Count registrations on each actual method. On Instagram 459 two filters each registered 36 outer callbacks, exceeding the observed LSPosed limit of 64. Use one outer scope per filter with distinct inner methods. Verify local seen-state recording still runs when history upload is blocked.
+- Check the action behind each menu item. On Facebook, Reels and Story use different listener slots, attachment lists require `getTreeList`, and the player manager exposes the current player indirectly. Verify the selected media, click handler, duplicate prevention and preservation of existing host actions.
+- Audit ads by surface and by path, including cached feeds, direct insertions, paginated results and asynchronous requests. Follow changed match counts into callers. Facebook 591 moved a video ad request into a worker and inlined a second Story parser. Preserve shared metadata builders, completion callbacks and Future return contracts. Test that ordinary content survives. Record unverified placements separately.
+
+**Check startup cost and report evidence**
+
+- Compare per-query timings in `scanFingerprintBaselines.json` on the same APKs before and after changes. Narrow searches to classes identified by strings and batch related lookups. Verify descriptor sets and counts before accepting a speedup. Offline query totals exclude parts of startup and cannot establish device launch time.
+- Run the relevant Instagram, shared Meta or Facebook tests, `PatchVersionTest` and the per-app baseline check. With a device, inspect LSPosed and host logs by process after a fresh scan and a cached restart, then exercise the affected features. Group repeated toasts by patch and stack trace. Without a device, report which checks passed offline and leave hook installation, visible behavior and startup latency explicitly unverified.
+
 ### YouTube and YouTube Music Regression Checks
 
 **Hook semantics**
