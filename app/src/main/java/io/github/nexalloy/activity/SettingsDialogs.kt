@@ -43,7 +43,6 @@ private val openSourceLicenses = listOf(
     LicenseEntry("DexKit", "LGPL-3.0 license, LuckyPray", "https://github.com/LuckyPray/DexKit"),
     LicenseEntry("Kotlin", "Apache License 2.0, Kotlin Team", "https://kotlinlang.org/"),
     LicenseEntry("Gson", "Apache License 2.0, Copyright 2008 Google Inc.", "https://github.com/google/gson/"),
-    LicenseEntry("Fuel", "MIT License, Copyright (c) 2020 Kittinun Vantasin", "https://github.com/kittinunf/fuel"),
     LicenseEntry("LSPosed", "GNU General Public License v3.0, Copyright (C) 2021 LSPosed Contributors", "https://github.com/LSPosed/LSPosed"),
 )
 

@@ -231,8 +231,6 @@ android {
     }
 }
 
-// The protobuf/innertube/javascriptengine dependencies are available in the
-// module build, so no Morphe extension sources need to be excluded anymore.
 kotlin {
     compilerOptions {
         freeCompilerArgs.addAll(
@@ -245,8 +243,6 @@ kotlin {
 }
 
 dependencies {
-//    implementation(libs.dexkit)
-
     // DexKit fork with instruction operand introspection
     // https://github.com/NexAlloy/DexKit/commit/59d5d332a1ac1bc543d1588b9c9f0377ea3c6ea5
     implementation(":dexkit-android@aar")
@@ -254,8 +250,6 @@ dependencies {
     implementation(libs.annotation)
     implementation(libs.gson)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.fuel)
-    implementation(platform(libs.okhttp.bom))
     testImplementation(libs.kotlin.test.junit5)
     testImplementation(libs.junit.jupiter.params)
     testImplementation(libs.jadx.core)
@@ -267,12 +261,10 @@ dependencies {
     testImplementation(libs.xposed)
     testImplementation(libs.libxposed.api)
     implementation(libs.libxposed.service)
-//    implementation(project(":extensions"))
     compileOnly(project(":stub"))
     implementation(libs.androidx.javascriptengine)
     implementation(libs.protobuf.javalite)
     implementation(libs.collections4)
-    implementation(libs.lang3)
     implementation(libs.hiddenapibypass)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
