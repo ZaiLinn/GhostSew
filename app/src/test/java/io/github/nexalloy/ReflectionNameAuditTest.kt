@@ -51,6 +51,7 @@ class ReflectionNameAuditTest {
      */
     private data class Host(
         val packageName: String,
+        val alias: String,
         val sources: List<String>,
         val apkPrefixes: List<String>,
     )
@@ -58,49 +59,109 @@ class ReflectionNameAuditTest {
     private val hosts = listOf(
         Host(
             "com.google.android.youtube",
+            "youtube",
             listOf("morphe/youtube", "morphe/shared"),
             listOf("com.google.android.youtube"),
         ),
         Host(
             "com.google.android.apps.youtube.music",
+            "music",
             listOf("morphe/music", "morphe/shared"),
             listOf("com.google.android.apps.youtube.music"),
         ),
         Host(
             "com.reddit.frontpage",
+            "reddit",
             listOf("morphe/reddit", "morphe/shared"),
             listOf("com.reddit.frontpage"),
         ),
-        Host("com.twitter.android", listOf("revanced/twitter"), listOf("com.twitter.android")),
-        Host("tv.twitch.android.app", listOf("revanced/twitch"), listOf("tv.twitch.android.app")),
-        Host("com.quora.android", listOf("revanced/quora"), listOf("com.quora.android")),
-        Host("com.tumblr", listOf("revanced/tumblr"), listOf("com.tumblr")),
-        Host("pixiv", listOf("revanced/pixiv"), listOf("pixiv")),
+        Host("com.twitter.android", "twitter", listOf("revanced/twitter"), listOf("com.twitter.android", "X_")),
+        Host("tv.twitch.android.app", "twitch", listOf("revanced/twitch"), listOf("tv.twitch.android.app", "Twitch_")),
+        Host("com.quora.android", "quora", listOf("revanced/quora"), listOf("com.quora.android", "Quora_")),
+        Host("com.tumblr", "tumblr", listOf("revanced/tumblr"), listOf("com.tumblr", "Tumblr_")),
+        Host("jp.pxv.android", "pixiv", listOf("revanced/pixiv"), listOf("jp.pxv.android", "pixiv", "Pixiv_")),
         // revanced/meta is shared with Instagram and refers to Instagram classes that happen to
         // collide with Facebook's obfuscated names, so it is not verified against the Facebook
         // dex. Instagram is where those names actually live.
-        Host("com.facebook.katana", listOf("revanced/facebook"), listOf("com.facebook.katana")),
-        Host("com.pinterest", listOf("revanced/pinterest"), listOf("com.pinterest", "Pinterest_")),
-        Host("com.linkedin.android", listOf("revanced/linkedin"), listOf("com.linkedin", "LinkedIn_")),
+        Host("com.facebook.katana", "facebook", listOf("revanced/facebook"), listOf("com.facebook.katana", "Facebook_")),
+        Host("com.pinterest", "pinterest", listOf("revanced/pinterest"), listOf("com.pinterest", "Pinterest_")),
+        Host("com.linkedin.android", "linkedin", listOf("revanced/linkedin"), listOf("com.linkedin", "LinkedIn_")),
         Host(
             "com.instagram.android",
+            "instagram",
             listOf("revanced/meta", "revanced/instagram"),
-            listOf("com.instagram", "Instagram_"),
+            listOf("com.instagram.android", "Instagram_"),
         ),
         Host(
             "com.instagram.barcelona",
+            "threads",
             listOf("revanced/threads"),
             listOf("com.instagram.barcelona", "Threads_"),
         ),
         Host(
             "ca.vsong.scpreader",
+            "scpreader",
             listOf("revanced/scpreader"),
             listOf("ca.vsong.scpreader", "Reader for SCP Wiki_"),
+        ),
+        Host("org.wikipedia", "wikipedia", listOf("revanced/wikipedia"), listOf("org.wikipedia", "Wikipedia_")),
+        Host(
+            "easy.sudoku.puzzle.solver.free",
+            "sudoku",
+            listOf("revanced/sudoku"),
+            listOf("easy.sudoku.puzzle.solver.free", "Sudoku_"),
+        ),
+        Host("com.google.android.gm", "gmail", listOf("revanced/gmail"), listOf("com.google.android.gm", "Gmail_")),
+        Host("com.medium.reader", "medium", listOf("revanced/medium"), listOf("com.medium.reader", "Medium_")),
+        Host("com.imdb.mobile", "imdb", listOf("revanced/imdb"), listOf("com.imdb.mobile", "IMDb_")),
+        Host(
+            "com.google.android.apps.photos",
+            "googlephotos",
+            listOf("revanced/googlephotos"),
+            listOf("com.google.android.apps.photos", "Google Photos_"),
         ),
     )
 
     /** Package prefixes that only ever come from the Android platform, never the app dex. */
     private val platformPrefixes = listOf("android.", "java.", "javax.", "dalvik.")
+
+    private fun selectedHosts(): List<Host> {
+        val requested = System.getProperty("reflection.audit.apps").orEmpty()
+            .split(',')
+            .map { it.trim().lowercase() }
+            .filter { it.isNotEmpty() }
+            .toSet()
+        if (requested.isEmpty() || "all" in requested) return hosts
+        val matched = hosts.filter {
+            it.alias.lowercase() in requested || it.packageName.lowercase() in requested
+        }
+        assertTrue(
+            matched.isNotEmpty(),
+            "Unknown reflection.audit.apps target(s): $requested (known: ${hosts.map { it.alias }})",
+        )
+        return matched
+    }
+
+    private fun pickArchive(host: Host, archives: List<java.nio.file.Path>): java.nio.file.Path? {
+        val explicit = System.getProperty("reflection.audit.apk").orEmpty().trim()
+        if (explicit.isNotEmpty()) {
+            val file = File(explicit)
+            val resolved = if (file.isAbsolute) file.toPath() else Path("binaries").resolve(explicit)
+            if (Files.isRegularFile(resolved)) return resolved
+            return archives.firstOrNull { it.fileName.toString() == explicit }
+        }
+        val candidates = archives.filter { path ->
+            val name = path.fileName.toString()
+            host.apkPrefixes.any { name.startsWith(it) }
+        }
+        if (candidates.isEmpty()) return null
+        // Deterministic preference: standalone .apk before split bundles (avoids temp extraction),
+        // and newest filename (higher version) first when multiple versions exist locally.
+        return candidates.sortedWith(
+            compareBy<java.nio.file.Path> { if (it.fileName.toString().endsWith(".apk")) 0 else 1 }
+                .thenByDescending { it.fileName.toString() },
+        ).first()
+    }
 
     @Test
     fun reflectionNamesResolveAgainstHostDex() {
@@ -111,12 +172,13 @@ class ReflectionNameAuditTest {
         }
         assertTrue(archives.isNotEmpty(), "No host APKs found in binaries/")
 
+        val targets = selectedHosts()
         val problems = mutableListOf<String>()
         var classesChecked = 0
         var membersChecked = 0
         var membersSkipped = 0
 
-        for (host in hosts) {
+        for (host in targets) {
             // Scan first: hosts without reflection literals need no APK and no bundle extraction.
             val refs = host.sources
                 .map { sourceRoot.resolve(it) }
@@ -127,9 +189,7 @@ class ReflectionNameAuditTest {
                 .toList()
             if (refs.isEmpty()) continue
 
-            val archive = archives.firstOrNull { path ->
-                host.apkPrefixes.any { path.fileName.toString().startsWith(it) }
-            }
+            val archive = pickArchive(host, archives)
             if (archive == null) {
                 println("audit: ${host.packageName} — no APK in binaries/, not verified")
                 continue

@@ -288,6 +288,8 @@ tasks.withType<Test> {
     val fingerprintReport = layout.buildDirectory.file("reports/fingerprints/$name.json")
     systemProperty("fingerprints.report", fingerprintReport.get().asFile.absolutePath)
     systemProperty("fingerprints.apps", providers.gradleProperty("nexalloy.fingerprintApps").orNull.orEmpty())
+    systemProperty("reflection.audit.apps", providers.gradleProperty("nexalloy.reflectionAuditApps").orNull.orEmpty())
+    systemProperty("reflection.audit.apk", providers.gradleProperty("nexalloy.reflectionAuditApk").orNull.orEmpty())
     if (skipApkTests) {
         if (apkDependentTestClasses.isEmpty()) {
             project.logger.warn(
