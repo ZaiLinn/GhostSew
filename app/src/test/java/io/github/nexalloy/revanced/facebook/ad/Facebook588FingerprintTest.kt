@@ -1,5 +1,6 @@
 package io.github.nexalloy.revanced.facebook.ad
 
+import io.github.nexalloy.revanced.facebook.reels.feedTailAdders
 import java.io.File
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -41,7 +42,15 @@ class Facebook588FingerprintTest {
             assertTrue(bridge.getClassData(BASE_MODEL_WITH_TREE)!!.methods.any {
                 it.descriptor.endsWith("->getCachedVirtualModel(I)Ljava/lang/Object;")
             })
-            assertTrue(feedEdgeFunnels(bridge).single().paramTypeNames.contains(EDGE))
+            for (target in listOf(feedEdgeFunnels(bridge).single(), feedTailAdders(bridge).single())) {
+                assertEquals("boolean", target.returnTypeName)
+                assertEquals(1, target.paramTypeNames.count { it == EDGE })
+                assertEquals(1, target.declaredClass!!.fields.count { it.typeName == FEED_TYPE })
+            }
+            val feeds = bridge.getClassData(FEED_TYPE)!!.methods.single { it.isStaticInitializer }.usingStrings
+            assertTrue(feeds.containsAll(listOf("top_stories", "offline", "feed_pymk_csr")))
+            assertTrue(bridge.getClassData(TREE_JNI)!!.fields.any { it.name == "mTypeTag" && it.typeName == "int" })
+            assertTrue(bridge.findMethod { matcher { usingStrings(PYMK_UNIT) } }.any { PYMK_UNIT in it.usingStrings })
             assertEquals(runnable, feedRunnable(bridge).descriptor)
             assertEquals(2, groups.getValue("feedRequests").size)
             assertEquals(dispatchers, groups.getValue("reelsDispatchers").size)

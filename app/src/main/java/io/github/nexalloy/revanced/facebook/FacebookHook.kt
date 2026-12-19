@@ -5,6 +5,7 @@ import io.github.nexalloy.revanced.facebook.ad.HideAffiliateProductLinks
 import io.github.nexalloy.revanced.facebook.ad.HideAiDetectedPosts
 import io.github.nexalloy.revanced.facebook.ad.HideFeedAds
 import io.github.nexalloy.revanced.facebook.ad.HideMarketplaceAds
+import io.github.nexalloy.revanced.facebook.ad.HidePeopleYouMayKnow
 import io.github.nexalloy.revanced.facebook.ad.HidePostPrompts
 import io.github.nexalloy.revanced.facebook.ad.HideReelsAds
 import io.github.nexalloy.revanced.facebook.ad.HideSponsoredSearchResults
@@ -21,7 +22,7 @@ import io.github.nexalloy.revanced.facebook.reels.HideReelsTabDot
 
 val FacebookPatches = arrayOf(
     HideFeedAds, HideStoriesTray, HideReelsAds, HideVideoAds, HideStoryAds, HideMarketplaceAds,
-    HideSponsoredSearchResults, HideAffiliateProductLinks, HidePostPrompts, HideAiDetectedPosts,
+    HideSponsoredSearchResults, HideAffiliateProductLinks, HidePeopleYouMayKnow, HidePostPrompts, HideAiDetectedPosts,
     BlockAdTelemetry,
     HideReelsTab, HideFeedReels, HideReelsTabDot,
     FacebookDownloadPhoto, FacebookDownloadFeedVideos, FacebookDownloadReels, FacebookDownloadStories,

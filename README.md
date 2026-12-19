@@ -352,6 +352,7 @@ The advanced quality menu uses the active player's menu for regular videos and S
 
 ### Facebook
 
+- **Hide People You May Know** removes home feed suggestion cards while keeping the Friends tab and friend requests.
 - Hide sponsored feed stories and cached ads, Reels/banner ads, in-stream ads, story ads and Marketplace ads.
 - Hide the stories tray strip (Create story, Music, friend requests) at the top of the feed.
 - **Download photos** adds photo downloads to the viewer on Facebook 588 and 591. On Android 10 and later, the post menu can save all eligible photos to `Pictures/Facebook`.

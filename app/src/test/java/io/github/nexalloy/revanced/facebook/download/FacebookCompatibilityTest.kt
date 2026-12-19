@@ -16,7 +16,8 @@ import org.luckypray.dexkit.DexKitBridge
 class FacebookCompatibilityTest {
     @Test fun bothVersionsKeepAllPatchKeys() {
         val info = appPatchConfigurations.single { it.appName == "Facebook" }
-        assertEquals(18, defaultSettingsState(info).booleans.size)
+        assertEquals(19, defaultSettingsState(info).booleans.size)
+        assertEquals(true, defaultSettingsState(info).booleans["Hide People You May Know"])
         for (version in listOf(FACEBOOK_588, FACEBOOK_591)) {
             assertEquals(defaultSettingsState(info), defaultSettingsState(info.forHostVersion(version)))
         }
