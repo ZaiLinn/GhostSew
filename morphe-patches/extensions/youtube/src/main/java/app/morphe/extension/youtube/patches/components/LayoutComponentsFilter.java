@@ -869,6 +869,11 @@ public final class LayoutComponentsFilter extends Filter {
                 && !PlayerType.getCurrent().isMaximizedOrFullscreen();
     }
 
+    private static boolean needsPostChildren(ContextInterface context) {
+        return LayoutElementMatcher.needsPostChildren(context, isCommunityPostPage(),
+                Settings.HIDE_POST_COMMENTS_PREVIEW.get(), Settings.HIDE_POST_DISLIKE_BUTTON.get());
+    }
+
     private static boolean isCommunityPostHidden(ContextInterface contextInterface) {
         if (isCommunityPostPage() || !(contextInterface.isHomeFeedOrRelatedVideo()
                 || contextInterface.isSubscriptionOrLibrary())) return false;
@@ -886,6 +891,7 @@ public final class LayoutComponentsFilter extends Filter {
     @Override
     protected boolean acceptsMatch(ContextInterface context, String identifier, CharSequence path, StringFilterGroup group,
                                    FilterContentType type, int index) {
+        if (group == communityPosts && needsPostChildren(context)) return true;
         if ((group == communityPosts || group == communityPostsNew)
                 && !Settings.HIDE_COMMUNITY_POSTS_HOME.get() && !Settings.HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS.get()
                 && !Settings.HIDE_COMMUNITY_POSTS_CHANNEL.get() && !Settings.HIDE_COMMUNITY_POSTS_SEARCH.get()) {
@@ -944,7 +950,8 @@ public final class LayoutComponentsFilter extends Filter {
         }
 
         if (matchedGroup == communityPosts) {
-            return isCommunityPostHidden(contextInterface);
+            return isCommunityPostHidden(contextInterface)
+                    || (needsPostChildren(contextInterface) && !LithoFilterPatch.requiresRenderNext(buffer));
         }
 
         if (matchedGroup == communityPostsShelf) {
@@ -1176,7 +1183,8 @@ public final class LayoutComponentsFilter extends Filter {
      */
     public static byte[] hideMixCards(byte[] bytes) {
         try {
-            if (Settings.HIDE_MIX_PLAYLISTS.get() && isMixCard(bytes)) {
+            if (bytes != null && bytes.length > 0 && Settings.HIDE_MIX_PLAYLISTS.get()
+                    && (isMixCard(bytes) || LayoutElementMatcher.isClassicMix(FeedVideoCardsPatch.getElementText(bytes)))) {
                 Logger.printDebug(() -> "Hiding mix playlist card");
                 return EMPTY_BYTE_ARRAY;
             }

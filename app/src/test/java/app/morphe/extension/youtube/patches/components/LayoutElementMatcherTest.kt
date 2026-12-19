@@ -49,4 +49,28 @@ class LayoutElementMatcherTest {
         }
         assertFalse(LayoutElementMatcher.hasMembersOnlyBadge(field(7, "yt_fill_other".toByteArray())))
     }
+
+    @Test fun classicSearchMixExcludesProfilesAndDescriptions() {
+        val card = "video_lockup_with_attachment.eml-fe"
+        for (query in listOf("?list=RDabc", "&list=RDabc")) {
+            assertTrue(LayoutElementMatcher.isClassicMix(card + query))
+            assertFalse(LayoutElementMatcher.isClassicMix("channel_profile" + card + query))
+            assertFalse(LayoutElementMatcher.isClassicMix(card + query + "cell_description_body"))
+            assertFalse(LayoutElementMatcher.isClassicMix("horizontal_shelf.e" + query))
+        }
+        assertFalse(LayoutElementMatcher.isClassicMix(card + "?list=PLabc"))
+    }
+
+    @Test fun postChildrenRequireRenderNextOutsideThePostPage() {
+        // RenderNext names an element by its template, such as text_post_root.eml-fe, which the
+        // communityPosts group matches as text_post_root.e. A Litho identifier is not an element.
+        assertNull(ElementHostsPatch.getElementContext("text_post_root.e|123".toByteArray()))
+        val root = assertNotNull(ElementHostsPatch.getElementContext("text_post_root.eml-fe|123".toByteArray()))
+        assertEquals("text_post_root.eml-fe", root.patch_getIdentifier())
+        assertTrue(LayoutElementMatcher.needsPostChildren(root, false, true, false))
+        assertTrue(LayoutElementMatcher.needsPostChildren(root, false, false, true))
+        assertFalse(LayoutElementMatcher.needsPostChildren(root, false, false, false))
+        assertFalse(LayoutElementMatcher.needsPostChildren(root, true, true, true))
+        assertFalse(LayoutElementMatcher.needsPostChildren(litho, false, true, true))
+    }
 }

@@ -21,6 +21,16 @@ final class LayoutElementMatcher {
 
     private LayoutElementMatcher() {}
 
+    static boolean isClassicMix(String element) {
+        return element.contains("video_lockup_with_attachment.e")
+                && (element.contains("?list=RD") || element.contains("&list=RD"))
+                && !element.contains("cell_description_body") && !element.contains("channel_profile");
+    }
+
+    static boolean needsPostChildren(ContextInterface context, boolean postPage, boolean hidePreview, boolean hideDislike) {
+        return (hidePreview || hideDislike) && !postPage && ElementHostsPatch.isRenderNextContext(context);
+    }
+
     private static boolean isMemberIcon(ProtoNode node) {
         if (node.getFieldNumber() != BADGE_ICON_FIELD || !node.isText()) return false;
         String icon = node.getText();
