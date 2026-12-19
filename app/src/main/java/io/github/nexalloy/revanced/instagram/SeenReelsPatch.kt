@@ -6,6 +6,7 @@ package io.github.nexalloy.revanced.instagram
 
 import app.morphe.extension.shared.Logger
 import de.robv.android.xposed.XC_MethodHook.MethodHookParam
+import io.github.libxposed.api.XposedInterface
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.AccessFlags
 import io.github.nexalloy.morphe.accessFlags
@@ -58,6 +59,9 @@ val InstagramHideSeenReels = patch(
     } else {
         val idIndex = if (Modifier.isStatic(record.modifiers)) 1 else 0
         record.hookMethod {
+            // The history privacy patch short-circuits this same call at default
+            // priority. Remember the ID locally even when the network batch is blocked.
+            priority = XposedInterface.PRIORITY_DEFAULT + 1
             before { param -> SeenReelsStore.watched(param.args[idIndex] as? String) }
         }
     }
@@ -151,7 +155,7 @@ private val seenReelsWatchedRequest = findMethodDirect {
  * and blend id (X.02pY.A0W, instance, on 457). A static record would take the batch first, so its
  * media id rides one argument later.
  */
-private val seenReelsWatchedRecord = findMethodDirect {
+internal val seenReelsWatchedRecord = findMethodDirect {
     val batchClass = seenReelsWatchedRequest().className
     val instanceRecords = findMethod {
         matcher {

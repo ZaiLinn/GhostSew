@@ -24,6 +24,9 @@ class InstagramCompatibilityTest {
         assumeTrue(apk.isFile, "Missing Instagram 459.1.0.56.68 base APK")
         System.loadLibrary("dexkit")
         DexKitBridge.create(apk.absolutePath).use { bridge ->
+            val localRecord = seenReelsWatchedRecord(bridge)
+            assertEquals(listOf("java.lang.String", "java.lang.String"), localRecord.paramTypeNames)
+            assertTrue(watchHistoryRecordMethods(bridge).any { it.descriptor == localRecord.descriptor })
             assertTrue(bridge.isInstagram459)
             assertEquals("X.02n5", heroVideoSourceValidation(bridge).declaredClassName)
             assertEquals("LX/05MQ;->A03(LX/0Yfm;Lcom/instagram/common/session/UserSession;LX/02xD;)LX/05t5;",

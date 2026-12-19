@@ -14,6 +14,9 @@ class Instagram457FingerprintTest {
         assumeTrue(apk.isFile, "Supply the Instagram 457.0.0.55.73 APK through INSTAGRAM_TEST_APK")
         System.loadLibrary("dexkit")
         DexKitBridge.create(apk.absolutePath).use { bridge ->
+            val localRecord = seenReelsWatchedRecord(bridge)
+            assertEquals(listOf("java.lang.String", "java.lang.String"), localRecord.paramTypeNames)
+            assertTrue(watchHistoryRecordMethods(bridge).any { it.descriptor == localRecord.descriptor })
             assertEquals(
                 "LX/05ZB;->A04(LX/0Hpp;Lcom/instagram/common/session/UserSession;LX/06eQ;)LX/075A;",
                 reelsItemConverter(bridge).descriptor,
