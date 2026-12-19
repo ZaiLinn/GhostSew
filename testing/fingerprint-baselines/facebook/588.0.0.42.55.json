@@ -86,9 +86,9 @@
       "LX/0QS7;->A1B(LX/01Of;)LX/01I1;"
     ],
     "io.github.nexalloy.revanced.facebook.ad.ReelsDispatchers": [
+      "LX/094p;->A0C(Lcom/facebook/auth/usersession/FbUserSession;LX/094p;LX/094a;I)V",
       "LX/094p;->A0D(Lcom/facebook/auth/usersession/FbUserSession;LX/094a;)V",
-      "LX/094p;->A0E(Lcom/facebook/auth/usersession/FbUserSession;LX/094a;I)V",
-      "LX/09Lm;->A01(Lcom/facebook/auth/usersession/FbUserSession;LX/09w7;Lcom/google/common/collect/ImmutableMap$Builder;Lcom/google/common/collect/ImmutableMap;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;I)V"
+      "LX/094p;->A0E(Lcom/facebook/auth/usersession/FbUserSession;LX/094a;I)V"
     ],
     "io.github.nexalloy.revanced.facebook.ad.ShortsMidCardGetters": [
       "LX/05U2;->A00()LX/029R;"
@@ -111,7 +111,7 @@
       "LX/03nL;->A1E(LX/01Of;LX/01P5;)LX/01P5;"
     ],
     "io.github.nexalloy.revanced.facebook.ad.StoryAdParsers": [
-      "LX/0BOQ;->A00(LX/0BOJ;LX/0DSl;LX/0BOP;Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/graphql/model/GraphQLStory;LX/0BOQ;)LX/0BA1;"
+      "LX/0BOQ;->A01(Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/graphql/model/GraphQLStory;LX/0BOQ;)Z"
     ],
     "io.github.nexalloy.revanced.facebook.ad.StoryTileRenders": [
       "LX/03rh;->render(LX/02E7;)LX/01I1;",
