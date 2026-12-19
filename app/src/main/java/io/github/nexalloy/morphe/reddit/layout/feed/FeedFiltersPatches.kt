@@ -80,8 +80,13 @@ private fun filterModernFeed(
  * Hides feed posts of communities whose name matches a community filter, with the same
  * semantics as the keyword filters: one regular expression per line, ignoring case.
  * <p>
- * The community of a post is read from its [RuntimeLink] when Reddit creates it, and the posts
- * of old and modern feeds are filtered by post id, the same way as the keyword filters.
+ * The community of a post is read from its [RuntimeLink] when Reddit creates it, and from the
+ * post header of the card view and the classic post element, which are created before the feed
+ * is processed. The posts of old and modern feeds are filtered by post id, the same way as the
+ * keyword filters.
+ * <p>
+ * Posts are not hidden in the feed of their own subreddit, in post details, or in personal and
+ * moderation lists, where hidden posts can not be found anymore.
  */
 private object CommunityFilters {
     private const val POST_ID_PREFIX = "t3_"
@@ -92,7 +97,38 @@ private object CommunityFilters {
      */
     private const val MAX_POSTS = 1000
 
+    private const val SUBREDDIT_PREFIX = "r/"
+    private const val USER_PREFIX = "u/"
+    private const val USER_SUBREDDIT_PREFIX = "u_"
+    private const val DETAILS_SEPARATOR = " • "
+    private val NAME_PREFIXES = arrayOf(SUBREDDIT_PREFIX, USER_PREFIX, USER_SUBREDDIT_PREFIX)
+
+    /**
+     * Feeds that are not filtered: the feeds of a subreddit, post details, and the personal
+     * and moderation lists.
+     */
+    private val UNFILTERED_FEED_TYPES = setOf(
+        "SUBREDDIT",
+        "ENTITY_DETAIL",
+        "ENTITY_CATEGORY",
+        "ARTICLE",
+        "PDP",
+        "POST_PERSPECTIVES",
+        "QUEUE",
+        "SAVED_POSTS",
+        "SAVED_COMMENTS",
+        "HISTORY",
+        "SUBMITTED_POSTS",
+        "SUBMITTED_COMMENTS",
+    )
+
     private class Post(var community: String?) {
+        /**
+         * The community name shown by the post header or the classic post element, which is
+         * preferred over the community of the post model.
+         */
+        var headerCommunity: String? = null
+
         /**
          * If a modern feed shows the post.
          */
@@ -127,8 +163,84 @@ private object CommunityFilters {
         return patterns
     }
 
-    private fun matches(patterns: List<Pattern>, community: String?): Boolean =
-        community != null && patterns.any { it.matcher(community).find() }
+    private fun matches(patterns: List<Pattern>, community: String?): Boolean {
+        if (community == null) return false
+        if (patterns.any { it.matcher(community).find() }) return true
+
+        // Filters can include the subreddit prefix, with or without a leading slash.
+        val prefixed = SUBREDDIT_PREFIX + community
+        return patterns.any { it.matcher(prefixed).find() || it.matcher("/$prefixed").find() }
+    }
+
+    private fun hasPrefix(name: String, prefix: String): Boolean =
+        name.regionMatches(0, prefix, 0, prefix.length, ignoreCase = true)
+
+    private fun removePrefix(name: String): String {
+        NAME_PREFIXES.forEach { prefix ->
+            if (hasPrefix(name, prefix)) return name.substring(prefix.length).trim()
+        }
+        return name
+    }
+
+    /**
+     * The name of a header field, without any further details and without a leading slash.
+     */
+    private fun getHeaderName(text: String): String {
+        var name = text
+        val separatorIndex = name.indexOf(DETAILS_SEPARATOR)
+        if (separatorIndex >= 0) {
+            name = name.substring(0, separatorIndex)
+        }
+        name = name.trim()
+        return if (name.startsWith("/")) name.substring(1).trim() else name
+    }
+
+    /**
+     * The subreddit name without its prefix, or null if the name is empty or a user profile.
+     */
+    private fun subredditNameOf(name: String?): String? {
+        if (name == null) return null
+
+        val header = getHeaderName(name)
+        if (hasPrefix(header, USER_PREFIX) || hasPrefix(header, USER_SUBREDDIT_PREFIX)) return null
+
+        val subreddit =
+            if (hasPrefix(header, SUBREDDIT_PREFIX)) header.substring(SUBREDDIT_PREFIX.length).trim()
+            else header
+        return subreddit.ifEmpty { null }
+    }
+
+    /**
+     * The header shows the subreddit name in its details, unless the details are the author,
+     * the same check Reddit does to choose the header label. Some headers show the subreddit
+     * name in the author name instead.
+     */
+    private fun headerSubredditName(authorName: String?, details: String?): String? {
+        if (details != null) {
+            val name = getHeaderName(details)
+            if (hasPrefix(name, SUBREDDIT_PREFIX) || authorName == null ||
+                !removePrefix(name).equals(removePrefix(getHeaderName(authorName)), ignoreCase = true)
+            ) {
+                subredditNameOf(name)?.let { return it }
+            }
+        }
+
+        if (authorName != null) {
+            val name = getHeaderName(authorName)
+            if (hasPrefix(name, SUBREDDIT_PREFIX)) return subredditNameOf(name)
+        }
+
+        return null
+    }
+
+    /**
+     * Posts are not hidden in the feed of their own subreddit, in post details, or in personal
+     * and moderation lists.
+     */
+    private fun isFilteredFeed(feedType: Any?): Boolean {
+        val type = feedType as? Enum<*> ?: return false
+        return type.name !in UNFILTERED_FEED_TYPES
+    }
 
     private fun getFullId(linkId: String): String =
         if (linkId.startsWith(POST_ID_PREFIX)) linkId else POST_ID_PREFIX + linkId
@@ -152,6 +264,40 @@ private object CommunityFilters {
             }
         } catch (ex: Exception) {
             Logger.printException({ "setLink failure" }, ex)
+        }
+    }
+
+    /**
+     * Called when Reddit creates the post header of the card view. Saves the subreddit name
+     * shown by the header, which is known before the feed is processed.
+     */
+    fun setHeaderName(linkId: String?, authorName: String?, details: String?) {
+        try {
+            if (linkId == null || getPatterns().isEmpty()) return
+
+            val subreddit = headerSubredditName(authorName, details) ?: return
+            synchronized(posts) {
+                getPost(getFullId(linkId)).headerCommunity = subreddit
+            }
+        } catch (ex: Exception) {
+            Logger.printException({ "setHeaderName failure" }, ex)
+        }
+    }
+
+    /**
+     * Called when Reddit creates the post of the classic feed layout, which shows the subreddit
+     * name with its own field.
+     */
+    fun setClassicName(linkId: String?, name: String?) {
+        try {
+            if (linkId == null || getPatterns().isEmpty()) return
+
+            val subreddit = subredditNameOf(name) ?: return
+            synchronized(posts) {
+                getPost(getFullId(linkId)).headerCommunity = subreddit
+            }
+        } catch (ex: Exception) {
+            Logger.printException({ "setClassicName failure" }, ex)
         }
     }
 
@@ -183,12 +329,22 @@ private object CommunityFilters {
     }
 
     /**
-     * Filters the posts of modern feeds.
+     * Filters the posts of modern feeds, except the feeds that are not filtered.
      */
-    fun filterFeedElements(elements: List<*>): List<*> {
+    fun filterFeedElements(elements: List<*>, feedType: Any?): List<*> {
         try {
             val patterns = getPatterns()
             if (patterns.isEmpty()) return elements
+
+            if (!isFilteredFeed(feedType)) {
+                // These feeds must show their posts, also in the feeds that are filtered later on.
+                elements.forEach { element ->
+                    if (element is FeedElementAdapter) {
+                        element.getLinkId()?.let { setShown(getFullId(it)) }
+                    }
+                }
+                return elements
+            }
 
             return elements.changedFeedOrNull { element ->
                 if (element is FeedElementAdapter) {
@@ -214,7 +370,7 @@ private object CommunityFilters {
         val community = synchronized(posts) {
             val post = posts[linkId] ?: return false
             if (post.shown) return false
-            post.community
+            post.headerCommunity ?: post.community
         }
         return matches(patterns, community)
     }
@@ -230,7 +386,8 @@ private object CommunityFilters {
 internal val keywordFilters = patch(
     name = "Keyword filters",
     description = "Hides feed posts with a title or text that matches a configured regular expression, " +
-        "and feed posts of a community whose name matches one.",
+        "and feed posts of a community whose name matches one. Posts are not hidden in the feed of " +
+        "their own subreddit, in post details, or in personal lists.",
 ) {
     val processor = FeedElementProcessorFingerprint.method
     val listing = ListingFingerprint.constructor
@@ -281,6 +438,35 @@ internal val keywordFilters = patch(
         textHooks.forEach { install -> install(this) }
     }
 
+    val headerConstructor = MetadataHeaderElementConstructorFingerprint.constructor
+    val (authorNameField, detailsField) = ::metadataHeaderNameFields.fieldList.onEach { it.isAccessible = true }
+    val classicPostConstructor = ClassicPostElementSubredditNameFingerprint.constructor
+    val classicSubredditNameField = ::classicPostSubredditNameField.field.apply { isAccessible = true }
+
+    val communityHeaderHooks = SwitchableHookGroup {
+        addHook(headerConstructor) {
+            after { param ->
+                if (param.hasThrowable() || Settings.COMMUNITY_FILTERS.get().isBlank()) return@after
+                val element = linkId.adaptFeedElement(param.thisObject) ?: return@after
+                CommunityFilters.setHeaderName(
+                    element.getLinkId(),
+                    authorNameField.get(param.thisObject) as? String,
+                    detailsField.get(param.thisObject) as? String,
+                )
+            }
+        }
+        addHook(classicPostConstructor) {
+            after { param ->
+                if (param.hasThrowable() || Settings.COMMUNITY_FILTERS.get().isBlank()) return@after
+                val element = linkId.adaptFeedElement(param.thisObject) ?: return@after
+                CommunityFilters.setClassicName(
+                    element.getLinkId(),
+                    classicSubredditNameField.get(param.thisObject) as? String,
+                )
+            }
+        }
+    }
+
     val commonHooks = SwitchableHookGroup {
         addHook(linkConstructor) {
             after {
@@ -306,8 +492,11 @@ internal val keywordFilters = patch(
             before {
                 if (Settings.KEYWORD_FILTERS.get().isBlank() && Settings.COMMUNITY_FILTERS.get().isBlank()) return@before
                 val elements = it.args[1] as? List<*> ?: return@before
+                val feedType = it.args.getOrNull(0)
                 it.args[1] = filterModernFeed(elements, linkId) { adapted ->
-                    KeywordFiltersPatch.filterFeedElements(CommunityFilters.filterFeedElements(adapted))
+                    KeywordFiltersPatch.filterFeedElements(
+                        CommunityFilters.filterFeedElements(adapted, feedType),
+                    )
                 }
             }
         }
@@ -317,6 +506,7 @@ internal val keywordFilters = patch(
         val needs = feedFilterHookNeeds(Settings.KEYWORD_FILTERS.get(), Settings.COMMUNITY_FILTERS.get(), "", false)
         textHookGroup.setEnabled(needs.keywordText)
         commonHooks.setEnabled(needs.keywordOrCommunity)
+        communityHeaderHooks.setEnabled(Settings.COMMUNITY_FILTERS.get().isNotBlank())
     }
 }
 

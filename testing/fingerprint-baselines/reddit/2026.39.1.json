@@ -515,6 +515,9 @@
     "io.github.nexalloy.morphe.reddit.layout.feed.AutoRefreshDispatchMethod": [
       "Lcom/reddit/feeds/impl/ui/RedditFeedViewModel;->onEvent(Lxpi;)V"
     ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.ClassicPostSubredditNameField": [
+      "Lbs8;->k:Ljava/lang/String;"
+    ],
     "io.github.nexalloy.morphe.reddit.layout.feed.ClassicPostTextFields": [
       "Lbs8;->p:Ljava/lang/String;",
       "Lbs8;->w:Ljava/lang/String;"
@@ -528,6 +531,10 @@
     ],
     "io.github.nexalloy.morphe.reddit.layout.feed.LastVisitedPostField": [
       "Lm2j;->b:Lvek0;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.feed.MetadataHeaderNameFields": [
+      "Lqpu;->k:Ljava/lang/String;",
+      "Lqpu;->m:Ljava/lang/String;"
     ],
     "io.github.nexalloy.morphe.reddit.layout.feed.PostDetailPagerAdapterMethod": [
       "Lcom/reddit/screen/widget/ScreenPager;->setAdapter(Lzb00;)V"

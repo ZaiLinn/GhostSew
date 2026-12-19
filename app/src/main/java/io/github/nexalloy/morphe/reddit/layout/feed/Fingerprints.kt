@@ -534,3 +534,92 @@ internal val secondaryFetchFlagOwner = findFieldDirect {
         .last { it.fieldRef?.type?.descriptor == flagsInterface.descriptor }
         .fieldRef!!
 }
+
+/**
+ * Main constructor of the post header of the card view. The header shows the subreddit name
+ * (details) in feeds such as Home, Popular and Search, and the author in other feeds.
+ */
+@StrictQuery
+internal object MetadataHeaderElementConstructorFingerprint : Fingerprint(
+    classFingerprint = feedElementToStringFingerprint("MetadataHeaderElement"),
+    name = "<init>",
+    filters = feedElementFieldFilters() + listOf(
+        // Created at.
+        fieldAccess(
+            opcode = Opcode.IPUT_OBJECT,
+            definingClass = "this",
+            type = "Ljava/lang/String;",
+            location = MatchAfterWithin(3),
+        ),
+        // Created at accessibility label.
+        fieldAccess(
+            opcode = Opcode.IPUT_OBJECT,
+            definingClass = "this",
+            type = "Ljava/lang/String;",
+            location = MatchAfterWithin(3),
+        ),
+        // Author name with prefix.
+        fieldAccess(
+            opcode = Opcode.IPUT_OBJECT,
+            definingClass = "this",
+            type = "Ljava/lang/String;",
+            location = MatchAfterWithin(3),
+        ),
+        // Strip user prefix in title.
+        fieldAccess(
+            opcode = Opcode.IPUT_BOOLEAN,
+            definingClass = "this",
+            location = MatchAfterWithin(3),
+        ),
+        // Details.
+        fieldAccess(
+            opcode = Opcode.IPUT_OBJECT,
+            definingClass = "this",
+            type = "Ljava/lang/String;",
+            location = MatchAfterWithin(3),
+        ),
+    ),
+)
+
+/** Author name with prefix and details of the post header of the card view. */
+internal val metadataHeaderNameFields = findFieldListDirect {
+    MetadataHeaderElementConstructorFingerprint.instructionMatches.let {
+        listOf(it[6], it[8]).map { match -> match.instruction.fieldRef!! }
+    }
+}
+
+/**
+ * Main constructor of the post of the classic feed layout, which shows the subreddit name
+ * with its own field.
+ */
+@StrictQuery
+internal object ClassicPostElementSubredditNameFingerprint : Fingerprint(
+    classFingerprint = feedElementToStringFingerprint("ClassicPostElement"),
+    name = "<init>",
+    filters = feedElementFieldFilters() + listOf(
+        // Icon path.
+        fieldAccess(
+            opcode = Opcode.IPUT_OBJECT,
+            definingClass = "this",
+            type = "Ljava/lang/String;",
+            location = MatchAfterWithin(3),
+        ),
+        // Icon background color.
+        fieldAccess(
+            opcode = Opcode.IPUT_OBJECT,
+            definingClass = "this",
+            location = MatchAfterWithin(3),
+        ),
+        // Subreddit name.
+        fieldAccess(
+            opcode = Opcode.IPUT_OBJECT,
+            definingClass = "this",
+            type = "Ljava/lang/String;",
+            location = MatchAfterWithin(3),
+        ),
+    ),
+)
+
+internal val classicPostSubredditNameField = findFieldDirect {
+    ClassicPostElementSubredditNameFingerprint.instructionMatches[6].instruction.fieldRef!!
+}
