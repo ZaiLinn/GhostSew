@@ -177,14 +177,6 @@ APP_SPECS: tuple[AppSpec, ...] = (
         ("app/src/main/java/io/github/nexalloy/revanced/imdb",),
         supports_baselines=False,
     ),
-    AppSpec(
-        "com.pinterest",
-        "pinterest",
-        "Pinterest",
-        ("app/src/main/java/io/github/nexalloy/revanced/pinterest",),
-        ("io.github.nexalloy.revanced.pinterest.*",),
-        supports_baselines=False,
-    ),
 )
 
 SPECS_BY_PACKAGE = {spec.package_name: spec for spec in APP_SPECS}

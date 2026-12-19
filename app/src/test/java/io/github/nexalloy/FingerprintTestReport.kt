@@ -42,7 +42,6 @@ object FingerprintTestReport {
         "com.google.android.gm" to "gmail", "com.google.android.apps.photos" to "googlephotos",
         "com.quora.android" to "quora", "com.medium.reader" to "medium",
         "org.wikipedia" to "wikipedia", "easy.sudoku.puzzle.solver.free" to "sudoku",
-        "com.pinterest" to "pinterest",
     )
     private val defaultApps = setOf("youtube", "music", "reddit", "twitter")
     val extended get() = !System.getProperty("fingerprints.apps").isNullOrBlank()

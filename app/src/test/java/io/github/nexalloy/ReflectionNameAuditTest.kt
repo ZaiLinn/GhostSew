@@ -84,7 +84,6 @@ class ReflectionNameAuditTest {
         // collide with Facebook's obfuscated names, so it is not verified against the Facebook
         // dex. Instagram is where those names actually live.
         Host("com.facebook.katana", "facebook", listOf("revanced/facebook"), listOf("com.facebook.katana", "Facebook_")),
-        Host("com.pinterest", "pinterest", listOf("revanced/pinterest"), listOf("com.pinterest", "Pinterest_")),
         Host("com.linkedin.android", "linkedin", listOf("revanced/linkedin"), listOf("com.linkedin", "LinkedIn_")),
         Host(
             "com.instagram.android",

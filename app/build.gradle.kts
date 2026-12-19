@@ -91,7 +91,6 @@ android {
             ),
             "com.tumblr" to listOf("io/github/nexalloy/revanced/tumblr"),
             "tv.twitch.android.app" to listOf("io/github/nexalloy/revanced/twitch"),
-            "com.pinterest" to listOf("io/github/nexalloy/revanced/pinterest"),
             "com.twitter.android" to listOf("io/github/nexalloy/revanced/twitter"),
             "com.facebook.katana" to listOf("io/github/nexalloy/revanced/facebook"),
             "com.linkedin.android" to listOf("io/github/nexalloy/revanced/linkedin"),

@@ -13,7 +13,7 @@
 | YouTube 和 Music 界面 | 不强制高刷新率，关闭玻璃导航、小窗模糊、非必要视频特效和弹幕，或限制弹幕帧率 | 滚动和动画效果变化 |
 | 后台播放 | 不需要时关闭交叉淡化、投屏、共同听歌、播放记录上报和外部歌词源 | 失去对应的连续播放、同步或歌词能力 |
 | Reddit、Wikipedia、Quora | 关闭自动滚动和阅读常亮，按需关闭额外内容查询 | 需要手动滚动或点亮屏幕 |
-| Instagram、Threads、Pinterest、X、Facebook | 不强制最高质量，原图和视频只在手动下载时取用 | 预览画质可能降低 |
+| Instagram、Threads、X、Facebook | 不强制最高质量，原图和视频只在手动下载时取用 | 预览画质可能降低 |
 | 所有宿主 | 在模块里仅启用实际使用的补丁，日常使用 Release 版并关闭调试日志 | 关闭的功能不可用，诊断信息减少 |
 
 ## 本次已改动
@@ -67,7 +67,7 @@
 | 中 | [JamClock.java](../morphe-patches/extensions/music/src/main/java/app/morphe/extension/music/patches/jam/JamClock.java)、[ScrobbleManager.java](../morphe-patches/extensions/music/src/main/java/app/morphe/extension/music/patches/scrobbling/ScrobbleManager.java) | 会话结束取消同步与待发任务，暂停时避免重复上报，断网后限制重试 |
 | 中 | [ModelFilter.java](../app/src/main/java/io/github/nexalloy/revanced/meta/filter/ModelFilter.java)、[ScriptFilter.java](../app/src/main/java/io/github/nexalloy/revanced/meta/filter/ScriptFilter.java)、[XTimelineFilter.kt](../app/src/main/java/io/github/nexalloy/revanced/twitter/timeline/XTimelineFilter.kt)、[FacebookAdFilter.kt](../app/src/main/java/io/github/nexalloy/revanced/facebook/ad/FacebookAdFilter.kt) | 测量长列表滚动时重复反射、文字扫描和集合复制，复用不变前缀，避免缓存持有过多宿主对象 |
 | 中 | [SeenReelsStore.kt](../app/src/main/java/io/github/nexalloy/revanced/instagram/SeenReelsStore.kt)、[ThreadsSanitizeLinksPatch.kt](../app/src/main/java/io/github/nexalloy/revanced/threads/ThreadsSanitizeLinksPatch.kt)、[TumblrHook.kt](../app/src/main/java/io/github/nexalloy/revanced/tumblr/TumblrHook.kt) | 合并重复保存，限制全局回调作用范围，避免对无关视图和链接反复分类 |
-| 中 | [VideoQualityBestVideoPatch.kt](../app/src/main/java/io/github/nexalloy/revanced/pinterest/VideoQualityBestVideoPatch.kt)、[ThreadsMaxImageQualityPatch.kt](../app/src/main/java/io/github/nexalloy/revanced/threads/ThreadsMaxImageQualityPatch.kt)、[StoryUploadQualityPatch.kt](../app/src/main/java/io/github/nexalloy/revanced/instagram/StoryUploadQualityPatch.kt) | 对预览、下载和上传分开控制质量，避免同一内容重复解码或转码 |
+| 中 | [ThreadsMaxImageQualityPatch.kt](../app/src/main/java/io/github/nexalloy/revanced/threads/ThreadsMaxImageQualityPatch.kt)、[StoryUploadQualityPatch.kt](../app/src/main/java/io/github/nexalloy/revanced/instagram/StoryUploadQualityPatch.kt) | 对预览、下载和上传分开控制质量，避免同一内容重复解码或转码 |
 | 低 | [PatchExecutor.kt](../app/src/main/java/io/github/nexalloy/PatchExecutor.kt)、[AppPatchInfo.kt](../app/src/main/java/io/github/nexalloy/AppPatchInfo.kt) | 统计冷启动扫描和热启动命中率，无启用补丁时跳过初始化，保留版本变更后的缓存失效 |
 | 低 | [Helper.kt](../app/src/main/java/io/github/nexalloy/Helper.kt)、[YouTubeViewIdHook.kt](../app/src/main/java/io/github/nexalloy/morphe/youtube/shared/YouTubeViewIdHook.kt)、[YouTubeLayoutHook.kt](../app/src/main/java/io/github/nexalloy/morphe/youtube/shared/YouTubeLayoutHook.kt) | 只注册正在使用的高频 Hook，在入口按 ID 快速返回。动态开关必须能恢复注册 |
 | 低 | [SwitchableHookGroup.kt](../app/src/main/java/io/github/nexalloy/SwitchableHookGroup.kt)、[CustomSeekbarThumbPatch.kt](../app/src/main/java/io/github/nexalloy/morphe/youtube/interaction/seekbar/CustomSeekbarThumbPatch.kt) | 检查功能关闭时是否仍拦截绘图和构造方法，验证反复开关后没有重复监听 |

@@ -40,7 +40,6 @@ If a patch is missing, check the installed app version. NexAlloy filters version
 | Quora | `com.quora.android` | 3.2.47 |
 | Easy Sudoku | `easy.sudoku.puzzle.solver.free` | 5.87.0 |
 | Twitch | `tv.twitch.android.app` | 32.2.0 |
-| Pinterest | `com.pinterest` | 14.45.0 |
 | Medium | `com.medium.reader` | 4.5.1784911247 |
 | Tumblr | `com.tumblr` | 47.3.0.110 |
 | X | `com.twitter.android` | 12.46.1-prod.01 and 12.48.0-prod.01 |
