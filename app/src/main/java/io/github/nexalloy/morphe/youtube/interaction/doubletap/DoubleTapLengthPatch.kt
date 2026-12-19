@@ -21,26 +21,32 @@ val DoubleTapLengthPatch = patch(
     name = "Double tap to seek",
     description = "Adds additional seek lengths to the YouTube settings menu.",
 ) {
-    PreferenceScreen.PLAYER.addPreferences(
-        ListPreference("morphe_double_tap_length"),
-    )
+    val constructor = DoubleTapInfoCtorFingerprint.constructor
+    // Resolve against the host parameter itself before exposing a working control.
+    val durationType = constructor.parameterTypes[3]
+    val factory = durationType.getDeclaredMethod("ofNanos", Long::class.javaPrimitiveType)
+    check(java.lang.reflect.Modifier.isStatic(factory.modifiers) && factory.returnType == durationType)
+    factory.isAccessible = true
 
-    val durationOfNanos = runCatching {
-        classLoader.loadClass("j$.time.Duration")
-            .getDeclaredMethod("ofNanos", Long::class.javaPrimitiveType)
-            .apply { isAccessible = true }
-    }.getOrNull() ?: return@patch
-
-    DoubleTapInfoCtorFingerprint.constructor.hookMethod {
-        before {
-            val seconds = Settings.DOUBLE_TAP_LENGTH.get()
-            if (seconds <= 0) return@before
-            val duration = runCatching {
-                durationOfNanos.invoke(null, seconds * 1_000_000_000L)
-            }.getOrNull() ?: return@before
-            if (it.args.size > 3) {
-                it.args[3] = duration
+    constructor.hookMethod {
+        before { param ->
+            replaceSeekDuration(param.args, Settings.DOUBLE_TAP_LENGTH.get()) { nanos ->
+                factory.invoke(null, nanos)
             }
         }
     }
+
+    PreferenceScreen.PLAYER.addPreferences(
+        ListPreference("morphe_double_tap_length"),
+    )
+}
+
+internal inline fun replaceSeekDuration(args: Array<Any?>, seconds: Int, create: (Long) -> Any?) {
+    if (seconds <= 0 || args.size != 4) return
+    val duration = try {
+        create(seconds * 1_000_000_000L)
+    } catch (_: ReflectiveOperationException) {
+        return
+    }
+    if (duration != null) args[3] = duration
 }
