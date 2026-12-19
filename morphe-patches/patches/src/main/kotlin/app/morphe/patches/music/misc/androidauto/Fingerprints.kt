@@ -66,6 +66,21 @@ internal object AssistantBrowseUiModeFingerprint : Fingerprint(
     )
 )
 
+internal object DeviceFileArtworkUriFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    parameters = { listOf("Ljava/lang/String;") },
+    returnType = { "Landroid/net/Uri;" },
+    filters = listOf(
+        fieldAccess(
+            definingClass = $$"Landroid/provider/MediaStore$Audio$Media;",
+            type = "Landroid/net/Uri;",
+            name = "EXTERNAL_CONTENT_URI"
+        ),
+        string("albumart"),
+        methodCall(definingClass = $$"Landroid/net/Uri$Builder;", name = "appendPath")
+    )
+)
+
 // Replacement Settings tab
 
 /**
@@ -100,7 +115,7 @@ internal object StockSettingsTemplateFingerprint : Fingerprint(
             name = "getString",
             parameters = listOf("I"),
             returnType = "Ljava/lang/String;",
-            location = MatchAfterWithin(3)
+            location = MatchAfterWithin(6)
         ),
         // The settings controller, which reads the settings and creates the toggle listeners.
         fieldAccess(
@@ -234,8 +249,7 @@ internal object RootLoadedFingerprint : Fingerprint(
  * Its startup code gives the patch access to the generated component that holds the provider fields.
  */
 internal fun browserServiceOnCreateFingerprint(
-    musicBrowserServiceType: String,
-    generatedComponentType: String
+    musicBrowserServiceType: String
 ) = Fingerprint(
     name = "onCreate",
     returnType = "V",
@@ -245,10 +259,6 @@ internal fun browserServiceOnCreateFingerprint(
             name = "generatedComponent",
             parameters = emptyList(),
             returnType = "Ljava/lang/Object;"
-        ),
-        fieldAccess(
-            opcode = Opcode.IGET_OBJECT,
-            type = generatedComponentType
         ),
         fieldAccess(
             opcode = Opcode.IPUT_OBJECT,
@@ -637,6 +647,19 @@ internal fun mediaBrowserReloadFingerprint(baseServiceType: String) = Fingerprin
     )
 )
 
+/** MediaBrowserServiceCompat removes a folder subscription, such as when Android Auto leaves the folder. */
+internal fun removeSubscriptionFingerprint(connectionType: String) = Fingerprint(
+    name = "run",
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        checkCast(connectionType),
+        fieldAccess(opcode = Opcode.IGET_OBJECT, location = MatchAfterWithin(5)),
+        opcode(Opcode.IF_NEZ, MatchAfterWithin(5)),
+        string("removeSubscription for callback that isn't registered id=", MatchAfterWithin(5))
+    )
+)
+
 // Third-party Android Auto apps
 
 /**
@@ -726,4 +749,25 @@ internal object SearchResultDeliveryFingerprint : Fingerprint(
 internal object ContentSupplierFingerprint : Fingerprint(
     name = "<clinit>",
     strings = listOf("com/google/android/apps/youtube/music/mediabrowser/content/ContentSupplier"),
+)
+
+/** YTM checks the caller before an online search and searches the local Library when offline. */
+internal object SearchRequestHandlerFingerprint : Fingerprint(
+    classFingerprint = ContentSupplierFingerprint,
+    returnType = "V",
+    parameters = { listOf(SearchResultDeliveryFingerprint.originalClassDef.type) },
+    filters = listOf(
+        methodCall("Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z"),
+        fieldAccess(
+            definingClass = { SearchResultDeliveryFingerprint.originalClassDef },
+            opcode = Opcode.IGET_OBJECT,
+            location = MatchAfterWithin(9)
+        ),
+        methodCall(
+            opcode = Opcode.INVOKE_VIRTUAL,
+            parameters = listOf("Ljava/lang/String;"),
+            returnType = "Lcom/google/common/util/concurrent/ListenableFuture;"
+        ),
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately())
+    )
 )

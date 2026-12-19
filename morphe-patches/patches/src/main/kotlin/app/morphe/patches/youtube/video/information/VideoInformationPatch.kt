@@ -12,21 +12,20 @@ package app.morphe.patches.youtube.video.information
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
+import app.morphe.patcher.util.addMethod
 import app.morphe.patcher.util.addPatchInterface
 import app.morphe.patcher.util.p0Register
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
-import app.morphe.patcher.util.smali.toInstructions
 import app.morphe.patches.shared.misc.litho.context.conversionContextPatch
 import app.morphe.patches.shared.misc.textcomponent.hookSpannableString
 import app.morphe.patches.shared.misc.textcomponent.textComponentPatch
@@ -51,20 +50,15 @@ import app.morphe.patches.youtube.video.videoid.hookPlayerResponsePlaylistId
 import app.morphe.patches.youtube.video.videoid.hookPlayerResponseVideoId
 import app.morphe.patches.youtube.video.videoid.hookVideoId
 import app.morphe.patches.youtube.video.videoid.videoIdPatch
-import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.util.MethodUtil
 import java.lang.ref.WeakReference
 
@@ -317,7 +311,7 @@ val videoInformationPatch = patch(
                     addInstructions(
                         2,
                         """
-                            invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->setPlaybackSpeedMenu($EXTENSION_PLAYBACK_SPEED_MENU_INTERFACE)V                            
+                            invoke-static { p0 }, $EXTENSION_CLASS->setPlaybackSpeedMenu($EXTENSION_PLAYBACK_SPEED_MENU_INTERFACE)V
                             iput-object v$playerControllerClassRegister, p0, $playerControllerField
                         """
                     )
@@ -389,10 +383,7 @@ val videoInformationPatch = patch(
                 addPatchInterface(
                     EXTENSION_VIDEO_QUALITY_INTERFACE,
                     "patch_getQualityName",
-                    """
-                        iget-object v0, p0, $qualityNameField
-                        return-object v0
-                    """
+                    qualityNameField
                 )
 
                 addPatchInterface(
@@ -410,10 +401,7 @@ val videoInformationPatch = patch(
                 addPatchInterface(
                     EXTENSION_VIDEO_QUALITY_INTERFACE,
                     "patch_getFormatIds",
-                    """
-                        iget-object v0, p0, $formatIdsField
-                        return-object v0
-                    """
+                    formatIdsField
                 )
             }
         }
@@ -493,45 +481,28 @@ val videoInformationPatch = patch(
             }
 
             classDef.apply {
-                val helperMethod = ImmutableMethod(
-                    type,
-                    "setChannelInformation",
-                    listOf(
-                        ImmutableMethodParameter(
-                            playerResponseType,
-                            annotations,
-                            null
-                        )
-                    ),
-                    "V",
-                    AccessFlags.PRIVATE.value or AccessFlags.FINAL.value,
-                    annotations,
-                    null,
-                    ImmutableMethodImplementation(
-                        3,
-                        """
-                            invoke-interface { p1 }, $channelIdMethodCall
-                            move-result-object v0
-                            invoke-static { v0 }, $EXTENSION_CLASS->setChannelId(Ljava/lang/String;)V
-                            
-                            invoke-interface { p1 }, $channelNameMethodCall
-                            move-result-object v0
-                            invoke-static { v0 }, $EXTENSION_CLASS->setChannelName(Ljava/lang/String;)V
+                val helperMethod = addMethod(
+                    name = "setChannelInformation",
+                    accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.FINAL),
+                    parameters = listOf(playerResponseType),
+                    smali = """
+                        invoke-interface { p1 }, $channelIdMethodCall
+                        move-result-object v0
+                        invoke-static { v0 }, $EXTENSION_CLASS->setChannelId(Ljava/lang/String;)V
 
-                            $videoTitleInstructions
+                        invoke-interface { p1 }, $channelNameMethodCall
+                        move-result-object v0
+                        invoke-static { v0 }, $EXTENSION_CLASS->setChannelName(Ljava/lang/String;)V
 
-                            invoke-interface { p1 }, $videoIsLiveMethodCall
-                            move-result v0
-                            invoke-static { v0 }, $EXTENSION_CLASS->setLiveStream(Z)V
+                        $videoTitleInstructions
 
-                            return-void
-                        """.toInstructions(),
-                        null,
-                        null
-                    )
-                ).toMutable()
+                        invoke-interface { p1 }, $videoIsLiveMethodCall
+                        move-result v0
+                        invoke-static { v0 }, $EXTENSION_CLASS->setLiveStream(Z)V
 
-                methods.add(helperMethod)
+                        return-void
+                    """
+                )
 
                 matches.forEach { match ->
                     match.method.addInstruction(
@@ -566,7 +537,12 @@ val videoInformationPatch = patch(
     }
 }
 
-internal fun addExoPlayerHooks(extensionClass: String) {
+/**
+ * @param overridePlaybackParameters If the extension class overrides the speed and pitch of each player with
+ * `float[] overridePlaybackParameters(ExoPlayerInterface, float, float)`, which returns null to keep them.
+ * Otherwise it has `float overridePlaybackSpeed(float)` and `float overridePlaybackPitch(float, float)`.
+ */
+internal fun addExoPlayerHooks(extensionClass: String, overridePlaybackParameters: Boolean = false) {
     val playbackParametersType = PlaybackParametersToStringFingerprint.classDef.type
 
     // The PlaybackParameters primary constructor with 2 arguments (speed, pitch).
@@ -588,8 +564,23 @@ internal fun addExoPlayerHooks(extensionClass: String) {
 
     // Every speed the app sets passes through here, including when a new track loads.
     // Need to construct new PlaybackParameters instance as it has final fields.
-    setPlaybackParametersMethod.addInstructions(
-        0,
+    val overrideInstructions = if (overridePlaybackParameters) {
+        """
+            iget v0, p1, $playbackParametersSpeedField
+            iget v1, p1, $playbackParametersPitchField
+            invoke-static { p0, v0, v1 }, $extensionClass->overridePlaybackParameters(${EXTENSION_EXOPLAYER_INTERFACE}FF)[F
+            move-result-object t0
+            if-eqz t0, :app_parameters
+            const/4 v0, 0x0
+            aget v0, t0, v0
+            const/4 v1, 0x1
+            aget v1, t0, v1
+            new-instance p1, $playbackParametersType
+            invoke-direct { p1, v0, v1 }, $playbackParametersConstructorReference
+            :app_parameters
+            nop
+        """
+    } else {
         """
             iget v0, p1, $playbackParametersSpeedField
             iget v1, p1, $playbackParametersPitchField
@@ -600,7 +591,8 @@ internal fun addExoPlayerHooks(extensionClass: String) {
             new-instance p1, $playbackParametersType
             invoke-direct { p1, v0, v1 }, $playbackParametersConstructorReference
         """
-    )
+    }
+    setPlaybackParametersMethod.addInstructions(0, overrideInstructions)
 
     // Capture each ExoPlayerImpl instance at its constructor.
     // More than one instance can be active at the same time, such as when crossfading.
@@ -748,7 +740,7 @@ fun playerStatusHook(targetMethodClass: String, targetMethodName: String) {
         val insertIndex = indexOfFirstInstructionOrThrow(Opcode.SGET_OBJECT) + 1
         addInstruction(
             insertIndex,
-            "invoke-static/range { p1 .. p1 }, $targetMethodClass->$targetMethodName(Ljava/lang/Enum;)V"
+            "invoke-static { p1 }, $targetMethodClass->$targetMethodName(Ljava/lang/Enum;)V"
         )
     }
 }
@@ -759,16 +751,12 @@ fun playerStatusHook(targetMethodClass: String, targetMethodName: String) {
  */
 fun playerStatusOverrideHook(targetMethodClass: String, targetMethodName: String) {
     playerStatusMethodRef.get()!!.apply {
-        val insertIndex = indexOfFirstInstructionOrThrow(Opcode.SGET_OBJECT)
-        // Instructions are added just above the SGET_OBJECT, so its register is free to use.
-        val freeRegister = getInstruction<OneRegisterInstruction>(insertIndex).registerA
-
-        addInstructionsWithLabels(
-            insertIndex,
+        addInstructions(
+            indexOfFirstInstructionOrThrow(Opcode.SGET_OBJECT),
             """
-                invoke-static/range { p1 .. p1 }, $targetMethodClass->$targetMethodName(Ljava/lang/Enum;)Z
-                move-result v$freeRegister
-                if-eqz v$freeRegister, :continue
+                invoke-static { p1 }, $targetMethodClass->$targetMethodName(Ljava/lang/Enum;)Z
+                move-result t0
+                if-eqz t0, :continue
                 return-void
                 :continue
                 nop

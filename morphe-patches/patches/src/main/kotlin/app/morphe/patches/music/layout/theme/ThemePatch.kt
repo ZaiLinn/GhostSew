@@ -26,9 +26,7 @@ import app.morphe.patches.shared.layout.theme.THEME_DEFAULT_COLOR_NAMES_DARK
 import app.morphe.patches.shared.layout.theme.baseThemePatch
 import app.morphe.patches.shared.layout.theme.baseThemeResourcePatch
 import app.morphe.patches.shared.layout.theme.usePatchedThemeColor
-import app.morphe.patches.shared.misc.settings.preference.InputType
 import app.morphe.patches.shared.misc.settings.preference.ListPreference
-import app.morphe.patches.shared.misc.settings.preference.TextPreference
 import app.morphe.patches.shared.misc.settings.preference.noTitleUnsortedPreferenceCategory
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
@@ -99,8 +97,7 @@ val themePatch = baseThemePatch(
         if (!usePatchedThemeColor) {
             MusicActivityOnCreateFingerprint.method.addInstruction(
                 0,
-                // The register of 'this' can be above v15, so the range format is needed.
-                "invoke-static/range { p0 .. p0 }, $THEME_COLOR_EXTENSION_CLASS" +
+                "invoke-static { p0 }, $THEME_COLOR_EXTENSION_CLASS" +
                         "->setSplashScreenTheme(Landroid/app/Activity;)V"
             )
         }
@@ -138,16 +135,11 @@ val themePatch = baseThemePatch(
 
         // A patched background color cannot be changed, so there is nothing to select.
         if (!usePatchedThemeColor) {
-            PreferenceScreen.GENERAL.addPreferences(
+            PreferenceScreen.APPEARANCE.addPreferences(
                 noTitleUnsortedPreferenceCategory(
                     ListPreference(
                         "morphe_theme_color_dark",
                         tag = "app.morphe.extension.shared.theme.ThemeColorListPreference"
-                    ),
-                    TextPreference(
-                        "morphe_theme_color_dark_custom",
-                        tag = "app.morphe.extension.shared.settings.preference.ColorPickerPreference",
-                        inputType = InputType.TEXT_CAP_CHARACTERS
                     )
                 )
             )

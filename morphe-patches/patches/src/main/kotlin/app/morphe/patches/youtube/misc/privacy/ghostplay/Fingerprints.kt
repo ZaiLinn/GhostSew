@@ -10,13 +10,16 @@ package app.morphe.patches.youtube.misc.privacy.ghostplay
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
-import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.anyInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
  * VideoStats2Client sendPing. Sends or queues the playback, watchtime and delayplay pings.
@@ -24,7 +27,10 @@ import com.android.tools.smali.dexlib2.Opcode
 internal object VideoStats2SendPingFingerprint : Fingerprint(
     returnType = "V",
     filters = listOf(
-        string("Final ping for playback", comparison = StringComparisonType.CONTAINS)
+        anyInstruction(
+            string("Final ping for playback "),
+            string("Final ping for playback %s has already been sent - Ignoring request") // 21.20+
+        )
     )
 )
 
@@ -120,5 +126,112 @@ internal object PtrackingSendFingerprint : Fingerprint(
         string("conn"),
         string("cpn"),
         string("remarketing")
+    )
+)
+
+/**
+ * The activity that opens the links of other apps resolves its link with this method,
+ * before it opens the main activity.
+ */
+internal object UrlActivityResolveLinkFingerprint : Fingerprint(
+    definingClass = URL_ACTIVITY_CLASS,
+    returnType = "Z",
+    parameters = listOf("Z"),
+    filters = listOf(
+        methodCall(smali = "Landroid/content/Intent;->getData()Landroid/net/Uri;")
+    )
+)
+
+/**
+ * The activity that opens the links of other apps opens the main activity with this method.
+ */
+internal object UrlActivityStartActivityFingerprint : Fingerprint(
+    definingClass = URL_ACTIVITY_CLASS,
+    name = "startActivity",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Intent;")
+)
+
+private const val URL_ACTIVITY_CLASS = "Lcom/google/android/apps/youtube/app/application/Shell_UrlActivity;"
+
+/**
+ * Generated protobuf extension of AutoplaySwitchButtonRenderer (field 301667256).
+ */
+internal object AutoplaySwitchButtonExtensionFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.STATIC, AccessFlags.CONSTRUCTOR),
+    returnType = "V",
+    filters = listOf(
+        opcode(Opcode.CONST_CLASS),
+        literal(301667256, location = MatchAfterWithin(4)),
+        fieldAccess(opcode = Opcode.SPUT_OBJECT, location = MatchAfterWithin(6))
+    )
+)
+
+/**
+ * Extracts AutoplaySwitchButtonRenderer from a WatchNextResponseModel.
+ */
+internal fun autoplaySwitchButtonExtractFingerprint(
+    extensionField: FieldReference,
+) = Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Lj\$/util/Optional;",
+    parameters = listOf("L"),
+    filters = listOf(
+        fieldAccess(
+            opcode = Opcode.SGET_OBJECT,
+            definingClass = extensionField.definingClass,
+            name = extensionField.name,
+            type = extensionField.type
+        )
+    )
+)
+
+/**
+ * Constructor of WatchNextResponseModel. The matched IGET_OBJECT field is its videoId field.
+ */
+internal fun watchNextResponseModelVideoIdFingerprint(
+    watchNextModelType: String,
+) = Fingerprint(
+    definingClass = watchNextModelType,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+    returnType = "V",
+    filters = listOf(
+        literal(50631000),
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            definingClass = "this",
+            type = "Ljava/lang/String;",
+            location = MatchAfterWithin(25)
+        ),
+        methodCall(
+            smali = "Ljava/lang/String;->hashCode()I",
+            location = MatchAfterWithin(4)
+        )
+    )
+)
+
+/**
+ * Reads the server-supplied AutoplaySwitchButtonRenderer.enabled flag from a WatchNextResponseModel.
+ * Older app versions also keep a legacy flag path that reads the same field, so callers use matchAll().
+ */
+internal fun autoplayServerStateFingerprint(
+    extractMethod: MethodReference,
+    rendererType: String,
+) = Fingerprint(
+    parameters = listOf("Ljava/lang/Object;"),
+    filters = listOf(
+        methodCall(
+            opcode = Opcode.INVOKE_STATIC,
+            definingClass = extractMethod.definingClass,
+            name = extractMethod.name,
+            parameters = extractMethod.parameterTypes.map { it.toString() },
+            returnType = extractMethod.returnType
+        ),
+        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+        fieldAccess(
+            opcode = Opcode.IGET_BOOLEAN,
+            definingClass = rendererType,
+            location = MatchAfterWithin(25)
+        )
     )
 )

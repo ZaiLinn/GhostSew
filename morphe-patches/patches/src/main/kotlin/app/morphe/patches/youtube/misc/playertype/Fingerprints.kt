@@ -12,10 +12,12 @@ package app.morphe.patches.youtube.misc.playertype
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.opcode
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.string
+import app.morphe.patches.youtube.shared.LayoutConstructorFingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
@@ -53,3 +55,32 @@ internal object ControlsStateToStringFingerprint : Fingerprint(
     )
 )
 
+/**
+ * Sets the play and pause button from the controls state ([ControlsStateToStringFingerprint]).
+ * It reads the video state ([VideoStateEnumFingerprint]) of the controls state.
+ */
+internal object PlayPauseButtonControlsStateFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = { listOf(ControlsStateToStringFingerprint.originalClassDef.type) },
+    filters = listOf(
+        // Obfuscated parameter field name.
+        fieldAccess(
+            definingClass = { ControlsStateToStringFingerprint.originalClassDef.type },
+            type = { VideoStateEnumFingerprint.originalClassDef.type }
+        ),
+        resourceLiteral(ResourceType.STRING, "accessibility_play"),
+        resourceLiteral(ResourceType.STRING, "accessibility_pause")
+    )
+)
+
+/**
+ * Hands the controls state ([ControlsStateToStringFingerprint]) to the controls overlay,
+ * which passes it on to the play and pause button ([PlayPauseButtonControlsStateFingerprint]).
+ * The button gets it only after the controls are shown for the first time.
+ */
+internal object ControlsOverlayControlsStateFingerprint : Fingerprint(
+    classFingerprint = LayoutConstructorFingerprint,
+    returnType = "V",
+    parameters = { listOf(ControlsStateToStringFingerprint.originalClassDef.type) }
+)

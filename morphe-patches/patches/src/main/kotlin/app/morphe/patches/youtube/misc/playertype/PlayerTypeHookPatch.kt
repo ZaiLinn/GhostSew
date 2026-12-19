@@ -1,16 +1,11 @@
 package app.morphe.patches.youtube.misc.playertype
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.resource.ResourceType
-import app.morphe.patcher.resourceLiteral
 import app.morphe.patches.youtube.misc.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.shared.PlayerTypeFingerprint
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
@@ -39,36 +34,19 @@ val playerTypeHookPatch = patch(
             }
         }
 
-        val controlStateType = ControlsStateToStringFingerprint.originalClassDef.type
-        val videoStateType = VideoStateEnumFingerprint.originalClassDef.type
+        val videoStateFieldName = PlayPauseButtonControlsStateFingerprint.let {
+            it.method.getInstruction<ReferenceInstruction>(it.instructionMatches.first().index).reference
+        }
 
-        Fingerprint(
-            accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-            returnType = "V",
-            parameters = listOf(element = controlStateType),
-            filters = listOf(
-                // Obfuscated parameter field name.
-                fieldAccess(
-                    definingClass = controlStateType,
-                    type = videoStateType
-                ),
-                resourceLiteral(ResourceType.STRING, "accessibility_play"),
-                resourceLiteral(ResourceType.STRING, "accessibility_pause")
+        // The overlay gets the state also while the controls were never shown, as after a cold start.
+        listOf(PlayPauseButtonControlsStateFingerprint, ControlsOverlayControlsStateFingerprint).forEach {
+            it.method.addInstructions(
+                0,
+                """
+                    iget-object v0, p1, $videoStateFieldName  # copy VideoState parameter field
+                    invoke-static {v0}, $EXTENSION_CLASS->setVideoState(Ljava/lang/Enum;)V
+                """
             )
-        ).let {
-            it.method.apply {
-                val videoStateFieldName = getInstruction<ReferenceInstruction>(
-                    it.instructionMatches.first().index
-                ).reference
-
-                addInstructions(
-                    0,
-                    """
-                        iget-object v0, p1, $videoStateFieldName  # copy VideoState parameter field
-                        invoke-static {v0}, $EXTENSION_CLASS->setVideoState(Ljava/lang/Enum;)V
-                    """
-                )
-            }
         }
     }
 }

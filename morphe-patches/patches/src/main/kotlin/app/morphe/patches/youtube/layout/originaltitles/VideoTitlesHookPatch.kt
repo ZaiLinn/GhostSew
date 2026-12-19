@@ -1,6 +1,7 @@
 /*
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches/pull/3384
+ * https://github.com/MorpheApp/morphe-patches/pull/6375
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
@@ -12,7 +13,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.getReference
 import app.morphe.patches.shared.MediaSessionSetMetadataFingerprint
 import app.morphe.patches.shared.misc.litho.relayout.lithoRelayoutPatch
@@ -20,6 +20,11 @@ import app.morphe.patches.shared.misc.proto.hookElement
 import app.morphe.patches.shared.misc.textcomponent.hookLithoSpannableString
 import app.morphe.patches.shared.misc.textcomponent.lithoSpannableStringPatch
 import app.morphe.patches.youtube.misc.extension.sharedExtensionPatch
+import app.morphe.patches.youtube.misc.litho.rendernext.PaintUnitDrawFingerprint
+import app.morphe.patches.youtube.misc.litho.rendernext.TextPaintUnitSetLayoutFingerprint
+import app.morphe.patches.youtube.misc.litho.rendernext.hookRenderNextSpannableString
+import app.morphe.patches.youtube.misc.litho.rendernext.renderNextHookPatch
+import app.morphe.patches.youtube.misc.playservice.is_21_13_or_greater
 import app.morphe.patches.youtube.misc.proto.elementProtoParserHookPatch
 import app.morphe.patches.youtube.video.videoid.hookBackgroundPlayVideoId
 import app.morphe.patches.youtube.video.videoid.hookVideoId
@@ -32,6 +37,9 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 private const val EXTENSION_CLASS =
     "Lapp/morphe/extension/youtube/patches/originaltitles/RestoreOriginalTitlesPatch;"
 
+private const val EXTENSION_RELAYOUT_CLASS =
+    "Lapp/morphe/extension/shared/patches/LithoRelayoutPatch;"
+
 internal val videoTitlesHookPatch = patch(
     description = "Hooks the video titles, video descriptions and channel descriptions.",
 ) {
@@ -40,6 +48,7 @@ internal val videoTitlesHookPatch = patch(
         elementProtoParserHookPatch,
         lithoSpannableStringPatch,
         lithoRelayoutPatch,
+        renderNextHookPatch,
         videoIdPatch,
     )
 
@@ -50,6 +59,34 @@ internal val videoTitlesHookPatch = patch(
         // fetched are shown as loading, and the Litho views are laid out again when fetched.
         hookElement("$EXTENSION_CLASS->restoreOriginalTitle")
         hookLithoSpannableString(EXTENSION_CLASS)
+        hookRenderNextSpannableString(EXTENSION_CLASS)
+
+        // RenderNext sizes a title that is loading for the loading text, which is drawn as a placeholder
+        // until the title is found. The text hook of RenderNext is used from 21.13.
+        if (is_21_13_or_greater) {
+            TextPaintUnitSetLayoutFingerprint.method.apply {
+                // The layout is the last parameter.
+                val layoutRegister = implementation!!.registerCount - 1
+                addInstructions(
+                    0,
+                    """
+                        invoke-static/range { v$layoutRegister .. v$layoutRegister }, $EXTENSION_RELAYOUT_CLASS->onRenderNextTextLayoutSet(Landroid/text/Layout;)Landroid/text/Layout;
+                        move-result-object v$layoutRegister
+                    """
+                )
+            }
+
+            // An element can be laid out before it's shown, and its title fetched meanwhile,
+            // so a placeholder is checked again when it's drawn.
+            val drawMethod = PaintUnitDrawFingerprint.method
+            TextPaintUnitSetLayoutFingerprint.classDef.methods.first { method ->
+                method.name == drawMethod.name && method.parameterTypes == drawMethod.parameterTypes
+                        && method.implementation != null
+            }.addInstruction(
+                0,
+                "invoke-static/range { p0 .. p0 }, $EXTENSION_RELAYOUT_CLASS->onRenderNextTextDrawn(Ljava/lang/Object;)V"
+            )
+        }
 
         // The original description is fetched when the video is opened,
         // and replaced when the description panel is opened.
@@ -85,13 +122,11 @@ internal val videoTitlesHookPatch = patch(
                 val videoIdInstruction = getInstruction<TwoRegisterInstruction>(videoIdIndex)
                 val videoIdRegister = videoIdInstruction.registerA
                 val viewHolderRegister = videoIdInstruction.registerB
-                val titleViewRegister = findFreeRegister(insertIndex, videoIdRegister, viewHolderRegister)
-
                 addInstructions(
                     insertIndex,
                     """
-                        iget-object v$titleViewRegister, v$viewHolderRegister, $titleViewField
-                        invoke-static { v$titleViewRegister, v$videoIdRegister }, $EXTENSION_CLASS->restoreOriginalTitle(Landroid/widget/TextView;Ljava/lang/String;)V
+                        iget-object t0, v$viewHolderRegister, $titleViewField
+                        invoke-static { t0, v$videoIdRegister }, $EXTENSION_CLASS->restoreOriginalTitle(Landroid/widget/TextView;Ljava/lang/String;)V
                     """
                 )
             }
@@ -114,15 +149,13 @@ internal val videoTitlesHookPatch = patch(
                 val setTitleMatch = it.instructionMatches.last()
                 val insertIndex = setTitleMatch.index + 1
                 val titleViewRegister = setTitleMatch.getInstruction<FiveRegisterInstruction>().registerC
-                val videoIdRegister = findFreeRegister(insertIndex, endScreenRegister, titleViewRegister)
-
                 addInstructions(
                     insertIndex,
                     """
                         invoke-virtual { v$endScreenRegister }, $rendererGetter
-                        move-result-object v$videoIdRegister
-                        iget-object v$videoIdRegister, v$videoIdRegister, $videoIdField
-                        invoke-static { v$titleViewRegister, v$videoIdRegister }, $EXTENSION_CLASS->restoreOriginalTitle(Landroid/widget/TextView;Ljava/lang/String;)V
+                        move-result-object t0
+                        iget-object t0, t0, $videoIdField
+                        invoke-static { v$titleViewRegister, t0 }, $EXTENSION_CLASS->restoreOriginalTitle(Landroid/widget/TextView;Ljava/lang/String;)V
                     """
                 )
             }
@@ -137,7 +170,7 @@ internal val videoTitlesHookPatch = patch(
 
                 addInstruction(
                     index + 1,
-                    "invoke-static { v$register }, $EXTENSION_CLASS->restoreKnownTitles(Landroid/widget/TextView;)V"
+                    "invoke-static { v$register }, $EXTENSION_CLASS->restoreLoadingVideoTitle(Landroid/widget/TextView;)V"
                 )
             }
         }
@@ -209,15 +242,12 @@ internal fun hookCompactVideoTitle(extensionMethod: String) {
 
             val insertIndex = titleSetterMatch.index + 1
             val presenterRegister = titleSetterMatch.getInstruction<FiveRegisterInstruction>().registerC
-            val titleViewRegister = findFreeRegister(insertIndex, rendererRegister, presenterRegister)
-            val videoIdRegister = findFreeRegister(insertIndex, rendererRegister, presenterRegister, titleViewRegister)
-
             addInstructions(
                 insertIndex,
                 """
-                    iget-object v$titleViewRegister, v$presenterRegister, $titleViewField
-                    iget-object v$videoIdRegister, v$rendererRegister, $videoIdField
-                    invoke-static { v$titleViewRegister, v$videoIdRegister }, $extensionMethod(Landroid/widget/TextView;Ljava/lang/String;)V
+                    iget-object t0, v$presenterRegister, $titleViewField
+                    iget-object t1, v$rendererRegister, $videoIdField
+                    invoke-static { t0, t1 }, $extensionMethod(Landroid/widget/TextView;Ljava/lang/String;)V
                 """
             )
         }

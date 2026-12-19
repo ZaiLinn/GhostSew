@@ -13,6 +13,7 @@ package app.morphe.patches.music.layout.buttons.navigation
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
+import app.morphe.patcher.InstructionLocation.MatchFirst
 import app.morphe.patcher.anyInstruction
 import app.morphe.patcher.checkCast
 import app.morphe.patcher.fieldAccess
@@ -101,51 +102,16 @@ internal object NavigationButtonsListFingerprint : Fingerprint(
  * Matches the method that makes the navigation buttons shown before the guide response is loaded.
  * The last filter is the call of the factory of the navigation button protos,
  * which takes the browse id, the label and the icon type.
+ * The factory is static before 9.50, and a private instance method since 9.50.
  */
 internal object DefaultNavigationButtonsFingerprint : Fingerprint(
     filters = listOf(
         resourceLiteral(ResourceType.STRING, "pivot_home"),
         string("FEmusic_home"),
         methodCall(
-            opcode = Opcode.INVOKE_STATIC,
+            opcodes = listOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_DIRECT),
             parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "L"),
             location = MatchAfterWithin(5)
-        )
-    )
-)
-
-/**
- * Matches the method that creates the menu of the toolbar.
- * The last filter is the id of the search button, used right after the app sets the icons of the menu items.
- */
-internal object MusicActivityOnCreateOptionsMenuFingerprint : Fingerprint(
-    definingClass = "Lcom/google/android/apps/youtube/music/activities/MusicActivity;",
-    name = "onCreateOptionsMenu",
-    returnType = "Z",
-    parameters = listOf("Landroid/view/Menu;"),
-    filters = listOf(
-        resourceLiteral(ResourceType.MENU, "main_menu"),
-        methodCall(
-            smali = "Landroid/view/MenuInflater;->inflate(ILandroid/view/Menu;)V",
-            location = MatchAfterWithin(5)
-        ),
-        resourceLiteral(ResourceType.ID, "action_search")
-    )
-)
-
-/**
- * Matches the method that replaces the buttons of the toolbar menu with the buttons a page
- * gets from the server. Depending on a server flag, it removes all the buttons of the menu first.
- */
-internal object ToolbarServerButtonsFingerprint : Fingerprint(
-    returnType = "V",
-    // 9.47+ has a second parameter with the list of the buttons.
-    filters = listOf(
-        methodCall(smali = "Ljava/util/List;->isEmpty()Z"),
-        methodCall(smali = "Landroid/view/Menu;->clear()V"),
-        methodCall(
-            name = "forEach",
-            location = MatchAfterWithin(10)
         )
     )
 )
@@ -200,13 +166,11 @@ internal object HistoryMenuItemFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("Landroid/view/Menu;"),
     filters = listOf(
-        resourceLiteral(ResourceType.ID, "history_menu_item"),
+        // Another method first looks up other menu items.
+        resourceLiteral(ResourceType.ID, "history_menu_item", location = MatchFirst()),
         methodCall(smali = "Landroid/view/MenuItem;->setVisible(Z)Landroid/view/MenuItem;"),
         opcode(Opcode.RETURN_VOID, MatchAfterImmediately()),
-    ),
-    custom = { _, classDef ->
-        classDef.methods.count() == 4 || classDef.methods.count() == 5
-    }
+    )
 )
 
 internal object HistoryMenuItemOfflineTabFingerprint : Fingerprint(
@@ -298,5 +262,28 @@ internal object TopBarMenuItemImageViewFingerprint : Fingerprint(
             definingClass = "this",
             type = "Lj$/util/Optional;"
         )
+    )
+)
+
+/**
+ * Sets the icon of every navigation button, the filled icon for the selected one. The app shows which button
+ * is selected only with its icon, and the tab layout selects a tab only when it is tapped,
+ * so no tab is selected after the app starts.
+ */
+internal object NavigationButtonIconsFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;"),
+    filters = listOf(
+        methodCall(smali = "Ljava/lang/String;->equals(Ljava/lang/Object;)Z"),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+        resourceLiteral(ResourceType.ID, "icon"),
+        methodCall(
+            smali = "Landroid/view/View;->findViewById(I)Landroid/view/View;",
+            location = MatchAfterWithin(5)
+        ),
+        checkCast("Landroid/widget/ImageView;", location = MatchAfterWithin(5)),
+        methodCall(smali = "Ljava/util/EnumMap;->containsKey(Ljava/lang/Object;)Z"),
+        methodCall(smali = "Landroid/widget/ImageView;->setImageResource(I)V")
     )
 )

@@ -1,6 +1,7 @@
 /*
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches/pull/1856
+ * https://github.com/MorpheApp/morphe-patches/pull/6591
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
@@ -10,11 +11,7 @@ package app.morphe.patches.music.interaction.scrobbling
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patches.music.misc.extension.sharedExtensionPatch
-import app.morphe.patches.music.misc.mediasession.addSetMetadataHook
-import app.morphe.patches.music.misc.mediasession.addSetPlaybackStateHook
-import app.morphe.patches.music.misc.mediasession.mediaSessionHookPatch
 import app.morphe.patches.music.misc.settings.PreferenceScreen
 import app.morphe.patches.music.misc.settings.settingsPatch
 import app.morphe.patches.music.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
@@ -22,6 +19,9 @@ import app.morphe.patches.music.video.information.musicVideoInformationPatch
 import app.morphe.patches.shared.layout.returnyoutubedislike.EndpointServiceNameFingerprint
 import app.morphe.patches.shared.layout.returnyoutubedislike.LikeEndpointParserFingerprint
 import app.morphe.patches.shared.layout.returnyoutubedislike.RequestParameterCheckFingerprint
+import app.morphe.patches.shared.misc.mediasession.addSetMetadataHook
+import app.morphe.patches.shared.misc.mediasession.addSetPlaybackStateHook
+import app.morphe.patches.shared.misc.mediasession.mediaSessionHookPatch
 import app.morphe.patches.shared.misc.settings.preference.NonInteractivePreference
 import app.morphe.patches.shared.misc.settings.preference.PreferenceCategory
 import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference.Sorting
@@ -31,6 +31,7 @@ import app.morphe.patches.shared.misc.settings.preference.screenInfoPreferenceCa
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/music/patches/scrobbling/ScrobblePatch;"
+private const val SEEK_BAR_PREFERENCE = "app.morphe.extension.shared.settings.preference.SeekBarPreference"
 
 val scrobblingPatch = patch(
     name = "Scrobbling",
@@ -62,31 +63,7 @@ val scrobblingPatch = patch(
                         tag = "app.morphe.extension.music.settings.preference.ListenBrainzTokenPreference",
                         selectable = true
                     ),
-                    SwitchPreference(
-                        key = "morphe_music_listenbrainz_now_playing",
-                        titleKey = "morphe_music_scrobbling_now_playing_title"
-                    ),
-                    NonInteractivePreference(
-                        key = "morphe_music_listenbrainz_min_song_duration",
-                        titleKey = "morphe_music_scrobbling_min_song_duration_title",
-                        summaryKey = "morphe_music_scrobbling_min_song_duration_summary",
-                        tag = "app.morphe.extension.shared.settings.preference.SeekBarPreference",
-                        selectable = true
-                    ),
-                    NonInteractivePreference(
-                        key = "morphe_music_listenbrainz_delay_percent",
-                        titleKey = "morphe_music_scrobbling_delay_percent_title",
-                        summaryKey = "morphe_music_scrobbling_delay_percent_summary",
-                        tag = "app.morphe.extension.shared.settings.preference.SeekBarPreference",
-                        selectable = true
-                    ),
-                    NonInteractivePreference(
-                        key = "morphe_music_listenbrainz_delay_seconds",
-                        titleKey = "morphe_music_scrobbling_delay_seconds_title",
-                        summaryKey = "morphe_music_scrobbling_delay_seconds_summary",
-                        tag = "app.morphe.extension.shared.settings.preference.SeekBarPreference",
-                        selectable = true
-                    )
+                    TextPreference("morphe_music_listenbrainz_api_url"),
                 ),
                 sorting = Sorting.UNSORTED
             ),
@@ -104,30 +81,27 @@ val scrobblingPatch = patch(
                         tag = "app.morphe.extension.music.settings.preference.LastFMTokenPreference",
                         selectable = true
                     ),
-                    SwitchPreference(
-                        key = "morphe_music_lastfm_now_playing",
-                        titleKey = "morphe_music_scrobbling_now_playing_title"
-                    ),
                     SwitchPreference("morphe_music_lastfm_love_on_like", summary = true),
+                ),
+                sorting = Sorting.UNSORTED
+            ),
+            PreferenceCategory(
+                key = "morphe_music_scrobbling_timing",
+                preferences = setOf(
+                    SwitchPreference("morphe_music_scrobbling_now_playing"),
                     NonInteractivePreference(
-                        key = "morphe_music_lastfm_min_song_duration",
-                        titleKey = "morphe_music_scrobbling_min_song_duration_title",
-                        summaryKey = "morphe_music_scrobbling_min_song_duration_summary",
-                        tag = "app.morphe.extension.shared.settings.preference.SeekBarPreference",
+                        "morphe_music_scrobbling_min_song_duration",
+                        tag = SEEK_BAR_PREFERENCE,
                         selectable = true
                     ),
                     NonInteractivePreference(
-                        key = "morphe_music_lastfm_delay_percent",
-                        titleKey = "morphe_music_scrobbling_delay_percent_title",
-                        summaryKey = "morphe_music_scrobbling_delay_percent_summary",
-                        tag = "app.morphe.extension.shared.settings.preference.SeekBarPreference",
+                        "morphe_music_scrobbling_delay_percent",
+                        tag = SEEK_BAR_PREFERENCE,
                         selectable = true
                     ),
                     NonInteractivePreference(
-                        key = "morphe_music_lastfm_delay_seconds",
-                        titleKey = "morphe_music_scrobbling_delay_seconds_title",
-                        summaryKey = "morphe_music_scrobbling_delay_seconds_summary",
-                        tag = "app.morphe.extension.shared.settings.preference.SeekBarPreference",
+                        "morphe_music_scrobbling_delay_seconds",
+                        tag = SEEK_BAR_PREFERENCE,
                         selectable = true
                     )
                 ),
@@ -169,19 +143,13 @@ val scrobblingPatch = patch(
                 val insertIndex = matchIndex + 1
                 val likeEndpointTargetClassRegister =
                     getInstruction<TwoRegisterInstruction>(matchIndex).registerA
-                val registerProvider = getFreeRegisterProvider(
-                    insertIndex, 2,
-                    likeEndpointTargetClassRegister
-                )
-                val endPointServiceNameRegister = registerProvider.getFreeRegister()
-                val videoIdRegister = registerProvider.getFreeRegister()
 
                 addInstructions(
                     insertIndex,
                     """
-                        iget-object v$endPointServiceNameRegister, p0, $endPointServiceNameField
-                        iget-object v$videoIdRegister, v$likeEndpointTargetClassRegister, $videoIdField
-                        invoke-static { v$endPointServiceNameRegister, v$videoIdRegister }, $EXTENSION_CLASS->onLikeClicked(Ljava/lang/String;Ljava/lang/String;)V
+                        iget-object t0, p0, $endPointServiceNameField
+                        iget-object t1, v$likeEndpointTargetClassRegister, $videoIdField
+                        invoke-static { t0, t1 }, $EXTENSION_CLASS->onLikeClicked(Ljava/lang/String;Ljava/lang/String;)V
                     """
                 )
             }

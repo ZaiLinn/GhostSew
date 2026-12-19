@@ -11,12 +11,26 @@
 package app.morphe.patches.music.shared
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.string
 
 internal const val YOUTUBE_MUSIC_MAIN_ACTIVITY_CLASS_TYPE = "Lcom/google/android/apps/youtube/music/activities/MusicActivity;"
+internal const val MUSIC_PLAYBACK_CONTROLS_TIME_BAR_CLASS_TYPE =
+    "Lcom/google/android/apps/youtube/music/watchpage/MusicPlaybackControlsTimeBar;"
 
 internal object MusicActivityOnCreateFingerprint : Fingerprint(
     definingClass = YOUTUBE_MUSIC_MAIN_ACTIVITY_CLASS_TYPE,
     name = "onCreate",
     returnType = "V",
     parameters = listOf("Landroid/os/Bundle;")
+)
+
+/**
+ * MedialibPlayer.seekTo(positionMillis, ...), for seeks from the app and from the media session.
+ */
+internal object MedialibPlayerSeekToFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("J", "L"),
+    filters = listOf(
+        string("MedialibPlayer.seekTo(positionMillis=%d)")
+    )
 )

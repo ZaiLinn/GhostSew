@@ -12,6 +12,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.reddit.ad.ListingFingerprint
+import app.morphe.patches.reddit.ad.filterListingChildren
 import app.morphe.patches.reddit.layout.flair.FeedElementProcessorFingerprint
 import app.morphe.patches.reddit.misc.settings.settingsPatch
 import app.morphe.patches.reddit.shared.Constants.COMPATIBILITY_REDDIT
@@ -35,24 +36,13 @@ val keywordFiltersPatch = patch(
 
     execute {
         // Old feeds.
-        ListingFingerprint.let {
-            val childrenMatch = it.instructionMatches.first()
-            val childrenRegister = childrenMatch.getInstruction<TwoRegisterInstruction>().registerA
-
-            it.method.addInstructions(
-                childrenMatch.index,
-                """
-                    invoke-static { v$childrenRegister }, $EXTENSION_CLASS->filterLinks(Ljava/util/List;)Ljava/util/List;
-                    move-result-object v$childrenRegister
-                """
-            )
-        }
+        ListingFingerprint.filterListingChildren("$EXTENSION_CLASS->filterLinks(Ljava/util/List;)Ljava/util/List;")
 
         // Modern feeds.
         FeedElementProcessorFingerprint.method.addInstructions(
             0,
             """
-                invoke-static/range { p2 .. p2 }, $EXTENSION_CLASS->filterFeedElements(Ljava/util/List;)Ljava/util/List;
+                invoke-static { p2 }, $EXTENSION_CLASS->filterFeedElements(Ljava/util/List;)Ljava/util/List;
                 move-result-object p2
             """
         )
@@ -61,17 +51,12 @@ val keywordFiltersPatch = patch(
         LinkConstructorFingerprint.method.apply {
             addInstruction(
                 indexOfFirstInstructionReversedOrThrow(Opcode.RETURN_VOID),
-                "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->setLink(Lcom/reddit/domain/model/Link;)V"
+                "invoke-static { p0 }, $EXTENSION_CLASS->setLink(Lcom/reddit/domain/model/Link;)V"
             )
         }
 
         // The base class of all feed elements has a public link id method.
-        Fingerprint(
-            definingClass = PostTitleElementToStringFingerprint.originalClassDef.superclass!!,
-            name = "getLinkId",
-            parameters = listOf(),
-            returnType = "Ljava/lang/String;"
-        ).classDef.interfaces.add(FEED_ELEMENT_INTERFACE)
+        FeedElementGetLinkIdFingerprint.classDef.interfaces.add(FEED_ELEMENT_INTERFACE)
 
         /**
          * After each field is set, passes the feed element and the field value to an extension method.

@@ -23,17 +23,14 @@ private const val CONTENT_STATE = 2
 
 /** Keep the native scroll listener and its near-end predicate; observe only that accepted branch. */
 internal fun installPlaylistPaging() {
-    val listType = PlaylistListConstructorFingerprint.originalClassDef.type
+    val listType = PlaylistItemsConstructorFingerprint.originalClassDef.type
     val controllerType = PlaylistControllerConstructorFingerprint.originalClassDef.type
     val controller = mutableClassDefBy(controllerType)
     val list = controller.fields.single { it.type == listType }
     controller.addPatchInterface(
         PAGING_OWNER,
         "patch_getPlaylistList",
-        """
-            iget-object v0, p0, $list
-            return-object v0
-        """
+        list
     )
 
     val frame = classDefBy(listType).fields.single { it.type == PLAYLIST_LOADING_FRAME }
@@ -73,7 +70,7 @@ internal fun installPlaylistPaging() {
     val receiver = read.getInstruction<TwoRegisterInstruction>().registerA
     scroll.method.addInstruction(
         read.index + 1,
-        "invoke-static/range {v$receiver .. v$receiver}, " +
+        "invoke-static { v$receiver }, " +
                 "$EXTENSION_CLASS->onNativePlaylistScroll(Ljava/lang/Object;)V"
     )
 }

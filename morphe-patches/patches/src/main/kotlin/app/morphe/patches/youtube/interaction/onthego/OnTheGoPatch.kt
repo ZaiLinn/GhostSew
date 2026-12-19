@@ -9,21 +9,23 @@
 package app.morphe.patches.youtube.interaction.onthego
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.addPatchInterface
 import app.morphe.patches.shared.misc.litho.filter.addLithoFilter
 import app.morphe.patches.shared.misc.proto.hookElement
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.patches.youtube.layout.flyout.flyoutPatch
+import app.morphe.patches.youtube.layout.hide.player.flyoutmenu.addPlayerFlyoutMenuPreferences
+import app.morphe.patches.youtube.layout.hide.player.flyoutmenu.playerFlyoutPreferences
 import app.morphe.patches.youtube.misc.commandrouter.CommandRouterExecuteCommandFingerprint
 import app.morphe.patches.youtube.misc.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.misc.litho.filter.lithoFilterPatch
 import app.morphe.patches.youtube.misc.playertype.playerTypeHookPatch
 import app.morphe.patches.youtube.misc.playservice.is_21_05_or_greater
+import app.morphe.patches.youtube.misc.playservice.is_21_49_or_greater
 import app.morphe.patches.youtube.misc.playservice.versionCheckPatch
 import app.morphe.patches.youtube.misc.proto.elementProtoParserHookPatch
-import app.morphe.patches.youtube.misc.settings.PreferenceScreen
 import app.morphe.patches.youtube.misc.settings.settingsPatch
 import app.morphe.patches.youtube.shared.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.video.information.videoInformationPatch
@@ -62,27 +64,24 @@ internal val onTheGoStateHookPatch = patch {
             )
         }
 
-        val stateGetter = OnTheGoStateGetterFingerprint.method
+        val stateGetter = if (is_21_49_or_greater) {
+            OnTheGoStateGetterFingerprint
+        } else {
+            OnTheGoStateGetterLegacyFingerprint
+        }.method
 
         OnTheGoStateSetterFingerprint.let {
             it.classDef.apply {
                 addPatchInterface(
                     EXTENSION_STATE_INTERFACE,
                     "patch_setOnTheGoActive",
-                    """
-                        invoke-virtual { p0, p1 }, ${it.method}
-                        return-void
-                    """
+                    it.method
                 )
 
                 addPatchInterface(
                     EXTENSION_STATE_INTERFACE,
                     "patch_isOnTheGoActive",
-                    """
-                        invoke-virtual { p0 }, $stateGetter
-                        move-result v0
-                        return v0
-                    """
+                    stateGetter
                 )
             }
         }
@@ -105,12 +104,13 @@ val onTheGoPatch = patch(
         lithoFilterPatch,
         flyoutPatch,
         onTheGoStateHookPatch,
+        playerFlyoutPreferences,
     )
 
     compatibleWith(COMPATIBILITY_YOUTUBE)
 
     execute {
-        PreferenceScreen.PLAYER.addPreferences(
+        addPlayerFlyoutMenuPreferences(
             SwitchPreference("morphe_on_the_go", summary = true)
         )
 
@@ -124,10 +124,10 @@ val onTheGoPatch = patch(
         addLithoFilter(EXTENSION_FILTER)
 
         // Commands of Elements components, such as of the menu item, are run by the command router.
-        CommandRouterExecuteCommandFingerprint.method.addInstructionsWithLabels(
+        CommandRouterExecuteCommandFingerprint.method.addInstructions(
             0,
             """
-                invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->onCommand(Lcom/google/protobuf/MessageLite;)Z
+                invoke-static { p1 }, $EXTENSION_CLASS->onCommand(Lcom/google/protobuf/MessageLite;)Z
                 move-result v0
                 if-eqz v0, :run_command
                 return-void

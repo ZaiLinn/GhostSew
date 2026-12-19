@@ -1,38 +1,36 @@
 /*
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches/pull/3907
+ * Additional adaptations from https://github.com/itolkien/morphe-universal-captions
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
 
 package app.morphe.patches.youtube.layout.captions
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.util.findFreeRegister
+import app.morphe.patcher.patch.validate
+import app.morphe.patcher.util.addMethod
 import app.morphe.patcher.util.getReference
-import app.morphe.patcher.util.registersUsed
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.patches.youtube.misc.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.misc.playservice.is_20_29_or_greater
-import app.morphe.patches.youtube.misc.playservice.is_21_02_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_41_or_greater
 import app.morphe.patches.youtube.misc.playservice.versionCheckPatch
 import app.morphe.patches.youtube.misc.settings.settingsPatch
-import app.morphe.util.addInstructionsAtControlFlowLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val EXTENSION_CLASS =
-    "Lapp/morphe/extension/youtube/patches/CaptionsInPipPatch;"
+    "Lapp/morphe/extension/youtube/patches/captions/CaptionsInPipPatch;"
 
 internal val captionsInPipPatch = patch(
-    description = "Adds an option to show captions in picture-in-picture mode.",
+    description = "Adds options to show captions in picture-in-picture mode and in the miniplayer.",
 ) {
     dependsOn(
         sharedExtensionPatch,
@@ -41,8 +39,11 @@ internal val captionsInPipPatch = patch(
     )
 
     execute {
-        settingsMenuCaptionGroup.add(
-            SwitchPreference("morphe_captions_in_pip")
+        settingsMenuCaptionGroup.addAll(
+            listOf(
+                SwitchPreference("morphe_captions_in_pip"),
+                SwitchPreference("morphe_captions_in_miniplayer"),
+            )
         )
 
         val overlayNameMethodName = CaptionsOverlayNameFingerprint.originalMethod.name
@@ -50,41 +51,70 @@ internal val captionsInPipPatch = patch(
         // 20.29+ gives overlays a player state that includes whether picture-in-picture is active.
         // Report it as inactive to the captions overlay.
         if (is_20_29_or_greater) {
-            val stateType = PlayerOverlayStateToStringFingerprint.originalClassDef.type
-            val fieldNames = PlayerOverlayStateToStringFingerprint.instructionMatches.first()
-                .instruction.getReference<StringReference>()!!.string.split(';')
-            // Argument position of isPipActive when creating the player state, after the state itself.
-            val pipArgument = fieldNames.indexOf("isPipActive") + 1
-            if (pipArgument == 0) throw PatchException("Unexpected player state fields: $fieldNames")
-
             PlayerOverlayVisibilityFingerprint.matchAll().forEach {
                 it.method.apply {
-                    val stateIndex = it.instructionMatches.first().index
-                    val pipRegister = getInstruction(stateIndex).registersUsed[pipArgument]
-                    val overlayCall = getInstruction<FiveRegisterInstruction>(stateIndex + 1)
-                    val overlayType = overlayCall.getReference<MethodReference>()!!.definingClass
+                    val state = it.instructionMatches.first()
+                    val constructor = state.methodReference
+                    val args = state.getInstruction<FiveRegisterInstruction>()
+                    if (validate) {
+                        // Field order is pinned by PlayerOverlayStateToStringFingerprint.
+                        check(args.registerCount == 5 && constructor.parameterTypes.size == 4 &&
+                                constructor.parameterTypes.drop(1) == listOf("Z", "Z", "Z") &&
+                                classDefBy(constructor.parameterTypes.first().toString()).superclass == "Ljava/lang/Enum;") {
+                            "Unexpected overlay state constructor"
+                        }
+                    }
+                    val overlayCall = it.instructionMatches[1].getInstruction<FiveRegisterInstruction>()
+                    val overlayType = it.instructionMatches[1].methodReference.definingClass
+                    val receiver = overlayCall.registerC
+                    val result = it.instructionMatches[2].getInstruction<OneRegisterInstruction>().registerA
+                    val (layout, vr, inline, pip) = listOf(args.registerD, args.registerE, args.registerF, args.registerG)
+                    if (validate) {
+                        check(overlayCall.registerCount == 2 && overlayCall.registerD == args.registerC &&
+                                receiver !in listOf(args.registerC, layout, vr, inline, pip) &&
+                                result !in listOf(layout, vr, inline)) { "Unexpected overlay state registers" }
+                    }
 
-                    // Placed on the branch target where isPipActive is set, so it runs for both values.
-                    // Reuses the isPipActive register because some of these methods have no free registers.
-                    addInstructionsAtControlFlowLabel(
-                        stateIndex,
+                    // The result register can alias the PiP flag or state. Keep the native
+                    // answer in the one free temporary until the layout decision is complete.
+                    replaceInstructionsAtControlFlowLabel(
+                        state.index,
+                        3,
                         """
-                            if-eqz v$pipRegister, :not_pip
-                            invoke-interface { v${overlayCall.registerC} }, $overlayType->$overlayNameMethodName()Ljava/lang/String;
-                            move-result-object v$pipRegister
-                            invoke-static/range { v$pipRegister .. v$pipRegister }, $EXTENSION_CLASS->isPipActive(Ljava/lang/String;)Z
-                            move-result v$pipRegister
-                            :not_pip
-                            nop
+                            if-eqz v$pip, :state
+                            invoke-interface { v$receiver }, $overlayType->$overlayNameMethodName()Ljava/lang/String;
+                            move-result-object t0
+                            invoke-static { t0 }, $EXTENSION_CLASS->isPipActive(Ljava/lang/String;)Z
+                            move-result v$pip
+                            :state
+                            invoke-direct { v${args.registerC}, v$layout, v$vr, v$inline, v$pip }, $constructor
+                            invoke-interface { v$receiver, v${args.registerC} }, ${it.instructionMatches[1].methodReference}
+                            move-result t0
+                            if-nez v$pip, :pip
+                            if-nez v$vr, :keep
+                            if-nez v$inline, :keep
+                            invoke-interface { v$receiver }, $overlayType->$overlayNameMethodName()Ljava/lang/String;
+                            move-result-object v$result
+                            invoke-static { v$result, v$layout, t0 }, $EXTENSION_CLASS->overlayVisible(Ljava/lang/String;Ljava/lang/Enum;Z)Z
+                            move-result t0
+                            goto :keep
+                            :pip
+                            if-eqz t0, :keep
+                            invoke-interface { v$receiver }, $overlayType->$overlayNameMethodName()Ljava/lang/String;
+                            move-result-object t0
+                            invoke-static { t0, v$pip }, $EXTENSION_CLASS->hideInPipState(Ljava/lang/String;Z)Z
+                            move-result t0
+                            xor-int/lit8 t0, t0, 0x1
+                            :keep
+                            move v$result, t0
                         """
                     )
                 }
             }
         }
 
-        // Before 21.41, overlays are also given the player type, which can be picture-in-picture.
-        // 21.05+ only uses it depending on a server flag.
-        // Show the captions overlay anyway.
+        // Earlier versions also have a player-type path. Either argument can alias
+        // the result register, so keep the native result in a temporary until the decision.
         if (!is_21_41_or_greater) {
             PlayerTypeOverlayVisibilityFingerprint
                 .matchAll()
@@ -94,16 +124,20 @@ internal val captionsInPipPatch = patch(
                         val overlayCall = getInstruction<FiveRegisterInstruction>(callIndex)
                         val overlayType = overlayCall.getReference<MethodReference>()!!.definingClass
                         val resultRegister = getInstruction<OneRegisterInstruction>(callIndex + 1).registerA
-                        val showRegister = findFreeRegister(callIndex, overlayCall.registerC, overlayCall.registerD)
+                        if (validate) {
+                            check(overlayCall.registerCount == 2) { "Unexpected overlay visibility call arguments" }
+                        }
 
-                        addInstruction(callIndex + 2, "or-int/2addr v$resultRegister, v$showRegister")
-                        addInstructionsAtControlFlowLabel(
+                        replaceInstructionsAtControlFlowLabel(
                             callIndex,
+                            2,
                             """
+                                invoke-interface { v${overlayCall.registerC}, v${overlayCall.registerD} }, ${overlayCall.getReference<MethodReference>()}
+                                move-result t0
                                 invoke-interface { v${overlayCall.registerC} }, $overlayType->$overlayNameMethodName()Ljava/lang/String;
-                                move-result-object v$showRegister
-                                invoke-static { v$showRegister, v${overlayCall.registerD} }, $EXTENSION_CLASS->showInPip(Ljava/lang/String;Ljava/lang/Enum;)Z
-                                move-result v$showRegister
+                                move-result-object t1
+                                invoke-static { t1, v${overlayCall.registerD}, t0 }, $EXTENSION_CLASS->overlayVisible(Ljava/lang/String;Ljava/lang/Enum;Z)Z
+                                move-result v$resultRegister
                             """
                         )
                     }
@@ -112,24 +146,20 @@ internal val captionsInPipPatch = patch(
 
         // The current caption track can be set again when entering or leaving picture-in-picture,
         // which clears the caption on screen until the next one. Only set the track if it changed.
-        val trackType = (
-            if (is_21_02_or_greater) CaptionTrackIsDisableOptionFingerprint
-            else CaptionTrackIsDisableOptionLegacyFingerprint
-        ).originalClassDef.type
-
-        getCaptionTrackEventFingerprint(trackType).match().let {
+        CaptionTrackEventFingerprint.let {
             val presenterType = it.classDef.type
             val setTrackIndex = it.instructionMatches.last().index
             val setTrackCall = it.method.getInstruction<FiveRegisterInstruction>(setTrackIndex)
-            val currentTrackField = it.classDef.fields.single { field -> field.type == trackType }.name
+            val currentTrackField = getCaptionTrackSetterFingerprint(it.instructionMatches.last().getMethodCalled())
+                .instructionMatches.first().fieldReference
             val setTrackIfChangedMethod = "patch_setCaptionTrackIfChanged"
 
-            it.classDef.addHelperMethod(
-                setTrackIfChangedMethod,
-                "V",
-                listOf(trackType),
+            it.classDef.addMethod(
+                name = setTrackIfChangedMethod,
+                accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+                parameters = listOf(captionTrackType),
                 smali = """
-                    iget-object v0, p0, $presenterType->$currentTrackField:$trackType
+                    iget-object v0, p0, $currentTrackField
                     invoke-static { p1, v0 }, $EXTENSION_CLASS->isCurrentTrack(Ljava/lang/Object;Ljava/lang/Object;)Z
                     move-result v0
                     if-nez v0, :current
@@ -142,7 +172,7 @@ internal val captionsInPipPatch = patch(
             it.method.replaceInstruction(
                 setTrackIndex,
                 "invoke-virtual { v${setTrackCall.registerC}, v${setTrackCall.registerD} }, " +
-                        "$presenterType->$setTrackIfChangedMethod($trackType)V"
+                        "$presenterType->$setTrackIfChangedMethod($captionTrackType)V"
             )
         }
     }

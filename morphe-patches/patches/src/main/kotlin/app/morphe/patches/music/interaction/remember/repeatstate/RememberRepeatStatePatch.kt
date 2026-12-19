@@ -10,7 +10,7 @@
 
 package app.morphe.patches.music.interaction.remember.repeatstate
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.music.misc.extension.sharedExtensionPatch
@@ -35,7 +35,7 @@ val rememberRepeatStatePatch = patch(
     compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
 
     execute {
-        PreferenceScreen.PLAYER.addPreferences(
+        PreferenceScreen.PLAYER_PLAYBACK.addPreferences(
             SwitchPreference("morphe_music_remember_repeat_state"),
         )
 
@@ -53,7 +53,7 @@ val rememberRepeatStatePatch = patch(
             // register is clobbered in both branch paths.
             val targetRegister = getInstruction<OneRegisterInstruction>(moveResultIndex).registerA
 
-            addInstructionsWithLabels(
+            addInstructions(
                 startIndex,
                 """
                     if-nez v$targetRegister, :skip_override

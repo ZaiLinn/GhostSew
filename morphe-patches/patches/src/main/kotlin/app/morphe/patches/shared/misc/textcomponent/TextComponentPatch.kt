@@ -1,6 +1,7 @@
 /*
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches
+ * https://github.com/MorpheApp/morphe-patches/pull/6375
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
@@ -14,6 +15,7 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.newInstance
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.cloneParameters
 import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.numberOfParameterRegistersLogical
@@ -27,7 +29,6 @@ import app.morphe.patches.shared.misc.litho.context.EXTENSION_CONTEXT_INTERFACE
 import app.morphe.patches.shared.misc.litho.context.conversionContextClassDef
 import app.morphe.patches.shared.misc.litho.context.conversionContextPatch
 import app.morphe.patches.youtube.layout.returnyoutubedislike.TextComponentDataFingerprint
-import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.findInstructionIndicesReversedOrThrow
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.insertLiteralOverride
@@ -55,6 +56,13 @@ private var lithoSpannableStringCreationCharSequenceRegister = -1
 
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/shared/patches/TextComponentPatch;"
 
+private fun matchMutableSpannableStringBuilder() = SpannableStringBuilderFingerprint.let {
+    val method = it.method
+    // The mutable DEX builder can normalize instructions and shift the original match indexes.
+    it.clearMatch()
+    it.match(method)
+}
+
 val textComponentPatch = patch(
     description = "Provides hooks into text components for extension filtering."
 ) {
@@ -63,7 +71,7 @@ val textComponentPatch = patch(
     )
 
     execute {
-        SpannableStringBuilderFingerprint.let {
+        matchMutableSpannableStringBuilder().let {
             it.method.apply {
                 val spannedIndex = it.instructionMatches.first().index
                 val spannedRegister = getInstruction<FiveRegisterInstruction>(spannedIndex).registerC
@@ -185,10 +193,7 @@ internal fun hookSpannableString(
     classDescriptor: String,
     methodName: String = "onLithoTextLoaded",
     overrideSpan: Boolean = false
-) = SpannableStringBuilderFingerprint.let {
-    // Hooks of the same method, such as hookSpannableStringResult, can shift the instructions.
-    it.clearMatch()
-
+) = matchMutableSpannableStringBuilder().let {
     it.method.apply {
         val spannedIndex = it.instructionMatches.first().index
         val spannedRegister = getInstruction<FiveRegisterInstruction>(spannedIndex).registerC
@@ -222,19 +227,19 @@ internal fun hookSpannableStringResult(
 ) = SpannableStringBuilderFingerprint.method.apply {
     findInstructionIndicesReversedOrThrow(Opcode.RETURN_OBJECT).forEach { returnIndex ->
         val textRegister = getInstruction<OneRegisterInstruction>(returnIndex).registerA
-        val contextRegister = findFreeRegister(returnIndex, textRegister)
 
         addInstructionsAtControlFlowLabel(
             returnIndex,
             """
-                move-object/from16 v$contextRegister, p0
-                invoke-static { v$contextRegister, v$textRegister }, $classDescriptor->$methodName(${EXTENSION_CONTEXT_INTERFACE}Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
+                invoke-static { p0, v$textRegister }, $classDescriptor->$methodName(${EXTENSION_CONTEXT_INTERFACE}Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
                 move-result-object v$textRegister
             """
         )
     }
 }
 
+// RenderNext does not build its texts here: a patch that also changes the texts of RenderNext
+// calls hookRenderNextSpannableString() too, and handles the context of a whole element it gives.
 internal fun hookLithoSpannableString(
     classDescriptor: String,
     methodName: String = "onLithoTextLoaded",

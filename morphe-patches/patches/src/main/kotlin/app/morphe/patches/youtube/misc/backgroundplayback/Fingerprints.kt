@@ -28,32 +28,13 @@ internal object BackgroundPlaybackManagerFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "Z",
     parameters = listOf("L"),
-    filters = OpcodesFilter.opcodesToFilters(
-        Opcode.CONST_4,
-        Opcode.IF_EQZ,
-        Opcode.IGET,
-        Opcode.AND_INT_LIT16,
-        Opcode.IF_EQZ,
-        Opcode.IGET_OBJECT,
-        Opcode.IF_NEZ,
-        Opcode.SGET_OBJECT,
-        Opcode.IGET,
-        Opcode.CONST,
-        Opcode.IF_NE,
-        Opcode.IGET_OBJECT,
-        Opcode.IF_NEZ,
-        Opcode.SGET_OBJECT,
-        Opcode.IGET,
-        Opcode.IF_NE,
-        Opcode.IGET_OBJECT,
-        Opcode.CHECK_CAST,
-        Opcode.GOTO,
-        Opcode.SGET_OBJECT,
-        Opcode.GOTO,
-        Opcode.CONST_4,
-        Opcode.IF_EQZ,
-        Opcode.IGET_BOOLEAN,
-        Opcode.IF_EQZ,
+    filters = listOf(
+        opcode(Opcode.AND_INT_LIT16),
+        // Case number of a proto oneof field.
+        literal(64657230, location = MatchAfterWithin(10)),
+        opcode(Opcode.IF_NE, location = MatchAfterImmediately()),
+        opcode(Opcode.CHECK_CAST, location = MatchAfterWithin(10)),
+        fieldAccess(opcode = Opcode.IGET_BOOLEAN, type = "Z")
     )
 )
 
@@ -97,6 +78,9 @@ internal object BackgroundPlaybackSettingsLegacyFingerprint : Fingerprint(
 
 internal const val AUTOMATIC_FOREGROUND_PLAYBACK_RESUME_FLAG = 45770945L
 
+/**
+ * 21.50 and older. 21.51+ always does what this flag enables.
+ */
 internal object AutomaticForegroundPlaybackResumeFeatureFlagFingerprint : Fingerprint(
     filters = listOf(
         literal(AUTOMATIC_FOREGROUND_PLAYBACK_RESUME_FLAG)
@@ -122,6 +106,74 @@ internal fun automaticForegroundPlaybackResumeFlagAccessorCallFingerprint(classT
 internal object PlayingWhenBackgroundedFingerprint : Fingerprint(
     filters = listOf(
         string("was_playing_when_backgrounded")
+    )
+)
+
+/**
+ * Restores if the video was playing when the app went to the background.
+ * 21.51+, older versions read [AutomaticForegroundPlaybackResumeFeatureFlagFingerprint] first.
+ */
+internal object RestorePlayingWhenBackgroundedFingerprint : Fingerprint(
+    name = "<init>",
+    filters = listOf(
+        string("was_playing_when_backgrounded"),
+        methodCall(
+            smali = "Landroid/os/Bundle;->getBoolean(Ljava/lang/String;)Z",
+            location = MatchAfterWithin(5)
+        ),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+        fieldAccess(opcode = Opcode.IPUT_BOOLEAN, location = MatchAfterWithin(5))
+    )
+)
+
+/**
+ * Saves if the video was playing when the app went to the background.
+ * 21.51+, older versions read [AutomaticForegroundPlaybackResumeFeatureFlagFingerprint] first.
+ */
+internal object SavePlayingWhenBackgroundedFingerprint : Fingerprint(
+    filters = listOf(
+        fieldAccess(
+            reference = { RestorePlayingWhenBackgroundedFingerprint.instructionMatches.last().fieldReference },
+            opcode = Opcode.IGET_BOOLEAN
+        ),
+        string("was_playing_when_backgrounded", location = MatchAfterWithin(5))
+    )
+)
+
+/**
+ * The app goes to the background. The match is the call that keeps if the video is playing.
+ * 21.51+, older versions read [AutomaticForegroundPlaybackResumeFeatureFlagFingerprint] first.
+ */
+internal object KeepPlayingWhenBackgroundedFingerprint : Fingerprint(
+    classFingerprint = RestorePlayingWhenBackgroundedFingerprint,
+    returnType = "V",
+    parameters = listOf("Z"),
+    filters = listOf(
+        methodCall(
+            definingClass = {
+                RestorePlayingWhenBackgroundedFingerprint.instructionMatches.last().fieldReference.definingClass
+            },
+            parameters = listOf(),
+            returnType = "V"
+        )
+    )
+)
+
+/**
+ * The app returns to the foreground. The last call resumes the video if it was playing
+ * when the app went to the background, and the first one after a configuration change.
+ * 21.51+, older versions read [AutomaticForegroundPlaybackResumeFeatureFlagFingerprint] first.
+ */
+internal object ResumePlayingWhenForegroundedFingerprint : Fingerprint(
+    classFingerprint = RestorePlayingWhenBackgroundedFingerprint,
+    returnType = "V",
+    parameters = listOf("Z"),
+    filters = listOf(
+        methodCall(smali = "Ljava/util/concurrent/Executor;->execute(Ljava/lang/Runnable;)V"),
+        opcode(Opcode.GOTO, location = MatchAfterImmediately()),
+        // If a video is loaded.
+        opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+        methodCall(smali = "Ljava/util/concurrent/Executor;->execute(Ljava/lang/Runnable;)V")
     )
 )
 
@@ -179,6 +231,75 @@ internal object BackgroundPlaybackSettingConstructorFingerprint : Fingerprint(
                 parameters[1].toString() == BackgroundPlaybackSettingAllowedFingerprint.originalMethod
                     .parameterTypes[1].toString()
     }
+)
+
+/**
+ * Sets if the player plays when ready: the only call of setPlayWhenReady of ExoPlayer in the player.
+ */
+internal object PlayerSetPlayWhenReadyFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Z", "Z"),
+    filters = listOf(
+        // Requested play when ready state.
+        fieldAccess(opcode = Opcode.IGET_BOOLEAN, type = "Z"),
+        fieldAccess(opcode = Opcode.IPUT_BOOLEAN, type = "Z"),
+        opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+        opcode(Opcode.CONST_4, location = MatchAfterImmediately()),
+        // Resume after seek state, cleared when playback starts.
+        fieldAccess(opcode = Opcode.IPUT_BOOLEAN, type = "Z", location = MatchAfterImmediately()),
+        methodCall(
+            definingClass = "Landroidx/media3/exoplayer/ExoPlayer;",
+            returnType = "V",
+            parameters = listOf("Z")
+        )
+    )
+)
+
+/**
+ * Loads a video in the player of [PlayerSetPlayWhenReadyFingerprint], and sets the requested
+ * play when ready state from the load request.
+ */
+internal object PlayerLoadVideoFingerprint : Fingerprint(
+    returnType = "L",
+    parameters = listOf("L"),
+    filters = listOf(
+        string("loadVideo."),
+        fieldAccess(
+            opcode = Opcode.IPUT_BOOLEAN,
+            reference = { PlayerSetPlayWhenReadyFingerprint.instructionMatches.first().fieldReference }
+        ),
+        // Applies the state to ExoPlayer.
+        methodCall(
+            opcode = Opcode.INVOKE_VIRTUAL,
+            returnType = "V",
+            parameters = listOf("L"),
+            location = MatchAfterImmediately()
+        )
+    )
+)
+
+/**
+ * Starts the reload that recovers from a playback error: logs the error and stops the player.
+ */
+internal object PlaybackRecoveryFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("L", "L", "L"),
+    filters = listOf(
+        string("sabr.fallback"),
+        string("c.")
+    )
+)
+
+/**
+ * Calls [PlaybackRecoveryFingerprint] and reloads the video with a load request that starts playback.
+ */
+internal object PlaybackRecoveryReloadFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(reference = { PlaybackRecoveryFingerprint.originalMethod })
+    )
 )
 
 internal object AutomaticPlaybackPausedInFlyoutFeatureFlagFingerprint : Fingerprint(

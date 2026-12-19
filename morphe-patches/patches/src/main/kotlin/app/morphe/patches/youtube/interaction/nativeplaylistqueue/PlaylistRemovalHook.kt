@@ -9,8 +9,10 @@ package app.morphe.patches.youtube.interaction.nativeplaylistqueue
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.validate
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
+import app.morphe.patcher.util.addMethod
 import app.morphe.patcher.util.addPatchInterface
-import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -46,13 +48,15 @@ internal fun installPlaylistRemoval() {
 internal fun installPlaylistSwipeBackground(listener: FieldReference) {
     val attached = PlaylistSwipeAttachedFingerprint
     val foregroundStore = attached.instructionMatches.first()
-    val backgroundRead = attached.instructionMatches[1].instruction as FiveRegisterInstruction
     val backgroundStore = attached.instructionMatches.last()
-    val foregroundRegisters = foregroundStore.instruction as TwoRegisterInstruction
-    val backgroundRegisters = backgroundStore.instruction as TwoRegisterInstruction
-    check(foregroundRegisters.registerA == backgroundRead.registerC &&
-            foregroundRegisters.registerB == backgroundRegisters.registerB) {
-        "Native playlist queue: swipe drawable must belong to the attached foreground"
+    if (validate) {
+        val backgroundRead = attached.instructionMatches[1].instruction as FiveRegisterInstruction
+        val foregroundRegisters = foregroundStore.instruction as TwoRegisterInstruction
+        val backgroundRegisters = backgroundStore.instruction as TwoRegisterInstruction
+        check(foregroundRegisters.registerA == backgroundRead.registerC &&
+                foregroundRegisters.registerB == backgroundRegisters.registerB) {
+            "Native playlist queue: swipe drawable must belong to the attached foreground"
+        }
     }
 
     val foreground = foregroundStore.fieldReference
@@ -80,18 +84,15 @@ internal fun installPlaylistSwipeBackground(listener: FieldReference) {
     val holder = mutableClassDefBy(update.originalClassDef.type)
     val swipeField = PlaylistRowSwipeLayoutFingerprint
         .instructionMatches.single().fieldReference
-    val bridge = holder.addBridgeMethod(
-        "patch_refreshQueueSwipeBackground",
-        emptyList(),
-        "V",
-        2,
-        """
+    val bridge = holder.addMethod(
+        name = "patch_refreshQueueSwipeBackground",
+        accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.FINAL),
+        smali = """
             iget-object v0, p0, $listener
             iget-object v1, p0, $swipeField
             invoke-static {v0, v1}, $EXTENSION_CLASS->onSwipeBackgroundChanged($ROW_CLICK_INTERFACE$SWIPE_BACKGROUND_INTERFACE)V
             return-void
-        """,
-        AccessFlags.PRIVATE.value or AccessFlags.FINAL.value
+        """
     )
 
     // Read the receiver from the foreground load, while it is still live. The
@@ -99,6 +100,6 @@ internal fun installPlaylistSwipeBackground(listener: FieldReference) {
     val receiver = (update.instructionMatches.first().instruction as TwoRegisterInstruction).registerB
     update.method.addInstruction(
         update.instructionMatches[1].index + 1,
-        "invoke-direct/range {v$receiver .. v$receiver}, $bridge"
+        "invoke-direct { v$receiver }, $bridge"
     )
 }

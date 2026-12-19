@@ -21,7 +21,7 @@ open class PreferenceCategory(
     iconBold: String? = null,
     layout: String? = null,
     sorting: Sorting = Sorting.BY_TITLE,
-    tag: String = "PreferenceCategory",
+    tag: String = "app.morphe.extension.shared.settings.preference.TitledPreferenceCategory",
     iconSpaceReserved: Boolean? = null,
     val preferences: Set<BasePreference>
 ) : BasePreference(
@@ -62,5 +62,20 @@ internal fun screenInfoPreferenceCategory(
     titleKey = null,
     sorting = Sorting.UNSORTED,
     tag = "app.morphe.extension.shared.settings.preference.ScreenInfoCategory",
+    preferences = preferences
+)
+
+/**
+ * Switches shown as one row that opens a dialog with them.
+ */
+internal fun switchesDialogPreference(
+    key: String,
+    titleKey: String = "${key}_title",
+    preferences: Set<BasePreference>
+) = PreferenceCategory(
+    key = key,
+    titleKey = titleKey,
+    sorting = Sorting.UNSORTED,
+    tag = "app.morphe.extension.shared.settings.preference.SwitchesDialogPreference",
     preferences = preferences
 )

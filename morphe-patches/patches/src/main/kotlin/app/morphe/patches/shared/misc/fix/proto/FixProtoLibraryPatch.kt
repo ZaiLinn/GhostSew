@@ -7,17 +7,16 @@
 
 package app.morphe.patches.shared.misc.fix.proto
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.addMethod
+import app.morphe.patcher.util.addPatchInterface
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.util.cloneMutable
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import java.lang.ref.WeakReference
 
@@ -25,6 +24,55 @@ internal lateinit var parseByteArrayMethodRef: WeakReference<MutableMethod>
 internal lateinit var parseByteArrayWithRegistryMethodRef: WeakReference<MutableMethod>
 internal lateinit var immutableMethodRef : WeakReference<MethodReference>
 internal lateinit var mutableCopyMethodRef : WeakReference<MethodReference>
+
+internal const val GET_GENERATED_REGISTRY =
+    "Lcom/google/protobuf/ExtensionRegistryLite;->getGeneratedRegistry()Lcom/google/protobuf/ExtensionRegistryLite;"
+
+/**
+ * @return The default instance field of a proto message, which the message is parsed with.
+ */
+internal fun protoDefaultInstance(messageType: String) =
+    protoDefaultInstanceFingerprint(messageType).instructionMatches.first().fieldReference
+
+/**
+ * @return Smali that parses the byte array in [bytesRegister] into a [messageType] message, with the
+ * generated registry so its extensions are kept, and moves the message to [resultRegister].
+ */
+internal fun parseProtoWithRegistry(
+    messageType: String,
+    bytesRegister: String,
+    defaultInstanceRegister: String,
+    registryRegister: String,
+    resultRegister: String = bytesRegister,
+) = """
+    sget-object $defaultInstanceRegister, ${protoDefaultInstance(messageType)}
+    invoke-static { }, $GET_GENERATED_REGISTRY
+    move-result-object $registryRegister
+    invoke-static { $defaultInstanceRegister, $bytesRegister, $registryRegister }, ${parseByteArrayWithRegistryMethodRef.get()!!}
+    move-result-object $resultRegister
+"""
+
+/**
+ * Implements [methodName] of [interfaceName] in the class of the matched command resolver method.
+ * It parses the command from the bytes of its parameter, and resolves the command with a new empty map.
+ */
+internal fun Fingerprint.addSerializedCommandResolver(interfaceName: String, methodName: String) {
+    val resolveMethod = method
+    val commandType = resolveMethod.parameterTypes.first().toString()
+
+    classDef.addPatchInterface(
+        interfaceName,
+        methodName,
+        """
+            ${parseProtoWithRegistry(commandType, "p1", "v0", "v1", "v0")}
+            check-cast v0, $commandType
+            new-instance v1, Ljava/util/HashMap;
+            invoke-direct { v1 }, Ljava/util/HashMap;-><init>()V
+            invoke-virtual { p0, v0, v1 }, $resolveMethod
+            return-void
+        """
+    )
+}
 
 /**
  * Some classes that exist in YouTube are not merged.
@@ -37,26 +85,15 @@ internal val fixProtoLibraryPatch = patch(
     execute {
         EmptyRegistryFingerprint.let {
             it.method.apply {
-                it.classDef.methods.add(
-                    ImmutableMethod(
-                        definingClass,
-                        "getEmptyRegistry",
-                        emptyList(),
-                        "Lcom/google/protobuf/ExtensionRegistryLite;",
-                        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-                        annotations,
-                        null,
-                        MutableMethodImplementation(2),
-                    ).toMutable().apply {
-                        addInstructions(
-                            0,
-                            """
-                                new-instance v0, Lcom/google/protobuf/ExtensionRegistryLite;
-                                invoke-direct {v0}, Lcom/google/protobuf/ExtensionRegistryLite;-><init>()V
-                                return-object v0
-                            """
-                        )
-                    }
+                it.classDef.addMethod(
+                    name = "getEmptyRegistry",
+                    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+                    returnType = "Lcom/google/protobuf/ExtensionRegistryLite;",
+                    smali = """
+                        new-instance v0, Lcom/google/protobuf/ExtensionRegistryLite;
+                        invoke-direct {v0}, Lcom/google/protobuf/ExtensionRegistryLite;-><init>()V
+                        return-object v0
+                    """
                 )
             }
         }

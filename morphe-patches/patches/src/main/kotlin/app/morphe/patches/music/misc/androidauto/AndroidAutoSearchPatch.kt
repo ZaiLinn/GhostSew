@@ -7,16 +7,16 @@
 
 package app.morphe.patches.music.misc.androidauto
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.addPatchInterface
-import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.getReference
 import app.morphe.patches.music.interaction.jam.implementsType
-import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -62,7 +62,7 @@ internal fun patchSearch() {
     val responseConverterField = submitSearchMethod.instructions.mapNotNull {
         if (it.opcode == Opcode.SGET_OBJECT) it.getReference<FieldReference>() else null
     }.single()
-    // Use YTM's future-returning request method so the patch can handle completion and timeouts.
+    // Use YTM's future to read the response and cancel searches when the query changes.
     val submitSearchFutureMethod = requestSenderClass.methods.single {
         it.returnType == FUTURE && it.parameterTypes.map(CharSequence::toString) == listOf(
             submitSearchMethodReference.parameterTypes.first().toString(), responseConverterField.type, EXECUTOR, policyType,
@@ -116,16 +116,7 @@ internal fun patchSearch() {
     val responseMessageType = responseConstructor.parameterTypes.single().toString()
     val responseClass = mutableClassDefBy(responseType)
     val responseMessageField = responseClass.instanceFields.single { it.type == responseMessageType }
-    responseClass.addPatchInterface(
-        PHONE_SEARCH_RESPONSE,
-        "patch_responseBytes",
-        """
-            iget-object p0, p0, $responseMessageField
-            invoke-virtual { p0 }, $responseMessageType->toByteArray()[B
-            move-result-object p0
-            return-object p0
-        """
-    )
+    responseClass.addPatchInterface(PHONE_SEARCH_RESPONSE, "patch_getResponse", responseMessageField)
     hookMusicBrowserServiceDependency(
         clientClass.type, PHONE_SEARCH_CLIENT,
         "$SEARCH_PATCH_CLASS->setPhoneSearchClient($PHONE_SEARCH_CLIENT)V",
@@ -146,51 +137,26 @@ private fun hookSearchRequests() {
     searchRequestClass.addPatchInterface(
         SEARCH_REQUEST,
         "patch_deliverSearchResults",
-        """
-            invoke-virtual { p0, p1 }, $deliverSearchResultsMethod
-            return-void
-        """
+        deliverSearchResultsMethod
     )
-    val contentSupplierClass = mutableClassDefBy(ContentSupplierFingerprint.originalMethod.definingClass)
-    val handleSearchRequestMethod = contentSupplierClass.methods.single {
-        it.returnType == "V" && it.parameterTypes == listOf(searchRequestClass.type)
+
+    SearchRequestHandlerFingerprint.apply {
+        val (_, onlineSearch, _, offlineResult) = instructionMatches
+        val future = offlineResult.getInstruction<OneRegisterInstruction>().registerA
+        method.addInstruction(offlineResult.index + 1,
+            "invoke-static { p1, v$future }, $SEARCH_PATCH_CLASS->onOfflineSearch($SEARCH_REQUEST$FUTURE)V")
+
+        // Existing jumps to this instruction must also run the hook before YTM sends the request.
+        method.addInstructionsAtControlFlowLabel(onlineSearch.index, """
+            invoke-static { p1 }, $SEARCH_PATCH_CLASS->handleSearch($SEARCH_REQUEST)Z
+            move-result t0
+            if-eqz t0, :native_search
+            return-void
+            :native_search
+            nop
+        """)
+        method.addInstruction(0, "invoke-static { p1 }, $SEARCH_PATCH_CLASS->onSearchRequest($SEARCH_REQUEST)V")
     }
-    val instructions = handleSearchRequestMethod.instructions.toList()
-    val callerContextReadIndex = instructions.indexOfFirst { instruction ->
-        instruction.opcode == Opcode.IGET_OBJECT &&
-                instruction.getReference<FieldReference>()?.let {
-                    it.definingClass == searchRequestClass.type && it.type != "Ljava/lang/String;"
-                } == true
-    }
-    // Insert after YTM's caller check and before it reads the next field to build the network request.
-    val networkSearchStartIndex = instructions.withIndex().first { (index, instruction) ->
-        index > callerContextReadIndex && instruction.opcode == Opcode.IGET_OBJECT &&
-                instruction.getReference<FieldReference>()?.definingClass == searchRequestClass.type
-    }.index
-    // Existing jumps to this instruction must also run the hook before YTM sends the request.
-    val hookResultRegister = handleSearchRequestMethod.findFreeRegister(networkSearchStartIndex)
-    handleSearchRequestMethod.addInstructionsAtControlFlowLabel(networkSearchStartIndex, """
-        invoke-static { p1 }, $SEARCH_PATCH_CLASS->handleSearch($SEARCH_REQUEST)Z
-        move-result v$hookResultRegister
-        if-eqz v$hookResultRegister, :native_search
-        return-void
-        :native_search
-        nop
-    """)
-    // Offline Library searches can bypass the online hook entirely.
-    // Start the deadline before either path and ignore callbacks arriving after completion.
-    handleSearchRequestMethod.addInstructions(0, """
-        invoke-static { p1 }, $SEARCH_PATCH_CLASS->onSearchRequest($SEARCH_REQUEST)V
-    """)
-    val completionRegister = deliverSearchResultsMethod.findFreeRegister(0)
-    deliverSearchResultsMethod.addInstructions(0, """
-        invoke-static { p0 }, $SEARCH_PATCH_CLASS->onSearchResult($SEARCH_REQUEST)Z
-        move-result v$completionRegister
-        if-nez v$completionRegister, :deliver_results
-        return-void
-        :deliver_results
-        nop
-    """)
 }
 
 // endregion
