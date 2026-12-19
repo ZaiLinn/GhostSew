@@ -85,6 +85,12 @@ public class PlaylistPatch {
     private static final BidiMap<String, String> lastVideoIds = new DualHashBidiMap<>();
 
     /**
+     * Makes the queue edits run one at a time. Not {@link #lastVideoIds},
+     * because the edits wait for network requests and the main thread reads the video ids.
+     */
+    private static final Object queueEditLock = new Object();
+
+    /**
      * Invoked by extension.
      */
     public static void prepareDialogBuilder(Context context, String currentVideoId) {
@@ -221,7 +227,7 @@ public class PlaylistPatch {
         final boolean currentPlayNext = playNext;
         String playingVideoId = PlayerType.getCurrent().isNoneOrHidden() ? "" : VideoInformation.getVideoId();
         Utils.runOnBackgroundThread(() -> {
-            synchronized (lastVideoIds) {
+            synchronized (queueEditLock) {
                 if (currentPlaylistId.isEmpty()) {
                     Pair<String, String> playlistIds = CreatePlaylistRequest.fetchRequestIfNeeded(
                             currentVideoId, AuthUtils.getRequestHeader()).getPlaylistId();
@@ -233,7 +239,9 @@ public class PlaylistPatch {
                             if (Settings.QUEUE_RESTORE.get()) {
                                 Settings.QUEUE_PLAYLIST_ID.save(createdPlaylistId);
                             }
-                            lastVideoIds.putIfAbsent(currentVideoId, setVideoId);
+                            synchronized (lastVideoIds) {
+                                lastVideoIds.putIfAbsent(currentVideoId, setVideoId);
+                            }
                             showSnackbar(fetchSucceededCreate);
                             Logger.printDebug(() -> "Queue created, playlistId: "
                                     + createdPlaylistId + ", setVideoId: " + setVideoId);
@@ -245,13 +253,18 @@ public class PlaylistPatch {
                     }
                     showSnackbar(fetchFailedCreate);
                 } else {
-                    String setVideoId = lastVideoIds.get(currentVideoId);
+                    String setVideoId;
+                    synchronized (lastVideoIds) {
+                        setVideoId = lastVideoIds.get(currentVideoId);
+                    }
                     String fetchedSetVideoId = EditPlaylistRequest.fetchRequestIfNeeded(currentVideoId,
                             currentPlaylistId, setVideoId, AuthUtils.getRequestHeader()).getResult();
                     Logger.printDebug(() -> "fetchedSetVideoId: " + fetchedSetVideoId);
                     if (remove) {
                         if ("".equals(fetchedSetVideoId)) {
-                            lastVideoIds.remove(currentVideoId, setVideoId);
+                            synchronized (lastVideoIds) {
+                                lastVideoIds.remove(currentVideoId, setVideoId);
+                            }
                             showSnackbar(fetchSucceededRemove);
                             if (openPlaylist) {
                                 openQueue(context, currentVideoId, openVideo, reload);
@@ -274,13 +287,16 @@ public class PlaylistPatch {
                             return;
                         }
 
-                        lastVideoIds.putIfAbsent(currentVideoId, fetchedSetVideoId);
+                        String predecessorSetVideoId;
+                        synchronized (lastVideoIds) {
+                            lastVideoIds.putIfAbsent(currentVideoId, fetchedSetVideoId);
+                            predecessorSetVideoId = playingVideoId.equals(currentVideoId)
+                                    ? null
+                                    : lastVideoIds.get(playingVideoId);
+                        }
                         Logger.printDebug(() -> "Video added, setVideoId: " + fetchedSetVideoId);
                         if (currentPlayNext) {
                             // After the playing video if it's in the queue, or else at the start of the queue.
-                            String predecessorSetVideoId = playingVideoId.equals(currentVideoId)
-                                    ? null
-                                    : lastVideoIds.get(playingVideoId);
                             EditPlaylistRequest.moveVideo(currentPlaylistId, fetchedSetVideoId,
                                     predecessorSetVideoId, AuthUtils.getRequestHeader());
                         }
