@@ -52,6 +52,10 @@ import io.github.nexalloy.morphe.music.video.loudness.SmartLoudnessControl
 import io.github.nexalloy.morphe.music.misc.musiclinks.OpenMusicLinks
 import io.github.nexalloy.morphe.music.interaction.scrobbling.scrobblingPatch
 import io.github.nexalloy.morphe.music.interaction.casting.castingPatch
+import io.github.nexalloy.morphe.music.video.speed.playbackSpeedPatch
+import io.github.nexalloy.morphe.music.video.quality.rememberVideoQualityPatch
+import io.github.nexalloy.morphe.music.interaction.playlisttracktap.playlistTrackTapPatch
+import io.github.nexalloy.morphe.music.interaction.remember.shufflestate.albumShufflePatch
 
 val YTMusicPatches = arrayOf(
     ExtensionResourceHook,
@@ -108,6 +112,11 @@ val YTMusicPatches = arrayOf(
     // wave5: ytm-scrobble-cast
     scrobblingPatch,
     castingPatch,
+    // wave6: ytm-playback
+    playbackSpeedPatch,
+    rememberVideoQualityPatch,
+    playlistTrackTapPatch,
+    albumShufflePatch,
     // All patches must add their preferences before SettingsHook closes the screens.
     SettingsHook
 )

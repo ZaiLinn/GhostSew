@@ -165,6 +165,13 @@ object PreferenceScreen : BasePreferenceScreen(rootScreenLayout = "@layout/morph
         iconBold = "@drawable/morphe_settings_screen_05_player_bold",
         group = PLAYBACK,
     )
+    val VIDEO = Screen(
+        key = "morphe_settings_music_screen_10_video",
+        summaryKey = null,
+        icon = "@drawable/morphe_settings_screen_12_video",
+        iconBold = "@drawable/morphe_settings_screen_12_video_bold",
+        group = PLAYBACK,
+    )
     val GENERAL = Screen(
         key = "morphe_settings_music_screen_03_general",
         summaryKey = null,
