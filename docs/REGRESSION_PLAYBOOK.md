@@ -1,0 +1,72 @@
+# Regression & Upgrade Playbook
+
+Detailed per-host upgrade lessons, regression investigation procedures, and shared infrastructure checks distilled from past NexAlloy incidents. Read the matching section before modifying the corresponding subsystem.
+
+## Investigating a Reported Regression
+
+1. **Start where the user saw the problem.** Record the host and module versions, menu path, current value, and reproduction steps. Distinguish NexAlloy module toggles from Morphe settings inside the host. If the user identifies a setting, test that hypothesis first. Treat simultaneous symptoms separately until evidence links them (a PoToken toast alone does not explain a silent audio track).
+2. **Collect evidence before changing state.** For silent playback, correlate the host PID, media session, active AudioTrack, output route, and stream mute state using `adb shell dumpsys media_session` and `adb shell dumpsys audio`. A playing session with `mutedState:clientVolume` points to app-side volume. Check Player settings and the final volume write; a fade-in log reaching 1.0 only describes that stage of the pipeline.
+3. **Isolate one variable.** Prefer the host UI so preference listeners run. Keep the track, route, and system volume fixed. Compare the original state, one changed setting, and the restored state. Restart the host for startup-only settings. Warn before a test may restore sound. Avoid unrelated changes to playback, queues, or preferences.
+4. **Leave the device in a known state.** Restore temporary changes and verify them by reading back the setting. If ADB disconnects, report the last confirmed state and any outstanding changes. Keep visitor IDs, tokens, private settings, and account details out of logs shared with the user.
+5. **Separate mitigation from recovery.** For missing PoTokens, record the failing stage and sanitized error category. Test that retries are bounded, cached successes remain usable, a later request can recover, and unrelated exceptions remain visible. Suppressing the toast or adding a delay establishes only a mitigation.
+
+## Instagram and Facebook Version Upgrades
+
+### Establish What Changed
+
+- Verify the package, version name, and code in the supplied base APK. Keep each version under `app/binaries/` and inspect splits if a target is missing. Test the previous and new APKs independently. Keep Instagram and Facebook evidence separate even when features share a name.
+- Inventory every registered patch, including disabled defaults, dependencies, and shared readers under `revanced/meta/`. Compare settings keys, defaults, and version gates on both releases and an unknown version. Extending `supportedVersions` only makes a patch selectable.
+- Trace each changed target from its caller to the value consumed by the host. Check receiver, argument order, return and field types, null behavior, model keys, and resource names. Prefer stable strings, `resources.getIdentifier(...)` (including Redex split types like `drawable.3`), and structural signatures. Isolate unavoidable version-specific bindings and test them against each APK (Facebook 588's download icon ID `0x7f1a02ef` selected a close icon on 591).
+
+### Test Beyond Fingerprint Matches
+
+- Exercise the production reflection checks and field reads with representative objects. Instagram 459 replaced 457's typed `Media.A3C()` with `Bu7(int): Object` keyed by the hash of `image_versions2`; a leftover zero-argument check broke both full-resolution photos and Story downloads. Test every consumer of a changed binding, including missing values and the original host fallback.
+- Test interacting toggles separately and together. Count registrations on each actual method. On Instagram 459 two filters each registered 36 outer callbacks, exceeding the observed LSPosed limit of 64; use one outer scope per filter with distinct inner methods. Verify local seen-state recording still runs when history upload is blocked.
+- Check the action behind each menu item. On Facebook, Reels and Story use different listener slots, attachment lists require `getTreeList`, and the player manager exposes the current player indirectly. Verify the selected media, click handler, duplicate prevention, and preservation of existing host actions.
+- Audit ads by surface and by path, including cached feeds, direct insertions, paginated results, and asynchronous requests. Follow changed match counts into callers. Facebook 591 moved a video ad request into a worker and inlined a second Story parser. Preserve shared metadata builders, completion callbacks, and `Future` return contracts. Test that ordinary content survives. Record unverified placements separately.
+
+### Check Startup Cost and Report Evidence
+
+- Compare per-query timings in `scanFingerprintBaselines.json` on the same APKs before and after changes. Narrow searches to classes identified by strings and batch related lookups. Verify descriptor sets and counts before accepting a speedup. Offline query totals exclude parts of startup and cannot establish device launch time.
+- Run the relevant Instagram, shared Meta, or Facebook tests, `PatchVersionTest`, and the per-app baseline check. With a device, inspect LSPosed and host logs by process after a fresh scan and a cached restart, then exercise the affected features. Group repeated toasts by patch and stack trace.
+
+## YouTube and YouTube Music Regression Checks
+
+### Hook Semantics
+
+- Trace each changed setting from the visible label through its stored key, default, availability, reader, hook, and final host behavior. Check the sibling host for the same assumption, but verify each APK independently. Compare the original patch's injection point with the runtime hook; DEX registers, receiver objects, and zero-based hook arguments can refer to different values.
+- Inspect the caller, parameter types, units, null branch, and downstream consumer. In Music 9.46.51, zeroing `args[2]` muted playback. In YouTube 21.45.82 and 21.49.128, applying `zeroOf` to the configuration object at `args[1]` had no effect. All three versions return unnormalized volume when track metadata at `args[0]` is null — recheck this branch on upgrades. If the signature or behavior is unknown, preserve host behavior and report the unsupported path.
+- Test enabled and disabled states, including mute, partial and full volume, track changes, and Music crossfades. `MusicNormalizationTest` and `YouTubeNormalizationTest` check argument preservation; confirm actual playback separately.
+
+### Settings Ownership and Ordering
+
+- The merged resource build keeps the first definition of a name. Give differing labels and arrays host-specific resource names while preserving stored preference keys. Check titles, summaries, export notifications, and label/value order in both hosts. Test fresh defaults, retained values, and removed values after upgrade. Music Start page offers Default, Home, and Library; preserve YouTube's own choices.
+- The executor runs a dependency once, potentially before its registry position. YouTube's `PreferenceScreen.close()` snapshots the screens; keep it in `finalizeYouTubeSettings` at the end of `YouTubePatches`. Check a late setting with an early dependent enabled and disabled (`YouTubeSettingsTest` checks registry order only).
+- Register a shared control once through its common dependency. Test each parent alone and both together. Preserve deliberate sharing such as the SponsorBlock and DeArrow private user ID. For apparently unused settings, check dynamic lookup, custom preferences, and version gates before removing an entry.
+- Search all writers of a feature flag before registering an override and check whether their version ranges overlap. Related-video flags `45614162` and `45661108` need both the filter and action-bar rules. Test neither, either, and both enabled, both registration orders, and both original flag values. Preserve deliberate precedence for other flags.
+
+### Preference Audit
+
+- Run `python3 tools/check_music_preferences.py --app youtube --variant Release` and `--app music --variant Release` after resource generation finishes. The script scans literal declarations and generated XML; inspect helper-created entries, dynamic speed/caption lists, and packaged resources separately. Verify that a selection survives restart and changes behavior.
+- Compare expected queries with the actual scan by package and version. Same-package tests can hide application classes in a separate JAR. Include direct queries outside `Fingerprints.kt` and packages without that file. Investigate missing checks before updating snapshots.
+
+## Shared Hook Resolution and Cache Regression Checks
+
+In 2.1.125, restricting method lookup to the class named in the DEX reference broke multiple YouTube patches through a shared dependency. YouTube's `RecyclerView.setPadding` and YouTube Music's `FrameLayout.findViewById` both resolve to methods declared on `View`; fingerprint baselines stayed green because discovery succeeded before reflection failed.
+
+- Preserve superclass lookup for methods and fields in `HookTargets.kt`. Check the nearest declaration against the exact parameter and return or field types. Reject private ancestor members. Resolve constructors only on the referenced class.
+- Use `Fingerprint.persistentKey` for on-demand queries. Only singleton queries can rely on class name alone. Include every variable input in `ParameterizedFingerprintKey.cacheArgument` or bypass persistent caching (Reddit's `getOver18`, `getSearchIncludeOver18`, and two settings queries previously shared one cache entry).
+- When changing shared resolution or caching, run `HookTargetsTest`, `FingerprintCacheKeyTest`, and `RedditNewFingerprintsTest` alongside `:app:checkFingerprintBaselines`. Exercise DEX-to-reflection lookup on fresh and cached descriptors, including inherited methods and invalid signatures, and verify parameterized queries resolve correctly in reverse order.
+- When changing persisted query identities, bump `FINGERPRINT_CACHE_SCHEMA` in `morphe/FingerprintCacheKey.kt` and keep shared resolver inputs in the code stamp calculation in `app/build.gradle.kts`.
+
+## Host-Specific Notes
+
+### Twitch 32.2.0
+
+- `TwitchHermesSupport` patches `index.android.bundle` at process startup using offsets in `TwitchHermesEdits.kt` (regenerated via `tools/generate_twitch_hermes_edits.py`). Recheck the Hermes bundle identity and original bytes before changing offsets.
+- Incoming IRC frames (`PRIVMSG`, `CLEARMSG`, `CLEARCHAT`, `ROOMSTATE`) are hooked via the `twitchWebSocketTextMessage` DexKit fingerprint.
+- Keep the third-party picker coordinated with the native chat tray. Exact typed matches render inline without appending a space. The chat animation limit applies only to message rows.
+
+### Wikipedia 50625
+
+- `HighResolutionImages` upgrades `200px`–`1919px` Wikimedia thumbnails to the standard `1920px` step via `coil3.network.NetworkFetcher.<init>` (native views and gallery) and `OkHttpWebViewClient.request` (inline article WebView), each guarded in its own `runCatching` block.
