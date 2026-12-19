@@ -4,6 +4,7 @@ import app.morphe.extension.reddit.patches.VideoPipPatch
 import app.morphe.extension.reddit.patches.VideoPlaybackSpeedPatch
 import app.morphe.extension.reddit.utils.PostMedia
 import io.github.nexalloy.ApkContext
+import io.github.nexalloy.morphe.reddit.layout.playbackspeed.PlaybackSpeedBranches
 import io.github.nexalloy.morphe.reddit.layout.playbackspeed.VideoPlaybackSpeedParserFingerprint
 import io.github.nexalloy.morphe.reddit.layout.playbackspeed.videoPlaybackSpeedGetEntriesMethod
 import io.github.nexalloy.morphe.reddit.layout.videopip.ChromeStateModificationToStringFingerprint
@@ -51,6 +52,25 @@ import kotlin.test.assertTrue
 
 class RedditVideoAndDownloadsPatchesTest {
     private fun redditApk(): File = File("binaries/com.reddit.frontpage_2026.39.1.apk")
+
+    @Test
+    fun `nested speed and unrelated parser branches cannot override each other`() {
+        val branches = PlaybackSpeedBranches()
+        branches.markSpeedVariant()
+        branches.enter()
+        branches.enter()
+        branches.markSpeedVariant()
+        assertTrue(branches.exit())
+        assertFalse(branches.exit())
+
+        branches.enter()
+        branches.markSpeedVariant()
+        branches.enter()
+        assertFalse(branches.exit())
+        assertTrue(branches.exit())
+        branches.enter()
+        assertFalse(branches.exit())
+    }
 
     @Test
     fun `video and gallery download patches are registered and preserve existing download keys`() {
