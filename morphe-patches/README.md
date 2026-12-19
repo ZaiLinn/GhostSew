@@ -35,7 +35,7 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> Upstream release reference **[v2.5.0](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.5.0)**. The list below describes the bundled source snapshot (266 patches).
+> Upstream release reference **[v2.7.0](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.7.0)**. The list below describes the bundled source snapshot (266 patches).
 <details>
 <summary>📦 YouTube Music&nbsp;&nbsp;•&nbsp;&nbsp;63 patches</summary>
 <br>
