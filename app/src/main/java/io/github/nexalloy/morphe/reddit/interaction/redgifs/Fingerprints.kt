@@ -7,7 +7,6 @@
 
 package io.github.nexalloy.morphe.reddit.interaction.redgifs
 
-import io.github.nexalloy.RequireAppVersion
 import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.StrictQuery
 import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
@@ -25,7 +24,6 @@ internal const val DOMAIN_VIDEO_URLS_CLASS = "Lcom/reddit/domain/model/VideoUrls
 /**
  * Feed post header.
  */
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object MetadataCellToStringFingerprint : Fingerprint(
     name = "toString",
@@ -50,7 +48,6 @@ internal object MetadataCellToStringFingerprint : Fingerprint(
     )
 )
 
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object MetadataCellConstructorFingerprint : Fingerprint(
     classFingerprint = MetadataCellToStringFingerprint,
@@ -58,7 +55,6 @@ internal object MetadataCellConstructorFingerprint : Fingerprint(
     returnType = "V"
 )
 
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object VideoElementToStringFingerprint : Fingerprint(
     name = "toString",
@@ -85,7 +81,6 @@ internal object VideoElementToStringFingerprint : Fingerprint(
 /**
  * Feed video.
  */
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object VideoElementConstructorFingerprint : Fingerprint(
     classFingerprint = VideoElementToStringFingerprint,
@@ -99,7 +94,6 @@ internal object VideoElementConstructorFingerprint : Fingerprint(
     )
 )
 
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object VideoUrlsToStringFingerprint : Fingerprint(
     name = "toString",
@@ -113,7 +107,6 @@ internal object VideoUrlsToStringFingerprint : Fingerprint(
 /**
  * Video player urls. The first parameter is the default url.
  */
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object VideoUrlsConstructorFingerprint : Fingerprint(
     classFingerprint = VideoUrlsToStringFingerprint,
@@ -124,7 +117,6 @@ internal object VideoUrlsConstructorFingerprint : Fingerprint(
 /**
  * Video urls of feed videos.
  */
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object DomainVideoUrlsConstructorFingerprint : Fingerprint(
     definingClass = DOMAIN_VIDEO_URLS_CLASS,
@@ -138,7 +130,6 @@ internal object DomainVideoUrlsConstructorFingerprint : Fingerprint(
     )
 )
 
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object DataSpecToStringFingerprint : Fingerprint(
     name = "toString",
@@ -151,7 +142,6 @@ internal object DataSpecToStringFingerprint : Fingerprint(
 /**
  * Media3 DataSpec, created for every url the video player loads.
  */
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object DataSpecConstructorFingerprint : Fingerprint(
     classFingerprint = DataSpecToStringFingerprint,
@@ -173,7 +163,6 @@ internal object DataSpecConstructorFingerprint : Fingerprint(
 /**
  * Video download, which is enqueued with the download manager.
  */
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object DownloadVideoFingerprint : Fingerprint(
     returnType = "V",
@@ -187,7 +176,6 @@ internal object DownloadVideoFingerprint : Fingerprint(
     )
 )
 
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object RedgifsLinkConstructorFingerprint : Fingerprint(
     definingClass = "Lcom/reddit/domain/model/Link;",

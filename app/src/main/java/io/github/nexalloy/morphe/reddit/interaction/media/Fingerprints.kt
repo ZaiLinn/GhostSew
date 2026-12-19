@@ -27,7 +27,6 @@ import io.github.nexalloy.morphe.Opcode
 /**
  * Composable of the media viewer (full bleed player) caption, user info and action bar.
  */
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object MediaViewerChromeFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
@@ -40,7 +39,6 @@ internal object MediaViewerChromeFingerprint : Fingerprint(
 /**
  * toString of the media viewer chrome state, which logs whether the overlay is visible.
  */
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object FullBleedChromeStateToStringFingerprint : Fingerprint(
     name = "toString",
@@ -113,7 +111,6 @@ internal val activeMediaViewerChromeState = findMethodDirect {
 /**
  * Creates the media viewer chrome state of a post, when it is shown in the media viewer.
  */
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object CreateFullBleedChromeStateFingerprint : Fingerprint(
     returnType = { FullBleedChromeStateToStringFingerprint().declaredClass!!.descriptor },
@@ -127,7 +124,6 @@ internal object CreateFullBleedChromeStateFingerprint : Fingerprint(
  * Page of the media viewer pager. Pages are padded for the navigation bar at the bottom,
  * and for the status bar at the top, except images and videos.
  */
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object MediaViewerPageFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
@@ -180,9 +176,9 @@ internal val mediaViewerBackgroundCallFilter = methodCall(
  * Bottom sheet menu host around the media viewer pager, with the theme background color.
  * It covers the page area between the system bars.
  */
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object MediaViewerBottomSheetMenuFingerprint : Fingerprint(
+    // Obfuscated composables class: without it the query matches unrelated methods.
     definingClass = "Lcom/reddit/fullbleedplayer/ui/composables/a;",
     returnType = "V",
     filters = listOf(
@@ -194,9 +190,9 @@ internal object MediaViewerBottomSheetMenuFingerprint : Fingerprint(
 /**
  * Top fade of a media viewer page, a gradient from the theme background color. Since 2026.26.0.
  */
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object MediaViewerTopGradientFingerprint : Fingerprint(
+    // Obfuscated composables class: without it the query matches more than one method.
     definingClass = "Lcom/reddit/fullbleedplayer/ui/composables/a;",
     returnType = "V",
     filters = listOf(
@@ -212,7 +208,6 @@ internal object MediaViewerTopGradientFingerprint : Fingerprint(
  * Video player shared by the feed and the media viewer.
  * Its background is black, or the theme background color with some experiments since 2026.20.0.
  */
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object VideoPlayerBackgroundFingerprint : Fingerprint(
     returnType = "V",
@@ -233,7 +228,6 @@ internal object VideoPlayerBackgroundFingerprint : Fingerprint(
 /**
  * Static initializer of the Android composition locals, which creates LocalContext.
  */
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object LocalContextFingerprint : Fingerprint(
     definingClass = "Landroidx/compose/ui/platform/AndroidCompositionLocals_androidKt;",
@@ -264,7 +258,6 @@ internal val mediaViewerFadeAlphaLegacyFilter = methodCall(
  * Lazy value of whether the media viewer chains posts vertically (swipe up for the next post),
  * instead of horizontally.
  */
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object VerticalChainingFingerprint : Fingerprint(
     name = "invoke",
@@ -294,7 +287,6 @@ private fun recommendedPostsRequestFilters(endpointClass: String) = listOf(
 /**
  * RemoteGqlLinkDataSource.getRecommendedMedia, which loads the posts of the media viewer.
  */
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object RecommendedMediaRequestFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
@@ -304,7 +296,6 @@ internal object RecommendedMediaRequestFingerprint : Fingerprint(
 /**
  * RemoteGqlLinkDataSource.getRecommendedVideos, which loads the posts of the video viewer.
  */
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object RecommendedVideosRequestFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
@@ -374,15 +365,12 @@ internal val videoPlayerBackgroundCall = findMethodDirect {
     VideoPlayerBackgroundFingerprint.instructionMatches.last().instruction.methodRef!!
 }
 
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object JoinConversationControlsFingerprint : Fingerprint(
-    definingClass = "Lcom/reddit/fullbleedplayer/ui/composables/a;",
     returnType = "V",
     strings = listOf("joinConversationScrubAlpha"),
 )
 
-@RequireAppVersion(minVersion = "2026.39.1", maxVersion = "2026.39.1")
 @StrictQuery
 internal object JoinConversationLayoutFingerprint : Fingerprint(
     name = "invoke",
