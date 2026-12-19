@@ -22,6 +22,14 @@ python3 tools/check_test_skips.py
 ./gradlew :app:checkFingerprintBaselines
 ./gradlew :app:checkFingerprintBaselines -Pnexalloy.fingerprintApps=youtube,music,reddit
 
+# Fast new-APK triage, targeted old-vs-new DEX/resource diff, and on-device verification
+python3 tools/triage_apk.py app/binaries/<App_Version.apks>
+python3 tools/diff_apk_targets.py app/binaries/<pkg_old.apk> app/binaries/<pkg_new.apk> --class <Cls> --string <anchor> --resource <name_or_0xid>
+python3 tools/verify_device.py <app_alias_or_package> --warm-restart
+
+# Filtered reflection audit for a single host
+./gradlew :app:testDebugUnitTest --tests io.github.nexalloy.ReflectionNameAuditTest -Pnexalloy.reflectionAuditApps=wikipedia
+
 # Check merged preferences after building the corresponding variant
 python3 tools/check_music_preferences.py --app youtube --variant Release
 python3 tools/check_music_preferences.py --app music --variant Release

@@ -166,6 +166,25 @@ Host APKs are never committed (`app/binaries/.gitignore` ignores `*.apk`, root `
 ### Comparing host releases
 
 Store both base APKs under their package names with an underscore before the version.
+For a fast upgrade loop on a newly supplied `.apk` / `.apks` / `.apkm`, start with `tools/triage_apk.py`:
+
+```sh
+# Stage base.apk, inspect supportedVersions gates, and run baselines + reflection audit + app tests
+python3 tools/triage_apk.py app/binaries/<App_Version.apks>
+
+# Compare broken classes, string anchors, or resource IDs between previous and new APKs
+python3 tools/diff_apk_targets.py app/binaries/<pkg_old.apk> app/binaries/<pkg_new.apk> --class <ClassName> --string <anchor> --resource <name_or_0xid>
+
+# Install newest exact dist/ APK, force-stop/relaunch host, and collect sanitized logcat + LSPosed logs
+python3 tools/verify_device.py <app_alias_or_package> --warm-restart
+```
+
+To run only the reflection audit for a single host (optionally pinned to a specific APK filename in `app/binaries/`):
+
+```sh
+./gradlew --offline :app:testDebugUnitTest --tests io.github.nexalloy.ReflectionNameAuditTest -Pnexalloy.reflectionAuditApps=wikipedia -Pnexalloy.reflectionAuditApk=org.wikipedia_50625-r-2026-12-14.apk
+```
+
 Select one or more targets for the extended scan.
 
 ```sh
