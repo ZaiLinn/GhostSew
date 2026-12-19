@@ -7,6 +7,7 @@ package io.github.nexalloy.revanced.instagram
 import app.morphe.extension.shared.Logger
 import de.robv.android.xposed.XC_MethodHook.MethodHookParam
 import io.github.libxposed.api.XposedInterface
+import io.github.nexalloy.ScopedHook
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.AccessFlags
 import io.github.nexalloy.morphe.accessFlags
@@ -14,9 +15,22 @@ import io.github.nexalloy.morphe.findMethodDirect
 import io.github.nexalloy.morphe.findMethodListDirect
 import io.github.nexalloy.morphe.strings
 import io.github.nexalloy.patch
-import io.github.nexalloy.scopedHook
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
+
+// Both filters share 36 fetchers on 459. Registering an outer callback per fetcher
+// exceeds LSPosed's limit of 64 registrations on the same method.
+internal fun Method.hookReelsPages(fetchers: List<Method>, filter: (List<*>?, String?) -> List<*>?) {
+    val scope = ScopedHook()
+    for (fetcher in fetchers.distinct()) {
+        scope.hookInnerMethod(fetcher, after = { inner ->
+            val module = SeenReelsStore.moduleOf(outerParam.thisObject)
+            val filtered = filter(inner.result as? List<*>, module)
+            if (filtered != null) inner.result = filtered
+        })
+    }
+    hookMethod(scope)
+}
 
 /**
  * Leaves reels you've already watched out of the Reels tab when Instagram shows them again. Reels
@@ -82,15 +96,7 @@ val InstagramHideSeenReels = patch(
             if (fetchers.isEmpty()) {
                 Logger.printException { "NexAlloy IG seen reels: no page fetchers found, pages not filtered" }
             } else {
-                for (fetcher in fetchers) {
-                    callback.hookMethod(scopedHook(fetcher) {
-                        after { inner ->
-                            val module = SeenReelsStore.moduleOf(outerParam.thisObject)
-                            val filtered = SeenReelsStore.page(inner.result as? List<*>, module)
-                            if (filtered != null) inner.result = filtered
-                        }
-                    })
-                }
+                callback.hookReelsPages(fetchers, SeenReelsStore::page)
                 Logger.printInfo { "NexAlloy IG seen reels: filtering ${fetchers.size} page fetchers" }
             }
         }

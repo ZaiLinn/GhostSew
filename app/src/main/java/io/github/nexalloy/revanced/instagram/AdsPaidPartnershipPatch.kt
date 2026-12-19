@@ -12,12 +12,10 @@
 package io.github.nexalloy.revanced.instagram
 
 import app.morphe.extension.shared.Logger
-import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.findMethodDirect
 import io.github.nexalloy.morphe.findMethodListDirect
 import io.github.nexalloy.morphe.strings
 import io.github.nexalloy.patch
-import io.github.nexalloy.scopedHook
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
@@ -91,21 +89,7 @@ val InstagramHidePaidPartnershipReels = patch(
         return@patch
     }
 
-    for (fetcher in fetchers) {
-        callback.hookMethod(
-            scopedHook(fetcher) {
-                after { inner ->
-                    try {
-                        val module = SeenReelsStore.moduleOf(outerParam.thisObject)
-                        val filtered = PartnershipReels.page(inner.result as? List<*>, module)
-                        if (filtered != null) inner.result = filtered
-                    } catch (e: Exception) {
-                        Logger.printException({ "NexAlloy IG partnership reels: filtering a page failed" }, e)
-                    }
-                }
-            },
-        )
-    }
+    callback.hookReelsPages(fetchers, PartnershipReels::page)
     Logger.printInfo { "NexAlloy IG partnership reels: filtering ${fetchers.size} page fetcher(s)" }
 }
 
