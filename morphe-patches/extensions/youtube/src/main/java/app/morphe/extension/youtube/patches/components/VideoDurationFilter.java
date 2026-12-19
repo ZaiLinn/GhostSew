@@ -42,6 +42,16 @@ public final class VideoDurationFilter extends BufferPhraseFilter {
      */
     private static final int MAX_DURATION_PARTS = 3;
 
+    // Skip buffer serialization when the range filter is inactive.
+    @Override
+    protected boolean acceptsMatch(String identifier, CharSequence path, StringFilterGroup group,
+                                   FilterContentType type, int index) {
+        if (group == startsWithFilter && index != 0) return false;
+        return (Settings.HIDE_VIDEOS_BY_DURATION_MINIMUM.get() > 0 || Settings.HIDE_VIDEOS_BY_DURATION_MAXIMUM.get() > 0)
+                && (Settings.HIDE_VIDEOS_BY_DURATION_HOME.get() || Settings.HIDE_VIDEOS_BY_DURATION_SEARCH.get()
+                || Settings.HIDE_VIDEOS_BY_DURATION_SUBSCRIPTIONS.get());
+    }
+
     @Override
     protected void reparseIfNeeded() {
         // Nothing to parse. The settings are read for each video.

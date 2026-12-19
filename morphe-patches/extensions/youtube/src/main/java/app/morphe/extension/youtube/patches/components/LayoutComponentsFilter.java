@@ -869,16 +869,14 @@ public final class LayoutComponentsFilter extends Filter {
     }
 
     private static boolean isCommunityPostHidden(ContextInterface contextInterface) {
-        if (!Settings.HIDE_COMMUNITY_POSTS_HOME.get() && !Settings.HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS.get()
-                && !Settings.HIDE_COMMUNITY_POSTS_CHANNEL.get() && !Settings.HIDE_COMMUNITY_POSTS_SEARCH.get()) {
-            return false;
-        }
         if (isCommunityPostPage() || !(contextInterface.isHomeFeedOrRelatedVideo()
                 || contextInterface.isSubscriptionOrLibrary())) return false;
 
         if (PlayerType.getCurrent().isMaximizedOrFullscreen()) return Settings.HIDE_COMMUNITY_POSTS_HOME.get();
-        if (NavigationBar.isSearchBarActive()) return Settings.HIDE_COMMUNITY_POSTS_SEARCH.get();
-        if (browseId.startsWith("UC")) return Settings.HIDE_COMMUNITY_POSTS_CHANNEL.get();
+        String page = browseId;
+        if (page.startsWith("UC") && page.length() == 24) return Settings.HIDE_COMMUNITY_POSTS_CHANNEL.get();
+        if (page.isEmpty() && NavigationBar.isSearchBarActive()) return Settings.HIDE_COMMUNITY_POSTS_SEARCH.get();
+        if (page.equals("FEsubscriptions")) return Settings.HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS.get();
         NavigationButton tab = NavigationButton.getSelectedNavigationButton(contextInterface);
         if (tab == NavigationButton.SUBSCRIPTIONS) return Settings.HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS.get();
         return (tab == null || tab == NavigationButton.HOME) && Settings.HIDE_COMMUNITY_POSTS_HOME.get();
@@ -887,6 +885,11 @@ public final class LayoutComponentsFilter extends Filter {
     @Override
     protected boolean acceptsMatch(ContextInterface context, String identifier, CharSequence path, StringFilterGroup group,
                                    FilterContentType type, int index) {
+        if ((group == communityPosts || group == communityPostsNew)
+                && !Settings.HIDE_COMMUNITY_POSTS_HOME.get() && !Settings.HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS.get()
+                && !Settings.HIDE_COMMUNITY_POSTS_CHANNEL.get() && !Settings.HIDE_COMMUNITY_POSTS_SEARCH.get()) {
+            return false;
+        }
         if (group == linearLayout || group == chipBar) return index == 0;
         // Only the root contains the full shelf or video. Nested components can
         // include unrelated badge icons from the shared icon table.

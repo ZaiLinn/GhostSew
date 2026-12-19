@@ -60,6 +60,16 @@ public final class ViewCountFilter extends BufferPhraseFilter {
         }
     }
 
+    // Skip buffer serialization when the range filter is inactive.
+    @Override
+    protected boolean acceptsMatch(String identifier, CharSequence path, StringFilterGroup group,
+                                   FilterContentType type, int index) {
+        if (group == startsWithFilter && index != 0) return false;
+        return (Settings.HIDE_VIDEOS_BY_VIEWS_MINIMUM.get() > 0 || Settings.HIDE_VIDEOS_BY_VIEWS_MAXIMUM.get() > 0)
+                && (Settings.HIDE_VIDEOS_BY_VIEWS_HOME.get() || Settings.HIDE_VIDEOS_BY_VIEWS_SEARCH.get()
+                || Settings.HIDE_VIDEOS_BY_VIEWS_SUBSCRIPTIONS.get());
+    }
+
     @Override
     protected void reparseIfNeeded() {
         // Nothing to parse. The settings are read for each video.
