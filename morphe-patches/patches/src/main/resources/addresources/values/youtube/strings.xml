@@ -2538,4 +2538,6 @@ Refresh or reopen the page after changing the filter"</string>
     <!-- interaction.doubletap.doubleTapLengthPatch -->
     <string name="morphe_double_tap_length_title">Double tap to seek</string>
     <string name="morphe_double_tap_length_summary">Select the number of seconds skipped when double tapping the player.</string>
+    <string name="morphe_disable_post_history_title">Disable post history</string>
+    <string name="morphe_disable_post_history_summary">Community posts you open or scroll past are not added to your YouTube history</string>
 </resources>

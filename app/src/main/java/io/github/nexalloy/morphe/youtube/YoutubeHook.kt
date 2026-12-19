@@ -55,6 +55,8 @@ import io.github.nexalloy.morphe.youtube.layout.thumbnails.BypassImageRegionRest
 import io.github.nexalloy.morphe.youtube.misc.backgroundplayback.BackgroundPlayback
 import io.github.nexalloy.morphe.youtube.misc.debugging.EnableDebugging
 import io.github.nexalloy.morphe.youtube.misc.privacy.SanitizeSharingLinks
+import io.github.nexalloy.morphe.youtube.misc.privacy.DisablePostHistory
+import io.github.nexalloy.morphe.youtube.layout.feedviews.feedViewCountPatch
 import io.github.nexalloy.morphe.youtube.misc.settings.SettingsHook
 import io.github.nexalloy.morphe.youtube.misc.settings.finalizeYouTubeSettings
 import io.github.nexalloy.morphe.youtube.misc.whitelist.channelWhitelistPatch
@@ -330,6 +332,8 @@ val YouTubePatches = arrayOf(
     LoopVideoButtonPatch,
     LoopVideoPatch,
     MuteVideoButtonPatch,
+    DisablePostHistory,
+    feedViewCountPatch,
     SettingsHook,
     FeatureOverride,
     finalizeYouTubeSettings,
