@@ -159,30 +159,34 @@ val scrobblingPatch = patch(
 
     // region Capture like clicks through the shared like/dislike endpoint parser.
 
-    val endpointField = ::endpointServiceNameField.field
-    val videoIdField = ::voteVideoIdField.field
-    val targetField = ::voteTargetField.field
-    val presenceField = ::votePayloadPresenceField.field
+    installOptionalCapability("scrobbling like hook") {
+        val endpointField = ::endpointServiceNameField.field
+        val videoIdField = ::voteVideoIdField.field
+        val targetField = ::voteTargetField.field
+        val presenceField = ::votePayloadPresenceField.field
 
-    LikeEndpointParserFingerprint.hookMethod(scopedHook(::votePayloadUnpackMethod.method) {
-        after {
-            val payload = it.result ?: return@after
-            if (targetField.declaringClass.isInstance(payload) &&
-                presenceField.getInt(payload) and 2 != 0
-            ) {
-                outerParam.setObjectExtra("scrobbleVoteTarget", targetField.get(payload))
+        LikeEndpointParserFingerprint.hookMethod(scopedHook(::votePayloadUnpackMethod.method) {
+            after {
+                if (it.hasThrowable()) return@after
+                val payload = it.result ?: return@after
+                if (targetField.declaringClass.isInstance(payload) &&
+                    presenceField.getInt(payload) and 2 != 0
+                ) {
+                    outerParam.setObjectExtra("scrobbleVoteTarget", targetField.get(payload))
+                }
             }
-        }
-    })
+        })
 
-    LikeEndpointParserFingerprint.hookMethod {
-        after {
-            if (it.hasThrowable()) return@after
-            val target = it.getObjectExtra("scrobbleVoteTarget") ?: return@after
-            ScrobblePatch.onLikeClicked(
-                endpointField.get(it.thisObject) as String,
-                videoIdField.get(target) as String,
-            )
+        LikeEndpointParserFingerprint.hookMethod {
+            after {
+                if (it.hasThrowable()) return@after
+                val target = it.getObjectExtra("scrobbleVoteTarget") ?: return@after
+                val endpoint = runCatching { endpointField.get(it.thisObject) as? String }.getOrNull()
+                    ?: return@after
+                val videoId = runCatching { videoIdField.get(target) as? String }.getOrNull()
+                    ?: return@after
+                ScrobblePatch.onLikeClicked(endpoint, videoId)
+            }
         }
     }
 

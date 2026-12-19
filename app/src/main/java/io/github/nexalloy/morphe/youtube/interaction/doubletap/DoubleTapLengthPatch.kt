@@ -25,18 +25,22 @@ val DoubleTapLengthPatch = patch(
         ListPreference("morphe_double_tap_length"),
     )
 
+    val durationOfNanos = runCatching {
+        classLoader.loadClass("j$.time.Duration")
+            .getDeclaredMethod("ofNanos", Long::class.javaPrimitiveType)
+            .apply { isAccessible = true }
+    }.getOrNull() ?: return@patch
+
     DoubleTapInfoCtorFingerprint.constructor.hookMethod {
         before {
             val seconds = Settings.DOUBLE_TAP_LENGTH.get()
+            if (seconds <= 0) return@before
             val duration = runCatching {
-                val durationClass = classLoader.loadClass("j$.time.Duration")
-                val ofNanos = durationClass.getDeclaredMethod(
-                    "ofNanos", Long::class.javaPrimitiveType
-                )
-                ofNanos.isAccessible = true
-                ofNanos.invoke(null, seconds * 1_000_000_000L)
+                durationOfNanos.invoke(null, seconds * 1_000_000_000L)
             }.getOrNull() ?: return@before
-            it.args[3] = duration
+            if (it.args.size > 3) {
+                it.args[3] = duration
+            }
         }
     }
 }

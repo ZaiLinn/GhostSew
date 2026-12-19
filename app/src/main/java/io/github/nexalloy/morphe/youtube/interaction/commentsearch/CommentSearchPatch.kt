@@ -27,20 +27,30 @@ val commentSearchPatch = patch(
     // Comment text that is not in the element is read from the entities sent by the server.
     hookElement(CommentsSearchFilter::onElementLoaded)
 
-    val mutationBytes = ::entityMutationBytesMethod.method
-    EntityMutationPayloadFingerprint.hookMethod {
-        after {
-            val payload = it.result as? ByteArray ?: return@after
-            val bytes = mutationBytes.invoke(it.args[0]) as ByteArray
-            val entityType = CodedInputStream.newInstance(bytes).readTag() ushr 3
-            it.result = CommentsSearchFilter.onEntityLoaded(entityType, payload)
+    installOptionalCapability("comment search entity mutation") {
+        val mutationBytes = ::entityMutationBytesMethod.method
+        EntityMutationPayloadFingerprint.hookMethod {
+            after {
+                if (it.hasThrowable()) return@after
+                val payload = it.result as? ByteArray ?: return@after
+                val arg0 = it.args.firstOrNull() ?: return@after
+                val entityType = runCatching {
+                    val bytes = mutationBytes.invoke(arg0) as? ByteArray ?: return@runCatching null
+                    if (bytes.isEmpty()) return@runCatching null
+                    CodedInputStream.newInstance(bytes).readTag() ushr 3
+                }.getOrNull() ?: return@after
+                it.result = CommentsSearchFilter.onEntityLoaded(entityType, payload)
+            }
         }
     }
 
     // The comments panel reuses its header, so the search button is shown for every panel.
-    PanelSubheaderFingerprint.hookMethod {
-        after {
-            CommentsSearchFilter.onPanelHeaderSetUp(it.args[0] as? View)
+    installOptionalCapability("comment search panel header") {
+        PanelSubheaderFingerprint.hookMethod {
+            after {
+                if (it.hasThrowable()) return@after
+                CommentsSearchFilter.onPanelHeaderSetUp(it.args.firstOrNull() as? View)
+            }
         }
     }
 }

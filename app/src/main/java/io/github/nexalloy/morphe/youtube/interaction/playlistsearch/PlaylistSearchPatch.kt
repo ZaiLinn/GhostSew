@@ -56,13 +56,16 @@ val playlistSearchPatch = patch(
     // that the search filters out are measured with no height here.
     LithoViewOnMeasureFingerprint.hookMethod {
         after {
+            if (it.hasThrowable()) return@after
             val view = it.thisObject as? View ?: return@after
             if (SaveToPlaylistSearchPatch.isRowHidden(view)) {
-                val widthSpec = it.args[0] as Int
-                XposedHelpers.callMethod(
-                    view, "setMeasuredDimension",
-                    View.MeasureSpec.getSize(widthSpec), 0
-                )
+                val widthSpec = it.args.firstOrNull() as? Int ?: return@after
+                runCatching {
+                    XposedHelpers.callMethod(
+                        view, "setMeasuredDimension",
+                        View.MeasureSpec.getSize(widthSpec), 0
+                    )
+                }
             }
         }
     }

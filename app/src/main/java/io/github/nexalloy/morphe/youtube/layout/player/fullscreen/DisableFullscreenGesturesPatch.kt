@@ -50,82 +50,102 @@ val disableFullscreenGesturesPatch = patch(
 
     // 21.36+: pinch-to-zoom listener lifecycle and scale callbacks.
     if (is_21_36_or_greater) {
-        VideoZoomScaleFingerprint.hookMethod {
-            before { param ->
-                DisableFullscreenGesturesPatch.onPinchScale(param.args[0] as ScaleGestureDetector)
+        installOptionalCapability("pinch-to-zoom restore") {
+            VideoZoomScaleFingerprint.hookMethod {
+                before { param ->
+                    val detector = param.args.firstOrNull() as? ScaleGestureDetector ?: return@before
+                    DisableFullscreenGesturesPatch.onPinchScale(detector)
+                }
             }
-        }
-        VideoZoomScaleEndFingerprint.hookMethod {
-            before { param ->
-                DisableFullscreenGesturesPatch.onPinchScaleEnd(param.args[0] as ScaleGestureDetector)
+            VideoZoomScaleEndFingerprint.hookMethod {
+                before { param ->
+                    val detector = param.args.firstOrNull() as? ScaleGestureDetector ?: return@before
+                    DisableFullscreenGesturesPatch.onPinchScaleEnd(detector)
+                }
             }
-        }
 
-        ::youTubePlayerOverlaysLayoutConstructors.dexMethodList.forEach { constructor ->
-            constructor.hookMethod {
-                after { DisableFullscreenGesturesPatch.attachPlayerOverlay(it.thisObject as View) }
+            ::youTubePlayerOverlaysLayoutConstructors.dexMethodList.forEach { constructor ->
+                constructor.hookMethod {
+                    after {
+                        val view = it.thisObject as? View ?: return@after
+                        DisableFullscreenGesturesPatch.attachPlayerOverlay(view)
+                    }
+                }
             }
-        }
 
-        YouTubePlayerViewOnLayoutFingerprint.hookMethod {
-            after { DisableFullscreenGesturesPatch.onPlayerViewLayout(it.thisObject as View) }
+            YouTubePlayerViewOnLayoutFingerprint.hookMethod {
+                after {
+                    val view = it.thisObject as? View ?: return@after
+                    DisableFullscreenGesturesPatch.onPlayerViewLayout(view)
+                }
+            }
         }
     }
 
     // Zoom listener start and raw touch events.
-    VideoZoomScaleBeginFingerprint.hookMethod {
-        before { param ->
-            val detector = param.args[0] as ScaleGestureDetector
-            if (DisableFullscreenGesturesPatch.disableZoomGestureBegin(detector)) {
-                param.result = false
+    installOptionalCapability("pinch-to-zoom gesture") {
+        VideoZoomScaleBeginFingerprint.hookMethod {
+            before { param ->
+                val detector = param.args.firstOrNull() as? ScaleGestureDetector ?: return@before
+                if (DisableFullscreenGesturesPatch.disableZoomGestureBegin(detector)) {
+                    param.result = false
+                }
             }
         }
-    }
 
-    VideoZoomTouchFingerprint.hookMethod {
-        after {
-            DisableFullscreenGesturesPatch.onZoomTouchEvent(
-                it.args[0] as View,
-                it.args[1] as MotionEvent,
-            )
+        VideoZoomTouchFingerprint.hookMethod {
+            after {
+                val view = it.args.getOrNull(0) as? View ?: return@after
+                val event = it.args.getOrNull(1) as? MotionEvent ?: return@after
+                DisableFullscreenGesturesPatch.onZoomTouchEvent(view, event)
+            }
         }
     }
 
     // Shorts pinch-to-zoom flag overrides.
     if (is_21_28_or_greater) {
-        ShortsPinchToZoomFeatureFlagFingerprint.hookMethod {
-            before { param ->
-                param.result = DisableFullscreenGesturesPatch.enableShortsZoomGesture(false)
+        installOptionalCapability("shorts pinch-to-zoom flag") {
+            ShortsPinchToZoomFeatureFlagFingerprint.hookMethod {
+                before { param ->
+                    param.result = DisableFullscreenGesturesPatch.enableShortsZoomGesture(false)
+                }
             }
         }
     }
     if (is_20_51_or_greater && !is_21_30_or_greater) {
-        ShortsPinchToZoomLegacyFeatureFlagFingerprint.hookMethod {
-            before { param ->
-                param.result = DisableFullscreenGesturesPatch.enableShortsZoomGesture(false)
+        installOptionalCapability("shorts pinch-to-zoom legacy flag") {
+            ShortsPinchToZoomLegacyFeatureFlagFingerprint.hookMethod {
+                before { param ->
+                    param.result = DisableFullscreenGesturesPatch.enableShortsZoomGesture(false)
+                }
             }
         }
     }
 
     // Fullscreen drag gesture init: resolve the gesture name through the host type method and
     // cancel the gesture when the extension disables it.
-    PlayerDragGestureInitFingerprint.hookMethod {
-        before { param ->
-            val gestureCode = param.args.lastOrNull() as? Int ?: return@before
-            val gestureName = runCatching {
-                ::playerDragGestureTypeMethod.method.invoke(null, gestureCode) as? String
-            }.getOrNull() ?: return@before
-            if (DisableFullscreenGesturesPatch.disableFullscreenGestures(gestureName)) {
-                param.result = 0
+    installOptionalCapability("fullscreen drag gestures") {
+        val typeMethod = ::playerDragGestureTypeMethod.method
+        PlayerDragGestureInitFingerprint.hookMethod {
+            before { param ->
+                val gestureCode = param.args.lastOrNull() as? Int ?: return@before
+                val gestureName = runCatching {
+                    typeMethod.invoke(null, gestureCode) as? String
+                }.getOrNull() ?: return@before
+                if (DisableFullscreenGesturesPatch.disableFullscreenGestures(gestureName)) {
+                    param.result = 0
+                }
             }
         }
     }
 
     // 20.40+: broken fullscreen zoom feature flag.
     if (is_20_40_or_greater) {
-        FullscreenGestureZoomFingerprint.hookMethod {
-            before { param ->
-                param.result = DisableFullscreenGesturesPatch.disableBrokenFullscreenZoomFlag(false)
+        installOptionalCapability("fullscreen zoom flag") {
+            FullscreenGestureZoomFingerprint.hookMethod {
+                before { param ->
+                    param.result = DisableFullscreenGesturesPatch.disableBrokenFullscreenZoomFlag(false)
+                }
             }
         }
     }

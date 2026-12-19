@@ -32,7 +32,8 @@ val forceFullscreenLandscapePatch = patch(
     // the start of the player type setter.
     PlayerTypeFingerprint.hookMethod {
         before { param ->
-            ForceFullscreenLandscapePatch.onPlayerTypeChanged(param.args[0] as Enum<*>)
+            val playerType = param.args.firstOrNull() as? Enum<*> ?: return@before
+            ForceFullscreenLandscapePatch.onPlayerTypeChanged(playerType)
         }
     }
 }
