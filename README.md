@@ -25,7 +25,7 @@ If a patch is missing, check the installed app version. NexAlloy filters version
 
 | App | Package | Reference versions |
 | --- | --- | --- |
-| YouTube | `com.google.android.youtube` | 21.45.82, 21.49.128 (APK fingerprint tests) |
+| YouTube | `com.google.android.youtube` | 21.45.82 (APK fingerprint tests) |
 | YouTube Music | `com.google.android.apps.youtube.music` | 9.46.51 |
 | Reddit | `com.reddit.frontpage` | 2026.39.1 |
 | Google Photos | `com.google.android.apps.photos` | — |

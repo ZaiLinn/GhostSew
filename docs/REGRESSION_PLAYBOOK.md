@@ -35,7 +35,7 @@ Detailed per-host upgrade lessons, regression investigation procedures, and shar
 ### Hook Semantics
 
 - Trace each changed setting from the visible label through its stored key, default, availability, reader, hook, and final host behavior. Check the sibling host for the same assumption, but verify each APK independently. Compare the original patch's injection point with the runtime hook; DEX registers, receiver objects, and zero-based hook arguments can refer to different values.
-- Inspect the caller, parameter types, units, null branch, and downstream consumer. In Music 9.46.51, zeroing `args[2]` muted playback. In YouTube 21.45.82 and 21.49.128, applying `zeroOf` to the configuration object at `args[1]` had no effect. All three versions return unnormalized volume when track metadata at `args[0]` is null — recheck this branch on upgrades. If the signature or behavior is unknown, preserve host behavior and report the unsupported path.
+- Inspect the caller, parameter types, units, null branch, and downstream consumer. In Music 9.46.51, zeroing `args[2]` muted playback. In YouTube 21.45.82, applying `zeroOf` to the configuration object at `args[1]` had no effect. All three versions return unnormalized volume when track metadata at `args[0]` is null — recheck this branch on upgrades. If the signature or behavior is unknown, preserve host behavior and report the unsupported path.
 - Test enabled and disabled states, including mute, partial and full volume, track changes, and Music crossfades. `MusicNormalizationTest` and `YouTubeNormalizationTest` check argument preservation; confirm actual playback separately.
 
 ### Settings Ownership and Ordering
