@@ -14,6 +14,7 @@ import app.morphe.extension.youtube.ambientlight.AmbientLightController
 import app.morphe.extension.youtube.patches.AmbientModePatch
 import app.morphe.extension.youtube.settings.Settings
 import io.github.nexalloy.hookMethod
+import io.github.nexalloy.morphe.cacheKey
 import io.github.nexalloy.morphe.shared.layout.theme.lithoColorHookPatch
 import io.github.nexalloy.morphe.shared.layout.theme.lithoDrawableColorHook
 import io.github.nexalloy.morphe.shared.misc.settings.preference.ListPreference
@@ -283,11 +284,12 @@ val AmbientMode = patch(
 
         // These values are extracted only on an uncached query. Persist them too,
         // so a release restart does not rely on process-local query side effects.
-        val styleMetadata = cache.getString("ambientModeStyleMetadata", null) ?: run {
+        val metadataKey = "aux:${::cinematicPresentationStyleGetter.cacheKey}"
+        val styleMetadata = cache.getString(metadataKey, null) ?: run {
             ::cinematicPresentationStyleGetter.method
             val style = cinematicContainerStyle
             "${style.hasBitsField.name}|${style.styleHasBitMask}|${style.styleField.name}".also {
-                cache.putString("ambientModeStyleMetadata", it)
+                cache.putString(metadataKey, it)
             }
         }
         val (hasBitsName, hasBitMask, styleName) = styleMetadata.split('|')

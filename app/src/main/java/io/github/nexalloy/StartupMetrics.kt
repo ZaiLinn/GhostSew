@@ -13,6 +13,8 @@ internal class StartupMetrics {
     var patchesMs = 0L
     var drainMs = 0L
     var saveMs = 0L
+    var retained = 0
+    var invalidated = 0
     var cacheHits = 0L
     var cacheMisses = 0L
     val missKeys = linkedSetOf<String>()
@@ -33,6 +35,8 @@ internal class StartupMetrics {
         put("patches_ms", patchesMs)
         put("drain_ms", drainMs)
         put("save_ms", saveMs)
+        put("cache_retained", retained)
+        put("cache_invalidated", invalidated)
         put("cache_hits", cacheHits)
         put("cache_misses", cacheMisses)
         put("cache_miss_keys", JSONArray(missKeys.toList()))

@@ -249,7 +249,9 @@ Omit the version list for portable hooks that validate their targets independent
 ## Startup Cache & Prefetch
 
 - **Debug** resolves fingerprints on every process start without reusing persisted prefetch plans.
-- **Release** reuses cached results when the per-app identity matches (host update time, app patch code stamp, and shared fingerprint infrastructure stamp). Module reinstalls only re-index apps whose patch code or shared infrastructure changed. Unstamped packages fall back to module-wide identity.
+- **Release** reads the packaged query stamps only when validating a changed installation or recording new results. An unchanged installation uses its existing fast lookup path. The first launch after the schema 6 migration rebuilds the cache once.
+- The build hashes compiled fingerprint classes, direct finder initializers and their transitive helpers before D8. On upgrade, only matching descriptors survive. Changed queries resolve on demand. Keep dynamic query inputs in the cache key and explicitly invalidate the engine for dependencies invisible to bytecode inspection, such as reflective lookups by name.
+- A host update, engine change (including the local DexKit AAR), missing previous identity or unusable stamp index requires a full rebuild. Unstamped packages retain the module-wide fallback. The startup counters `cache_retained` and `cache_invalidated` count descriptors compared during incremental validation. `cache_misses` counts lookup attempts on the patch thread.
 - Apps with every toggleable patch disabled skip the cold-start toast, native index, and prefetch entirely (re-enabling requires restarting the host app).
 - Successful patches record demanded fingerprint objects (including dependencies). Subsequent Release rescans schedule learned plans for enabled patches up to 128 objects / 1000 ms budget on a single prefetch worker with a reentrant per-bridge query-cache lock.
 - Keep query identities consistent across all accessors (full JVM name for fingerprints, JVM owner + property name for direct finders). The query cache retains up to 1024 entries on demand.

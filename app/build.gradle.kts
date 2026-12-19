@@ -1,4 +1,6 @@
 import com.android.build.api.artifact.SingleArtifact
+import com.android.build.api.artifact.ScopedArtifact
+import com.android.build.api.variant.ScopedArtifacts
 import com.android.build.api.variant.BuildConfigField
 import com.google.protobuf.gradle.proto
 import org.gradle.kotlin.dsl.support.uppercaseFirstChar
@@ -68,13 +70,8 @@ android {
         }["version"]
         buildConfigField("String", "PATCH_VERSION", "\"$patchVersion\"")
 
-        // Per-app patch code stamps: SHA-256 over each host app's patch sources plus
-        // the shared patch/fingerprint infrastructure. The runtime fingerprint cache
-        // reuses a host app's results across module updates unless that app's stamp
-        // (or the shared stamp) changed, so only code-touched apps re-index.
-        // A host app's patch sources may span several source directories (e.g. Instagram
-        // keeps its shared Meta patches and its app-specific patches apart), so each
-        // package maps to a list of directories stamped together.
+        // A revision change triggers a query stamp comparison. Only host updates and
+        // incompatible query engines require dropping every result for that host.
         val appPatchSourceDirs = mapOf(
             "com.google.android.youtube" to listOf("io/github/nexalloy/morphe/youtube"),
             "com.google.android.apps.youtube.music" to listOf("io/github/nexalloy/morphe/music"),
@@ -108,23 +105,19 @@ android {
         fun stampDir(dir: File): String {
             val digest = MessageDigest.getInstance("SHA-256")
             dir.walkTopDown().filter { it.isFile }.sortedBy { it.path }.forEach {
-                digest.update(it.path.toByteArray())
+                digest.update(it.relativeTo(dir).invariantSeparatorsPath.toByteArray())
                 digest.update(it.readBytes())
             }
             return digest.digest().joinToString("") { "%02x".format(it) }
         }
-        // Shared patch/fingerprint infrastructure: only code that can change a DexKit query
-        // result. Hooking utilities, the settings UI and the patch orchestration cannot, so
-        // touching them must not force every host app to re-index. The DexKit version is folded
-        // in because a query engine change invalidates everything.
-        //
-        // Keep this list narrow but correct: anything that can alter how a fingerprint resolves
-        // belongs here, or a module update will reuse stale results.
-        val dexkitVersion = Regex("""(?m)^dexkit = "([^"]+)"""")
-            .find(rootProject.file("gradle/libs.versions.toml").readText())?.groupValues?.get(1) ?: ""
-        stampDigest.update(dexkitVersion.toByteArray())
+        // Hash the actual local DexKit fork, including its native libraries. Shared
+        // query definitions below morphe/shared are tracked by the bytecode graph.
+        val engineDigest = MessageDigest.getInstance("SHA-256")
+        engineDigest.update(rootProject.file("libs/dexkit-android.aar").readBytes())
+        engineDigest.update(rootProject.file("gradle/query-stamps/QueryStamps.java").readBytes())
         val fingerprintSharedDirs = listOf("io/github/nexalloy/morphe")
         val fingerprintSharedFiles = setOf(
+            "io/github/nexalloy/Patch.kt",
             "io/github/nexalloy/PatchExecutor.kt",
             "io/github/nexalloy/SharedPrefCache.kt",
             "io/github/nexalloy/HookTargets.kt",
@@ -135,10 +128,17 @@ android {
             val affectsQueries = fingerprintSharedDirs.any { rel.startsWith("$it/") } ||
                 rel in fingerprintSharedFiles
             if (affectsQueries) {
-                stampDigest.update(it.path.toByteArray())
+                if (rel in fingerprintSharedFiles || it.parentFile == sourceRoot.resolve("io/github/nexalloy/morphe")) {
+                    engineDigest.update(rel.toByteArray())
+                    engineDigest.update(it.readBytes())
+                }
+                stampDigest.update(rel.toByteArray())
                 stampDigest.update(it.readBytes())
             }
         }
+        val engineStamp = engineDigest.digest().joinToString("") { "%02x".format(it) }
+        buildConfigField("String", "QUERY_ENGINE_STAMP", "\"$engineStamp\"")
+        stampDigest.update(engineStamp.toByteArray())
         val sharedStamp = stampDigest.digest().joinToString("") { "%02x".format(it) }
         val appStamps = appPatchSourceDirs.entries
             .joinToString(";") { (pkg, dirs) ->
@@ -316,4 +316,48 @@ androidComponents {
             variant.artifacts.get(SingleArtifact.APK),
         )
     }
+}
+
+// Analyze compiled project classes before D8. The generator and ASM never enter the APK.
+val queryStampTools by configurations.creating { isCanBeConsumed = false }
+dependencies { add(queryStampTools.name, "org.ow2.asm:asm-tree:9.9.1") }
+
+val compileQueryStamps = tasks.register<JavaCompile>("compileQueryStamps") {
+    source(rootProject.file("gradle/query-stamps"))
+    classpath = queryStampTools
+    destinationDirectory.set(layout.buildDirectory.dir("query-stamp-tools"))
+    options.release.set(17)
+}
+
+val queryStampJar = tasks.register<Jar>("queryStampJar") {
+    from(compileQueryStamps)
+    archiveFileName.set("query-stamps.jar")
+}
+dependencies {
+    testImplementation(files(queryStampJar))
+    testImplementation(files(queryStampTools))
+}
+
+abstract class GenerateQueryStamps : JavaExec() {
+    @get:Classpath abstract val jars: ListProperty<RegularFile>
+    @get:Classpath abstract val directories: ListProperty<Directory>
+    @get:OutputDirectory abstract val assets: DirectoryProperty
+
+    @TaskAction
+    override fun exec() {
+        setArgs(listOf(assets.get().asFile.absolutePath) +
+            directories.get().map { it.asFile.absolutePath } + jars.get().map { it.asFile.absolutePath })
+        super.exec()
+    }
+}
+
+androidComponents.onVariants { variant ->
+    val generate = tasks.register<GenerateQueryStamps>("generate${variant.name.uppercaseFirstChar()}QueryStamps") {
+        mainClass.set("io.github.nexalloy.build.QueryStamps")
+        classpath(compileQueryStamps, queryStampTools)
+        maxHeapSize = "384m"
+    }
+    variant.artifacts.forScope(ScopedArtifacts.Scope.PROJECT).use(generate)
+        .toGet(ScopedArtifact.CLASSES, GenerateQueryStamps::jars, GenerateQueryStamps::directories)
+    variant.sources.assets?.addGeneratedSourceDirectory(generate, GenerateQueryStamps::assets)
 }

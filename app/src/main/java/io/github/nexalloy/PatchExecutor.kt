@@ -26,7 +26,8 @@ import io.github.nexalloy.morphe.FingerprintQueryCache
 import io.github.nexalloy.morphe.cacheKey
 import io.github.nexalloy.morphe.persistentKey
 import io.github.nexalloy.morphe.fingerprintCacheIdentity
-import io.github.nexalloy.morphe.canReuseFingerprintCache
+import io.github.nexalloy.morphe.IncrementalQueryCache
+import io.github.nexalloy.morphe.readQueryStamps
 import io.github.nexalloy.morphe.FingerprintPrefetchPlan
 import io.github.nexalloy.morphe.PrefetchBudget
 import io.github.nexalloy.morphe.PrefetchWorker
@@ -82,6 +83,7 @@ class PatchExecutor(
     // cache
     private val moduleRel = BuildConfig.COMMIT_HASH
     internal val cache by lazy { SharedPrefCache(appContext) }
+    private val queryCache by lazy { IncrementalQueryCache(cache) { readQueryStamps(modulePath) } }
     internal val installedVersionName: String? by lazy {
         runCatching { hostPackageInfo.versionName }.getOrNull()
     }
@@ -307,12 +309,12 @@ class PatchExecutor(
                 val indexing = prewarm != null && !prewarm.isDone
                 try {
                     if (!indexing) dexkitBridge?.withBridge { queryStats = FingerprintQueryCache.shared.stats(it) }
-                    startupMetrics.saveMs = measureTimeMillis { cache.saveCache() }
+                    startupMetrics.saveMs = measureTimeMillis { queryCache.finish(dexkitBridge != null) }
                 } finally {
                     // Timeout or interruption may leave a native index running. Completion
                     // handles both a late return and a race with callback registration.
                     if (indexing) {
-                        prewarm!!.whenComplete { _, _ ->
+                        prewarm.whenComplete { _, _ ->
                             runCatching { closeDexKit() }.onFailure { XposedBridge.log(it) }
                         }
                     } else {
@@ -383,21 +385,17 @@ class PatchExecutor(
         // Debug never reuses query results or prefetch plans across process starts.
         val packageInfo = hostPackageInfo
         val moduleApk = File(modulePath)
-        val id = fingerprintCacheIdentity(packageInfo.lastUpdateTime, modulePath,
-            moduleApk.length(), moduleApk.lastModified(), moduleRel, BuildConfig.VERSION_CODE,
-            patchCodeStamp())
-        val cachedId = cache.getString("id", null)
-        coldStart = !canReuseFingerprintCache(DEBUG, cachedId, id)
-
-        Logger.printInfo { "cache ID : $id" }
-        Logger.printInfo { "cached ID: ${cachedId ?: ""}" }
-        Logger.printInfo { "Using cached keys: ${!coldStart}" }
-
-        if (coldStart) {
-            // Only names of previous dependencies survive invalidation, never results.
-            if (DEBUG) cache.clearAll() else cache.retainPrefetchPlans()
-            cache.putString("id", id)
-        }
+        val stamp = patchCodeStamp()
+        fun identity(code: String?) = fingerprintCacheIdentity(
+            packageInfo.lastUpdateTime, modulePath, moduleApk.length(), moduleApk.lastModified(),
+            moduleRel, BuildConfig.VERSION_CODE, code,
+        )
+        // Revalidate compiled dependencies once per installation, even on same-version rebuilds.
+        val revision = identity(stamp?.let { "$it:${identity(null)}" })
+        val engine = stamp?.let { identity(BuildConfig.QUERY_ENGINE_STAMP) }
+        coldStart = queryCache.prepare(DEBUG, revision, engine)
+        startupMetrics.retained = queryCache.retained
+        startupMetrics.invalidated = queryCache.invalidated
     }
 
     private fun executePatches() {
