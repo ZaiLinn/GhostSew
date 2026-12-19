@@ -181,6 +181,26 @@ final class LyricsFit {
         return changed;
     }
 
+    // The hand-built syllable layouts measure the original glyphs. Drop only
+    // the width and spacing we applied, preserving a custom font's weight.
+    static boolean resetOrphanFit(TextView view, FittedState state) {
+        boolean changed = false;
+        if (state.letterSpacingEm != 0f && view.getLetterSpacing() == state.letterSpacingEm) {
+            view.setLetterSpacing(0f);
+            changed = true;
+        }
+        if (state.fontVariation != null && state.fontVariation.contains("'wdth'")
+                && state.fontVariation.equals(view.getFontVariationSettings())) {
+            view.setFontVariationSettings(extractWeightVariation(state.fontVariation));
+            changed = true;
+        }
+        state.width = -1;
+        state.letterSpacingEm = 0f;
+        state.fontVariation = null;
+        state.text = null;
+        return changed;
+    }
+
     /** Pulls the bold weight set by {@code applyLyricsBoldPaint} out of a variation setting. */
     @Nullable
     private static String extractWeightVariation(@Nullable String settings) {
