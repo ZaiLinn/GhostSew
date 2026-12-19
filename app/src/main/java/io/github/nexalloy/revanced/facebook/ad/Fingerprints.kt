@@ -183,13 +183,10 @@ internal val marketplaceRequests = findMethodListDirect {
 internal val marketplaceRenderers = findMethodListDirect {
     val candidates = listOf("MarketplaceVideoAdQuery", "MarketplaceVideoAdsComponent",
         "MarketplaceVideoAdsGrootLayoutSpec").flatMap { anchor ->
-        findMethod {
-            matcher {
-                paramCount(1)
-                declaredClass { usingStrings(anchor) }
-            }
-        }
-    }
+        findMethod { matcher { usingStrings(anchor) } }
+    }.distinctBy { it.declaredClassName }
+        .flatMap { it.declaredClass?.methods.orEmpty() }
+        .filter { it.paramCount == 1 }
     // The one-argument Litho layout method returns the same component base type
     // as the Reels banner renderer. Avoid constructors, setters and event builders.
     val componentTypes = reelsBannerRenderers().map { it.returnTypeName }.toSet()

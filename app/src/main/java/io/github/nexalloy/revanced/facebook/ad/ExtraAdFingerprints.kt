@@ -100,11 +100,10 @@ internal val searchModuleConverters = findMethodListDirect {
 
 /** The bumper component's static (props) -> Z predicate. */
 internal val bumperChecks = findMethodListDirect {
-    val components = findMethod { matcher { usingStrings(BUMPER_COMPONENT) } }
+    findMethod { matcher { usingStrings(BUMPER_COMPONENT) } }
         .filter { it.isConstructor && it.paramCount == 0 && BUMPER_COMPONENT in it.usingStrings }
-        .map { it.declaredClassName }.toSet()
-    findMethod { matcher { returnType("boolean"); paramCount(1) } }
-        .filter { it.declaredClassName in components && Modifier.isStatic(it.modifiers) }
+        .flatMap { it.declaredClass?.methods.orEmpty() }
+        .filter { it.paramCount == 1 && it.returnTypeName == "boolean" && Modifier.isStatic(it.modifiers) }
         .distinctBy { it.descriptor }
 }
 

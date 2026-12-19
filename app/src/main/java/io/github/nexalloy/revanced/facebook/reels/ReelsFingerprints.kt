@@ -51,18 +51,17 @@ internal val jewelCounts = findMethodListDirect {
 // asks a Set about each cast TabTag and adds it to an ImmutableList.Builder. The class
 // holds TAB_STATE in one of its other methods; the two invokes pick this method out.
 internal val shownTabBuilders = findMethodListDirect {
-    findMethod {
-        matcher {
-            declaredClass { usingStrings(TAB_STATE) }
-            returnType("void")
-            paramCount(1)
-            addInvoke("Ljava/util/Set;->contains(Ljava/lang/Object;)Z")
-            addInvoke("Lcom/google/common/collect/ImmutableList\$Builder;->add(Ljava/lang/Object;)Lcom/google/common/collect/ImmutableList\$Builder;")
+    findMethod { matcher { usingStrings(TAB_STATE) } }
+        .distinctBy { it.declaredClassName }
+        .flatMap { it.declaredClass?.methods.orEmpty() }
+        .filter {
+            callable(it) && Modifier.isStatic(it.modifiers) && it.returnTypeName == "void" &&
+                it.paramTypeNames.singleOrNull() == it.declaredClassName
+        }.filter { method ->
+            val calls = method.invokes
+            calls.any { it.descriptor == "Ljava/util/Set;->contains(Ljava/lang/Object;)Z" } &&
+                calls.any { it.descriptor == "Lcom/google/common/collect/ImmutableList\$Builder;->add(Ljava/lang/Object;)Lcom/google/common/collect/ImmutableList\$Builder;" }
         }
-    }.filter {
-        callable(it) && Modifier.isStatic(it.modifiers) &&
-            it.paramTypeNames.singleOrNull() == it.declaredClassName
-    }
 }
 
 // classes2.dex: (GraphQLFeedUnitEdge) -> boolean holding FEED_TAIL. Every feed edge
