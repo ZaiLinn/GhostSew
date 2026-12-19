@@ -28,12 +28,12 @@ class HighResolutionImagesTest {
         )) assertEquals(url, highResolutionUrl(url))
     }
 
-    @Test fun onlyNewVersionGetsTheExtraToggle() {
+    @Test fun highResolutionImagesDefaultOnFor50625AndStayHiddenForUnknownVersions() {
         val info = appPatchConfigurations.single { it.appName == "Wikipedia" }
-        val old = defaultSettingsState(info.forHostVersion("50619-r-2026-11-18")).booleans
         val current = defaultSettingsState(info.forHostVersion(WIKIPEDIA_50625)).booleans
-        assertEquals(9, old.size)
-        assertEquals(old + (HighResolutionImages.name to true), current)
-        assertEquals(old, defaultSettingsState(info.forHostVersion(null)).booleans)
+        val unknown = defaultSettingsState(info.forHostVersion(null)).booleans
+        assertEquals(10, current.size)
+        assertEquals(true, current[HighResolutionImages.name])
+        assertEquals(current - HighResolutionImages.name, unknown)
     }
 }

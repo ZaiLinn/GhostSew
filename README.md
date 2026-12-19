@@ -36,7 +36,7 @@ If a patch is missing, check the installed app version. NexAlloy filters version
 | LinkedIn | `com.linkedin.android` | 4.1.1278 |
 | Reader for SCP Wiki | `ca.vsong.scpreader` | — |
 | IMDb | `com.imdb.mobile` | 9.3.7.109370600 |
-| Wikipedia | `org.wikipedia` | 50619-r-2026-11-18, 50625-r-2026-12-14 |
+| Wikipedia | `org.wikipedia` | 50625-r-2026-12-14 |
 | Quora | `com.quora.android` | 3.2.47 |
 | Easy Sudoku | `easy.sudoku.puzzle.solver.free` | 5.87.0 |
 | Twitch | `tv.twitch.android.app` | 32.2.0 |

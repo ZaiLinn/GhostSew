@@ -44,7 +44,7 @@ python3 tools/check_music_preferences.py --app music --variant Release
 - **SDK & Packaging**: minSdk 27, compileSdk 37, targetSdk 37; `arm64-v8a` and English resources only.
 - **Release builds**: Use `:app:assembleRelease` for both local iteration and final APKs. Keep R8 minification, obfuscation, and resource shrinking **disabled** (`isMinifyEnabled = false`, `isShrinkResources = false`). Keep `signing.properties` and `build-number.properties` private.
 - **APK archiving**: Each APK-producing run increments the build counter, writes directly to `dist/NexAlloy-v<version>.apk` (or `-debug.apk`), and keeps only the 5 newest NexAlloy APKs across variants (oldest pruned automatically).
-- **Host fixtures (`app/binaries/`)**: Store base APKs as `<packageName>_<versionName>.apk` (extract `base.apk` from `.apks`/`.apkm` via `tools/triage_apk.py` and delete redundant split bundles once staged). Optional env vars: `WIKIPEDIA_TEST_APK`, `TWITCH_EMOTE_FIXTURES`.
+- **Host fixtures (`app/binaries/`)**: Store base APKs as `<packageName>_<versionName>.apk` (extract `base.apk` from `.apks`/`.apkm` via `tools/triage_apk.py` and delete redundant split bundles once staged). Optional env var: `TWITCH_EMOTE_FIXTURES`.
 - **On-device install**: Always install an exact APK path (never wildcards), then run `adb shell am force-stop <target.package>` before relaunching so LSPosed loads the new APK.
 
 ## Architecture & Guardrails
