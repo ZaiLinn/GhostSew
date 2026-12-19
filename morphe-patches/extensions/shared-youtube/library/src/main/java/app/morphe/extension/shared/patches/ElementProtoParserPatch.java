@@ -43,6 +43,23 @@ public final class ElementProtoParserPatch {
         return result;
     }
 
+    /**
+     * Removes the bytes of the element that is checked now, so the element hooked again by the converted element
+     * is empty, as an element that an element hook hides. Its item is then removed from its list.
+     *
+     * @param hookedBytes The hooked bytes of the element, which the RenderNext check reads.
+     * @return If the element is hidden. Not hidden if it is not checked by the element converter,
+     *         such as an element that is not in a list.
+     */
+    public static boolean hideCheckedElement(byte[] hookedBytes) {
+        HookedElement slot = current.get();
+        if (slot.bytes == null || slot.hookedBytes != hookedBytes) {
+            return false;
+        }
+        slot.hookedBytes = new byte[0];
+        return true;
+    }
+
     public static void setHookedElement(byte[] bytes, byte[] hookedBytes) {
         HookedElement slot = current.get();
         if (!slot.checking) return;

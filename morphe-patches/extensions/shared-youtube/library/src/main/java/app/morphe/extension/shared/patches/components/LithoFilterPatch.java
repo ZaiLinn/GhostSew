@@ -27,6 +27,8 @@ import java.util.function.Consumer;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.StringTrieSearch;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.patches.ElementHostsPatch;
+import app.morphe.extension.shared.patches.ElementProtoParserPatch;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 
 @SuppressWarnings("unused")
@@ -204,6 +206,24 @@ public final class LithoFilterPatch {
     private static final int LITHO_LAYOUT_THREAD_POOL_SIZE = 1;
 
     private static final byte[] EMPTY_BYTE_ARRAY = new byte[0];
+
+    /**
+     * Protobuf key of the StyleSheet extension (484616221) of the element properties,
+     * the stylesheet the CSS classes of the element are resolved with.
+     */
+    private static final ByteArrayFilterGroup STYLE_SHEET = new ByteArrayFilterGroup(
+            null,
+            new byte[]{(byte) 0xEA, (byte) 0x81, (byte) 0xD5, (byte) 0xB8, 0x0E}
+    );
+
+    /**
+     * Protobuf key of the ClassProperties extension (503223997) of the element properties,
+     * the CSS classes of the element.
+     */
+    private static final ByteArrayFilterGroup CLASS_PROPERTIES = new ByteArrayFilterGroup(
+            null,
+            new byte[]{(byte) 0xEA, (byte) 0xEB, (byte) 0xD2, (byte) 0xFF, 0x0E}
+    );
 
     // Called under the registry lock. A feed can register many lists in one layout.
     // Sweep on growth instead of scanning every live reference on every insertion.
@@ -447,6 +467,83 @@ public final class LithoFilterPatch {
         }
         int separator = path.indexOf("|", length + 1);
         return separator == path.length() - 1 || path.length() == length + 1;
+    }
+
+    /** Reads the bytes of the RenderNext element that the app checks. */
+    private static final ElementReader RENDER_NEXT_READER = new ElementReader() {
+        @Override
+        public byte[] bytes(Object element) {
+            return element instanceof byte[] bytes ? bytes : null;
+        }
+
+        @Override
+        public String accessibilityId(Object button) {
+            return null;
+        }
+
+        @Override
+        public String accessibilityText(Object button) {
+            return null;
+        }
+    };
+
+    /**
+     * Injection point.
+     * Called when the app checks if RenderNext draws an element of a list, such as the feed, instead of Litho.
+     * <p>
+     * The Litho filters don't see the elements that RenderNext draws, because RenderNext keeps the components
+     * of an element in its native code. An element that a filter hides as a whole, such as an ad, is drawn
+     * with Litho instead, and the filter then hides it as any other element.
+     * <p>
+     * Litho builds the whole element before the filter hides it, and crashes if the element is styled with CSS
+     * that it can't resolve. So such an element is never drawn with Litho, and its item is removed from the list.
+     * The other elements are not removed here, as the filters can decide otherwise once the element is shown,
+     * such as by the selected tab.
+     *
+     * @param element The bytes of the element, which the check reads.
+     * @return The element, or empty bytes to draw the element with Litho.
+     */
+    public static byte[] getRenderNextElement(byte[] element) {
+        try {
+            ContextInterface context = ElementHostsPatch.getElementContext(element);
+            if (context == null) {
+                return element;
+            }
+
+            // RenderNext only has the identifier of the element, which is also the path of its root component.
+            String identifier = context.patch_getIdentifier();
+            StringBuilder pathBuilder = context.patch_getPathBuilder();
+            LithoFilterParameters parameter = new LithoFilterParameters(
+                    context, identifier, pathBuilder, null, RENDER_NEXT_READER, element);
+            if (SharedYouTubeSettings.DEBUG_LITHO.get() != LithoLogging.DISABLED) {
+                Logger.printDebug(() -> "Searching RenderNext element " + parameter);
+            }
+
+            final boolean globalMatched = identifierSearchTree.matches(identifier, parameter)
+                    || pathSearchTree.matches(pathBuilder, parameter);
+            final boolean watchPageMatched = !globalMatched && isWatchPageActive
+                    && (watchPageIdentifierSearchTree.matches(identifier, parameter)
+                    || watchPagePathSearchTree.matches(pathBuilder, parameter));
+
+            if (globalMatched || watchPageMatched) {
+                if (STYLE_SHEET.check(element).isFiltered() && CLASS_PROPERTIES.check(element).isFiltered()) {
+                    if (ElementHostsPatch.isUnknownValueRead(context)
+                            || !ElementProtoParserPatch.hideCheckedElement(element)) {
+                        Logger.printDebug(() -> "Not hiding element styled with CSS: " + identifier);
+                        return element;
+                    }
+                    Logger.printDebug(() -> "Removing filtered element styled with CSS: " + identifier);
+                    return EMPTY_BYTE_ARRAY;
+                }
+
+                Logger.printDebug(() -> "Drawing filtered element with Litho: " + identifier);
+                return EMPTY_BYTE_ARRAY;
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "getRenderNextElement failure", ex);
+        }
+
+        return element;
     }
 
     /**
