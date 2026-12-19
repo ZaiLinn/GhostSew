@@ -9,7 +9,7 @@ class PatchVersionTest {
         val releases = mapOf(
             "Twitch" to "32.2.0", "Instagram" to "457.0.0.55.73", "Threads" to "450.0.0.51.78",
             "Facebook" to "588.0.0.42.55", "Pixiv" to "6.205.0", "Tumblr" to "47.3.0.110",
-            "IMDb" to "9.3.7.109370600", "Easy Sudoku" to "5.87.0",
+            "IMDb" to "9.3.7.109370600", "Easy Sudoku" to "5.87.0", "Wikipedia" to "50625-r-2026-12-14",
         )
         for ((app, release) in releases) {
             val info = appPatchConfigurations.single { it.appName == app }

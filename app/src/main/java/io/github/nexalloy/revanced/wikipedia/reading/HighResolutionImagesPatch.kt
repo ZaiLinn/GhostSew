@@ -2,6 +2,7 @@ package io.github.nexalloy.revanced.wikipedia.reading
 
 import android.net.Uri
 import android.webkit.WebResourceRequest
+import app.morphe.extension.shared.Logger
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
 import io.github.nexalloy.revanced.wikipedia.WIKIPEDIA_50625
@@ -25,31 +26,42 @@ val HighResolutionImages = patch(
     supportedVersions = setOf(WIKIPEDIA_50625),
     prewarmDexKit = false,
 ) {
-    val fetcher = classLoader.loadClass("coil3.network.NetworkFetcher").declaredConstructors.single {
-        it.parameterTypes.firstOrNull() == String::class.java && it.parameterTypes.getOrNull(1)?.name == "coil3.request.Options"
-    }
-    val request = classLoader.loadClass("org.wikipedia.dataclient.okhttp.OkHttpWebViewClient")
-        .getDeclaredMethod("request", WebResourceRequest::class.java)
-
     // Coil uses this URL for both the disk cache key and the network request.
-    fetcher.hookMethod {
-        before { param ->
-            val url = param.args[0] as? String ?: return@before
-            param.args[0] = highResolutionUrl(url)
+    runCatching {
+        classLoader.loadClass("coil3.network.NetworkFetcher").declaredConstructors.single {
+            it.parameterTypes.firstOrNull() == String::class.java &&
+                it.parameterTypes.getOrNull(1)?.name == "coil3.request.Options"
         }
-    }
-    // Inline article images bypass Coil. Delegate all original request metadata.
-    request.hookMethod {
-        before { param ->
-            val original = param.args[0] as? WebResourceRequest ?: return@before
-            if (original.method != "GET" || original.isForMainFrame) return@before
-            val url = original.url.toString()
-            val upgraded = highResolutionUrl(url)
-            if (upgraded == url) return@before
-            val uri = Uri.parse(upgraded)
-            param.args[0] = object : WebResourceRequest by original {
-                override fun getUrl(): Uri = uri
+    }.onSuccess { fetcher ->
+        fetcher.hookMethod {
+            before { param ->
+                val url = param.args[0] as? String ?: return@before
+                param.args[0] = highResolutionUrl(url)
             }
         }
+    }.onFailure {
+        Logger.printInfo { "NexAlloy Wikipedia: Coil NetworkFetcher not found, skipping native HD images: $it" }
+    }
+
+    // Inline article images bypass Coil. Delegate all original request metadata.
+    runCatching {
+        classLoader.loadClass("org.wikipedia.dataclient.okhttp.OkHttpWebViewClient")
+            .getDeclaredMethod("request", WebResourceRequest::class.java)
+    }.onSuccess { request ->
+        request.hookMethod {
+            before { param ->
+                val original = param.args[0] as? WebResourceRequest ?: return@before
+                if (original.method != "GET" || original.isForMainFrame) return@before
+                val url = original.url?.toString() ?: return@before
+                val upgraded = highResolutionUrl(url)
+                if (upgraded == url) return@before
+                val uri = Uri.parse(upgraded)
+                param.args[0] = object : WebResourceRequest by original {
+                    override fun getUrl(): Uri = uri
+                }
+            }
+        }
+    }.onFailure {
+        Logger.printInfo { "NexAlloy Wikipedia: OkHttpWebViewClient.request not found, skipping article HD images: $it" }
     }
 }
