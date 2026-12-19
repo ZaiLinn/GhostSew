@@ -15,6 +15,8 @@ import io.github.nexalloy.morphe.youtube.misc.playservice.VersionCheck
 import io.github.nexalloy.morphe.youtube.misc.playservice.is_21_42_or_greater
 import io.github.nexalloy.morphe.youtube.ad.HideAds
 import io.github.nexalloy.morphe.youtube.interaction.channelsearch.channelSearchPatch
+import io.github.nexalloy.morphe.youtube.interaction.commentsearch.commentSearchPatch
+import io.github.nexalloy.morphe.youtube.interaction.playlistsearch.playlistSearchPatch
 import io.github.nexalloy.morphe.youtube.interaction.cast.castingPatch
 import io.github.nexalloy.morphe.youtube.interaction.markwatched.markAsWatchedPatch
 import io.github.nexalloy.morphe.youtube.interaction.playlist.restoreOldPlaylistButtonPatch
@@ -334,6 +336,8 @@ val YouTubePatches = arrayOf(
     MuteVideoButtonPatch,
     DisablePostHistory,
     feedViewCountPatch,
+    commentSearchPatch,
+    playlistSearchPatch,
     SettingsHook,
     FeatureOverride,
     finalizeYouTubeSettings,

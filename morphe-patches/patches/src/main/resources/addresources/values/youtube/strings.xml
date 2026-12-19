@@ -2540,4 +2540,7 @@ Refresh or reopen the page after changing the filter"</string>
     <string name="morphe_double_tap_length_summary">Select the number of seconds skipped when double tapping the player.</string>
     <string name="morphe_disable_post_history_title">Disable post history</string>
     <string name="morphe_disable_post_history_summary">Community posts you open or scroll past are not added to your YouTube history</string>
+    <string name="morphe_save_to_playlist_search_title">Search in Save to playlist menu</string>
+    <string name="morphe_save_to_playlist_search_summary">Adds a search field to the Save to playlist menu to find a playlist by its name</string>
+    <string name="morphe_save_to_playlist_search_hint">Search playlists</string>
 </resources>
