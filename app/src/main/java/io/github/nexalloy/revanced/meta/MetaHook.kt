@@ -10,6 +10,7 @@ import io.github.nexalloy.revanced.instagram.InstagramDontSendFeedViewHistory
 import io.github.nexalloy.revanced.instagram.InstagramDontSendReelWatchHistory
 import io.github.nexalloy.revanced.instagram.InstagramDownloadStory
 import io.github.nexalloy.revanced.instagram.InstagramFullResolutionPhotos
+import io.github.nexalloy.revanced.instagram.InstagramPlaybackQuality
 import io.github.nexalloy.revanced.instagram.InstagramHideAds
 import io.github.nexalloy.revanced.instagram.InstagramHideExploreGrid
 import io.github.nexalloy.revanced.instagram.InstagramHideInboxSuggestions
@@ -58,6 +59,7 @@ val MetaPatches = arrayOf(
     InstagramDontSendReelWatchHistory,
     InstagramDownloadStory,
     InstagramFullResolutionPhotos,
+    InstagramPlaybackQuality,
     InstagramHideAds,
     InstagramHideExploreGrid,
     InstagramHideInboxSuggestions,
