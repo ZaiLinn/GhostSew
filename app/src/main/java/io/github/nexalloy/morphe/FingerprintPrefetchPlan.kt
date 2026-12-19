@@ -7,16 +7,27 @@ internal object FingerprintPrefetchPlan {
     const val BUDGET_MS = 1000L
 
     // A warm hit skips the finder body, so it cannot disprove cold-only dependencies.
-    fun merge(previous: List<String>, observed: Collection<String>): List<String> =
-        (previous + observed).distinct()
+    // Plans use SharedPrefCache's pipe-separated list format. Compare the common
+    // unchanged case before allocating a list and a deduplication set per patch.
+    // Null means there is nothing new to persist.
+    fun merge(previous: String?, observed: Set<String>): String? {
+        if (observed.isEmpty()) return null
+        val encoded = observed.joinToString("|")
+        if (previous.isNullOrEmpty()) return encoded
+        if (encoded == previous) return null
+        val names = previous.splitToSequence('|').toMutableSet()
+        return if (names.addAll(observed)) names.joinToString("|") else null
+    }
 
     fun select(
         packageName: String,
         enabledPatches: List<String>,
-        plans: Map<String, List<String>>,
+        readPlan: (String) -> String?,
     ): List<String> {
         val scope = FingerprintPrefetchScope.forPackage(packageName) ?: return emptyList()
-        return enabledPatches.asSequence().flatMap { plans[it].orEmpty().asSequence() }
+        return enabledPatches.asSequence()
+            .mapNotNull(readPlan)
+            .flatMap { it.splitToSequence('|') }
             .filter(scope::includes).distinct().take(MAX_QUERIES).toList()
     }
 }

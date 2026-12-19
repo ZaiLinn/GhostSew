@@ -63,8 +63,9 @@ class PatchExecutor(
     private val planRecorder = PatchPlanRecorder { name, plan ->
         if (!DEBUG) {
             val key = FingerprintPrefetchPlan.PREFIX + name
-            val previous = cache.getStringList(key, emptyList()).orEmpty()
-            cache.putStringList(key, FingerprintPrefetchPlan.merge(previous, plan))
+            FingerprintPrefetchPlan.merge(cache.getString(key, null), plan)?.let {
+                cache.putString(key, it)
+            }
         }
     }
     private val startupMetrics = StartupMetrics()
@@ -111,10 +112,9 @@ class PatchExecutor(
     private fun startFingerprintPrefetch() {
         if (DEBUG) return
         val enabledNames = patches.map { it.name }.filter { it.isNotEmpty() }.distinct()
-        val plans = enabledNames.associateWith {
-            cache.getStringList(FingerprintPrefetchPlan.PREFIX + it, emptyList()).orEmpty()
+        val names = FingerprintPrefetchPlan.select(lpparam.packageName, enabledNames) {
+            cache.getString(FingerprintPrefetchPlan.PREFIX + it, null)
         }
-        val names = FingerprintPrefetchPlan.select(lpparam.packageName, enabledNames, plans)
         startupMetrics.planned = names.size
         if (names.isEmpty()) return
         val budget = PrefetchBudget()
@@ -403,12 +403,8 @@ class PatchExecutor(
 
         if (coldStart) {
             // Only names of previous dependencies survive invalidation, never results.
-            val plans = if (DEBUG) emptyMap() else cache.getAllKeys().filter {
-                it.startsWith(FingerprintPrefetchPlan.PREFIX)
-            }.associateWith { cache.getStringList(it, emptyList()).orEmpty() }
-            cache.clearAll()
+            if (DEBUG) cache.clearAll() else cache.retainPrefetchPlans()
             cache.putString("id", id)
-            plans.forEach { (key, names) -> cache.putStringList(key, names) }
         }
     }
 

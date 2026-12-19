@@ -1,6 +1,7 @@
 package io.github.nexalloy
 
 import android.content.SharedPreferences
+import io.github.nexalloy.morphe.FingerprintPrefetchPlan
 import org.junit.jupiter.api.Test
 import java.lang.reflect.Proxy
 import java.util.concurrent.ConcurrentHashMap
@@ -13,6 +14,22 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SharedPrefCacheTest {
+    @Test
+    fun `invalidation preserves only current learned plans in original order`() {
+        val storage = Storage()
+        val key = FingerprintPrefetchPlan.PREFIX + "patch"
+        storage.disk.putAll(mapOf("id" to "old", "dkcb::m:s:user:one" to "stale",
+            "prefetch-plan:v0:patch" to "obsolete", key to "First|Second"))
+        val cache = SharedPrefCache(storage.preferences)
+        cache.retainPrefetchPlans()
+        cache.saveCache()
+        assertEquals(mapOf(key to "First|Second"), storage.disk.toMap())
+        assertEquals(listOf("First", "Second"), cache.getStringList(key, null))
+        cache.retainPrefetchPlans()
+        cache.saveCache()
+        assertEquals(1, storage.commits.get())
+    }
+
     @Test
     fun `removing a missing key leaves the cache clean`() {
         val storage = Storage()

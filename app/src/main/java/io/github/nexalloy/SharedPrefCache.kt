@@ -5,6 +5,7 @@ package io.github.nexalloy
 import android.app.Application
 import android.content.Context.MODE_PRIVATE
 import android.content.SharedPreferences
+import io.github.nexalloy.morphe.FingerprintPrefetchPlan
 import org.luckypray.dexkit.DexKitCacheBridge
 import org.luckypray.dexkit.annotations.DexKitExperimentalApi
 import java.util.concurrent.ConcurrentHashMap
@@ -26,6 +27,13 @@ class SharedPrefCache internal constructor(val pref: SharedPreferences) : DexKit
     private val saveLock = Any()
     private var mutationVersion = 0L
     private var savedVersion = 0L
+
+    // Invalidate descriptors without decoding and re-encoding every learned plan.
+    internal fun retainPrefetchPlans() {
+        synchronized(mutationLock) {
+            if (map.keys.removeAll { !it.startsWith(FingerprintPrefetchPlan.PREFIX) }) mutationVersion++
+        }
+    }
 
     override fun clearAll() {
         synchronized(mutationLock) {
