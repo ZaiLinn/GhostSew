@@ -14,8 +14,10 @@ import io.github.nexalloy.morphe.fieldAccess
 import io.github.nexalloy.morphe.findFieldDirect
 import io.github.nexalloy.morphe.findFieldFromToString
 import io.github.nexalloy.morphe.findMethodDirect
+import io.github.nexalloy.morphe.findMethodListDirect
 import io.github.nexalloy.morphe.methodCall
 import io.github.nexalloy.morphe.string
+import java.lang.reflect.Modifier
 
 private const val FIXED_RESOLUTION_STRING = ", initialPlaybackVideoQualityFixedResolution="
 
@@ -130,4 +132,19 @@ internal val videoQualityMenuListenerField = findFieldDirect {
     VideoQualityMenuSetQualitiesFingerprint().declaredClass!!.fields.single { field ->
         field.type.descriptor == listenerType
     }
+}
+
+// The click invokes an interface. Keep it for reflection, but hook its concrete dispatch targets.
+internal val videoQualitySetImplementations = findMethodListDirect {
+    val setter = videoQualitySetMethod()
+    val listener = setter.declaredClass!!
+    findClass { matcher { addInterface(listener.name) } }
+        .filter { cls -> cls.interfaces.any { it.descriptor == listener.descriptor } }
+        .flatMap { it.methods }
+        .filter { method ->
+            method.name == setter.name && method.returnType?.descriptor == "V" &&
+                method.paramTypes.map { it.descriptor } == listOf("I") &&
+                !Modifier.isAbstract(method.modifiers) && !Modifier.isStatic(method.modifiers)
+        }
+        .also { check(it.isNotEmpty()) { "No concrete video quality listener" } }
 }

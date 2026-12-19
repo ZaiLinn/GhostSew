@@ -28,6 +28,7 @@ import io.github.nexalloy.morphe.music.video.quality.musicInitialResolutionField
 import io.github.nexalloy.morphe.music.video.quality.rememberVideoQualityPatch
 import io.github.nexalloy.morphe.music.video.quality.videoQualityMenuListenerField
 import io.github.nexalloy.morphe.music.video.quality.videoQualityResolutionField
+import io.github.nexalloy.morphe.music.video.quality.videoQualitySetImplementations
 import io.github.nexalloy.morphe.music.video.quality.videoQualitySetMethod
 import io.github.nexalloy.morphe.music.video.speed.playbackSpeedPatch
 import io.github.nexalloy.morphe.shared.misc.videoinformation.PlaybackParametersSetterFingerprint
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.luckypray.dexkit.DexKitBridge
 import java.io.File
+import java.lang.reflect.Modifier
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -121,6 +123,16 @@ class MusicPlaybackPatchesTest {
                 assertEquals("I", videoQualityResolutionField().type.descriptor)
                 assertEquals(listOf("I"), videoQualitySetMethod().paramTypes.map { it.descriptor })
                 assertNotNull(videoQualityMenuListenerField())
+                val setter = videoQualitySetMethod()
+                assertTrue(Modifier.isAbstract(setter.modifiers))
+                val targets = videoQualitySetImplementations()
+                assertEquals(2, targets.size)
+                for (target in targets) {
+                    assertFalse(Modifier.isAbstract(target.modifiers))
+                    assertEquals(setter.name, target.name)
+                    assertEquals(listOf("I"), target.paramTypes.map { it.descriptor })
+                    assertTrue(target.declaredClass!!.interfaces.any { it.descriptor == setter.declaredClass!!.descriptor })
+                }
             }
         }
     }

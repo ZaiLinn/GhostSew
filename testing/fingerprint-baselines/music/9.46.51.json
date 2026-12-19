@@ -1212,6 +1212,10 @@
     "io.github.nexalloy.morphe.music.video.quality.VideoQualityResolutionField": [
       "Lwka;->a:I"
     ],
+    "io.github.nexalloy.morphe.music.video.quality.VideoQualitySetImplementations": [
+      "Labna;->b(I)V",
+      "Libg;->b(I)V"
+    ],
     "io.github.nexalloy.morphe.music.video.quality.VideoQualitySetMethod": [
       "Labmz;->b(I)V"
     ],

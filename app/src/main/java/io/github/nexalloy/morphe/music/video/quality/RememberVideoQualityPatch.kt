@@ -6,6 +6,7 @@ package io.github.nexalloy.morphe.music.video.quality
 
 import app.morphe.extension.music.patches.RememberVideoQualityPatch
 import app.morphe.extension.shared.Logger
+import io.github.nexalloy.ScopedHook
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.music.misc.settings.PreferenceScreen
 import io.github.nexalloy.morphe.music.video.information.musicVideoIdHook
@@ -15,7 +16,6 @@ import io.github.nexalloy.morphe.shared.misc.settings.preference.ListPreference
 import io.github.nexalloy.morphe.shared.misc.settings.preference.SwitchPreference
 import io.github.nexalloy.morphe.shared.misc.settings.preference.noTitleUnsortedPreferenceCategory
 import io.github.nexalloy.patch
-import io.github.nexalloy.scopedHook
 import `j$`.util.Optional
 
 /**
@@ -110,14 +110,17 @@ val rememberVideoQualityPatch = patch(
     }
 
     // Remember the quality selected by the user via the menu item click listener.
-    VideoQualityItemOnClickFingerprint.hookMethod(
-        scopedHook(setQualityMethod) {
-            before { param ->
-                val resolution = param.args.firstOrNull() as? Int ?: return@before
-                RememberVideoQualityPatch.userChangedQuality(resolution)
+    val clickScope = ScopedHook()
+    for (target in ::videoQualitySetImplementations.dexMethodList) {
+        clickScope.hookInnerMethod(target.toMethod(), before = { param ->
+            // A listener may delegate to another implementation in the same click.
+            if (innerDepth == 0) {
+                val resolution = param.args.firstOrNull() as? Int
+                if (resolution != null) RememberVideoQualityPatch.userChangedQuality(resolution)
             }
-        },
-    )
+        })
+    }
+    VideoQualityItemOnClickFingerprint.hookMethod(clickScope)
 
     musicVideoIdHook(RememberVideoQualityPatch::newVideoStarted)
 }
