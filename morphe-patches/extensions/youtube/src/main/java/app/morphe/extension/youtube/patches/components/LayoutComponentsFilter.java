@@ -340,6 +340,7 @@ public final class LayoutComponentsFilter extends Filter {
                 Settings.HIDE_MEMBERS_ONLY_VIDEOS,
                 "compact_video.e",
                 "lockup.e",
+                "lockup_css.e", // Feed cards of a newer A/B test.
                 "video_lockup_with_attachment.e"
         );
 
