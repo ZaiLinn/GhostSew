@@ -9,8 +9,15 @@ import org.luckypray.dexkit.util.InstanceUtil
 import org.luckypray.dexkit.wrap.DexField
 import org.luckypray.dexkit.wrap.DexMethod
 
-internal class HookTargetMismatch(expected: String, actual: String, cause: Throwable? = null) :
+internal open class HookTargetMismatch(expected: String, actual: String, cause: Throwable? = null) :
     IllegalArgumentException("Incompatible hook target. Expected $expected, found $actual", cause)
+
+/**
+ * Nothing in the running host matches what a fingerprint or lookup describes. The capability that
+ * needs the target is unavailable on this host version, which is not a defect of the patch.
+ */
+internal class HookTargetNotFound(expected: String, actual: String = "no match", cause: Throwable? = null) :
+    HookTargetMismatch(expected, actual, cause)
 
 // Abstract members are valid discovery anchors. Reject them only at installation.
 @PublishedApi

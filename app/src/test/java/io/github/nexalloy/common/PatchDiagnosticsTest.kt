@@ -24,6 +24,13 @@ class PatchDiagnosticsTest {
                 ),
             ),
             slowestPatches = listOf(PatchTimingSummary("Block tracking", 7)),
+            skippedCapabilities = listOf(
+                SkippedCapabilitySummary(
+                    patchName = "RenderNext support",
+                    feature = "RenderNext paint",
+                    reason = "Incompatible hook target. Expected fingerprint PaintUnitDraw, found no match\nCookie: abc-secret-123",
+                ),
+            ),
             timestampMs = 1797656400000L,
         )
 
@@ -38,11 +45,32 @@ class PatchDiagnosticsTest {
         assertFalse("abc-secret-123" in err)
         assertFalse("\n" in err)
 
+        val skipped = decoded.skippedCapabilities.single()
+        assertEquals("RenderNext support", skipped.patchName)
+        assertEquals("RenderNext paint", skipped.feature)
+        assertTrue("found no match" in skipped.reason)
+        assertFalse("abc-secret-123" in skipped.reason)
+        assertFalse("\n" in skipped.reason)
+
         val report = decoded.toCopyableReport()
         assertTrue("Package: org.wikipedia" in report)
         assertTrue("Start mode: warm (19ms)" in report)
         assertTrue("Patches: 10 applied, 1 failed" in report)
         assertTrue("Block tracking: 7ms" in report)
+        assertTrue("Unavailable on this host version:" in report)
+        assertTrue("RenderNext support › RenderNext paint" in report)
+    }
+
+    @Test
+    fun `reads records written before skipped capabilities existed`() {
+        val legacy = """
+            {"packageName":"org.wikipedia","hostVersion":"50625","moduleVersion":"2.1.163",
+             "coldStart":true,"totalMs":12,"appliedCount":3,"failedPatches":[],"slowestPatches":[],
+             "timestampMs":1797656400000}
+        """.trimIndent()
+        val decoded = PatchLoadDiagnostics.fromJson(legacy)
+        assertNotNull(decoded)
+        assertTrue(decoded.skippedCapabilities.isEmpty())
     }
 
     @Test

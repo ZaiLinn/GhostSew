@@ -125,6 +125,21 @@ internal fun LastLoadDiagnosticsCard(
                             )
                         }
                     }
+                    if (diagnostics.skippedCapabilities.isNotEmpty()) {
+                        Text(
+                            text = "Unavailable on this host version:",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = secondaryColor,
+                        )
+                        diagnostics.skippedCapabilities.forEach { skipped ->
+                            Text(
+                                text = "• ${skipped.patchName} › ${skipped.feature}: ${skipped.reason}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = secondaryColor,
+                            )
+                        }
+                    }
                     if (diagnostics.slowestPatches.isNotEmpty()) {
                         Text(
                             text = diagnostics.slowestPatches.joinToString(" · ") {

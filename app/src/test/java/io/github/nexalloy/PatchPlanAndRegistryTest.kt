@@ -132,6 +132,25 @@ class PatchPlanAndRegistryTest {
     }
 
     @Test
+    fun `current patch name follows the running frame`() {
+        val recorder = PatchPlanRecorder()
+        assertEquals("", recorder.currentPatchName())
+
+        val dependency = patch(name = "<Dependency>") {}
+        val topLevel = patch(name = "Top Level") {}
+        val seen = mutableListOf<String>()
+
+        recorder.runTopLevel(topLevel) {
+            seen.add(recorder.currentPatchName())
+            recorder.runDependency(dependency) { seen.add(recorder.currentPatchName()) }
+            seen.add(recorder.currentPatchName())
+        }
+
+        assertEquals(listOf("Top Level", "<Dependency>", "Top Level"), seen)
+        assertEquals("", recorder.currentPatchName())
+    }
+
+    @Test
     fun `SharedPrefCache ignores non-string entries in backing preferences`() {
         val raw = mapOf<String, Any?>(
             "valid" to "ok",

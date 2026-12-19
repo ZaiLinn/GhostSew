@@ -77,6 +77,9 @@ internal class PatchPlanRecorder(
         activePlan?.add(fingerprintName)
     }
 
+    /** Name of the patch whose body is running, or an empty string outside of a patch. */
+    fun currentPatchName(): String = frames.peekLast()?.name ?: ""
+
     fun runTopLevel(
         patch: Patch,
         onError: (Throwable) -> Unit = {},

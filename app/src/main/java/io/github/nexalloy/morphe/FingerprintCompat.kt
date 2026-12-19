@@ -6,6 +6,7 @@ import io.github.nexalloy.FindFieldListFunc
 import io.github.nexalloy.FindMethodFunc
 import io.github.nexalloy.FindMethodListFunc
 import io.github.nexalloy.HookTargetMismatch
+import io.github.nexalloy.HookTargetNotFound
 import org.luckypray.dexkit.util.DexSignUtil.getTypeSign
 import org.luckypray.dexkit.wrap.DexMethod
 import java.lang.reflect.Modifier
@@ -1056,6 +1057,21 @@ open class Fingerprint private constructor(
         return results.single()
     }
 
+    /**
+     * Same as [run], but a query that does not resolve to exactly one method is reported as
+     * [HookTargetNotFound]: the running host does not have what this
+     * fingerprint describes. Failures while building or running the query keep their own type.
+     */
+    context(dexkit: DexKitBridge)
+    fun runOrNotFound(): MethodData {
+        val results = queryAll()
+        if (results.size != 1) {
+            val name = this::class.simpleName ?: "Anonymous Fingerprint"
+            throw HookTargetNotFound("fingerprint $name", "${results.size} matches")
+        }
+        return results.single()
+    }
+
     /** Additional structural constraints on DexKit candidates, before enforcing uniqueness. */
     protected open fun matchesMethod(method: MethodData): Boolean = true
 
@@ -1102,7 +1118,8 @@ open class Fingerprint private constructor(
         }
 
         if (filteredResults.size > 10) {
-            throw IllegalStateException("Bad query, too much results")
+            val name = this::class.simpleName ?: "Anonymous Fingerprint"
+            throw HookTargetNotFound("fingerprint $name", "${filteredResults.size} matches")
         }
 
         return filteredResults

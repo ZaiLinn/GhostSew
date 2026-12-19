@@ -15,6 +15,13 @@ data class PatchTimingSummary(
     val durationMs: Long,
 )
 
+/** An optional capability the running host version does not have, so the patch skipped it. */
+data class SkippedCapabilitySummary(
+    val patchName: String,
+    val feature: String,
+    val reason: String,
+)
+
 data class PatchLoadDiagnostics(
     val packageName: String,
     val hostVersion: String,
@@ -24,6 +31,7 @@ data class PatchLoadDiagnostics(
     val appliedCount: Int,
     val failedPatches: List<PatchFailureSummary> = emptyList(),
     val slowestPatches: List<PatchTimingSummary> = emptyList(),
+    val skippedCapabilities: List<SkippedCapabilitySummary> = emptyList(),
     val timestampMs: Long = System.currentTimeMillis(),
 ) {
     fun toJson(): String = gson.toJson(this)
@@ -39,6 +47,14 @@ data class PatchLoadDiagnostics(
             appendLine("Failures:")
             failedPatches.forEach { failure ->
                 appendLine("  - ${failure.patchName}: ${sanitizeDiagnosticMessage(failure.error)}")
+            }
+        }
+        if (skippedCapabilities.isNotEmpty()) {
+            appendLine("Unavailable on this host version:")
+            skippedCapabilities.forEach { skipped ->
+                appendLine(
+                    "  - ${skipped.patchName} › ${skipped.feature}: ${sanitizeDiagnosticMessage(skipped.reason)}"
+                )
             }
         }
         if (slowestPatches.isNotEmpty()) {
@@ -57,6 +73,8 @@ data class PatchLoadDiagnostics(
             if (raw.isNullOrBlank() || raw.length > MAX_JSON_LENGTH) return null
             return runCatching {
                 val parsed = gson.fromJson(raw, PatchLoadDiagnostics::class.java) ?: return null
+                // Records written before skipped capabilities existed have no such field at all.
+                val skipped: List<SkippedCapabilitySummary>? = parsed.skippedCapabilities
                 if (parsed.packageName.isBlank()) return null
                 parsed.copy(
                     hostVersion = sanitizeDiagnosticMessage(parsed.hostVersion).ifBlank { "unknown" },
@@ -71,6 +89,13 @@ data class PatchLoadDiagnostics(
                         PatchTimingSummary(
                             patchName = sanitizeDiagnosticMessage(it.patchName),
                             durationMs = it.durationMs.coerceAtLeast(0L),
+                        )
+                    },
+                    skippedCapabilities = skipped.orEmpty().take(20).map {
+                        SkippedCapabilitySummary(
+                            patchName = sanitizeDiagnosticMessage(it.patchName),
+                            feature = sanitizeDiagnosticMessage(it.feature),
+                            reason = sanitizeDiagnosticMessage(it.reason),
                         )
                     },
                 )

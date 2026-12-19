@@ -22,7 +22,6 @@ import app.morphe.extension.shared.patches.ElementHostsPatch.PaintUnitLayerInter
 import app.morphe.extension.shared.patches.ElementHostsPatch.PaintUnitsInterface
 import app.morphe.extension.shared.patches.ElementHostsPatch.SinglePaintUnitInterface
 import app.morphe.extension.shared.patches.ElementHostsPatch.TextPaintUnitInterface
-import de.robv.android.xposed.XposedBridge
 import io.github.nexalloy.PatchExecutor
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.shared.misc.litho.hosts.lithoHostsPatch
@@ -54,14 +53,8 @@ internal val renderNextSupportPatch = patch(
 }
 
 // A missing optional renderer must not disable existing Litho patches.
-internal inline fun installRenderNext(feature: String, install: () -> Unit) {
-    try {
-        install()
-    } catch (error: Exception) {
-        XposedBridge.log("NexAlloy RenderNext $feature unavailable (${error.javaClass.simpleName})")
-    } catch (error: LinkageError) {
-        XposedBridge.log("NexAlloy RenderNext $feature unavailable (${error.javaClass.simpleName})")
-    }
+internal fun PatchExecutor.installRenderNext(feature: String, install: () -> Unit) {
+    installOptionalCapability("RenderNext $feature", install)
 }
 
 private fun PatchExecutor.registerPaintUnits() {

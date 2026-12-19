@@ -19,6 +19,7 @@ import io.github.nexalloy.common.PatchFailureSummary
 import io.github.nexalloy.common.PatchLoadDiagnostics
 import io.github.nexalloy.common.PatchLoadDiagnosticsStore
 import io.github.nexalloy.common.PatchTimingSummary
+import io.github.nexalloy.common.SkippedCapabilitySummary
 import io.github.nexalloy.common.sanitizeDiagnosticMessage
 import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.FingerprintQueryCache
@@ -263,6 +264,7 @@ class PatchExecutor(
     }
 
     private val failureReasons = linkedMapOf<String, String>()
+    private val skippedCapabilities = linkedMapOf<Pair<String, String>, String>()
 
     fun applyPatches(patches: Array<Patch>) {
         patchThread = Thread.currentThread()
@@ -349,6 +351,9 @@ class PatchExecutor(
             .sortedByDescending { it.second }
             .take(3)
             .map { PatchTimingSummary(it.first, it.second) }
+        val skipped = skippedCapabilities.entries.take(20).map { (key, reason) ->
+            SkippedCapabilitySummary(patchName = key.first, feature = key.second, reason = reason)
+        }
         PatchLoadDiagnosticsStore.recordFromHostAsync(
             appContext,
             PatchLoadDiagnostics(
@@ -360,6 +365,7 @@ class PatchExecutor(
                 appliedCount = applied,
                 failedPatches = failures,
                 slowestPatches = slowest,
+                skippedCapabilities = skipped,
             ),
         )
     }
@@ -471,6 +477,43 @@ class PatchExecutor(
         }
     }
 
+    /**
+     * Installs an optional capability of the running patch. When the host does not have what
+     * [install] needs, the capability is skipped, recorded for the load diagnostics, and the
+     * rest of the patch keeps installing. Any other failure still fails the patch.
+     *
+     * @return true when the capability was installed.
+     */
+    fun installCapability(feature: String, install: () -> Unit): Boolean = try {
+        install()
+        true
+    } catch (error: Throwable) {
+        if (!CapabilityFailure.isUnavailable(error)) throw error
+        recordSkippedCapability(feature, error)
+        false
+    }
+
+    /**
+     * Same as [installCapability], but no failure of [install] can fail the patch. For
+     * capabilities that must never take down the features they support.
+     */
+    fun installOptionalCapability(feature: String, install: () -> Unit): Boolean = try {
+        install()
+        true
+    } catch (error: Throwable) {
+        recordSkippedCapability(feature, error)
+        false
+    }
+
+    private fun recordSkippedCapability(feature: String, error: Throwable) {
+        val patchName = planRecorder.currentPatchName().ifBlank { "<internal>" }
+        val reason = sanitizeDiagnosticMessage(CapabilityFailure.reason(error))
+        skippedCapabilities[patchName to feature] = reason
+        XposedBridge.log(
+            "NexAlloy ${lpparam.packageName} $installedVersionName [$patchName] $feature unavailable: $reason"
+        )
+    }
+
     val KProperty0<FindMethodFunc>.dexMethod
         get() = getDexMethod(cacheKey, this.get())
 
@@ -483,15 +526,16 @@ class PatchExecutor(
     val KProperty0<FindMethodFunc>.member
         get() = dexMethod.toMember()
 
-    private inline fun optionalMember(resolve: () -> Member): Member? =
+    private inline fun optionalMember(feature: String, resolve: () -> Member): Member? =
         runCatching(resolve).onFailure { error ->
             if (error is HookTargetMismatch) {
                 XposedBridge.log("NexAlloy ${lpparam.packageName} $installedVersionName [optional] ${error.message}")
             }
+            if (CapabilityFailure.isUnavailable(error)) recordSkippedCapability(feature, error)
         }.getOrNull()
 
     val KProperty0<FindMethodFunc>.memberOrNull
-        get() = optionalMember { this.member }
+        get() = optionalMember(this.name) { this.member }
 
     fun KProperty0<FindMethodFunc>.hookMethod(block: HookDsl<IHookCallback>.() -> Unit) {
         dexMethod.hookMethod(block)
@@ -545,7 +589,7 @@ class PatchExecutor(
             } else {
                 lateinit var uncached: DexMethod
                 dexkit().withBridge { bridge ->
-                    uncached = with(bridge) { DexMethod(this@dexMethod.run().descriptor) }
+                    uncached = with(bridge) { DexMethod(this@dexMethod.runOrNotFound().descriptor) }
                 }
                 uncached
             }
@@ -555,7 +599,8 @@ class PatchExecutor(
 
     val Fingerprint.member get() = dexMethod.toMember().also { validateModifiers(it.modifiers) }
 
-    val Fingerprint.memberOrNull get() = optionalMember { this.member }
+    val Fingerprint.memberOrNull
+        get() = optionalMember(this::class.simpleName ?: "fingerprint") { this.member }
 
     val Fingerprint.method get() = dexMethod.toMethod().also { validateModifiers(it.modifiers) }
 
@@ -598,17 +643,20 @@ class PatchExecutor(
     private inline fun getDexClass(
         key: String, crossinline findFunc: DexKitBridge.() -> ClassData
     ): DexClass = fastCached(key, 'c', 's') { DexClass(it) }
-        ?: dexkit().getClassDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })!!
+        ?: dexkit().getClassDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })
+        ?: throw HookTargetNotFound("fingerprint $key")
 
     private inline fun getDexMethod(
         key: String, crossinline findFunc: DexKitBridge.() -> MethodData
     ): DexMethod = fastCached(key, 'm', 's') { DexMethod(it) }
-        ?: dexkit().getMethodDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })!!
+        ?: dexkit().getMethodDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })
+        ?: throw HookTargetNotFound("fingerprint $key")
 
     private inline fun getDexField(
         key: String, crossinline findFunc: DexKitBridge.() -> FieldData
     ): DexField = fastCached(key, 'f', 's') { DexField(it) }
-        ?: dexkit().getFieldDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })!!
+        ?: dexkit().getFieldDirectOrNull(key, wrapFind(key, findFunc) { it.descriptor })
+        ?: throw HookTargetNotFound("fingerprint $key")
 
     private inline fun getDexMethods(
         key: String, crossinline findFunc: DexKitBridge.() -> List<MethodData>
