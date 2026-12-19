@@ -28,7 +28,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import android.view.ViewGroup;
 import com.facebook.yoga.YogaNative;
 
 import java.lang.ref.WeakReference;
@@ -41,13 +40,16 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.patches.ElementHostsPatch;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 import app.morphe.extension.shared.theme.ThemeUtils;
 import app.morphe.extension.shared.ui.Dim;
+import app.morphe.extension.shared.ui.ViewDirection;
 
 /**
  * Draws the like and dislike counts over the action bar buttons of YouTube and YouTube Music,
- * which lay out these buttons with the same Litho components.
+ * which lay out these buttons with the same Litho components. YouTube can also draw the action bar
+ * with RenderNext, see {@link #setElementButton(ViewGroup, boolean, String)}.
  */
 public final class ReturnYouTubeDislikeButtons {
 
@@ -224,7 +226,7 @@ public final class ReturnYouTubeDislikeButtons {
                     + (int) Math.ceil(oldBarCountPaint().measureText(dislikes != null ? dislikes
                     : SharedYouTubeSettings.RYD_DISLIKE_PERCENTAGE.get() ? "88.8%" : "8.8M"));
             YogaNative.jni_YGNodeStyleSetMarginJNI(nodePointer,
-                    Utils.isRightToLeftLocale() ? YOGA_EDGE_LEFT : YOGA_EDGE_RIGHT, margin);
+                    ViewDirection.isRightToLeft() ? YOGA_EDGE_LEFT : YOGA_EDGE_RIGHT, margin);
             Logger.printDebug(() -> "Giving the dislike button a margin of " + margin);
             segmentedMarginGiven = true;
         } catch (Exception ex) {
@@ -334,7 +336,7 @@ public final class ReturnYouTubeDislikeButtons {
             }
 
             if (existing == null) {
-                existing = new IconButtonCountDrawable(host);
+                existing = new IconButtonCountDrawable(host, false);
                 host.getOverlay().add(existing);
                 iconButtonCounts.put(host, new WeakReference<>(existing));
             }
@@ -374,7 +376,7 @@ public final class ReturnYouTubeDislikeButtons {
                 return;
             }
 
-            IconButtonCountDrawable drawable = new IconButtonCountDrawable(host);
+            IconButtonCountDrawable drawable = new IconButtonCountDrawable(host, false);
             drawable.untagged = true;
             host.getOverlay().add(drawable);
             iconButtonCounts.put(host, new WeakReference<>(drawable));
@@ -397,7 +399,7 @@ public final class ReturnYouTubeDislikeButtons {
                 || !(host.getParent() instanceof ViewGroup parent)) {
             return false;
         }
-        final boolean rightToLeft = Utils.isRightToLeftLocale();
+        final boolean rightToLeft = ViewDirection.isRightToLeft(host);
         for (int i = 0, childCount = parent.getChildCount(); i < childCount; i++) {
             View sibling = parent.getChildAt(i);
             if (sibling == host) {
@@ -428,6 +430,70 @@ public final class ReturnYouTubeDislikeButtons {
         return false;
     }
 
+    /**
+     * Called from the injection point of YouTube, for a like or dislike button of the compact action bar
+     * drawn by RenderNext. RenderNext keeps the accessibility of its views in its native code, so the button
+     * has no description or view tag, and the caller finds it by its element.
+     * Main thread only.
+     *
+     * @param label The accessibility label of the button in the element, such as
+     *              "like this video along with 2,589 other people".
+     */
+    public static void setElementButton(ViewGroup host, boolean isLike, String label) {
+        if (!RYD_ENABLED) {
+            return;
+        }
+        try {
+            IconButtonCountDrawable existing = iconButtonCountOf(host);
+            if (existing != null && !existing.drawnByElement) {
+                host.getOverlay().remove(existing);
+                existing = null;
+            }
+            if (existing == null) {
+                existing = new IconButtonCountDrawable(host, true);
+                host.getOverlay().add(existing);
+                iconButtonCounts.put(host, new WeakReference<>(existing));
+            } else if (existing.isLike == isLike && existing.label.equals(label)) {
+                // Laid out again, such as with another size.
+                existing.refresh();
+                return;
+            }
+            existing.setButton(label, isLike);
+            Logger.printDebug(() -> "RenderNext button with a count, like: " + isLike);
+            refreshIconButtonCounts();
+        } catch (Exception ex) {
+            Logger.printException(() -> "setElementButton failure", ex);
+        }
+    }
+
+    /**
+     * @return If a count is drawn on a button drawn by RenderNext. Main thread only.
+     */
+    public static boolean hasElementButtons() {
+        for (WeakReference<IconButtonCountDrawable> ref : iconButtonCounts.values()) {
+            IconButtonCountDrawable drawable = ref.get();
+            if (drawable != null && drawable.drawnByElement) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Called from the injection point of YouTube, for a view drawn by RenderNext that is not a like or dislike
+     * button, which can be a view that was one before. Main thread only.
+     */
+    public static void clearElementButton(ViewGroup host) {
+        if (!RYD_ENABLED || iconButtonCounts.isEmpty()) {
+            return;
+        }
+        IconButtonCountDrawable existing = iconButtonCountOf(host);
+        if (existing != null && existing.drawnByElement) {
+            host.getOverlay().remove(existing);
+            iconButtonCounts.remove(host);
+        }
+    }
+
     public static void invalidateIconButtonCounts() {
         for (WeakReference<IconButtonCountDrawable> ref : iconButtonCounts.values()) {
             IconButtonCountDrawable drawable = ref.get();
@@ -453,7 +519,7 @@ public final class ReturnYouTubeDislikeButtons {
                 return;
             }
 
-            IconButtonCountDrawable drawable = new IconButtonCountDrawable(likeHost);
+            IconButtonCountDrawable drawable = new IconButtonCountDrawable(likeHost, false);
             likeHost.getOverlay().add(drawable);
             iconButtonCounts.put(likeHost, new WeakReference<>(drawable));
             drawable.setButton("", true);
@@ -488,15 +554,8 @@ public final class ReturnYouTubeDislikeButtons {
     }
 
     @Nullable
-    private static boolean isComponentHost(View view) {
-        for (Class<?> type = view.getClass(); type != null; type = type.getSuperclass()) {
-            if ("com.facebook.litho.ComponentHost".equals(type.getName())) return true;
-        }
-        return false;
-    }
-
     private static ViewGroup clickableHostOfSize(View view, View button, int depth) {
-        if (view instanceof ViewGroup host && isComponentHost(host) && host.isClickable()
+        if (view instanceof ViewGroup host && ElementHostsPatch.isLithoHost(host) && host.isClickable()
                 && host.getWidth() == button.getWidth() && host.getHeight() == button.getHeight()) {
             return host;
         }
@@ -629,25 +688,10 @@ public final class ReturnYouTubeDislikeButtons {
     }
 
     /**
-     * @return If the Litho host has mounted any text, which needs the unobfuscated Litho classes
-     *         since the extension cannot compile against them.
+     * @return If the view draws any text, such as a Litho host that has mounted a text.
      */
     private static boolean hostShowsText(View view) {
-        if (!(view instanceof ViewGroup host) || !isComponentHost(host)) {
-            return false;
-        }
-        try {
-            Object textContent = host.getClass().getMethod("getTextContent").invoke(host);
-            if (textContent == null) {
-                return false;
-            }
-            java.lang.reflect.Method getItems = textContent.getClass().getMethod("getTextItems");
-            getItems.setAccessible(true);
-            return !((java.util.List<?>) getItems.invoke(textContent)).isEmpty();
-        } catch (Exception ex) {
-            Logger.printDebug(() -> "Could not read the text of: " + host);
-            return false;
-        }
+        return !ElementHostsPatch.getTexts(view).isEmpty();
     }
 
     /**
@@ -676,9 +720,14 @@ public final class ReturnYouTubeDislikeButtons {
          * If the button was found by its place and not by its view tag.
          */
         private boolean untagged;
+        /**
+         * If the button is drawn by RenderNext, which shows no description. See {@link #setElementButton}.
+         */
+        private final boolean drawnByElement;
 
-        IconButtonCountDrawable(ViewGroup host) {
+        IconButtonCountDrawable(ViewGroup host, boolean drawnByElement) {
             this.host = host;
+            this.drawnByElement = drawnByElement;
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setTypeface(COUNT_TYPEFACE);
         }
@@ -701,7 +750,9 @@ public final class ReturnYouTubeDislikeButtons {
             if (cached == null) {
                 // The counts of the old action bar sit in the like button, a neighbor of the dislike
                 // button, and Litho reports the text of one host only, so the whole bar is searched.
-                View bar = barOf(host);
+                // A RenderNext button is in the view of the whole element, which draws other texts,
+                // and draws its own label.
+                View bar = drawnByElement ? host : barOf(host);
                 hasOwnLabel = cached = bar == host ? hostShowsText(host) : subtreeShowsText(bar, 0);
             }
             return cached;
@@ -720,7 +771,7 @@ public final class ReturnYouTubeDislikeButtons {
         private float countCenterX() {
             final int start = oldBarDislikeIconWidth
                     + oldBarCountStartMargin - OLD_BAR_COUNT_END_MARGIN;
-            return (host.getWidth() + (Utils.isRightToLeftLocale() ? -start : start)) / 2f;
+            return (host.getWidth() + (ViewDirection.isRightToLeft(host) ? -start : start)) / 2f;
         }
 
         /**
@@ -728,7 +779,8 @@ public final class ReturnYouTubeDislikeButtons {
          * and the number drawn here is not something a screen reader can see.
          */
         private void updateSpokenLabel() {
-            if (isLike) {
+            // RenderNext gives screen readers nodes of its own, not the description of the view.
+            if (isLike || drawnByElement) {
                 return;
             }
             String dislikes = getText();
@@ -790,12 +842,13 @@ public final class ReturnYouTubeDislikeButtons {
             // The count goes beside the icon, which only the dislike button of the old
             // action bar has room for. Every other button is square.
             final boolean beside = !isLike && hasOwnLabel() && host.getWidth() > host.getHeight();
-            if (!isLike && !beside && !likeButtonSearched && host.getWidth() > 0) {
+            // The RenderNext like button is always found with its dislike button.
+            if (!isLike && !beside && !likeButtonSearched && !drawnByElement && host.getWidth() > 0) {
                 likeButtonSearched = true;
                 // Not while drawing, since this adds to the overlay of another view.
                 host.post(() -> addCountToUnlabeledLikeButton(host));
             }
-            if ((!TextUtils.equals(current, label) && !TextUtils.equals(current, spokenLabel))
+            if ((!drawnByElement && !TextUtils.equals(current, label) && !TextUtils.equals(current, spokenLabel))
                     || (hasOwnLabel() && !beside)) {
                 return;
             }

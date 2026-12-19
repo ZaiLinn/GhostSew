@@ -1,5 +1,9 @@
 package io.github.nexalloy.morphe.youtube.layout.returnyoutubedislike
 
+import io.github.nexalloy.morphe.youtube.misc.playservice.is_21_23_or_greater
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.renderNextSupportPatch
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.installRenderNext
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.hookRenderNextLayout
 import app.morphe.extension.shared.returnyoutubedislike.ui.ReturnYouTubeDislikeAboutPreference
 import app.morphe.extension.shared.returnyoutubedislike.ui.ReturnYouTubeDislikeDebugStatsPreferenceCategory
 import app.morphe.extension.youtube.patches.ReturnYouTubeDislikePatch
@@ -45,6 +49,7 @@ val returnYouTubeDislikePatch = patch(
         VideoInformationPatch,
         PlayerTypeHook,
         feedVideoCardsHookPatch,
+        renderNextSupportPatch,
         restoreOldVideoActionBarPatch,
         elementProtoParserHookPatch,
     )
@@ -113,6 +118,11 @@ val returnYouTubeDislikePatch = patch(
     // endregion
 
     hookLithoSpannableString(ReturnYouTubeDislikePatch::onLithoTextLoaded)
+    if (is_21_23_or_greater) {
+        installRenderNext("dislike buttons") {
+            hookRenderNextLayout(ReturnYouTubeDislikePatch::onRenderNextLayout)
+        }
+    }
 
     hookLikeDislikeButtons(
         ReturnYouTubeDislikePatch::onComponentHostContentDescription,

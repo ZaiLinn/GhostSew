@@ -30,8 +30,7 @@ import androidx.annotation.GuardedBy;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.facebook.litho.ComponentHost;
-import com.facebook.litho.TextContent;
+import app.morphe.extension.shared.patches.ElementHostsPatch;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -141,14 +140,14 @@ public final class FeedViewCountPatch {
     private static final Set<String> viewWords = new LinkedHashSet<>();
 
     /** Root hosts that show a view count. Used only on the main thread. */
-    private static final Map<ComponentHost, ViewCountBadge> badges = new WeakHashMap<>();
+    private static final Map<ViewGroup, ViewCountBadge> badges = new WeakHashMap<>();
 
     /**
      * Hosts of a video whose view count is not known yet, as the texts below the title are not shown,
      * such as while the card enters from the bottom of the list behind the glass navigation bar.
      * The like count badge shown next to the view count waits for it. Used only on the main thread.
      */
-    private static final Map<ComponentHost, Boolean> pendingViewCounts = new WeakHashMap<>();
+    private static final Map<ViewGroup, Boolean> pendingViewCounts = new WeakHashMap<>();
 
     /** Spaces, which texts of the same view count can show differently, such as "4.7 M" and "4.7M". */
     private static final Pattern SPACES_PATTERN = Pattern.compile("[\\s  ]+");
@@ -1035,7 +1034,7 @@ public final class FeedViewCountPatch {
     private record PlacedText(String text, int top, int left) {
     }
 
-    private static void findCardInfo(ComponentHost root, View view, CardInfo info, Rect rect) {
+    private static void findCardInfo(ViewGroup root, View view, CardInfo info, Rect rect) {
         if (!info.thumbnailShowsDuration && view instanceof ImageView) {
             rect.set(0, 0, view.getWidth(), view.getHeight());
             root.offsetDescendantRectToMyCoords(view, rect);
@@ -1053,10 +1052,10 @@ public final class FeedViewCountPatch {
                 info.addText(text, rect);
             }
         }
-        if (view instanceof ComponentHost host) {
-            TextContent textContent = host.getTextContent();
+        if (view instanceof ViewGroup host && ElementHostsPatch.isElementHost(host)) {
+            List<CharSequence> textContent = ElementHostsPatch.getTexts(host);
             if (textContent != null) {
-                for (CharSequence text : textContent.getTextItems()) {
+                for (CharSequence text : textContent) {
                     if (text == null) {
                         continue;
                     }
@@ -1103,7 +1102,7 @@ public final class FeedViewCountPatch {
         }
     }
 
-    private static int getTextsTop(ComponentHost root) {
+    private static int getTextsTop(ViewGroup root) {
         final float density = root.getResources().getDisplayMetrics().density;
         return Math.round(root.getWidth() * FeedVideoCardsPatch.THUMBNAIL_RATIO - TOLERANCE_DP * density);
     }
@@ -1153,7 +1152,7 @@ public final class FeedViewCountPatch {
      * @return The bottom of a square thumbnail, found from the texts below it, or -1.
      *         A square thumbnail is taller than 16:9, so the first text is lower.
      */
-    private static int findSquareThumbnailBottom(ComponentHost root, List<PlacedText> texts) {
+    private static int findSquareThumbnailBottom(ViewGroup root, List<PlacedText> texts) {
         final float density = root.getResources().getDisplayMetrics().density;
         int firstTextTop = Integer.MAX_VALUE;
         for (PlacedText placed : texts) {
@@ -1173,7 +1172,7 @@ public final class FeedViewCountPatch {
      * Cards of some layouts show the thumbnail inset from their edges, so its shape is
      * checked with its own width.
      */
-    private static boolean isThumbnailShaped(ComponentHost root, Rect rect) {
+    private static boolean isThumbnailShaped(ViewGroup root, Rect rect) {
         final float density = root.getResources().getDisplayMetrics().density;
         final int maxInset = Math.round(FeedVideoCardsPatch.MAX_THUMBNAIL_INSET_DP * density);
         final int width = rect.width();
@@ -1191,14 +1190,14 @@ public final class FeedViewCountPatch {
      * A host only as large as the badge, at the bottom right of the thumbnail,
      * or at the bottom left in right to left languages.
      */
-    private static boolean isDurationBadgeShaped(ComponentHost root, Rect rect) {
+    private static boolean isDurationBadgeShaped(ViewGroup root, Rect rect) {
         return isDurationBadgeShaped(root, rect, true);
     }
 
     /**
      * @param atThumbnailEnd If the badge must be at the end of its image, on the side of the duration.
      */
-    private static boolean isDurationBadgeShaped(ComponentHost root, Rect rect, boolean atThumbnailEnd) {
+    private static boolean isDurationBadgeShaped(ViewGroup root, Rect rect, boolean atThumbnailEnd) {
         // The badge is drawn on an image much larger than it, such as the thumbnail.
         Rect image = rect.width() > 0 ? FeedVideoCardsPatch.findBadgeImage(root, rect) : null;
         return image != null && (!atThumbnailEnd || (isRtl(root)
@@ -1233,7 +1232,7 @@ public final class FeedViewCountPatch {
      * or is below other content, such as the video of a channel post.
      * Must be called on the main thread.
      */
-    public static ThumbnailFrame findThumbnailFrame(ComponentHost host) {
+    public static ThumbnailFrame findThumbnailFrame(ViewGroup host) {
         CardInfo info = new CardInfo(getTextsTop(host));
         findCardInfo(host, host, info, new Rect());
         Rect thumbnail = info.thumbnail;
@@ -1316,7 +1315,7 @@ public final class FeedViewCountPatch {
      * @param shortsFrame If the host is the card of a Short, its thumbnail and the row above its title,
      *                    as the duration badge at the end of the row. Null for any other card.
      */
-    public static void onCardLaidOut(ComponentHost host, @Nullable String videoId,
+    public static void onCardLaidOut(ViewGroup host, @Nullable String videoId,
                                      @Nullable ThumbnailFrame shortsFrame) {
         if (!ENABLED) {
             return;
@@ -1511,7 +1510,7 @@ public final class FeedViewCountPatch {
      */
     @Nullable
     public static Rect getBadgeBounds(View host) {
-        if (!(host instanceof ComponentHost componentHost)) {
+        if (!(host instanceof ViewGroup componentHost && ElementHostsPatch.isElementHost(componentHost))) {
             return null;
         }
         ViewCountBadge badge = badges.get(componentHost);
@@ -1523,7 +1522,7 @@ public final class FeedViewCountPatch {
      *         so the like count badge waits for it. Must be called on the main thread.
      */
     public static boolean isViewCountPending(View host) {
-        return host instanceof ComponentHost componentHost && pendingViewCounts.containsKey(componentHost);
+        return host instanceof ViewGroup componentHost && ElementHostsPatch.isElementHost(componentHost) && pendingViewCounts.containsKey(componentHost);
     }
 
     /**
@@ -1532,7 +1531,7 @@ public final class FeedViewCountPatch {
      * Must be called on the main thread.
      */
     public static void setBadgeJoined(View host, boolean joined) {
-        if (!(host instanceof ComponentHost componentHost)) {
+        if (!(host instanceof ViewGroup componentHost && ElementHostsPatch.isElementHost(componentHost))) {
             return;
         }
         ViewCountBadge badge = badges.get(componentHost);
@@ -1566,7 +1565,7 @@ public final class FeedViewCountPatch {
         private final RectF rect = new RectF();
         private final float density;
         private final float maxTextSize;
-        private final WeakReference<ComponentHost> hostRef;
+        private final WeakReference<ViewGroup> hostRef;
         /**
          * If the like count badge is shown right after this badge, at its right,
          * or at its left in right to left languages.
@@ -1594,7 +1593,7 @@ public final class FeedViewCountPatch {
         @Nullable
         private Drawn drawn;
 
-        ViewCountBadge(ComponentHost host) {
+        ViewCountBadge(ViewGroup host) {
             hostRef = new WeakReference<>(host);
             host.addOnAttachStateChangeListener(this);
             density = host.getResources().getDisplayMetrics().density;
@@ -1621,7 +1620,7 @@ public final class FeedViewCountPatch {
          * @param thumbnail The thumbnail, or null if not found.
          *                  Then a 16:9 thumbnail as wide as the card is used.
          */
-        void bind(ComponentHost host, @Nullable String newVideoId, String newViewCount,
+        void bind(ViewGroup host, @Nullable String newVideoId, String newViewCount,
                   @Nullable Rect duration, @Nullable Rect thumbnail) {
             confirmed = true;
             videoId = newVideoId;
@@ -1679,7 +1678,7 @@ public final class FeedViewCountPatch {
         /**
          * @return What the badge draws now, except its alpha, which draws it again when it changes.
          */
-        private Drawn getDrawn(@Nullable ComponentHost host) {
+        private Drawn getDrawn(@Nullable ViewGroup host) {
             Rect bounds = getBounds();
             return new Drawn(viewCount, textPaint.getTextSize(), bounds.left, bounds.top, bounds.right, bounds.bottom,
                     joined, joined && host != null && isRtl(host));
@@ -1706,7 +1705,7 @@ public final class FeedViewCountPatch {
             }
         }
 
-        void detach(ComponentHost host) {
+        void detach(ViewGroup host) {
             host.removeOnAttachStateChangeListener(this);
             endFadeIn();
             if (added) {
@@ -1719,7 +1718,7 @@ public final class FeedViewCountPatch {
         public void onViewAttachedToWindow(@NonNull View view) {
             try {
                 // A card that shows the same video may not be laid out again.
-                FeedVideoCardsPatch.requestUpdate((ComponentHost) view);
+                FeedVideoCardsPatch.requestUpdate((ViewGroup) view);
             } catch (Exception ex) {
                 Logger.printException(() -> "onViewAttachedToWindow failure", ex);
             }
@@ -1737,7 +1736,7 @@ public final class FeedViewCountPatch {
                 drawn = null;
                 return;
             }
-            ComponentHost host = hostRef.get();
+            ViewGroup host = hostRef.get();
             drawn = getDrawn(host);
             backgroundPaint.setAlpha(Color.alpha(BACKGROUND_COLOR) * alpha / 255);
             textPaint.setAlpha(alpha);

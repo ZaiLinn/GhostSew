@@ -1,5 +1,6 @@
 package io.github.nexalloy.morphe.youtube
 
+import io.github.nexalloy.morphe.youtube.misc.feedcards.feedVideoActionsPatch
 import android.app.Activity
 import app.morphe.extension.shared.Utils
 import io.github.libxposed.api.XposedInterface
@@ -194,6 +195,7 @@ val YouTubePatches = arrayOf(
     ExtensionHook,
     BackgroundPlayback,
     feedCardLayoutPatch,
+    feedVideoActionsPatch,
     playbackInFeedsPatch,
     disableAutoFeedRefreshPatch,
     restoreOriginalTitlesPatch,

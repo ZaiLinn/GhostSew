@@ -7,10 +7,13 @@
 
 package io.github.nexalloy.morphe.youtube.interaction.copytext
 
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.renderNextSupportPatch
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.installRenderNext
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.hookRenderNextTouch
 import android.view.MotionEvent
 import app.morphe.extension.youtube.patches.CopyTextPatch
 import app.morphe.extension.youtube.settings.Settings
-import com.facebook.litho.ComponentHost
+import android.view.ViewGroup
 import io.github.nexalloy.morphe.shared.misc.settings.preference.SwitchPreference
 import io.github.nexalloy.morphe.shared.misc.textcomponent.hookLithoSpannableString
 import io.github.nexalloy.morphe.shared.misc.textcomponent.lithoSpannableStringPatch
@@ -36,10 +39,7 @@ val copyTextPatch = patch(
         return@patch
     }
 
-    dependsOn(lithoSpannableStringPatch, VideoInformationPatch)
-
-    // Verify stubbed classes are not obfuscated.
-    classLoader.loadClass("com.facebook.litho.TextContent")
+    dependsOn(lithoSpannableStringPatch, VideoInformationPatch, renderNextSupportPatch)
 
     // The shown texts are recognized by the path of their component,
     // and the title can be auto-translated, so it is taken from the text that is drawn.
@@ -51,8 +51,10 @@ val copyTextPatch = patch(
         before {
             val event = it.args[0] as? MotionEvent ?: return@before
             if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-                CopyTextPatch.onComponentHostTouch(it.thisObject as ComponentHost, event)
+                CopyTextPatch.onComponentHostTouch(it.thisObject as ViewGroup, event)
             }
         }
     }
+
+    installRenderNext("CopyTextPatch") { hookRenderNextTouch(CopyTextPatch::onRenderNextTouch) }
 }

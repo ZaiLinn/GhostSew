@@ -23,11 +23,12 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.facebook.litho.ComponentHost;
+import app.morphe.extension.shared.patches.ElementHostsPatch;
 
 import java.lang.ref.WeakReference;
 import java.text.NumberFormat;
@@ -271,7 +272,7 @@ public final class FeedEngagementCountsPatch {
             return;
         }
         // The video passed, as a card that enters the list can still be known as the video it showed before.
-        if (videoId != null && host instanceof ComponentHost componentHost
+        if (videoId != null && host instanceof ViewGroup componentHost && ElementHostsPatch.isElementHost(componentHost)
                 && (FeedVideoCardsPatch.isInDialog(componentHost) || FeedVideoCardsPatch.isLiveVideo(videoId))) {
             videoId = null;
         }
@@ -283,7 +284,7 @@ public final class FeedEngagementCountsPatch {
             // While the card is laid out again, its video can be not found for a moment.
             // The card still shows the same video if it was not detached, and the badge is
             // kept until the card is checked again, so it does not blink.
-            if (badge.confirmed && badge.hasContent() && host instanceof ComponentHost componentHost
+            if (badge.confirmed && badge.hasContent() && host instanceof ViewGroup componentHost && ElementHostsPatch.isElementHost(componentHost)
                     && FeedVideoCardsPatch.isRetryPending(componentHost)) {
                 return;
             }
@@ -629,7 +630,7 @@ public final class FeedEngagementCountsPatch {
             // Cards of some layouts show the thumbnail inset from their edges, such as the shelves
             // of a channel, or below other content, such as the video of a channel post.
             // So the badge is placed from the duration badge, or else from the thumbnail.
-            FeedViewCountPatch.ThumbnailFrame frame = this.frame != null || !(host instanceof ComponentHost componentHost)
+            FeedViewCountPatch.ThumbnailFrame frame = this.frame != null || !(host instanceof ViewGroup componentHost && ElementHostsPatch.isElementHost(componentHost))
                     ? this.frame
                     : FeedViewCountPatch.findThumbnailFrame(componentHost);
             if (frame == null) {
@@ -729,7 +730,7 @@ public final class FeedEngagementCountsPatch {
                 thumbnailRight = thumbnail.right;
                 margin = px(RIGHT_MARGIN_DP);
             } else {
-                bottom = (host instanceof ComponentHost componentHost
+                bottom = (host instanceof ViewGroup componentHost && ElementHostsPatch.isElementHost(componentHost)
                         ? FeedVideoCardsPatch.getThumbnailBottom(componentHost)
                         : host.getHeight()) - px(ABOVE_DURATION_DP);
                 thumbnailTop = 0;
@@ -859,7 +860,7 @@ public final class FeedEngagementCountsPatch {
             } else {
                 final int thumbnailBottom = thumbnail != null
                         ? thumbnail.bottom
-                        : host instanceof ComponentHost componentHost
+                        : host instanceof ViewGroup componentHost && ElementHostsPatch.isElementHost(componentHost)
                         ? FeedVideoCardsPatch.getThumbnailBottom(componentHost)
                         : host.getHeight();
                 bottom = thumbnailBottom - px(RIGHT_MARGIN_DP);
@@ -1013,7 +1014,7 @@ public final class FeedEngagementCountsPatch {
         public void onViewAttachedToWindow(@NonNull View view) {
             try {
                 // A card that shows the same video may not be laid out again.
-                if (view instanceof ComponentHost host) {
+                if (view instanceof ViewGroup host && ElementHostsPatch.isElementHost(host)) {
                     FeedVideoCardsPatch.requestUpdate(host);
                 } else if (videoId != null) {
                     // A thumbnail that is not drawn by Litho is bound again when it shows another video.

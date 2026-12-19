@@ -259,6 +259,10 @@ message LockupPadding {
 
 // View model of the elements with the model of lockupModel, such as the cards.
 message LockupViewModelHolder {
+    // Presence alone excludes Reel controls from RenderNext video cards.
+    optional bytes reelPlayerOverlayViewModel = 2041;
+    optional bytes reelActionBarViewModel = 1092;
+    optional bytes reelMetapanelViewModel = 1198;
     LockupViewModel lockupViewModel = 8179;
     // Model of thumbnail_bottom_overlay.eml.
     ThumbnailBottomOverlayViewModel thumbnailBottomOverlayViewModel = 1214;

@@ -27,6 +27,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.support.v7.widget.RecyclerView;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.ImageView;
@@ -35,8 +36,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.facebook.litho.ComponentHost;
-import com.facebook.litho.TextContent;
+import app.morphe.extension.shared.patches.ElementHostsPatch;
+import app.morphe.extension.shared.ui.ViewDirection;
 import com.google.protobuf.MessageLite;
 
 import java.lang.ref.WeakReference;
@@ -70,7 +71,7 @@ import app.morphe.extension.youtube.settings.Settings;
  * Feed video actions.
  * <p>
  * Feed videos are drawn by Litho, so a video has no view of its own. The root
- * {@link ComponentHost} of a full width video is recognized by its shape:
+ * {@link ViewGroup} of a full width video is recognized by its shape:
  * a 16:9 thumbnail at the top, and the menu button below it at the end side
  * (on the right, or on the left in right to left languages).
  * <ul>
@@ -178,9 +179,9 @@ public final class FeedVideoActionsPatch {
     private static final Handler handler = new Handler(Looper.getMainLooper());
 
     /** Root hosts that currently show a video. Used only on the main thread. */
-    private static final Map<ComponentHost, VideoCard> cards = new WeakHashMap<>();
+    private static final Map<ViewGroup, VideoCard> cards = new WeakHashMap<>();
 
-    private static WeakReference<ComponentHost> gestureHostRef = new WeakReference<>(null);
+    private static WeakReference<ViewGroup> gestureHostRef = new WeakReference<>(null);
     private static int gestureMode = GESTURE_NONE;
     @Nullable
     private static ThumbnailButtonContainer.ThumbnailButton gestureButton;
@@ -265,21 +266,88 @@ public final class FeedVideoActionsPatch {
         return false;
     }
 
+    private static final int SHELF_MENU_BUTTON_MIN_DP = 16;
+    private static final int MENU_ICON_MIN_DP = 16;
+    private static final String MENU_ICON_TYPE = "_OVERFLOW_";
+
+    private record MenuButton(View view, @Nullable Object unit) {
+        void getRect(ViewGroup root, Rect rect) {
+            if (unit == null) {
+                rect.set(0, 0, view.getWidth(), view.getHeight());
+            } else {
+                rect.set(ElementHostsPatch.getBounds(view, unit));
+            }
+            if (view != root) {
+                root.offsetDescendantRectToMyCoords(view, rect);
+            }
+        }
+
+        boolean isShown() {
+            return view.isAttachedToWindow() && (unit == null || ElementHostsPatch.isDrawnBy(view, unit));
+        }
+
+        /**
+         * An image of RenderNext is not a view, so it is tapped where it is drawn.
+         */
+        void click() {
+            if (unit == null) {
+                view.performClick();
+                return;
+            }
+            Rect bounds = ElementHostsPatch.getBounds(view, unit);
+            final long now = SystemClock.uptimeMillis();
+            MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN,
+                    bounds.exactCenterX(), bounds.exactCenterY(), 0);
+            MotionEvent up = MotionEvent.obtain(now, now, MotionEvent.ACTION_UP,
+                    bounds.exactCenterX(), bounds.exactCenterY(), 0);
+            dispatchingCancel = true;
+            try {
+                view.dispatchTouchEvent(down);
+                view.dispatchTouchEvent(up);
+            } finally {
+                dispatchingCancel = false;
+                down.recycle();
+                up.recycle();
+            }
+        }
+    }
+
     private static final class VideoCard {
         WeakReference<View> menuButtonRef = new WeakReference<>(null);
+        /** The image of the menu button that RenderNext draws on the view, or null if the view is the button. */
+        WeakReference<Object> menuUnitRef = new WeakReference<>(null);
+        boolean menuButtonIsUnit;
         final ThumbnailButtonContainer buttons = new ThumbnailButtonContainer();
         /** Top of the thumbnail in the host, or -1 if it is not known. */
         int thumbnailTop = -1;
         /**
          * Space between the end of the button and the edge of the host, without the margin of the button,
-         * such as of the cards of the "Feed card layout" patch, whose thumbnail is inside the card.
+         * such as of the feed cards, whose thumbnail is inside the card.
          */
         int thumbnailInset;
 
         @Nullable
-        View getMenuButton() {
-            View menuButton = menuButtonRef.get();
-            return menuButton != null && menuButton.isAttachedToWindow() ? menuButton : null;
+        MenuButton getMenuButton() {
+            View view = menuButtonRef.get();
+            if (view == null) {
+                return null;
+            }
+            Object unit = menuUnitRef.get();
+            if (menuButtonIsUnit && unit == null) {
+                return null;
+            }
+            MenuButton menuButton = new MenuButton(view, unit);
+            return menuButton.isShown() ? menuButton : null;
+        }
+
+        void setMenuButton(MenuButton menuButton) {
+            menuButtonRef = new WeakReference<>(menuButton.view());
+            menuUnitRef = new WeakReference<>(menuButton.unit());
+            menuButtonIsUnit = menuButton.unit() != null;
+        }
+
+        boolean isMenuButton(MenuButton menuButton) {
+            return menuButtonRef.get() == menuButton.view() && menuUnitRef.get() == menuButton.unit();
         }
     }
 
@@ -289,7 +357,7 @@ public final class FeedVideoActionsPatch {
         final ThumbnailButton watchLater = new ThumbnailButton(false);
         final ThumbnailButton queueButton = new ThumbnailButton(true);
         final ThumbnailButton[] children = {watchLater, queueButton};
-        WeakReference<ComponentHost> hostRef = new WeakReference<>(null);
+        WeakReference<ViewGroup> hostRef = new WeakReference<>(null);
         @Nullable
         String videoId;
         boolean added;
@@ -309,7 +377,7 @@ public final class FeedVideoActionsPatch {
             queueButton.setCallback(this);
         }
 
-        void place(ComponentHost host, @Nullable View side, int thumbnailTop, int thumbnailInset) {
+        void place(ViewGroup host, @Nullable View side, @Nullable Rect sideBounds, int thumbnailTop, int thumbnailInset) {
             if (isOnPlaylistPage(host)) {
                 remove();
                 return;
@@ -318,10 +386,10 @@ public final class FeedVideoActionsPatch {
             int top = thumbnailTop + dp(host, BADGE_MARGIN_DP);
             int right = host.getWidth() - thumbnailInset - dp(host, BADGE_RIGHT_MARGIN_DP);
             View owner = side == null ? host : side;
-            if (side != null) {
+            if (sideBounds != null) {
                 // The image, including its overlay, moves with the native swipe-to-remove row.
-                top = dp(host, BADGE_MARGIN_DP);
-                right = side.getWidth() - dp(host, BADGE_RIGHT_MARGIN_DP);
+                top = sideBounds.top + dp(host, BADGE_MARGIN_DP);
+                right = sideBounds.right - dp(host, BADGE_RIGHT_MARGIN_DP);
             }
             final boolean showWatchLater = watchLater.isShown();
             int visibleButtonCount = 0;
@@ -336,8 +404,8 @@ public final class FeedVideoActionsPatch {
             }
             final int gap = dp(host, BADGE_MARGIN_DP);
             final int buttonSpan = visibleButtonCount * size + (visibleButtonCount - 1) * gap;
-            final int thumbnailHeight = side == null
-                    ? Math.round(host.getWidth() * THUMBNAIL_RATIO) : side.getHeight();
+            final int thumbnailHeight = sideBounds == null
+                    ? Math.round(host.getWidth() * THUMBNAIL_RATIO) : sideBounds.height();
             final boolean horizontal = visibleButtonCount > 1
                     && thumbnailHeight < buttonSpan + 2 * dp(host, BADGE_MARGIN_DP);
             final int width = horizontal ? buttonSpan : size;
@@ -393,7 +461,7 @@ public final class FeedVideoActionsPatch {
         @Override
         public void onViewAttachedToWindow(@NonNull View view) {
             try {
-                ComponentHost host = hostRef.get();
+                ViewGroup host = hostRef.get();
                 // A pooled image must not carry a button belonging to its previous card.
                 for (View current = view; current != null;
                      current = current.getParent() instanceof View parent ? parent : null) {
@@ -409,7 +477,7 @@ public final class FeedVideoActionsPatch {
         }
 
         @Nullable
-        ThumbnailButton hitButton(ComponentHost host, float x, float y) {
+        ThumbnailButton hitButton(ViewGroup host, float x, float y) {
             View owner = ownerRef.get();
             if (!added || owner == null || !owner.isShown() || FeedVideoCardsPatch.isPlaylistCard(host)) {
                 return null;
@@ -437,7 +505,7 @@ public final class FeedVideoActionsPatch {
 
         @Override
         public void draw(@NonNull Canvas canvas) {
-            ComponentHost host = hostRef.get();
+            ViewGroup host = hostRef.get();
             if (host != null && FeedVideoCardsPatch.isPlaylistCard(host)) {
                 // The card is a playlist or a mix.
                 return;
@@ -585,17 +653,17 @@ public final class FeedVideoActionsPatch {
     }
 
     @Nullable
-    private static ComponentHost findRootHost(View view) {
-        ComponentHost root = null;
-        ViewParent parent = view instanceof ComponentHost ? (ViewParent) view : view.getParent();
-        while (parent instanceof ComponentHost host) {
+    private static ViewGroup findRootHost(View view) {
+        ViewGroup root = null;
+        ViewParent parent = ElementHostsPatch.isElementHost(view) ? (ViewParent) view : view.getParent();
+        while (parent instanceof ViewGroup host && ElementHostsPatch.isElementHost(host)) {
             root = host;
             parent = host.getParent();
         }
         return root;
     }
 
-    private static boolean isVideoShaped(ComponentHost host) {
+    private static boolean isVideoShaped(ViewGroup host) {
         final int width = host.getWidth();
         final int screenWidth = host.getResources().getDisplayMetrics().widthPixels;
         return width >= dp(host, MIN_WIDTH_DP)
@@ -607,19 +675,26 @@ public final class FeedVideoActionsPatch {
      * @return If the view is where the menu button of a video is:
      *         small, below the thumbnail and at the end side.
      */
-    private static boolean isMenuButtonShaped(ComponentHost root, View view, Rect rect) {
+    private static boolean isMenuButtonShaped(ViewGroup root, View view, Rect rect) {
         return isMenuButtonShaped(root, view, rect, null);
     }
 
-    private static boolean isMenuButtonShaped(ComponentHost root, View view, Rect rect, @Nullable Rect sideThumbnail) {
-        rect.set(0, 0, view.getWidth(), view.getHeight());
-        root.offsetDescendantRectToMyCoords(view, rect);
+    private static boolean isMenuButtonShaped(ViewGroup root, View view, Rect rect, @Nullable Rect sideThumbnail) {
+        new MenuButton(view, null).getRect(root, rect);
+        return isMenuButtonShaped(root, rect, sideThumbnail, false);
+    }
 
-        final int min = dp(root, MENU_BUTTON_MIN_DP);
+    /**
+     * @param icon If the rect is only the icon of the button, which RenderNext draws.
+     */
+    private static boolean isMenuButtonShaped(ViewGroup root, Rect rect, @Nullable Rect sideThumbnail, boolean icon) {
+        final boolean shelfCard = root.getParent() instanceof View list
+                && (list.canScrollHorizontally(1) || list.canScrollHorizontally(-1));
+        final int min = dp(root, icon ? MENU_ICON_MIN_DP : shelfCard ? SHELF_MENU_BUTTON_MIN_DP : MENU_BUTTON_MIN_DP);
         final int max = dp(root, MENU_BUTTON_MAX_DP);
         final int width = root.getWidth();
         // The channel avatar has the same size, at the start side.
-        final boolean atEndSide = root.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL
+        final boolean atEndSide = ViewDirection.isRightToLeft(root)
                 ? rect.centerX() <= width * (1 - MENU_BUTTON_MIN_CENTER_X)
                 : rect.centerX() >= width * MENU_BUTTON_MIN_CENTER_X;
         if (rect.width() < min || rect.width() > max || rect.height() < min || rect.height() > max || !atEndSide) {
@@ -629,7 +704,7 @@ public final class FeedVideoActionsPatch {
             return rect.top >= width * THUMBNAIL_RATIO - dp(root, THUMBNAIL_OVERLAP_DP);
         }
         return rect.centerY() >= sideThumbnail.top && rect.centerY() <= sideThumbnail.bottom
-                && (root.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL
+                && (ViewDirection.isRightToLeft(root)
                 ? rect.right <= sideThumbnail.left : rect.left >= sideThumbnail.right);
     }
 
@@ -637,26 +712,19 @@ public final class FeedVideoActionsPatch {
      * Posts are shaped like videos when they have an image, and their buttons below the image
      * are not the menu. Only videos show a duration (or a live badge) on the thumbnail.
      */
-    private static boolean hasVideoBadge(ComponentHost root) {
+    private static boolean hasVideoBadge(ViewGroup root) {
         final int thumbnailBottom = Math.round(root.getWidth() * THUMBNAIL_RATIO) + dp(root, THUMBNAIL_OVERLAP_DP);
         return hasVideoBadge(root, root, thumbnailBottom, new Rect());
     }
 
-    private static boolean hasVideoBadge(ComponentHost root, View view, int thumbnailBottom, Rect rect) {
-        List<CharSequence> texts = getTexts(view);
-        if (texts != null && !texts.isEmpty()) {
-            setRectInRoot(root, view, rect);
+    private static boolean hasVideoBadge(ViewGroup root, View view, int thumbnailBottom, Rect rect) {
+        for (ElementHostsPatch.DrawnText text : getDrawnTexts(view)) {
+            setRectInRoot(root, view, text, rect);
             final boolean inThumbnail = rect.bottom <= thumbnailBottom;
-
-            for (CharSequence text : texts) {
-                if (text == null) {
-                    continue;
-                }
-                String item = text.toString().trim();
-                if (DURATION_PATTERN.matcher(item).matches()
-                        || (inThumbnail && BADGE_PATTERN.matcher(item).matches())) {
-                    return true;
-                }
+            String item = text.text().toString().trim();
+            if (DURATION_PATTERN.matcher(item).matches()
+                    || (inThumbnail && BADGE_PATTERN.matcher(item).matches())) {
+                return true;
             }
         }
 
@@ -673,22 +741,26 @@ public final class FeedVideoActionsPatch {
     }
 
     /**
-     * @return The texts drawn by the view itself, or null if it draws none.
+     * @return The texts drawn by the view itself, with where they are drawn in the view.
      */
-    @Nullable
-    private static List<CharSequence> getTexts(View view) {
-        if (view instanceof ComponentHost host) {
-            TextContent textContent = host.getTextContent();
-            return textContent == null ? null : textContent.getTextItems();
-        }
+    static List<ElementHostsPatch.DrawnText> getDrawnTexts(View view) {
         if (view instanceof TextView textView) {
-            return List.of(textView.getText());
+            CharSequence text = textView.getText();
+            return text == null ? List.of() : List.of(new ElementHostsPatch.DrawnText(text,
+                    new Rect(0, 0, view.getWidth(), view.getHeight()), null));
         }
-        return null;
+        return ElementHostsPatch.getDrawnTexts(view);
     }
 
-    private static void setRectInRoot(ComponentHost root, View view, Rect rect) {
+    private static void setRectInRoot(ViewGroup root, View view, Rect rect) {
         rect.set(0, 0, view.getWidth(), view.getHeight());
+        if (view != root) {
+            root.offsetDescendantRectToMyCoords(view, rect);
+        }
+    }
+
+    private static void setRectInRoot(ViewGroup root, View view, ElementHostsPatch.DrawnText text, Rect rect) {
+        rect.set(text.bounds());
         if (view != root) {
             root.offsetDescendantRectToMyCoords(view, rect);
         }
@@ -697,16 +769,16 @@ public final class FeedVideoActionsPatch {
     /**
      * @return The bottom of the lowest duration badge in the host, or -1 if none is shown.
      */
-    private static int findDurationBottom(ComponentHost root, View view, Rect rect) {
+    private static int findDurationBottom(ViewGroup root, View view, Rect rect) {
         int bottom = -1;
-        List<CharSequence> texts = getTexts(view);
-        if (texts != null) {
-            for (CharSequence text : texts) {
-                if (text != null && DURATION_PATTERN.matcher(text.toString().trim()).matches()) {
-                    setRectInRoot(root, view, rect);
-                    bottom = rect.bottom;
-                    break;
+        for (ElementHostsPatch.DrawnText text : getDrawnTexts(view)) {
+            if (DURATION_PATTERN.matcher(text.text().toString().trim()).matches()) {
+                // The bottom of the badge, as the duration is drawn inside its background.
+                rect.set(ElementHostsPatch.getTextBackgroundBounds(view, text));
+                if (view != root) {
+                    root.offsetDescendantRectToMyCoords(view, rect);
                 }
+                bottom = Math.max(bottom, rect.bottom);
             }
         }
 
@@ -725,16 +797,12 @@ public final class FeedVideoActionsPatch {
      * @return If the host shows a text above the position, such as the header
      *         and the text of a post above its video.
      */
-    private static boolean hasTextAbove(ComponentHost root, View view, int y, Rect rect) {
-        List<CharSequence> texts = getTexts(view);
-        if (texts != null) {
-            for (CharSequence text : texts) {
-                if (text != null && LETTERS_PATTERN.matcher(text).find()) {
-                    setRectInRoot(root, view, rect);
-                    if (rect.bottom <= y) {
-                        return true;
-                    }
-                    break;
+    private static boolean hasTextAbove(ViewGroup root, View view, int y, Rect rect) {
+        for (ElementHostsPatch.DrawnText text : getDrawnTexts(view)) {
+            if (LETTERS_PATTERN.matcher(text.text()).find()) {
+                setRectInRoot(root, view, text, rect);
+                if (rect.bottom <= y) {
+                    return true;
                 }
             }
         }
@@ -757,15 +825,15 @@ public final class FeedVideoActionsPatch {
      * unless a text is shown above it.
      *
      * <p>
-     * The thumbnail of the cards of the "Feed card layout" patch is narrower than the host,
-     * and its duration can be drawn by the host of the whole thumbnail, so it is found
+     * The thumbnail of the feed cards is narrower than the host.
+     * Its duration can be drawn by the host of the whole thumbnail, so it is found
      * the same way as for the view count badge.
      *
      * @param inset Set to the space between the end of the button and the edge of the host,
      *              without the margin of the button.
      * @return The top of the thumbnail in the host, or -1 if it is not known.
      */
-    private static int findThumbnailTop(ComponentHost host, View menuButton, int[] inset) {
+    private static int findThumbnailTop(ViewGroup host, MenuButton menuButton, int[] inset) {
         final int width = host.getWidth();
         inset[0] = 0;
         FeedViewCountPatch.ThumbnailFrame frame = FeedViewCountPatch.findThumbnailFrame(host);
@@ -791,7 +859,7 @@ public final class FeedVideoActionsPatch {
 
         // Live videos have no duration. The thumbnail is above the menu button,
         // and at most as tall as it is wide.
-        setRectInRoot(host, menuButton, rect);
+        menuButton.getRect(host, rect);
         final int highestTop = rect.top - width - dp(host, MAX_MENU_BUTTON_BELOW_THUMBNAIL_DP);
         return highestTop > 0 && hasTextAbove(host, host, highestTop, rect) ? -1 : 0;
     }
@@ -870,27 +938,24 @@ public final class FeedVideoActionsPatch {
     /**
      * @return The texts drawn on the video, longest first so a title is removed before its words.
      */
-    private static List<String> collectVideoTexts(ComponentHost root) {
+    private static List<String> collectVideoTexts(ViewGroup root) {
         List<String> texts = new ArrayList<>();
         collectVideoTexts(root, texts);
         texts.sort((a, b) -> b.length() - a.length());
         return texts;
     }
 
-    private static void collectVideoTexts(ComponentHost host, List<String> texts) {
-        TextContent textContent = host.getTextContent();
-        if (textContent != null) {
-            for (CharSequence text : textContent.getTextItems()) {
-                if (text != null) {
-                    String item = text.toString().trim();
-                    if (item.length() >= MIN_VIDEO_TEXT_LENGTH && !texts.contains(item)) {
-                        texts.add(item);
-                    }
+    private static void collectVideoTexts(ViewGroup host, List<String> texts) {
+        for (CharSequence text : ElementHostsPatch.getTexts(host)) {
+            if (text != null) {
+                String item = text.toString().trim();
+                if (item.length() >= MIN_VIDEO_TEXT_LENGTH && !texts.contains(item)) {
+                    texts.add(item);
                 }
             }
         }
         for (int i = 0, count = host.getChildCount(); i < count; i++) {
-            if (host.getChildAt(i) instanceof ComponentHost child) {
+            if (host.getChildAt(i) instanceof ViewGroup child && ElementHostsPatch.isElementHost(child)) {
                 collectVideoTexts(child, texts);
             }
         }
@@ -902,85 +967,176 @@ public final class FeedVideoActionsPatch {
      * of posts, never are.
      */
     @Nullable
-    private static View findMenuButton(ComponentHost root, String learned) {
+    private static MenuButton findMenuButton(ViewGroup root, String learned) {
         return findMenuButton(root, learned, null);
     }
 
     @Nullable
-    private static View findMenuButton(ComponentHost root, String learned, @Nullable Rect sideThumbnail) {
-        List<String> videoTexts = learned.isEmpty() ? List.of() : collectVideoTexts(root);
-        View[] bestMatch = new View[1];
-        if (findMenuButton(root, root, learned, videoTexts, new Rect(), bestMatch, sideThumbnail)) {
-            return bestMatch[0];
-        }
-        return learned.isEmpty() ? bestMatch[0] : null;
+    private static MenuButton findMenuButton(ViewGroup root, String learned, @Nullable Rect sideThumbnail) {
+        return new MenuButtonSearch(root, learned, sideThumbnail).find();
     }
 
     /**
-     * @return If a button with the learned pattern was found,
-     *         otherwise the topmost button of the right shape is kept.
+     * Searches the menu button of a card in its views, and in the images that RenderNext draws on them.
      */
-    private static boolean findMenuButton(ComponentHost root, ViewGroup group, String learned,
-                                          List<String> videoTexts, Rect rect, View[] bestMatch, @Nullable Rect sideThumbnail) {
-        for (int i = 0, count = group.getChildCount(); i < count; i++) {
-            View child = group.getChildAt(i);
-            if (child.getVisibility() != View.VISIBLE) {
-                continue;
+    private static final class MenuButtonSearch {
+        private final ViewGroup root;
+        /** The learned pattern of the description of the button, or empty if it is not learned yet. */
+        private final String learned;
+        private final List<String> videoTexts;
+        @Nullable
+        private final Rect sideThumbnail;
+        private final Rect rect = new Rect();
+
+        /** The view with the learned pattern, or the first view of the right shape if no pattern is learned. */
+        @Nullable
+        private MenuButton viewButton;
+
+        /** The topmost image with the icon of a menu. */
+        @Nullable
+        private MenuButton menuIcon;
+        private int menuIconTop;
+
+        /** The topmost image with the shape of a menu button, with any icon. */
+        @Nullable
+        private MenuButton topImage;
+        private int topImageTop;
+        /** If another image of that shape is in the row of the topmost image. */
+        private boolean topImageHasNeighbor;
+
+        MenuButtonSearch(ViewGroup root, String learned, @Nullable Rect sideThumbnail) {
+            this.root = root;
+            this.learned = learned;
+            this.sideThumbnail = sideThumbnail;
+            videoTexts = learned.isEmpty() ? List.of() : collectVideoTexts(root);
+        }
+
+        /**
+         * RenderNext draws the menu button as an image, which has no description, so the image
+         * is used only if no view of the card is the menu button. The image with the icon of a menu is used.
+         * Without one, an image of that shape is used only if no other one is in its row, as nothing else tells
+         * which one is the menu. Some feed cards have a save button in that row.
+         */
+        @Nullable
+        MenuButton find() {
+            // The root of RenderNext can draw the whole card itself, without node views.
+            searchImages(root);
+            searchChildren(root);
+            if (viewButton != null) {
+                return viewButton;
             }
-            if (child.isClickable() && isMenuButtonShaped(root, child, rect, sideThumbnail)) {
-                if (!learned.isEmpty()) {
-                    CharSequence description = child.getContentDescription();
-                    if (Utils.isNotEmpty(description)
-                            && isSamePattern(getDescriptionPattern(description, videoTexts), learned)) {
-                        bestMatch[0] = child;
-                        return true;
+            if (menuIcon != null) {
+                return menuIcon;
+            }
+            return topImageHasNeighbor ? null : topImage;
+        }
+
+        /**
+         * @return If a view with the learned pattern was found, which ends the search.
+         */
+        private boolean searchChildren(ViewGroup group) {
+            for (int i = 0, count = group.getChildCount(); i < count; i++) {
+                View child = group.getChildAt(i);
+                if (child.getVisibility() != View.VISIBLE) {
+                    continue;
+                }
+                if (child.isClickable() && isMenuButtonShaped(root, child, rect, sideThumbnail)) {
+                    if (!learned.isEmpty()) {
+                        CharSequence description = child.getContentDescription();
+                        if (Utils.isNotEmpty(description)
+                                && isSamePattern(getDescriptionPattern(description, videoTexts), learned)) {
+                            viewButton = new MenuButton(child, null);
+                            return true;
+                        }
+                    } else if (viewButton == null) {
+                        viewButton = new MenuButton(child, null);
                     }
-                } else if (bestMatch[0] == null) {
-                    bestMatch[0] = child;
+                }
+                searchImages(child);
+                // The buttons of a list in the card, such as the cards of a shelf, are of its items.
+                if (child instanceof ViewGroup childGroup && !(child instanceof RecyclerView)
+                        && !FeedVideoCardsPatch.isHorizontalList(child) && searchChildren(childGroup)) {
+                    return true;
                 }
             }
-            if (child instanceof ViewGroup childGroup
-                    && findMenuButton(root, childGroup, learned, videoTexts, rect, bestMatch, sideThumbnail)) {
+            return false;
+        }
+
+        private void searchImages(View view) {
+            for (ElementHostsPatch.DrawnImage image : ElementHostsPatch.getDrawnImages(view)) {
+                MenuButton button = new MenuButton(view, image.unit());
+                button.getRect(root, rect);
+                if (!isMenuButtonShaped(root, rect, sideThumbnail, true)) {
+                    continue;
+                }
+                final int top = rect.top;
+                if (isMenuIcon(image.unit()) && (menuIcon == null || top < menuIconTop)) {
+                    menuIcon = button;
+                    menuIconTop = top;
+                }
+                if (topImage == null || top < topImageTop) {
+                    topImage = button;
+                    topImageTop = top;
+                    topImageHasNeighbor = false;
+                } else if (top == topImageTop) {
+                    topImageHasNeighbor = true;
+                }
+            }
+        }
+    }
+
+    private static boolean isMenuIcon(Object imageUnit) {
+        for (String icon : ElementHostsPatch.getImageIcons(imageUnit)) {
+            if (icon.contains(MENU_ICON_TYPE)) {
                 return true;
             }
         }
         return false;
     }
 
-    private record SideCard(View thumbnail, View menuButton) {
+    /**
+     * @param thumbnail       The view that shows the thumbnail.
+     * @param thumbnailBounds Where the thumbnail is in that view, as RenderNext draws it as an image.
+     */
+    private record SideCard(View thumbnail, Rect thumbnailBounds, MenuButton menuButton) {
     }
 
     @Nullable
-    private static SideCard findSideCard(ComponentHost root) {
+    private static SideCard findSideCard(ViewGroup root) {
         if (root.getWidth() < dp(root, MIN_WIDTH_DP) || FeedVideoCardsPatch.hasHorizontalList(root)
                 || FeedVideoCardsPatch.isInDialog(root)) {
             return null;
         }
-        return findSideCard(root, root, getLearnedPattern(root), new Rect(), new Rect());
+        String learned = getLearnedPattern(root);
+        Rect bounds = new Rect();
+        Rect rect = new Rect();
+        // The root of RenderNext can draw the whole card itself, without node views.
+        SideCard card = findSideCardImage(root, root, learned, bounds, rect);
+        return card != null ? card : findSideCard(root, root, learned, bounds, rect);
     }
 
     @Nullable
-    private static SideCard findSideCard(ComponentHost root, ViewGroup group, String learned,
+    private static SideCard findSideCard(ViewGroup root, ViewGroup group, String learned,
                                          Rect bounds, Rect rect) {
         for (int i = 0; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
             if (child.getVisibility() != View.VISIBLE) {
                 continue;
             }
-            if (child instanceof ImageView && child.getHeight() >= dp(root, FeedEngagementCountsPatch.MIN_THUMBNAIL_HEIGHT_DP)
-                    && child.getHeight() >= dp(root, BADGE_SIZE_DP + 2 * BADGE_MARGIN_DP)) {
+            if (child instanceof ImageView && isSideThumbnailShaped(root, child.getHeight())) {
                 setRectInRoot(root, child, bounds);
-                // The thumbnail can be wider than half of the card, so it is known by the duration
-                // or live badge on it, and the menu button beside it.
-                if (hasSideVideoBadge(root, root, bounds, rect)) {
-                    View menu = findMenuButton(root, learned, bounds);
-                    if (menu != null) {
-                        return new SideCard(child, menu);
-                    }
+                SideCard card = findSideCard(root, child, new Rect(0, 0, child.getWidth(), child.getHeight()),
+                        learned, bounds, rect);
+                if (card != null) {
+                    return card;
                 }
             }
+            SideCard card = findSideCardImage(root, child, learned, bounds, rect);
+            if (card != null) {
+                return card;
+            }
             if (child instanceof ViewGroup children) {
-                SideCard card = findSideCard(root, children, learned, bounds, rect);
+                card = findSideCard(root, children, learned, bounds, rect);
                 if (card != null) {
                     return card;
                 }
@@ -989,16 +1145,54 @@ public final class FeedVideoActionsPatch {
         return null;
     }
 
-    private static boolean hasSideVideoBadge(ComponentHost root, View view, Rect thumbnail, Rect rect) {
-        List<CharSequence> texts = getTexts(view);
-        if (texts != null) {
-            setRectInRoot(root, view, rect);
-            if (Rect.intersects(thumbnail, rect)) {
-                for (CharSequence text : texts) {
-                    if (text != null && FeedVideoCardsPatch.isVideoBadgeText(text.toString().trim())) {
-                        return true;
-                    }
+    /**
+     * RenderNext draws the thumbnail as an image of the view.
+     */
+    @Nullable
+    private static SideCard findSideCardImage(ViewGroup root, View view, String learned, Rect bounds, Rect rect) {
+        for (ElementHostsPatch.DrawnImage image : ElementHostsPatch.getDrawnImages(view)) {
+            if (isSideThumbnailShaped(root, image.bounds().height())) {
+                bounds.set(image.bounds());
+                if (view != root) {
+                    root.offsetDescendantRectToMyCoords(view, bounds);
                 }
+                SideCard card = findSideCard(root, view, image.bounds(), learned, bounds, rect);
+                if (card != null) {
+                    return card;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean isSideThumbnailShaped(ViewGroup root, int height) {
+        return height >= dp(root, FeedEngagementCountsPatch.MIN_THUMBNAIL_HEIGHT_DP)
+                && height >= dp(root, BADGE_SIZE_DP + 2 * BADGE_MARGIN_DP);
+    }
+
+    /**
+     * @param bounds The thumbnail, relative to the root.
+     */
+    @Nullable
+    private static SideCard findSideCard(ViewGroup root, View thumbnail, Rect thumbnailBounds,
+                                         String learned, Rect bounds, Rect rect) {
+        // The thumbnail can be wider than half of the card, so it is known by the duration
+        // or live badge on it, and the menu button beside it.
+        if (hasSideVideoBadge(root, root, bounds, rect)) {
+            MenuButton menu = findMenuButton(root, learned, bounds);
+            if (menu != null) {
+                return new SideCard(thumbnail, new Rect(thumbnailBounds), menu);
+            }
+        }
+        return null;
+    }
+
+    private static boolean hasSideVideoBadge(ViewGroup root, View view, Rect thumbnail, Rect rect) {
+        for (ElementHostsPatch.DrawnText text : getDrawnTexts(view)) {
+            setRectInRoot(root, view, text, rect);
+            if (Rect.intersects(thumbnail, rect)
+                    && FeedVideoCardsPatch.isVideoBadgeText(text.text().toString().trim())) {
+                return true;
             }
         }
         if (view instanceof ViewGroup group) {
@@ -1013,16 +1207,19 @@ public final class FeedVideoActionsPatch {
     }
 
     @Nullable
-    private static VideoCard updateCard(ComponentHost host) {
+    private static VideoCard updateCard(ViewGroup host) {
         VideoCard card = cards.get(host);
-        View menuButton = null;
+        MenuButton menuButton = null;
         View sideThumbnail = null;
-        if (isVideoShaped(host)) {
+        Rect sideThumbnailBounds = null;
+        // Posts with many images are shaped like a video, and show their images in a list that scrolls sideways.
+        if (isVideoShaped(host) && !FeedVideoCardsPatch.hasHorizontalList(host)) {
             String learned = getLearnedPattern(host);
             menuButton = findMenuButton(host, learned);
             // Until the menu button is learned, buttons are found only by their shape,
             // which posts with an image also have, so only videos with a badge are used.
-            if (menuButton != null && learned.isEmpty() && !hasVideoBadge(host)) {
+            // The images of RenderNext have no description, so they are found only by their shape.
+            if (menuButton != null && (learned.isEmpty() || menuButton.unit() != null) && !hasVideoBadge(host)) {
                 menuButton = null;
             }
         }
@@ -1031,14 +1228,15 @@ public final class FeedVideoActionsPatch {
             if (side != null) {
                 menuButton = side.menuButton();
                 sideThumbnail = side.thumbnail();
+                sideThumbnailBounds = side.thumbnailBounds();
             }
         }
 
         if (menuButton == null) {
             if (card != null) {
-                // Litho mounts only the part of a card that is shown, so the menu button below
-                // the thumbnail, such as of the classic layout, is not mounted while only the
-                // thumbnail is shown, as when the card leaves the screen. The button is kept
+                // Litho mounts only the part of a card that is shown. The menu button below the
+                // thumbnail, such as of the classic layout, is not mounted while only the thumbnail
+                // is shown, as when the card leaves the screen. The button is kept
                 // until the card is fully shown and still has no menu button.
                 if (card.buttons.added && isVideoShaped(host) && FeedVideoCardsPatch.scheduleScrollCheck(host)) {
                     return card;
@@ -1053,8 +1251,8 @@ public final class FeedVideoActionsPatch {
             card = new VideoCard();
             cards.put(host, card);
         }
-        final boolean sameMenuButton = card.menuButtonRef.get() == menuButton;
-        card.menuButtonRef = new WeakReference<>(menuButton);
+        final boolean sameMenuButton = card.isMenuButton(menuButton);
+        card.setMenuButton(menuButton);
         if (WATCH_LATER_BUTTON || QUEUE_BUTTON_ENABLED) {
             final int[] thumbnailInset = new int[1];
             final int thumbnailTop = sideThumbnail == null
@@ -1066,7 +1264,7 @@ public final class FeedVideoActionsPatch {
                 card.thumbnailInset = thumbnailInset[0];
             }
             if (card.thumbnailTop >= 0) {
-                card.buttons.place(host, sideThumbnail, card.thumbnailTop, card.thumbnailInset);
+                card.buttons.place(host, sideThumbnail, sideThumbnailBounds, card.thumbnailTop, card.thumbnailInset);
                 final String videoId = findCardVideoId(host);
                 if (!TextUtils.equals(card.buttons.videoId, videoId)) {
                     card.buttons.videoId = videoId;
@@ -1085,15 +1283,15 @@ public final class FeedVideoActionsPatch {
     /**
      * Called when {@link FeedVideoCardsPatch} checks a card, which happens after a host is
      * laid out, and again while the list scrolls and the card is partly shown. Litho mounts
-     * only the part of a card that is shown, so the menu button of a card that enters from
-     * the top of the list may not be found when it is laid out, and the card may not be laid
-     * out again once it is shown.
+     * only the part of a card that is shown. The menu button of a card that enters from the top
+     * of the list may not be found when it is laid out, and the card may not be laid out again
+     * once it is shown.
      *
      * @param videoId    The video of the card, or null if the card is not a known video.
      * @param textsDrawn If the texts of the card are drawn. Litho mounts only the part of a card that is shown,
      *                   so a card that enters from the bottom of the list shows its thumbnail before its texts.
      */
-    public static void onCardLaidOut(ComponentHost host, @Nullable String videoId, boolean textsDrawn) {
+    public static void onCardLaidOut(ViewGroup host, @Nullable String videoId, boolean textsDrawn) {
         if (!ENABLED) {
             return;
         }
@@ -1125,8 +1323,8 @@ public final class FeedVideoActionsPatch {
      *
      * @return If the touch was handled and must not be given to the children.
      */
-    public static boolean onComponentHostTouch(ComponentHost host, MotionEvent event) {
-        if (!ENABLED || dispatchingCancel || host.getParent() instanceof ComponentHost) {
+    public static boolean onComponentHostTouch(ViewGroup host, MotionEvent event) {
+        if (!ENABLED || dispatchingCancel || ElementHostsPatch.isElementHost(host.getParent())) {
             return false;
         }
         try {
@@ -1197,7 +1395,7 @@ public final class FeedVideoActionsPatch {
         return false;
     }
 
-    private static boolean onTouchDown(ComponentHost host, MotionEvent event) {
+    private static boolean onTouchDown(ViewGroup host, MotionEvent event) {
         resetGesture();
 
         VideoCard card = cards.get(host);
@@ -1237,7 +1435,7 @@ public final class FeedVideoActionsPatch {
      * Movement much smaller than a scroll already cancels the long press,
      * both of the finger and of the feed below the finger.
      */
-    private static boolean hasMoved(ComponentHost host, MotionEvent event) {
+    private static boolean hasMoved(ViewGroup host, MotionEvent event) {
         final float tolerance = ViewConfiguration.get(host.getContext()).getScaledTouchSlop() / 2f;
         return Math.abs(event.getX() - downX) > tolerance
                 || Math.abs(event.getY() - downY) > tolerance
@@ -1246,7 +1444,7 @@ public final class FeedVideoActionsPatch {
                 || hasHostMoved(host);
     }
 
-    private static boolean hasHostMoved(ComponentHost host) {
+    private static boolean hasHostMoved(ViewGroup host) {
         host.getLocationOnScreen(currentLocation);
         final int tolerance = dp(host, HOST_MOVE_TOLERANCE_DP);
         return Math.abs(currentLocation[0] - downLocation[0]) > tolerance
@@ -1266,12 +1464,12 @@ public final class FeedVideoActionsPatch {
 
     private static void onLongPressTimeout() {
         try {
-            ComponentHost host = gestureHostRef.get();
+            ViewGroup host = gestureHostRef.get();
             if (host == null || gestureMode != GESTURE_LONG_PRESS_PENDING) {
                 return;
             }
             VideoCard card = cards.get(host);
-            View menuButton = card == null ? null : card.getMenuButton();
+            MenuButton menuButton = card == null ? null : card.getMenuButton();
             // The feed can still move without new touch events, such as after a fling.
             if (menuButton == null || hasHostMoved(host)) {
                 resetGesture();
@@ -1284,7 +1482,7 @@ public final class FeedVideoActionsPatch {
             cancelChildrenTouch(host);
 
             host.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            menuButton.performClick();
+            menuButton.click();
         } catch (Exception ex) {
             Logger.printException(() -> "onLongPressTimeout failure", ex);
             resetGesture();
@@ -1294,7 +1492,7 @@ public final class FeedVideoActionsPatch {
     /**
      * Removes the pressed state of the children, and their own pending clicks.
      */
-    private static void cancelChildrenTouch(ComponentHost host) {
+    private static void cancelChildrenTouch(ViewGroup host) {
         final long now = SystemClock.uptimeMillis();
         MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, downX, downY, 0);
         dispatchingCancel = true;
@@ -1308,7 +1506,7 @@ public final class FeedVideoActionsPatch {
 
     private static void onBadgeLongPressTimeout() {
         try {
-            ComponentHost host = gestureHostRef.get();
+            ViewGroup host = gestureHostRef.get();
             if (host == null || gestureMode != GESTURE_BADGE) {
                 return;
             }
@@ -1359,7 +1557,7 @@ public final class FeedVideoActionsPatch {
      * @return The video of the card, or null if it is not known.
      */
     @Nullable
-    private static String findCardVideoId(ComponentHost host) {
+    private static String findCardVideoId(ViewGroup host) {
         String cardVideoId = FeedVideoCardsPatch.findVideoId(host);
         // The texts of a card that is not fully shown may not be drawn.
         return VideoInformation.isVideoId(cardVideoId)
@@ -1539,7 +1737,7 @@ public final class FeedVideoActionsPatch {
         }
     }
 
-    private static void runThumbnailAction(ComponentHost host, boolean longPress) {
+    private static void runThumbnailAction(ViewGroup host, boolean longPress) {
         if (gestureButton == null) {
             return;
         }
@@ -1564,7 +1762,7 @@ public final class FeedVideoActionsPatch {
      * @param saveToPlaylist If the Save to playlist panel is opened.
      *                       Otherwise, the video is saved to Watch later, or removed if it's saved.
      */
-    private static void runVideoCommand(ComponentHost host, boolean saveToPlaylist) {
+    private static void runVideoCommand(ViewGroup host, boolean saveToPlaylist) {
         final String videoId = findCardVideoId(host);
         if (videoId == null) {
             Logger.printDebug(() -> "Video of the card not found");
@@ -1646,7 +1844,7 @@ public final class FeedVideoActionsPatch {
             if (Utils.isEmpty(description)) {
                 return;
             }
-            ComponentHost root = findRootHost(sender);
+            ViewGroup root = findRootHost(sender);
             if (root == null || !isVideoShaped(root) || !isMenuButtonShaped(root, sender, new Rect())) {
                 return;
             }

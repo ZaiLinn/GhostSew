@@ -730,7 +730,7 @@ public final class PostTranslatePatch {
                 return index;
             }
 
-            ComponentHost root = FeedVideoCardsPatch.findTappedRootHost(sender);
+            ComponentHost root = FeedVideoCardsPatch.findTappedRootHost(sender) instanceof ComponentHost litho ? litho : null;
             if (root == null) {
                 return index;
             }

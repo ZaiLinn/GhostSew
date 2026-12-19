@@ -7,9 +7,12 @@
 
 package io.github.nexalloy.morphe.youtube.interaction.postimages
 
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.renderNextSupportPatch
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.installRenderNext
+import io.github.nexalloy.morphe.youtube.misc.litho.rendernext.hookRenderNextTouch
 import android.view.MotionEvent
 import app.morphe.extension.youtube.patches.PostImageDownloadPatch
-import com.facebook.litho.ComponentHost
+import android.view.ViewGroup
 import io.github.nexalloy.morphe.setExtensionIsPatchIncluded
 import io.github.nexalloy.morphe.shared.misc.proto.hookElement
 import io.github.nexalloy.morphe.shared.misc.settings.preference.SwitchPreference
@@ -28,6 +31,7 @@ val postImageDownloadPatch = patch(
         elementProtoParserHookPatch,
         flyoutPatch,
         feedVideoCardsHookPatch,
+        renderNextSupportPatch,
     )
 
     PreferenceScreen.FEED.addPreferences(
@@ -44,11 +48,13 @@ val postImageDownloadPatch = patch(
     ComponentHostDispatchTouchEventFingerprint.hookMethod {
         before {
             if (PostImageDownloadPatch.onComponentHostTouch(
-                    it.thisObject as ComponentHost, it.args[0] as MotionEvent
+                    it.thisObject as ViewGroup, it.args[0] as MotionEvent
                 )
             ) {
                 it.result = true
             }
         }
     }
+
+    installRenderNext("PostImageDownloadPatch") { hookRenderNextTouch(PostImageDownloadPatch::onComponentHostTouch) }
 }
