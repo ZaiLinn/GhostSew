@@ -2,12 +2,15 @@
 
 package io.github.nexalloy.activity
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageInfo
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -87,6 +90,8 @@ import io.github.libxposed.service.XposedService
 import io.github.nexalloy.AppPatchInfo
 import io.github.nexalloy.R
 import io.github.nexalloy.appPatchConfigurations
+import io.github.nexalloy.common.PatchLoadDiagnostics
+import io.github.nexalloy.common.PatchLoadDiagnosticsStore
 import io.github.nexalloy.morphe.reddit.REDDIT_PACKAGE
 import io.github.nexalloy.morphe.reddit.REDDIT_PORT_VERSION
 
@@ -108,6 +113,7 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
     private var isInstalled by mutableStateOf(false)
     private var versionName by mutableStateOf<String?>(null)
     private var appIcon by mutableStateOf<ImageBitmap?>(null)
+    private var lastDiagnostics by mutableStateOf<PatchLoadDiagnostics?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -122,6 +128,7 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
         inScope = intent.getBooleanExtra(ARGUMENT_IN_SCOPE, true)
         hasUnsavedRestart = savedInstanceState?.getBoolean(STATE_UNSAVED_RESTART) ?: false
         refreshPackageInfo()
+        refreshDiagnostics()
 
         setContent {
             NexAlloyTheme {
@@ -131,10 +138,13 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
                     isInstalled = isInstalled,
                     inScope = inScope,
                     versionName = versionName,
+                    lastDiagnostics = lastDiagnostics,
                     sections = sections,
                     state = settingsState,
                     hasChanges = hasUnsavedRestart,
                     onBack = { finish() },
+                    onCopyDiagnostics = ::copyDiagnostics,
+                    onClearDiagnostics = ::clearDiagnostics,
                     onTogglePatch = { key, checked ->
                         val prefs = remotePrefs ?: return@AppPatchSettingsScreen
                         val current = settingsState ?: return@AppPatchSettingsScreen
@@ -191,6 +201,25 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
         )
     }
 
+    private fun refreshDiagnostics() {
+        lastDiagnostics = runCatching {
+            PatchLoadDiagnosticsStore.read(this, appPatchInfo.packageName)
+        }.getOrNull()
+    }
+
+    private fun copyDiagnostics(diagnostics: PatchLoadDiagnostics) {
+        val clipboard = getSystemService(ClipboardManager::class.java) ?: return
+        clipboard.setPrimaryClip(
+            ClipData.newPlainText("NexAlloy diagnostics", diagnostics.toCopyableReport()),
+        )
+        Toast.makeText(this, R.string.settings_diagnostics_copied, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun clearDiagnostics() {
+        runCatching { PatchLoadDiagnosticsStore.clear(this, appPatchInfo.packageName) }
+        lastDiagnostics = null
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_UNSAVED_RESTART, hasUnsavedRestart)
@@ -200,6 +229,7 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
         super.onStart()
         if (!::appPatchInfo.isInitialized) return
         refreshPackageInfo()
+        refreshDiagnostics()
         SettingApplication.addServiceStateListener(this, true)
     }
 
@@ -241,10 +271,13 @@ private fun AppPatchSettingsScreen(
     isInstalled: Boolean,
     inScope: Boolean,
     versionName: String?,
+    lastDiagnostics: PatchLoadDiagnostics?,
     sections: List<SettingSection>,
     state: SettingsState?,
     hasChanges: Boolean,
     onBack: () -> Unit,
+    onCopyDiagnostics: (PatchLoadDiagnostics) -> Unit,
+    onClearDiagnostics: () -> Unit,
     onTogglePatch: (String, Boolean) -> Unit,
     onSetString: (String, String) -> Unit,
     onResetDefaults: () -> Unit,
@@ -491,6 +524,16 @@ private fun AppPatchSettingsScreen(
                     }
                 }
 
+                if (lastDiagnostics != null && searchQuery.isBlank()) {
+                    item(key = "last_diagnostics") {
+                        LastLoadDiagnosticsCard(
+                            diagnostics = lastDiagnostics,
+                            onCopy = { onCopyDiagnostics(lastDiagnostics) },
+                            onClear = onClearDiagnostics,
+                        )
+                    }
+                }
+
                 if (filteredSections.isEmpty() && searchQuery.isNotBlank()) {
                     item(key = "no_matches") {
                         Text(
@@ -725,5 +768,125 @@ private fun ToggleRow(
             checked = checked,
             onCheckedChange = null,
         )
+    }
+}
+
+@Composable
+private fun LastLoadDiagnosticsCard(
+    diagnostics: PatchLoadDiagnostics,
+    onCopy: () -> Unit,
+    onClear: () -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(diagnostics.failedPatches.isNotEmpty()) }
+    val hasFailures = diagnostics.failedPatches.isNotEmpty()
+    val containerColor = if (hasFailures) {
+        MaterialTheme.colorScheme.errorContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    val contentColor = if (hasFailures) {
+        MaterialTheme.colorScheme.onErrorContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val secondaryColor = if (hasFailures) {
+        MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f)
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val relativeTime = remember(diagnostics.timestampMs) {
+        DateUtils.getRelativeTimeSpanString(diagnostics.timestampMs).toString()
+    }
+    val modeLabel = if (diagnostics.coldStart) "cold" else "warm"
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 16.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = containerColor,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_diagnostics_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Medium,
+                        color = contentColor,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.settings_diagnostics_summary,
+                            diagnostics.appliedCount,
+                            diagnostics.failedPatches.size,
+                            modeLabel,
+                            diagnostics.totalMs,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = secondaryColor,
+                    )
+                    Text(
+                        text = "v${diagnostics.hostVersion} · NexAlloy v${diagnostics.moduleVersion} · $relativeTime",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = secondaryColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Icon(
+                    imageVector = if (expanded) NexIcons.ExpandLess else NexIcons.ExpandMore,
+                    contentDescription = null,
+                    tint = secondaryColor,
+                )
+            }
+
+            if (expanded) {
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (diagnostics.failedPatches.isNotEmpty()) {
+                        diagnostics.failedPatches.forEach { failure ->
+                            Text(
+                                text = "• ${failure.patchName}: ${failure.error}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = contentColor,
+                            )
+                        }
+                    }
+                    if (diagnostics.slowestPatches.isNotEmpty()) {
+                        Text(
+                            text = diagnostics.slowestPatches.joinToString(" · ") {
+                                "${it.patchName} ${it.durationMs}ms"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = secondaryColor,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        TextButton(onClick = onClear) {
+                            Text(stringResource(R.string.settings_diagnostics_clear))
+                        }
+                        TextButton(onClick = onCopy) {
+                            Text(stringResource(R.string.settings_diagnostics_copy))
+                        }
+                    }
+                }
+            }
+        }
     }
 }

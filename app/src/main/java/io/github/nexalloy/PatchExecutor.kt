@@ -23,6 +23,11 @@ import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedInterface.Hooker
 import io.github.libxposed.api.XposedModuleInterface
 import io.github.nexalloy.BuildConfig.DEBUG
+import io.github.nexalloy.common.PatchFailureSummary
+import io.github.nexalloy.common.PatchLoadDiagnostics
+import io.github.nexalloy.common.PatchLoadDiagnosticsStore
+import io.github.nexalloy.common.PatchTimingSummary
+import io.github.nexalloy.common.sanitizeDiagnosticMessage
 import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.FingerprintQueryCache
 import io.github.nexalloy.morphe.cacheKey
@@ -484,6 +489,8 @@ class PatchExecutor(
         }
     }
 
+    private val failureReasons = linkedMapOf<String, String>()
+
     fun applyPatches(patches: Array<Patch>) {
         patchThread = Thread.currentThread()
         val t = measureTimeMillis {
@@ -553,6 +560,35 @@ class PatchExecutor(
         XposedBridge.log(
             "NexAlloy ${lpparam.packageName} ${if (coldStart) "cold" else "warm"} init: ${t}ms"
         )
+        recordLoadDiagnostics(t)
+    }
+
+    private fun recordLoadDiagnostics(totalMs: Long) {
+        val applied = planRecorder.appliedPatches.count { it.isToggleable }
+        val failures = planRecorder.failedPatches.map { patch ->
+            PatchFailureSummary(
+                patchName = patch.name.ifBlank { "<internal>" },
+                error = failureReasons[patch.name] ?: "Unknown error",
+            )
+        }
+        val slowest = planRecorder.timings
+            .filter { it.first.isNotBlank() }
+            .sortedByDescending { it.second }
+            .take(3)
+            .map { PatchTimingSummary(it.first, it.second) }
+        PatchLoadDiagnosticsStore.recordFromHostAsync(
+            appContext,
+            PatchLoadDiagnostics(
+                packageName = lpparam.packageName,
+                hostVersion = installedVersionName ?: "unknown",
+                moduleVersion = BuildConfig.VERSION_NAME,
+                coldStart = coldStart,
+                totalMs = totalMs,
+                appliedCount = applied,
+                failedPatches = failures,
+                slowestPatches = slowest,
+            ),
+        )
     }
 
     /**
@@ -606,6 +642,12 @@ class PatchExecutor(
             Logger.printDebug { "Applying patch: ${hook.name}" }
             planRecorder.runTopLevel(hook, onError = { error ->
                 val mismatch = generateSequence(error) { it.cause }.take(16).filterIsInstance<HookTargetMismatch>().firstOrNull()
+                val summary = mismatch?.message
+                    ?: buildString {
+                        append(error.javaClass.simpleName)
+                        if (!error.message.isNullOrBlank()) append(": ").append(error.message)
+                    }
+                failureReasons[hook.name] = sanitizeDiagnosticMessage(summary)
                 if (mismatch != null) {
                     XposedBridge.log("NexAlloy ${lpparam.packageName} $installedVersionName [${hook.name}] ${mismatch.message}")
                 } else XposedBridge.log(error)

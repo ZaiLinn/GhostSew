@@ -43,4 +43,9 @@
     <string name="settings_clear_search">Clear search</string>
     <string name="settings_reddit_version">Installed version: %1$s (verified baseline: %2$s). Incompatible hooks fail closed automatically.</string>
     <string name="settings_write_failed">Could not save patch settings.</string>
+    <string name="settings_diagnostics_title">Last load diagnostics</string>
+    <string name="settings_diagnostics_summary">%1$d applied · %2$d failed · %3$s · %4$dms</string>
+    <string name="settings_diagnostics_copy">Copy</string>
+    <string name="settings_diagnostics_clear">Clear</string>
+    <string name="settings_diagnostics_copied">Diagnostics copied</string>
 </resources>
