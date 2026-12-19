@@ -145,13 +145,13 @@ internal object AbrStateDataFingerprint : Fingerprint(
         fieldAccess(
             opcode = Opcode.IGET_OBJECT,
             type = {
-                CreateStreamingDataFingerprint.instructionMatches.last().instruction.fieldRef!!.type!!.descriptor
+                CreateStreamingDataFingerprint.instructionMatches.last().instruction.fieldRef!!.type.descriptor
             }
         ),
         fieldAccess(
             opcode = Opcode.IGET_OBJECT,
             definingClass = {
-                CreateStreamingDataFingerprint.instructionMatches.last().instruction.fieldRef!!.type!!.descriptor
+                CreateStreamingDataFingerprint.instructionMatches.last().instruction.fieldRef!!.type.descriptor
             },
             location = MatchAfterImmediately()
         ),

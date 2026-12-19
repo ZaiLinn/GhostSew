@@ -43,7 +43,7 @@ class OpenMusicLinksFingerprintTest {
                 assertNotNull(extField)
                 val defaultField = queueAddEndpointDefaultInstanceField()
                 assertNotNull(defaultField)
-                assertEqualsDescriptor(extField.declaredClass!!.descriptor, defaultField.type.descriptor)
+                assertEqualsDescriptor(extField.declaredClass.descriptor, defaultField.type.descriptor)
                 assertTrue(commandCreateBuilderMethod().name == "createBuilder")
                 assertNotNull(commandSetExtensionMethod())
             }

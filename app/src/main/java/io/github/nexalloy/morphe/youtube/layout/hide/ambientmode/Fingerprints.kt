@@ -338,7 +338,7 @@ internal val powerSaveModeReaderMethods = findMethodListDirect {
     }
 
     val readerClasses = sourceMethods.map { source ->
-        source.instructions!!.first { instruction ->
+        source.instructions.first { instruction ->
             val reference = instruction.methodRef
             instruction.opcode == Opcode.INVOKE_DIRECT.ordinal &&
                     reference?.name == "<init>" &&
@@ -357,7 +357,7 @@ internal val powerSaveModeReaderMethods = findMethodListDirect {
             returnType = "void"
         }
     }.filter { method ->
-        method.instructions?.any { it.methodRef?.descriptor == IS_POWER_SAVE_MODE_CALL } == true
+        method.instructions.any { it.methodRef?.descriptor == IS_POWER_SAVE_MODE_CALL }
     }
 }
 

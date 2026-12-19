@@ -174,7 +174,7 @@ val RedditHideTrendingShelves = patch(
         before {
             val state = it.args[0]
             val hidden = when {
-                state == null || state is String -> HideTrendingShelvesPatch.hideTrendingHeaderLegacy(state as String?)
+                state == null || state is String -> HideTrendingShelvesPatch.hideTrendingHeaderLegacy(state)
                 else -> HideTrendingShelvesPatch.hideTrendingHeader(object : HideTrendingShelvesPatch.TrendingInterface {
                     override fun patch_getTrendingLabel(): String? = labelField?.get(state) as? String
                     override fun toString(): String = state.toString()

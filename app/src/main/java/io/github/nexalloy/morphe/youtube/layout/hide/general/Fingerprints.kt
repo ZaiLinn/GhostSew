@@ -312,7 +312,7 @@ val tapAndHoldRunnableOwnerField = findFieldDirect {
         .take(match.instructionMatches[0].index)
         .last {
             it.opcode == Opcode.IGET_OBJECT.ordinal &&
-                    it.fieldRef!!.declaredClass!!.descriptor == runnableType
+                    it.fieldRef!!.declaredClass.descriptor == runnableType
         }.fieldRef!!
 }
 
@@ -322,7 +322,7 @@ val tapAndHoldAlreadySpeedingUpField = findFieldDirect {
 
 internal object TapAndHoldEndFingerprint : Fingerprint(
     definingClass = {
-        TapAndHoldSpeedFingerprint.instructionMatches[6].instruction.fieldRef!!.type!!.descriptor
+        TapAndHoldSpeedFingerprint.instructionMatches[6].instruction.fieldRef!!.type.descriptor
     },
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",

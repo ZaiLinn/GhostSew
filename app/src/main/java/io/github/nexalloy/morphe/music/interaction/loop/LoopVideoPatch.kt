@@ -44,7 +44,7 @@ val loopVideoPatch = patch(
         TIME_BAR_CLASS.removePrefix("L").removeSuffix(";").replace('/', '.')
     )
     val touch = runCatching {
-        timeBarClass.superclass.getMethod("onTouchEvent", MotionEvent::class.java)
+        timeBarClass.superclass?.getMethod("onTouchEvent", MotionEvent::class.java)
     }.getOrNull()
 
     val drawDepth = ThreadLocal.withInitial { 0 }

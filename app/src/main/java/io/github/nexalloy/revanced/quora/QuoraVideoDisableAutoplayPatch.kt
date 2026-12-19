@@ -33,7 +33,7 @@ val QuoraVideoDisableAutoplay = patch(
         after { param ->
             runCatching {
                 val webView = param.args[0] as? WebView ?: return@runCatching
-                webView.settings?.setMediaPlaybackRequiresUserGesture(true)
+                webView.settings.setMediaPlaybackRequiresUserGesture(true)
             }.onFailure {
                 if (quoraVideoErrors.incrementAndGet() <= 3) {
                     Logger.printException({ "Quora video autoplay: failed to require user gesture" }, it)

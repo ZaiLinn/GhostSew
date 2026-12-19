@@ -67,7 +67,7 @@ internal val xTimelineModuleFields = findFieldListDirect {
 private fun MethodData.moduleParameterFields() = instructions.asSequence()
     .filter { it.opcode in Opcode.IPUT.opCode..Opcode.IPUT_SHORT.opCode }
     .mapNotNull { it.fieldRef }
-    .filter { it.declaredClass?.descriptor == declaredClass?.descriptor }
+    .filter { it.declaredClass.descriptor == declaredClass?.descriptor }
     .distinctBy { it.descriptor }
     .take(paramTypeNames.size)
     .toList()

@@ -241,7 +241,7 @@ private fun commandEventDataDecoratorsField() =
 
 @TargetApp("youtube")
 internal object CommandEventDataDecoratorsFingerprint : Fingerprint(
-    definingClass = { commandEventDataDecoratorsField().declaredClass!!.descriptor },
+    definingClass = { commandEventDataDecoratorsField().declaredClass.descriptor },
     returnType = { commandEventDataDecoratorsField().typeSign },
     parameters = { emptyList() },
     filters = listOf(fieldAccess(opcode = Opcode.IGET_OBJECT, reference = { commandEventDataDecoratorsField() }))
@@ -255,7 +255,7 @@ internal val listItemDataField = findFieldDirect {
 
 @get:TargetApp("youtube")
 internal val listItemDecoratorDataField = findFieldDirect {
-    val dataType = listItemDataField().declaredClass!!
+    val dataType = listItemDataField().declaredClass
     CommandEventDataDecoratorFingerprint.instructionMatches.last().instruction.methodRef!!.declaredClass!!.fields
         .single { it.type == dataType }
 }
@@ -424,7 +424,7 @@ val stickyHeaderSavedPositionField = findFieldDirect {
     val match = stickyCreateMatch()
     match.method.instructions.take(match.instructionMatches[2].index).last {
         it.opcode == Opcode.IGET.ordinal && it.fieldRef!!.typeSign == "I" &&
-            it.fieldRef!!.declaredClass!!.descriptor == match.method.declaredClass!!.descriptor
+            it.fieldRef!!.declaredClass.descriptor == match.method.declaredClass!!.descriptor
     }.fieldRef!!
 }
 
@@ -539,7 +539,7 @@ internal val reorderedSectionListField = findFieldDirect {
 @get:RequireAppVersion(minVersion = "21.06.000")
 @get:AllowAbstract
 internal val reorderedListItemCountMethod = findMethodDirect {
-    val type = reorderedSectionListsField().declaredClass!!.descriptor
+    val type = reorderedSectionListsField().declaredClass.descriptor
     val count = Fingerprint(
         definingClass = type, name = "isEmpty", returnType = "Z", parameters = listOf(),
         filters = listOf(methodCall(opcode = Opcode.INVOKE_VIRTUAL, definingClass = "this", returnType = "I", parameters = listOf()))

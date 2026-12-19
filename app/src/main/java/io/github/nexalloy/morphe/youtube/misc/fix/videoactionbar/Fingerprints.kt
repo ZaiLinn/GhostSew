@@ -192,7 +192,7 @@ internal object ProtobufListMakeImmutableFingerprint : Fingerprint(
 
 context(dexkit: DexKitBridge)
 private fun watchNextRowsMatch() = WatchNextResponseParserFingerprint.instructionMatches[2]
-    .instruction.fieldRef!!.declaredClass!!.descriptor.let { resultsType ->
+    .instruction.fieldRef!!.declaredClass.descriptor.let { resultsType ->
         Fingerprint(
             definingClass = WatchNextResponseModelClassResolverFingerprint.instructionMatches.last().instruction.classRef!!.descriptor,
             accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.FINAL),
@@ -203,7 +203,7 @@ private fun watchNextRowsMatch() = WatchNextResponseParserFingerprint.instructio
                     type = protobufListIsModifiableMethod(dexkit).declaredClass!!.descriptor),
                 methodCall(opcode = Opcode.INVOKE_INTERFACE, name = "iterator", location = MatchAfterImmediately()),
                 fieldAccess(opcode = Opcode.IGET_OBJECT,
-                    type = RelatedItemSectionFingerprint.instructionMatches[1].instruction.fieldRef!!.declaredClass!!.descriptor)
+                    type = RelatedItemSectionFingerprint.instructionMatches[1].instruction.fieldRef!!.declaredClass.descriptor)
             )
         ).match()
     }

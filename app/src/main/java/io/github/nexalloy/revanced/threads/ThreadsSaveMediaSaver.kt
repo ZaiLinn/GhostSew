@@ -131,7 +131,7 @@ internal class ThreadsSaveBindings(
             val videoVersionsMethod = noArg("AAW", List::class.java)
             val imageInfoMethod = noArg("A3D", imageInfoClass)
             val carouselMethod = noArg("A8Z", List::class.java)
-            val mediaTypeMethod = noArg("A6J", java.lang.Integer::class.java)
+            val mediaTypeMethod = noArg("A6J", Int::class.javaObjectType)
             val mediaCodeMethod = noArg("A7B", String::class.java)
 
             // ImageInfo's candidates list (BJF on 450, whose twin ClW answers another list) and
@@ -151,8 +151,8 @@ internal class ThreadsSaveBindings(
                 ThreadsReflect.noArgNamed(videoVersionClass, name)?.takeIf { it.returnType == returns }
                     ?: throw NoSuchMethodException("VideoVersionIntf.$name")
             val versionUrlMethod = versionMethod("getUrl", String::class.java)
-            val versionWidthMethod = versionMethod("D6k", java.lang.Integer::class.java)
-            val versionHeightMethod = versionMethod("BqN", java.lang.Integer::class.java)
+            val versionWidthMethod = versionMethod("D6k", Int::class.javaObjectType)
+            val versionHeightMethod = versionMethod("BqN", Int::class.javaObjectType)
 
             return ThreadsSaveBindings(
                 mediaClass = mediaClass,

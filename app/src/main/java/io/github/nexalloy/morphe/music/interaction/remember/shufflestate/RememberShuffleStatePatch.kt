@@ -39,7 +39,7 @@ val rememberShuffleStatePatch = patch(
 
     val stateGetter = ::shuffleStateGetter.method
     val applyMethod = ShuffleApplyFingerprint.method
-    val shuffleAll = ShuffleEnumFingerprint.declaredClass.enumConstants
+    val shuffleAll = ShuffleEnumFingerprint.declaredClass.enumConstants.orEmpty()
         .filterIsInstance<Enum<*>>()
         .first { it.name == "SHUFFLE_ALL" }
 

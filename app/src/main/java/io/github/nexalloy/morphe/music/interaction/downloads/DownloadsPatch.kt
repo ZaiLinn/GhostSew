@@ -332,6 +332,7 @@ val Downloads = patch(
         val itemDefault = ::musicMenuItemDefaultInstance.field.get(null)!!
         MusicMenuBottomSheetItemsFingerprint.hookMethod {
             after {
+                @Suppress("UNCHECKED_CAST")
                 val items = it.result as? MutableList<Any> ?: return@after
                 val menu = menuField.get(it.thisObject) ?: return@after
                 ExportMenuItem.getExportMenuItems(menu).forEach { bytes ->
@@ -410,7 +411,7 @@ private fun rebuildQualitySetting(
             qualityLabel(formatTypes[index], context, labelMethod)
         }
         val values = Array<CharSequence>(formatTypes.size) { index ->
-            valueMethod.invoke(null, formatTypes[index], -1).toString()
+            "${valueMethod.invoke(null, formatTypes[index], -1)}"
         }
         val selected = preference.callMethodOrNull("getValue") as? String
 

@@ -36,7 +36,7 @@ internal val feedExpirationFields = findFieldListDirect {
 
 internal val feedRefreshScheduleMethod = findMethodDirect {
     val match = FeedExpirationFingerprint.match()
-    val afterSecondField = match.instructionMatches!!.last().index + 1
+    val afterSecondField = match.instructionMatches.last().index + 1
     match.method.instructions.drop(afterSecondField).first {
         Opcode.fromInt(it.opcode) == Opcode.INVOKE_VIRTUAL &&
             it.methodRef?.declaredClass == match.method.declaredClass &&

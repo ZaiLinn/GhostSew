@@ -589,7 +589,7 @@ internal object MusicSaveTrackFingerprint : Fingerprint(
  */
 internal object MusicTrackStoreConstructorFingerprint : Fingerprint(
     definingClass = {
-        MusicSaveTrackFingerprint.instructionMatches.first().instruction.fieldRef!!.type!!.descriptor
+        MusicSaveTrackFingerprint.instructionMatches.first().instruction.fieldRef!!.type.descriptor
     },
     name = "<init>",
     parameters = { listOf("Landroid/content/Context;", "L", "L", "Ljava/util/concurrent/Executor;") },

@@ -291,14 +291,14 @@ private val adsHideFeedItemPost = findFieldDirect {
         .distinct()
         .singleOrNull()
         ?: error("expected one feed item serializer reading its media_or_ad post")
-    val item = post.declaredClass ?: error("the feed item serializer reads its post off nothing")
+    val item = post.declaredClass
     val factory = item.methods.filter { method ->
         (method.accessFlags and DexAccessFlags.STATIC) != 0 &&
             method.paramTypeNames == listOf(mediaType) &&
             method.returnType?.descriptor == item.descriptor
     }.singleOrNull() ?: error("expected one static factory of ${item.name} taking a post")
     val written = factory.instructions.mapNotNull { it.fieldRef }
-        .filter { it.declaredClass?.descriptor == item.descriptor && it.typeName == mediaType }
+        .filter { it.declaredClass.descriptor == item.descriptor && it.typeName == mediaType }
         .distinct()
     if (written.singleOrNull()?.descriptor != post.descriptor) {
         error("the feed item's factory keeps its post in $written, not $post")
@@ -314,7 +314,6 @@ private val adsHideFeedItemPost = findFieldDirect {
  */
 private val adsHideFeedItemHelper = findMethodDirect {
     val item = adsHideFeedItemPost().declaredClass
-        ?: error("the feed item keeps its post off nothing")
     item.methods.filter { method ->
         (method.accessFlags and DexAccessFlags.STATIC) != 0 &&
             method.paramCount == 1 &&
@@ -378,7 +377,7 @@ private val adsHideCommentCardFields = findFieldListDirect {
         adsHideFieldsPutUnder(key, Opcode.IGET_OBJECT, "java.lang.String", ADS_HIDE_PUT_STRING)
             .singleOrNull() ?: error("expected one field behind the comments sheet's $key")
     }
-    val owners = fields.map { it.declaredClass?.descriptor }.distinct()
+    val owners = fields.map { it.declaredClass.descriptor }.distinct()
     if (owners.size != 1) error("the comments sheet's card types are kept in $owners")
     fields
 }
@@ -442,7 +441,7 @@ private fun DexKitBridge.adsHideFieldsPutUnder(key: String, read: Opcode, type: 
  * The methods of [field]'s own class that write it, the writes the build-time patch wrapped.
  */
 private fun adsHideFieldWriters(field: FieldData, write: Opcode): List<MethodData> {
-    val owner = field.declaredClass ?: return emptyList()
+    val owner = field.declaredClass
     return owner.methods.filter { method ->
         method.instructions.any { it.opcodeEnum == write && it.fieldRef?.descriptor == field.descriptor }
     }

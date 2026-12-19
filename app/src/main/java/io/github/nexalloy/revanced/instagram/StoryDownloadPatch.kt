@@ -56,6 +56,7 @@ val InstagramDownloadStory = patch(
         builder.hookMethod {
             after { param ->
                 try {
+                    @Suppress("UNCHECKED_CAST")
                     val labels = (param.result ?: return@after) as? MutableList<Any?> ?: return@after
                     if (labels.none { IgxStoryBindings.DOWNLOAD_LABEL.contentEquals(it as? CharSequence) }) {
                         labels.add(IgxStoryBindings.DOWNLOAD_LABEL)
@@ -271,7 +272,7 @@ private fun igxBestImage(bindings: IgxFullResBindings, candidates: List<Any>): P
     var best: java.net.URI? = null
     var bestArea = -1L
     for (candidate in candidates) {
-        if (candidate == null || !bindings.extendedImageUrlClass.isInstance(candidate)) continue
+        if (!bindings.extendedImageUrlClass.isInstance(candidate)) continue
         val url = IgxReflect.invokeOrNull(bindings.imageUrlMethod, candidate) as? String ?: continue
         if (!igxIsMetaMediaUrl(url)) continue
         val uri = runCatching { java.net.URI(url.trim()) }.getOrNull() ?: continue

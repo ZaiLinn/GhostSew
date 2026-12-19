@@ -1125,7 +1125,7 @@ internal object PixivDownloaderHelper {
         var current: Class<*>? = cls
         while (current != null && current != Any::class.java) {
             for (name in names) {
-                val field = runCatching { current!!.getDeclaredField(name) }.getOrNull() ?: continue
+                val field = runCatching { current.getDeclaredField(name) }.getOrNull() ?: continue
                 runCatching { field.isAccessible = true }
                 return field
             }

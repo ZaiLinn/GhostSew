@@ -134,6 +134,7 @@ internal class TimelineProxy internal constructor(val host: Any) : StableCaption
         return runtime.wrapTimeline(merged)!!.also { it.patch_setBlockState(this.patch_getBlockState()) }
     }
 
+    @Suppress("UNCHECKED_CAST")
     override fun patch_getCaptionEventTimes(): List<Long> =
         CaptionTracksRuntime.timelineTimesField.get(host) as List<Long>
 

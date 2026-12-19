@@ -53,7 +53,7 @@ internal val wideSearchBarPatch = patch(
     val inSearchbarCallback = ThreadLocal.withInitial { false }
     ToolbarLeadingAccessoriesFingerprint.hookMethod(scopedHook(addViewMethod) {
         after {
-            if (inSearchbarCallback.get()) return@after
+            if (inSearchbarCallback.get() == true) return@after
             inSearchbarCallback.set(true)
             try {
                 WideSearchBarPatch.addLeadingAccessoriesSearchbar(it.thisObject as ViewGroup)

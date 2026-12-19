@@ -66,4 +66,4 @@ val HideRelatedVideos = patch(
 
 /** The default instance of a generated protobuf class, held by its static 'a' field. */
 private fun Class<*>.getDefaultProtoInstance(): Any =
-    getDeclaredField("a").apply { isAccessible = true }.get(null)
+    getDeclaredField("a").apply { isAccessible = true }.get(null)!!

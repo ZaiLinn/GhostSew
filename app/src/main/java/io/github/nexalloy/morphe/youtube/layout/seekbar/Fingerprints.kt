@@ -48,7 +48,7 @@ internal object PlayerLinearGradientFingerprint : Fingerprint(
 
 val watchHistoryProgressDrawableCheckMethods = findMethodListDirect {
     val match = WatchHistoryMenuUseProgressDrawableFingerprint.match()
-    val reference = match.method.instructions[match.instructionMatches!![1].index - 1].methodRef!!
+    val reference = match.method.instructions[match.instructionMatches[1].index - 1].methodRef!!
     findClass {
         matcher { addInterface(reference.declaredClass!!.name) }
     }.flatMap { it.methods }.filter {

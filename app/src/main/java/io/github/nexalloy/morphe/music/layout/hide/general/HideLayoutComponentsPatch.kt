@@ -288,6 +288,7 @@ val hideLayoutComponentsPatch = patch(
         val kept = list.filterNot(::isSuggestedSearchOnlyShelf)
         if (kept.size == list.size) return null
         // The upstream patch copies the list with its own size as the capacity of the copy.
+        @Suppress("UNCHECKED_CAST")
         val mutableCopy = protoListMutableCopyMethod.invoke(list, list.size) as MutableList<Any?>
         mutableCopy.addAll(kept)
         return mutableCopy

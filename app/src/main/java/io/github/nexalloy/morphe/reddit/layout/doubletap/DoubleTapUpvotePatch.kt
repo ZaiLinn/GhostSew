@@ -74,7 +74,7 @@ val RedditDoubleTapUpvote = patch(
 
     val onEventField = ::feedContextOnEventField.field.apply { isAccessible = true }
     val hostFunction1 = classLoader.loadClass("kotlin.jvm.functions.Function1")
-    val hostFunction1Invoke = hostFunction1.getDeclaredMethod("invoke", Object::class.java)
+    val hostFunction1Invoke = hostFunction1.getDeclaredMethod("invoke", Any::class.java)
 
     val postBoundsField = ::transitionPostBoundsField.field.apply { isAccessible = true }
     val postMediaBoundsField = ::transitionPostMediaBoundsField.field.apply { isAccessible = true }

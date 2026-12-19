@@ -81,7 +81,7 @@ val RememberPlaybackSpeed = patch {
                 it.args[0] = CustomPlaybackSpeedPatch.getTapAndHoldSpeed()
             }
         })
-        val textId = getResourceId(ResourceType.STRING, "reel_speedmaster_indicator_text").toInt()
+        val textId = getResourceId(ResourceType.STRING, "reel_speedmaster_indicator_text")
         val getString = Context::class.java.getDeclaredMethod("getString", Int::class.javaPrimitiveType)
         SpeedmasterStartFingerprint.hookMethod(scopedHook(getString) {
             after {

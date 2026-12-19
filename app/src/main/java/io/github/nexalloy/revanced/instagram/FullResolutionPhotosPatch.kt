@@ -104,7 +104,7 @@ internal class IgxFullResBindings(
                     it.parameterCount == 4 &&
                     it.parameterTypes[0] == extendedImageUrlClass &&
                     it.parameterTypes[1] == imageInfoClass &&
-                    it.parameterTypes[2] == java.lang.Integer::class.java &&
+                    it.parameterTypes[2] == Int::class.javaObjectType &&
                     it.parameterTypes[3] == intClass
             }?.apply { isAccessible = true }
             if (forContext == null && forWidth == null) {
@@ -197,7 +197,7 @@ internal fun igxLargestCandidate(bindings: IgxFullResBindings, candidates: List<
     var bestPixels = chosenWidth.toLong() * chosenHeight
     var listed = false
     for (candidate in candidates) {
-        if (candidate == null || candidate.javaClass != chosen.javaClass) continue
+        if (candidate.javaClass != chosen.javaClass) continue
         val url = IgxReflect.invokeOrNull(bindings.imageUrlMethod, candidate) as? String ?: continue
         if (url.isBlank()) continue
         if (url == chosenUrl) listed = true

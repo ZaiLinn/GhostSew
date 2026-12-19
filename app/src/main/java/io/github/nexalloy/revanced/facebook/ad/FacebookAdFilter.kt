@@ -33,7 +33,7 @@ internal class FacebookAdFilter(
      */
     private val sponsoredHash: Int? by lazy {
         runCatching {
-            edgeType.classLoader.loadClass("com.facebook.graphql.model.GraphQLPartialStory")
+            edgeType.classLoader!!.loadClass("com.facebook.graphql.model.GraphQLPartialStory")
                 .getDeclaredField("FIELD_NAME_HASH_CODE_sponsored_data")
                 .apply { isAccessible = true }
                 .getInt(null)

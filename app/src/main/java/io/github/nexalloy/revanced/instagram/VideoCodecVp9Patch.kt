@@ -67,7 +67,7 @@ val InstagramAskForVp9 = patch(
     val profileCheck = utilClass.declaredMethods.filter {
         Modifier.isStatic(it.modifiers) && it.parameterCount == 2 &&
             it.parameterTypes[0] == String::class.java &&
-            it.parameterTypes[1] == java.util.Set::class.java &&
+            it.parameterTypes[1] == Set::class.java &&
             it.returnType == java.lang.Boolean.TYPE
     }.singleOrNull()?.apply { isAccessible = true }
     val checks = listOfNotNull(mimeCheck, profileCheck)

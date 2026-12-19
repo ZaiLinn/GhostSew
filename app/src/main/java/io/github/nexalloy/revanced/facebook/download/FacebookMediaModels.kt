@@ -166,7 +166,7 @@ internal class FacebookMediaModels(private val tree: Class<*>) {
 
     private fun fieldsOf(host: Any): Sequence<Field> =
         generateSequence(host.javaClass) { it.superclass }
-            .takeWhile { it != null && it != Any::class.java }
+            .takeWhile { it != Any::class.java }
             .flatMap { it.declaredFields.asSequence() }
             .filterNot { Modifier.isStatic(it.modifiers) }
 }

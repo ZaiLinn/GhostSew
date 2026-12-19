@@ -48,7 +48,7 @@ val disableDislikeRedirectionPatch = patch(
     // skip-to-next of the dislike path is skipped.
     val commandFactory = ::dislikeCommandFactoryMethod.method
     val commandTypeClass = commandFactory.parameterTypes[0]
-    val nextType = commandTypeClass.enumConstants
+    val nextType = commandTypeClass.enumConstants.orEmpty()
         .filterIsInstance<Enum<*>>()
         .first { it.name == "NEXT" }
     val commandTypeField: Field = navigateMethods.first().parameterTypes[0].declaredFields

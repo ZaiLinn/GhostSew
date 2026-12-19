@@ -34,7 +34,7 @@ internal val queueAddEndpointExtensionField = findFieldDirect {
 
 internal val queueAddEndpointDefaultInstanceField = findFieldDirect {
     val extField = queueAddEndpointExtensionField()
-    val endpointClass = extField.declaredClass!!
+    val endpointClass = extField.declaredClass
     endpointClass.fields.single {
         Modifier.isStatic(it.modifiers) && it.type.descriptor == endpointClass.descriptor
     }

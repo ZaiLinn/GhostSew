@@ -74,7 +74,7 @@ internal val skipSilenceEnabledField = findFieldDirect {
  * YT Music 9.46.51: cdp.C(boolean).
  */
 internal fun setSkipSilenceEnabledFingerprint(skipSilenceEnabledField: FieldData) = Fingerprint(
-    definingClass = skipSilenceEnabledField.declaredClass!!.descriptor,
+    definingClass = skipSilenceEnabledField.declaredClass.descriptor,
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf("Z"),

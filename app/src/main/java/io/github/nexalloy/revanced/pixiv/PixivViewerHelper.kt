@@ -246,6 +246,7 @@ internal object PixivViewerHelper {
 
     /** The viewer activity carries the whole illust in its intent; the snapshot is the fallback. */
     private fun currentIllust(itemView: View): Any? {
+        @Suppress("DEPRECATION")
         val fromIntent = getActivity(itemView.context)?.intent?.extras?.get(KEY_ILLUST)
         return fromIntent ?: detailSnapshot?.illust
     }

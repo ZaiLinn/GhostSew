@@ -222,7 +222,7 @@ private object PixivHistoryRecorder {
         if (target == null) return null
         var clazz: Class<*>? = target.javaClass
         while (clazz != null) {
-            val field: Field? = runCatching { clazz!!.getDeclaredField(name) }.getOrNull()
+            val field: Field? = runCatching { clazz.getDeclaredField(name) }.getOrNull()
             if (field != null) {
                 field.isAccessible = true
                 return runCatching { field.get(target) }.getOrNull()

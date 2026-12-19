@@ -169,7 +169,7 @@ private fun profileStandaloneRowType(
     loader: ClassLoader,
 ): Pair<Int, Class<*>>? = runCatching {
         if (!enumClass.isEnum) return null
-        val constant = enumClass.enumConstants.filterIsInstance<Enum<*>>()
+        val constant = enumClass.enumConstants.orEmpty().filterIsInstance<Enum<*>>()
             .singleOrNull { it.name == "ITEM_TYPE_STANDALONE_USER_CHAINING" } ?: return null
         val intFields = enumClass.declaredFields.filter {
             !Modifier.isStatic(it.modifiers) && it.type == Int::class.javaPrimitiveType

@@ -290,7 +290,7 @@ internal object LazyListVisibleItemsFingerprint : Fingerprint(
     filters = listOf(
         fieldAccess(
             opcode = Opcode.IGET_OBJECT,
-            definingClass = { lazyListViewportStartField().declaredClass!!.descriptor },
+            definingClass = { lazyListViewportStartField().declaredClass.descriptor },
             type = "Ljava/util/List;",
         ),
     ),

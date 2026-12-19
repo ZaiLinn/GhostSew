@@ -25,8 +25,9 @@ internal val TwitchShowVideoStats = patch(
     val value = row.getDeclaredField("b").apply { isAccessible = true }
     val item = classLoader.loadClass("wc9")
     val newItem = item.getDeclaredConstructor(Any::class.java, Context::class.java, Int::class.javaPrimitiveType)
-    val itemData = item.superclass.getDeclaredField("b").apply { isAccessible = true }
-    val itemContext = item.superclass.getDeclaredField("a").apply { isAccessible = true }
+    val itemSuper = checkNotNull(item.superclass)
+    val itemData = itemSuper.getDeclaredField("b").apply { isAccessible = true }
+    val itemContext = itemSuper.getDeclaredField("a").apply { isAccessible = true }
     val starts = LinkedHashMap<String, Long>()
     val uptimeLabel = if (appContext.resources.configuration.locales[0].language == "zh") "开播时长" else "Uptime"
 

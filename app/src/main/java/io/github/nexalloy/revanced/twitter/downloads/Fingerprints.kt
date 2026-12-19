@@ -92,5 +92,5 @@ internal val xProgressMedia = findFieldDirect {
     val video = XVideoMediaFingerprint.run().declaredClass!!
     val gif = XGifMediaFingerprint.run().declaredClass!!
     val shared = video.interfaces.map { it.name }.intersect(gif.interfaces.map { it.name }.toSet())
-    xProgressEvent().type!!.fields.single { it.typeName in shared }
+    xProgressEvent().type.fields.single { it.typeName in shared }
 }

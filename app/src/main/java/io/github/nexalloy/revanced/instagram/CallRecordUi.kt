@@ -7,6 +7,7 @@ import android.app.Activity
 import android.app.Application
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
@@ -138,7 +139,12 @@ internal object CallRecordPill {
             pill.post { place(pill, false) }
             return
         }
-        val bar = insets?.systemWindowInsetTop ?: 0
+        val bar = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            insets?.getInsets(WindowInsets.Type.statusBars())?.top ?: 0
+        } else {
+            @Suppress("DEPRECATION")
+            insets?.systemWindowInsetTop ?: 0
+        }
         (pill.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
             val top = bar + dp(pill, 72)
             if (params.topMargin != top) {

@@ -106,7 +106,7 @@ private fun feedViewInfoAddSite(builder: MethodData): MethodData? {
         val value = code.getOrNull(at + 3) ?: continue
         if (value.opcode != Opcode.IGET_OBJECT.opCode || value.registerOrNull(1) != recordReg) continue
         val valueField = value.fieldRef ?: continue
-        if (valueField.declaredClass?.descriptor != recordField.typeSign ||
+        if (valueField.declaredClass.descriptor != recordField.typeSign ||
             valueField.typeSign != STRING
         ) {
             continue

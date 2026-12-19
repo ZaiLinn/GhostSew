@@ -79,5 +79,5 @@ internal val scrollingRecyclerViewCall = findMethodDirect {
             definingClass = "Landroid/support/v7/widget/RecyclerView;"
         )
     )
-    caller.instructions?.get(index)?.methodRef!!
+    caller.instructions[index].methodRef!!
 }

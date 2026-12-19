@@ -72,7 +72,7 @@ val shareNetworkConnectedMethod = findMethodDirect {
  */
 val shareEntityFromExtensionValueMethod = findMethodDirect {
     val match = ShareEntityServiceEndpointCommandFingerprint.match()
-    match.method.instructions!!.first {
+    match.method.instructions.first {
         it.opcode == Opcode.INVOKE_VIRTUAL.ordinal &&
                 it.methodRef.let { ref ->
                     ref != null &&
@@ -91,7 +91,7 @@ val shareEntityFromExtensionValueMethod = findMethodDirect {
  */
 val parseSerializedEntityMethod = findMethodDirect {
     val match = ShareEntityServiceEndpointCommandFingerprint.match()
-    match.method.instructions!!.first {
+    match.method.instructions.first {
         it.opcode == Opcode.INVOKE_STATIC.ordinal &&
                 it.methodRef.let { ref ->
                     ref != null &&

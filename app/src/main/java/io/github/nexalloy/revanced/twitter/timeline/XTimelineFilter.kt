@@ -377,6 +377,7 @@ internal object XTimelineFilter {
         if (!original.javaClass.name.startsWith("kotlinx.collections.immutable.")) return null
         val api = persistentListApis.getOrPut(original.javaClass) { resolvePersistentListApi(original.javaClass) }
             ?: return null
+        @Suppress("UNCHECKED_CAST")
         val builder = runCatching { api.builder.invoke(original) as? MutableList<Any?> }.getOrNull()
             ?: return null
         return runCatching {

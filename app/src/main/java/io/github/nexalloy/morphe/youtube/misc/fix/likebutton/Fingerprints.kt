@@ -43,7 +43,7 @@ internal val lottieAnimationUrlMethods = findMethodListDirect {
         returnType = "Ljava/lang/String;",
         parameters = listOf(),
     ).matchAllOrNull()?.map { it.method }?.filter { method ->
-        val instructionCount = method.instructions?.size ?: 0
+        val instructionCount = method.instructions.size
         instructionCount > 7
     } ?: emptyList()
 }
@@ -64,7 +64,7 @@ internal val lottieAnimationUrlProtoMethods = findMethodListDirect {
         returnType = "Ljava/lang/String;",
         parameters = listOf(),
     ).matchAllOrNull()?.map { it.method }?.filter { method ->
-        val instructionCount = method.instructions?.size ?: 0
+        val instructionCount = method.instructions.size
         instructionCount < 7
     } ?: emptyList()
 }

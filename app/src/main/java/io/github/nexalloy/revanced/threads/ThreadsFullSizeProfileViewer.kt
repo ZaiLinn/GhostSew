@@ -175,26 +175,26 @@ internal object ThreadsPictureViewer {
         var connection: HttpURLConnection? = null
         repeat(5) {
             connection = current.toURL().openConnection() as HttpURLConnection
-            connection!!.instanceFollowRedirects = false
-            connection!!.connectTimeout = 15_000
-            connection!!.readTimeout = 30_000
-            connection!!.setRequestProperty("Accept", "*/*")
-            val status = connection!!.responseCode
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 30_000
+            connection.setRequestProperty("Accept", "*/*")
+            val status = connection.responseCode
             if (status in 300..399) {
-                val location = connection!!.getHeaderField("Location") ?: throw IOException("Missing picture redirect")
+                val location = connection.getHeaderField("Location") ?: throw IOException("Missing picture redirect")
                 current = runCatching { URI(location) }.getOrNull()?.takeIf { it.scheme.equals("https", true) }
                     ?: throw IOException("Unexpected picture redirect")
-                connection!!.disconnect()
+                connection.disconnect()
                 return@repeat
             }
             if (status !in 200..299) throw IOException("Unexpected picture response (HTTP $status)")
-            connection!!.inputStream.use { input ->
+            connection.inputStream.use { input ->
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeStream(input, null, bounds)
                 val longest = max(bounds.outWidth, bounds.outHeight)
                 var sample = 1
                 while (longest / (sample * 2) >= MAX_SIDE) sample *= 2
-                return connection!!.inputStream.use { decoded ->
+                return connection.inputStream.use { decoded ->
                     BitmapFactory.decodeStream(decoded, null, BitmapFactory.Options().apply {
                         inSampleSize = sample
                     })

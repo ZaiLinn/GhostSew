@@ -138,8 +138,8 @@ internal val RedditHidePremiumUpsells = patch(
         val collector = ::drawerProCollectorMethod.method
         val inDrawer = ThreadLocal.withInitial { IntArray(1) }
         collector.hookMethod {
-            before { inDrawer.get()[0]++ }
-            after { inDrawer.get()[0]-- }
+            before { inDrawer.get()!![0]++ }
+            after { inDrawer.get()!![0]-- }
         }
 
         // The drawer adds its Reddit Pro section only when the account's Pro status is
@@ -152,7 +152,7 @@ internal val RedditHidePremiumUpsells = patch(
             after {
                 if (it.hasThrowable()) return@after
                 val status = it.result
-                if (inDrawer.get()[0] > 0 && HidePremiumUpsellsPatch.hideUpsells() &&
+                if (inDrawer.get()!![0] > 0 && HidePremiumUpsellsPatch.hideUpsells() &&
                     (status as? Enum<*>)?.name != PRO_STATUS_ENABLED
                 ) {
                     it.result = null

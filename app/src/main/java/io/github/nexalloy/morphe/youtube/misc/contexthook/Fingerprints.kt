@@ -127,12 +127,12 @@ private class BuildIncognitoUserInfoFingerprint(contextClass: String) : Fingerpr
 )
 
 internal val userIncognitoField = findFieldDirect {
-    val contextClass = clientInfoField().declaredClass!!.descriptor
+    val contextClass = clientInfoField().declaredClass.descriptor
     BuildIncognitoUserInfoFingerprint(contextClass).instructionMatches[1].instruction.fieldRef!!
 }
 
 internal val userInfoField = findFieldDirect {
-    val contextClass = clientInfoField().declaredClass!!.descriptor
+    val contextClass = clientInfoField().declaredClass.descriptor
     BuildIncognitoUserInfoFingerprint(contextClass).instructionMatches.last().instruction.fieldRef!!
 }
 

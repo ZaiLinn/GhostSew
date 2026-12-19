@@ -72,7 +72,7 @@ internal object VoteButtonClickFingerprint : Fingerprint(
  */
 @StrictQuery
 internal object ScoreBarConstructorFingerprint : Fingerprint(
-    definingClass = { VoteButtonClickFingerprint.instructionMatches[1].instruction.fieldRef!!.declaredClass!!.descriptor },
+    definingClass = { VoteButtonClickFingerprint.instructionMatches[1].instruction.fieldRef!!.declaredClass.descriptor },
     name = "<init>",
     filters = listOf(
         fieldAccess(

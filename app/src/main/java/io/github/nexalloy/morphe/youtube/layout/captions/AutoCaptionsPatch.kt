@@ -32,7 +32,7 @@ val AutoCaptions = patch(
     SubtitleManagerFingerprint.hookMethod {
         before {
             AutoCaptionsPatch.setCaptionSelectionReason(reason.getInt(it.args[0]))
-            val owner = owners.fold(it.thisObject as Any?) { value, field -> value?.let(field::get) }
+            val owner = owners.fold(it.thisObject) { value, field -> value?.let(field::get) }
             if (owner != null) {
                 val original = forced.getBoolean(owner)
                 val shown = AutoCaptionsPatch.showForcedCaptions(original)

@@ -59,7 +59,7 @@ internal object TracksSelectedFingerprint : Fingerprint(
  * Anchor (21.45.82): `Ldqh;->e:J`.
  */
 internal val bufferedDurationField = findFieldDirect {
-    ShouldContinueLoadingFingerprint.match().instructionMatches!!.first().instruction.fieldRef!!
+    ShouldContinueLoadingFingerprint.match().instructionMatches.first().instruction.fieldRef!!
 }
 
 /**
@@ -71,7 +71,7 @@ internal val byteLimitFields = findFieldListDirect {
     // The calculated limit is stored to two adjacent int fields right after the shift,
     // before the allocator target is updated.
     match.method.instructions
-        .drop(match.instructionMatches!!.last().index + 1)
+        .drop(match.instructionMatches.last().index + 1)
         .filter { instruction -> Opcode.fromInt(instruction.opcode) == Opcode.IPUT }
         .take(2)
         .map { it.fieldRef!! }
@@ -86,7 +86,7 @@ internal val allocatorGetterMethod = findMethodDirect {
     val invokes = match.method.instructions
         .mapIndexed { index, instruction -> index to instruction }
         .filter { (index, instruction) ->
-            index > match.instructionMatches!!.last().index &&
+            index > match.instructionMatches.last().index &&
                 Opcode.fromInt(instruction.opcode) == Opcode.INVOKE_VIRTUAL &&
                 instruction.methodRef?.paramTypeNames == listOf("int") &&
                 instruction.methodRef?.returnTypeName == "void"
@@ -110,7 +110,7 @@ internal val allocatorGetterMethod = findMethodDirect {
 internal val allocatorTargetMethod = findMethodDirect {
     val match = TracksSelectedFingerprint.match()
     match.method.instructions
-        .drop(match.instructionMatches!!.last().index + 1)
+        .drop(match.instructionMatches.last().index + 1)
         .first { instruction ->
             Opcode.fromInt(instruction.opcode) == Opcode.INVOKE_VIRTUAL &&
                 instruction.methodRef?.paramTypeNames == listOf("int") &&

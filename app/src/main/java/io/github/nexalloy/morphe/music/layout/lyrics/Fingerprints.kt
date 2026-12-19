@@ -157,7 +157,7 @@ internal val lyricsTabRendererClass = findClassDirect {
  * the tab renderer and the renderer bit.
  */
 internal val lyricsTabClass = findClassDirect {
-    SideloadedWatchNextResponseFingerprint.instructionMatches.last().instruction.fieldRef!!.declaredClass!!
+    SideloadedWatchNextResponseFingerprint.instructionMatches.last().instruction.fieldRef!!.declaredClass
 }
 
 /**
@@ -166,8 +166,8 @@ internal val lyricsTabClass = findClassDirect {
  */
 internal val lyricsTabsBuilderAddTabMethod = findMethodDirect {
     val match = SideloadedWatchNextResponseFingerprint.match()
-    val tabType = match.instructionMatches.last().instruction.fieldRef!!.declaredClass!!.descriptor
-    match.method.instructions!!
+    val tabType = match.instructionMatches.last().instruction.fieldRef!!.declaredClass.descriptor
+    match.method.instructions
         .mapNotNull { it.methodRef }
         .filter {
             !it.isConstructor &&

@@ -23,8 +23,7 @@ import io.github.nexalloy.patch
  * invocation list, so no other 86400000 user can match by accident.
  */
 internal val pixivSearchPagerTrialDays = findMethodDirect {
-    val invoked = (pixivSearchPagerAdapter().instructions
-        ?: throw NoSuchElementException("search pager adapter has no body"))
+    val invoked = pixivSearchPagerAdapter().instructions
         .mapNotNull { it.methodRef }
         .single { it.paramTypeNames.isEmpty() && it.returnTypeName == "long" }
     findMethod {

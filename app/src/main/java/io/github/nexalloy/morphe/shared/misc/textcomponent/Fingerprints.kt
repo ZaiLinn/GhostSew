@@ -99,7 +99,7 @@ val lithoTextHolderTextField = findFieldDirect {
 
 @get:TargetApp("youtube")
 val lithoTextHolderConstructor = findMethodDirect {
-    lithoTextHolderTextField().declaredClass!!.methods.single {
+    lithoTextHolderTextField().declaredClass.methods.single {
         it.name == "<init>" && it.paramCount == 0
     }
 }

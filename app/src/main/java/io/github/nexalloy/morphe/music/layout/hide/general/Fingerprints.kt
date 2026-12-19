@@ -193,11 +193,11 @@ internal object MusicShelfItemsFingerprint : Fingerprint(
 internal object ProtoListMutableCopyFingerprint : Fingerprint(
     definingClass = {
         MusicShelfItemsFingerprint.instructionMatches.first().instruction.fieldRef!!
-            .type!!.descriptor
+            .type.descriptor
     },
     returnType = {
         MusicShelfItemsFingerprint.instructionMatches.first().instruction.fieldRef!!
-            .type!!.descriptor
+            .type.descriptor
     },
     parameters = { listOf("I") }
 )

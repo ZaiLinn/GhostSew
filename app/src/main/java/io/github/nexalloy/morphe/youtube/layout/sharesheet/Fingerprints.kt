@@ -98,7 +98,7 @@ val shareEndpointExtensionFields = findFieldListDirect {
 }
 
 val shareEndpointExtensionNumberMethod = findMethodDirect {
-    shareEndpointExtensionFields().first().type!!.methods.single {
+    shareEndpointExtensionFields().first().type.methods.single {
         it.paramCount == 0 && it.returnTypeName == "int"
     }
 }

@@ -526,7 +526,7 @@ internal val secondaryFetchFlagFields = findFieldListDirect {
 
 internal val secondaryFetchFlagOwner = findFieldDirect {
     val match = PostsToLoadLegacyFingerprint.match()
-    val ownerType = secondaryFetchFlagFields().first().declaredClass!!
+    val ownerType = secondaryFetchFlagFields().first().declaredClass
     val ownerCastIndex = match.instructionMatches[2].index - 5
     val flagsInterface = ownerType.interfaces.single()
     match.method.instructions.toList()

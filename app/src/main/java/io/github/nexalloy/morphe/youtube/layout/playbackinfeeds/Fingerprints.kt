@@ -79,7 +79,7 @@ internal object SimpleAutoplayableToStringFingerprint : Fingerprint(
 @get:RequireAppVersion("21.06.000")
 internal val enableSeekingUiGetter = findMethodDirect {
     val match = SimpleAutoplayableToStringFingerprint.match()
-    val append = match.instructionMatches!!.last()
+    val append = match.instructionMatches.last()
     val valueRegister = append.instruction.register(1)
     val field = match.method.instructions.take(append.index).last {
         Opcode.fromInt(it.opcode) == Opcode.IGET_BOOLEAN && it.registerOrNull(0) == valueRegister

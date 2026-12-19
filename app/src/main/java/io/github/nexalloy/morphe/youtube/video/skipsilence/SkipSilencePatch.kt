@@ -33,7 +33,7 @@ internal val skipSilenceEnabledField = findFieldDirect {
  * [ApplySkipSilenceFingerprint]'s method. Other boolean setters of the class have the same signature.
  */
 internal fun setSkipSilenceEnabledFingerprint(skipSilenceEnabledField: FieldData) = Fingerprint(
-    definingClass = skipSilenceEnabledField.declaredClass!!.descriptor,
+    definingClass = skipSilenceEnabledField.declaredClass.descriptor,
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf("Z"),

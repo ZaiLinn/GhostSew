@@ -259,9 +259,11 @@ val spoofVideoStreamsPatch = patch(
     check(headersIndex >= 0 && bodyIndex >= 0)
     MusicBuildRequestFingerprint.hookMethod {
         before {
+            @Suppress("UNCHECKED_CAST")
+            val headers = it.args[headersIndex] as Map<String, String>?
             SharedSpoofVideoStreamsPatch.fetchStreams(
                 requestUrlMethod.invoke(it.args[0]) as String?,
-                it.args[headersIndex] as Map<String, String>?,
+                headers,
                 it.args[bodyIndex] as ByteArray?
             )
         }

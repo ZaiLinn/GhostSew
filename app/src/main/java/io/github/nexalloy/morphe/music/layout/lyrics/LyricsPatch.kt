@@ -400,7 +400,7 @@ val lyricsPatch = patch(
 
     DeviceLyricsTab::class.java.getDeclaredMethod("defaultTab").apply { isAccessible = true }
         .hookMethod(object : XC_MethodReplacement() {
-            override fun replaceHookedMethod(param: XC_MethodHook.MethodHookParam): Any = tabDefaultInstance
+            override fun replaceHookedMethod(param: XC_MethodHook.MethodHookParam): Any? = tabDefaultInstance
         })
     DeviceLyricsTab::class.java
         .getDeclaredMethod("parseTab", Any::class.java, ByteArray::class.java)
@@ -543,10 +543,10 @@ val lyricsPatch = patch(
 
     addSetMetadataHook { metadata -> LyricsLifecycle.onSetMetadata(metadata) }
     addSetMetadataWithSessionHook { session, metadata ->
-        MiniplayerLyrics.onMediaSessionSetMetadata(session!!, metadata)
+        MiniplayerLyrics.onMediaSessionSetMetadata(session, metadata)
     }
     addSetMetadataWithSessionHook { session, metadata ->
-        LockScreenLyrics.onMediaSessionSetMetadata(session!!, metadata)
+        LockScreenLyrics.onMediaSessionSetMetadata(session, metadata)
     }
     addSetPlaybackStateHook { playbackState -> LyricsLifecycle.onSetPlaybackState(playbackState) }
 
@@ -581,6 +581,7 @@ val lyricsPatch = patch(
         })
         installContentProviders.hookMethod {
             before {
+                @Suppress("UNCHECKED_CAST")
                 val providers = it.args[1] as MutableList<ProviderInfo>
                 if (providers.none { provider -> providerName == provider.name }) {
                     providers.add(ProviderInfo().apply {

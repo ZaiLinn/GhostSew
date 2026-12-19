@@ -54,7 +54,7 @@ val SettingsHook = patch(
             ).method
 
             RedditActivityHook::class.java.getDeclaredMethod(
-                "drawSettingIcon", Object::class.java, Int::class.javaPrimitiveType,
+                "drawSettingIcon", Any::class.java, Int::class.javaPrimitiveType,
             ).hookMethod(object : XC_MethodReplacement() {
                 override fun replaceHookedMethod(param: MethodHookParam): Any? {
                     try {
@@ -168,7 +168,7 @@ val SettingsHook = patch(
     // the settings activity of the older app settings.
     val browserOnCreate = WebBrowserActivityOnCreateFingerprint.method
     val browserSuperOnCreate = xposed.getInvoker(
-        browserOnCreate.declaringClass.superclass.getDeclaredMethod("onCreate", Bundle::class.java)
+        browserOnCreate.declaringClass.superclass!!.getDeclaredMethod("onCreate", Bundle::class.java)
     )
     browserOnCreate.hookMethod {
         before { param ->

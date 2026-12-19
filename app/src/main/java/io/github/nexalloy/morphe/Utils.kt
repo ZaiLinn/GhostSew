@@ -372,7 +372,7 @@ fun MethodData.findMethodFromToString(fieldName: String): MethodData =
  * @see indexOfFirstInstructionOrThrow
  */
 fun MethodData.indexOfFirstInstruction(startIndex: Int = 0, filter: InstructionData.() -> Boolean): Int {
-    var instructions = this.instructions ?: return -1
+    var instructions = this.instructions
     if (startIndex != 0) {
         instructions = instructions.drop(startIndex)
     }

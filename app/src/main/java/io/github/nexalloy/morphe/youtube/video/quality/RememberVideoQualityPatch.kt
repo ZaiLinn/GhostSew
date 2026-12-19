@@ -74,8 +74,9 @@ val RememberVideoQuality = patch {
     PlaybackStartParametersInitFingerprint.hookMethod {
         val initialResolutionField = ::InitialResolutionField.field
         after {
-            val oldValue = initialResolutionField.get(it.thisObject)
-            val newValue = RememberVideoQualityPatch.getInitialVideoQuality(oldValue as Optional<Int>)
+            @Suppress("UNCHECKED_CAST")
+            val oldValue = initialResolutionField.get(it.thisObject) as Optional<Int>
+            val newValue = RememberVideoQualityPatch.getInitialVideoQuality(oldValue)
             initialResolutionField.set(it.thisObject, newValue)
         }
     }

@@ -73,7 +73,7 @@ internal val musicSeekSourceUnknownField = findFieldDirect {
  */
 @get:AllowAbstract
 internal val musicVideoIdMethod = findMethodDirect {
-    VideoIdFingerprint().instructions?.firstOrNull {
+    VideoIdFingerprint().instructions.firstOrNull {
         val methodRef = it.methodRef ?: return@firstOrNull false
         (it.opcode == Opcode.INVOKE_INTERFACE.opCode || it.opcode == Opcode.INVOKE_INTERFACE_RANGE.opCode) &&
                 methodRef.returnType?.descriptor == "Ljava/lang/String;" &&

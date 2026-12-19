@@ -40,7 +40,7 @@ val OpenMusicLinks = patch(
                 val resolver = param.thisObject ?: return@before
                 MusicLinksQueue.setCommandResolver { endpointBytes ->
                     val endpoint = parser.invoke(null, queueAddEndpointDefault, endpointBytes, registry)
-                    val builder = createBuilder.invoke(commandDefault)
+                    val builder = createBuilder.invoke(commandDefault) ?: return@setCommandResolver
                     setExtension.invoke(builder, queueAddEndpointExtension, endpoint)
                     val command = builder.callMethod("build")
                     resolveMethod.invoke(resolver, command, Collections.emptyMap<Any, Any>())

@@ -19,7 +19,7 @@ import io.github.nexalloy.morphe.reddit.layout.hide.CommunityDrawerBuilderFinger
 import org.luckypray.dexkit.DexKitBridge
 
 private fun DexKitBridge.drawerPresenterDescriptor(): String =
-    CommunityDrawerBindListFingerprint.instructionMatches.first().instruction.fieldRef!!.declaredClass!!.descriptor
+    CommunityDrawerBindListFingerprint.instructionMatches.first().instruction.fieldRef!!.declaredClass.descriptor
 
 /**
  * Presenter constructor that creates the Custom Feeds row.

@@ -72,7 +72,7 @@ internal val navigationBarRelayoutMethods = findMethodListDirect {
         check(instruction.opcode == Opcode.INVOKE_VIRTUAL.opCode ||
                 instruction.opcode == Opcode.INVOKE_VIRTUAL_RANGE.opCode)
         val reference = instruction.methodRef!!
-        check(reference.declaredClass!!.descriptor == paddingField.declaredClass!!.descriptor &&
+        check(reference.declaredClass!!.descriptor == paddingField.declaredClass.descriptor &&
                 reference.returnType!!.descriptor == "V" && reference.paramTypes.isEmpty())
         // A cross-dex method reference may have no body; resolve its definition before checking it.
         Fingerprint(
@@ -291,7 +291,7 @@ internal val pivotBarItemDefaultInstance = findFieldDirect {
 @get:RequireAppVersion(minVersion = "21.35.000")
 internal val pivotBarItemMessageField = findFieldDirect {
     PivotBarRendererFingerprint().declaredClass!!.fields.single {
-        it.type!!.descriptor == "Lcom/google/protobuf/MessageLite;"
+        it.type.descriptor == "Lcom/google/protobuf/MessageLite;"
     }
 }
 
@@ -313,14 +313,14 @@ internal object PivotBarRendererListFingerprint : Fingerprint(
 internal val pivotBarRendererListMethod = findMethodDirect {
     val matches = PivotBarRendererListFingerprint.instructionMatches
     matches[1].instruction.methodRef!!.also {
-        check(it.returnType!!.descriptor == matches[2].instruction.fieldRef!!.type!!.descriptor)
+        check(it.returnType!!.descriptor == matches[2].instruction.fieldRef!!.type.descriptor)
     }
 }
 
 @RequireAppVersion(minVersion = "21.35.000")
 internal object PivotBarRendererListBuilderFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    returnType = { PivotBarRendererListFingerprint.instructionMatches[2].instruction.fieldRef!!.type!!.descriptor },
+    returnType = { PivotBarRendererListFingerprint.instructionMatches[2].instruction.fieldRef!!.type.descriptor },
     parameters = listOf("Ljava/util/Collection;")
 )
 
@@ -376,7 +376,7 @@ internal val toolbarButtonConstructor = findMethodDirect {
     val actionIndex = instructions.indexOfFirst { it.methodRef?.name == "setShowAsAction" }
     val rendererType = instructions.drop(actionIndex).first {
         it.opcodeEnum == Opcode.IGET_OBJECT
-    }.fieldRef!!.type!!
+    }.fieldRef!!.type
     toolbar.method.declaredClass!!.methods.single { method ->
         method.name == "<init>" && method.paramTypes.withIndex().any { (index, type) ->
             type == rendererType && method.paramTypes.getOrNull(index + 1)?.descriptor == "Ljava/util/List;"

@@ -988,7 +988,7 @@ internal object DividerItemUiModelToStringFingerprint : Fingerprint(
  * Presenter method that handles the click of a sidebar item.
  */
 internal class CommunityDrawerItemClickFingerprint(ctaItemType: String) : Fingerprint(
-    definingClass = { CommunityDrawerBindListFingerprint.instructionMatches.first().instruction.fieldRef!!.declaredClass!!.descriptor },
+    definingClass = { CommunityDrawerBindListFingerprint.instructionMatches.first().instruction.fieldRef!!.declaredClass.descriptor },
     returnType = { "V" },
     parameters = { listOf("L") },
     filters = listOf(

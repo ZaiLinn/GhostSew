@@ -157,7 +157,7 @@ val hideFlyoutMenuComponentsPatch = patch(
         ViewGroup::class.java.getMethod("addView", View::class.java),
         { param ->
             val bindingItem = outerParam.thisObject
-            if (hiddenItem.get() && bindingItem != null && runCatching {
+            if (hiddenItem.get() == true && bindingItem != null && runCatching {
                     param.thisObject === containerField.get(bindingItem)
                 }.getOrDefault(false)
             ) {

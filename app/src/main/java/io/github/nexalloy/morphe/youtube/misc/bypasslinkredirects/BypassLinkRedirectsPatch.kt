@@ -36,7 +36,7 @@ val BypassLinkRedirects = patch(
 
     Intent::class.java.getConstructor(String::class.java, Uri::class.java).hookMethod {
         before {
-            if (!inVideoCommentsUriMethod.get()) return@before
+            if (inVideoCommentsUriMethod.get() != true) return@before
             val action = it.args[0] as? String ?: return@before
             if (action != Intent.ACTION_VIEW) return@before
             it.args[1] = BypassLinkRedirectsPatch.parseRedirectUri(it.args[1] as Uri)

@@ -27,10 +27,10 @@ internal object OpenVideosFullscreenPortraitFingerprint : Fingerprint(
 
 internal val fullscreenPortraitCondition = findMethodDirect {
     val match = OpenVideosFullscreenPortraitFingerprint.match()
-    match.method.instructions[match.instructionMatches!!.first().index - 1].methodRef!!
+    match.method.instructions[match.instructionMatches.first().index - 1].methodRef!!
 }
 
 internal val fullscreenPortraitFlagAccessor = findMethodDirect {
     val match = OpenVideosFullscreenPortraitFingerprint.match()
-    match.method.instructions[match.instructionMatches!!.last().index - 1].methodRef!!
+    match.method.instructions[match.instructionMatches.last().index - 1].methodRef!!
 }

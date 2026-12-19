@@ -64,7 +64,7 @@ private fun findAiTypeField(clazz: Class<*>): Field? {
     var current: Class<*>? = clazz
     while (current != null && current != Any::class.java) {
         for (name in arrayOf("illustAiType", "x")) {
-            runCatching { current!!.getDeclaredField(name) }.getOrNull()?.let { field ->
+            runCatching { current.getDeclaredField(name) }.getOrNull()?.let { field ->
                 field.isAccessible = true
                 if (field.type == Integer.TYPE) return field
             }

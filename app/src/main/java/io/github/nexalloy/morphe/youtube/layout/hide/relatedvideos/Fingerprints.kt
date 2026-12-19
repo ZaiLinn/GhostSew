@@ -22,7 +22,7 @@ import org.luckypray.dexkit.DexKitBridge
 context(dexkit: DexKitBridge)
 private fun watchNextResultsMatch() =
     WatchNextResponseParserFingerprint.instructionMatches[2]
-        .instruction.fieldRef!!.declaredClass!!.descriptor.let { resultsType ->
+        .instruction.fieldRef!!.declaredClass.descriptor.let { resultsType ->
             Fingerprint(
                 definingClass = WatchNextResponseModelClassResolverFingerprint.instructionMatches
                     .last().instruction.classRef!!.descriptor,
@@ -43,7 +43,7 @@ private fun watchNextResultsMatch() =
                     fieldAccess(
                         opcode = Opcode.IGET_OBJECT,
                         type = RelatedItemSectionFingerprint.instructionMatches[1]
-                            .instruction.fieldRef!!.declaredClass!!.descriptor
+                            .instruction.fieldRef!!.declaredClass.descriptor
                     )
                 )
             ).match()
@@ -84,7 +84,7 @@ val relatedShelfRendererField = findFieldDirect {
 /** The static method that returns an empty immutable ProtoList. */
 val emptyProtobufListMethod = findMethodDirect {
     val resultsClass = WatchNextResponseParserFingerprint.instructionMatches[2]
-        .instruction.fieldRef!!.declaredClass!!.descriptor
+        .instruction.fieldRef!!.declaredClass.descriptor
     Fingerprint(
         definingClass = resultsClass,
         name = "<init>",

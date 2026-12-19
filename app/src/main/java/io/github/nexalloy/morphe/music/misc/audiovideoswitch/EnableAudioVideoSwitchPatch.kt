@@ -131,7 +131,7 @@ val enableAudioVideoSwitchPatch = patch(
         val broadcaster = ::crossfadeBroadcasterField.field.apply { isAccessible = true }
         val silent = runCatching { ::crossfadeSilentSetMethod.method.apply { isAccessible = true } }.getOrNull()
         val native = ::nativeAudioVideoSwitchAllowed.method.apply { isAccessible = true }
-        val modes = getMode.returnType.enumConstants
+        val modes = checkNotNull(getMode.returnType.enumConstants) { "AudioVideoMode enum has no constants" }
         val audio = modes[0]
         val video = modes[1]
 
@@ -262,8 +262,7 @@ private class MusicQueueAccess(
 
     override fun patch_atvItems(): Array<Any?> {
         val items = members.itemsMethod.invoke(storage, 0) as? List<*> ?: return emptyArray()
-        @Suppress("UNCHECKED_CAST")
-        return (items as java.util.List<Any?>).toArray()
+        return items.toTypedArray()
     }
 
     override fun patch_atvVideoId(item: Any): String? = members.videoIdMethod.invoke(item) as? String

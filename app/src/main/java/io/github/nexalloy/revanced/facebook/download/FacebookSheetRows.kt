@@ -87,6 +87,6 @@ private fun read(field: Field, host: Any): Any? =
 
 private fun fieldsOf(host: Any): Sequence<Field> =
     generateSequence(host.javaClass) { it.superclass }
-        .takeWhile { it != null && it != Any::class.java }
+        .takeWhile { it != Any::class.java }
         .flatMap { it.declaredFields.asSequence() }
         .filterNot { Modifier.isStatic(it.modifiers) }

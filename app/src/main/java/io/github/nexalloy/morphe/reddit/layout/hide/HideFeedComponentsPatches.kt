@@ -45,7 +45,7 @@ val RedditHideInteractivePosts = patch(
 ) {
     dependsOn(SettingsHook)
     val customPost = CustomPostFeedElementConstructorFingerprint.constructor
-    val feedElement = customPost.declaringClass.superclass
+    val feedElement = checkNotNull(customPost.declaringClass.superclass)
     val getLinkId = feedElement.getMethod("getLinkId")
     val processFeed = FeedElementProcessorFingerprint.method
     val link = classLoader.loadClass("com.reddit.domain.model.Link")

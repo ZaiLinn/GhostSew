@@ -105,7 +105,7 @@ val scrubberBoundsField = findFieldDirect {
 @get:AllowAbstract
 val scrubberTimeBarMethods = findMethodListDirect {
     val calls = SlideSeekbarStartScrubFingerprint.instructionMatches.map { it.instruction.methodRef!! }
-    val timeBar = SlideSeekbarGetViewControllerFingerprint.instructionMatches[3].instruction.fieldRef!!.type!!
+    val timeBar = SlideSeekbarGetViewControllerFingerprint.instructionMatches[3].instruction.fieldRef!!.type
     require(calls[2].declaredClass!!.descriptor == timeBar.descriptor)
     require(calls[1].descriptor == SeekbarUpdatePointFingerprint().descriptor)
     listOf(calls[0], calls[2]) + listOf(

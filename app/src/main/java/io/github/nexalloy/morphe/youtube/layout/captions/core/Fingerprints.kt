@@ -506,7 +506,7 @@ internal fun getCaptionTrackBuilderSetterFingerprint(nullValueMessage: String) =
 
 /** The caption track request class, holding the requested caption track. */
 internal val captionTrackRequestClass = findClassDirect {
-    CaptionFileParserFingerprint.match().instructionMatches[1].instruction.fieldRef!!.declaredClass!!
+    CaptionFileParserFingerprint.match().instructionMatches[1].instruction.fieldRef!!.declaredClass
 }
 
 /** The caption track field of the caption track request. */
@@ -516,15 +516,15 @@ internal val captionTrackRequestTrackField = findFieldDirect {
 
 /** The caption track class. */
 internal val captionTrackClass = findClassDirect {
-    CaptionFileParserFingerprint.match().instructionMatches[1].instruction.fieldRef!!.type!!
+    CaptionFileParserFingerprint.match().instructionMatches[1].instruction.fieldRef!!.type
 }
 
 /** Track selection method of the native caption track handler. */
 internal val captionTrackHandlerSelectMethod = findMethodDirect {
     val requestTrack = CaptionFileParserFingerprint.match().instructionMatches[1].instruction.fieldRef!!
     getCaptionTrackHandlerSelectFingerprint(
-        requestTrack.declaredClass!!.descriptor,
-        requestTrack.type!!.descriptor
+        requestTrack.declaredClass.descriptor,
+        requestTrack.type.descriptor
     ).run()
 }
 
@@ -532,8 +532,8 @@ internal val captionTrackHandlerSelectMethod = findMethodDirect {
 internal val captionTrackLoaderField = findFieldDirect {
     val requestTrack = CaptionFileParserFingerprint.match().instructionMatches[1].instruction.fieldRef!!
     getCaptionTrackHandlerSelectFingerprint(
-        requestTrack.declaredClass!!.descriptor,
-        requestTrack.type!!.descriptor
+        requestTrack.declaredClass.descriptor,
+        requestTrack.type.descriptor
     ).match().instructionMatches[0].instruction.fieldRef!!
 }
 
@@ -541,8 +541,8 @@ internal val captionTrackLoaderField = findFieldDirect {
 internal val captionTrackLoaderRequestMethod = findMethodDirect {
     val requestTrack = CaptionFileParserFingerprint.match().instructionMatches[1].instruction.fieldRef!!
     getCaptionTrackHandlerSelectFingerprint(
-        requestTrack.declaredClass!!.descriptor,
-        requestTrack.type!!.descriptor
+        requestTrack.declaredClass.descriptor,
+        requestTrack.type.descriptor
     ).match().instructionMatches[2].instruction.methodRef!!
 }
 
@@ -550,15 +550,15 @@ internal val captionTrackLoaderRequestMethod = findMethodDirect {
 internal val captionTrackHandlerSubtitleManagerField = findFieldDirect {
     val requestTrack = CaptionFileParserFingerprint.match().instructionMatches[1].instruction.fieldRef!!
     getCaptionTrackHandlerSelectFingerprint(
-        requestTrack.declaredClass!!.descriptor,
-        requestTrack.type!!.descriptor
+        requestTrack.declaredClass.descriptor,
+        requestTrack.type.descriptor
     ).match().instructionMatches[3].instruction.fieldRef!!
 }
 
 /** Result callback method of the requests of the native caption track handler. */
 internal val captionTrackHandlerResultMethod = findMethodDirect {
     val requestClass = CaptionFileParserFingerprint.match().instructionMatches[1]
-        .instruction.fieldRef!!.declaredClass!!.descriptor
+        .instruction.fieldRef!!.declaredClass.descriptor
     getCaptionTrackHandlerResultFingerprint(requestClass).run()
 }
 
@@ -570,10 +570,10 @@ internal val captionTrackHandlerTimeMethod = findMethodDirect {
 internal val subtitleManagerSelectedTrackField = findFieldDirect {
     val requestTrack = CaptionFileParserFingerprint.match().instructionMatches[1].instruction.fieldRef!!
     val subtitleManagerType = getCaptionTrackHandlerSelectFingerprint(
-        requestTrack.declaredClass!!.descriptor,
-        requestTrack.type!!.descriptor
-    ).match().instructionMatches[3].instruction.fieldRef!!.type!!.descriptor
-    getSubtitleManagerSelectedTrackFingerprint(subtitleManagerType, requestTrack.type!!.descriptor)
+        requestTrack.declaredClass.descriptor,
+        requestTrack.type.descriptor
+    ).match().instructionMatches[3].instruction.fieldRef!!.type.descriptor
+    getSubtitleManagerSelectedTrackFingerprint(subtitleManagerType, requestTrack.type.descriptor)
         .match().instructionMatches.last().instruction.fieldRef!!
 }
 

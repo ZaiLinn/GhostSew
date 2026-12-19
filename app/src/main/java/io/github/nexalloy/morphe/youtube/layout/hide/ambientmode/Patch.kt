@@ -302,7 +302,7 @@ val AmbientMode = patch(
         // The parser of the generated proto class of the host, used to deserialize the
         // default renderer when the /next response has none. Upstream passes the default
         // instance of the renderer to a parse helper of the extension instead.
-        val getParserMethod = rendererClass.superclass
+        val getParserMethod = rendererClass.superclass!!
             .getDeclaredMethod("getParserForClass", Class::class.java)
         val rendererParser by lazy { getParserMethod.invoke(null, rendererClass)!! }
         val rendererParseMethod by lazy {

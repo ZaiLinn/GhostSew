@@ -59,7 +59,7 @@ internal val FacebookDownloadStories = patch(
 private fun storyCard(receiver: Any?): Any? {
     receiver ?: return null
     val fields: Sequence<Field> = generateSequence(receiver.javaClass) { it.superclass }
-        .takeWhile { it != null && it != Any::class.java }
+        .takeWhile { it != Any::class.java }
         .flatMap { it.declaredFields.asSequence() }
     return fields.firstOrNull { !Modifier.isStatic(it.modifiers) && it.type.name == STORY_CARD }
         ?.let { field -> runCatching { field.apply { isAccessible = true }.get(receiver) }.getOrNull() }

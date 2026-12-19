@@ -386,12 +386,12 @@ internal val postDetailMapperPreferencesField = findFieldDirect {
 }
 
 internal val postDetailProducerField = findFieldDirect {
-    val producerType = PostDetailStateProducerFingerprint.instructionMatches.last().instruction.fieldRef!!.declaredClass!!.descriptor
+    val producerType = PostDetailStateProducerFingerprint.instructionMatches.last().instruction.fieldRef!!.declaredClass.descriptor
     constructorFieldFingerprint(POST_DETAIL_VIEW_MODEL_CLASS, producerType).instructionMatches.first().instruction.fieldRef!!
 }
 
 internal val profileDetailsContextField = findFieldDirect {
-    val contextHolderType = NsfwHomeNavigationFingerprint.instructionMatches.first().instruction.fieldRef!!.declaredClass!!.descriptor
+    val contextHolderType = NsfwHomeNavigationFingerprint.instructionMatches.first().instruction.fieldRef!!.declaredClass.descriptor
     constructorFieldFingerprint(PROFILE_DETAILS_VIEW_MODEL_CLASS, contextHolderType).instructionMatches.first().instruction.fieldRef!!
 }
 
