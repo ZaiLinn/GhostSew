@@ -28,6 +28,7 @@ import androidx.annotation.Nullable;
 import com.facebook.litho.ComponentHost;
 import com.facebook.litho.TextContent;
 
+import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -224,9 +225,10 @@ public final class FeedVideoCardsPatch {
      * Root host that is not shaped like a full width card -> the hosts inside it that the like count is drawn on:
      * the host of a thumbnail beside the texts (see {@link #findSideThumbnail(ComponentHost)}), or the cards
      * of a row of a grid, such as the shelves of a channel on tablets, which are shaped like full width cards.
+     * The hosts are kept weakly, as they are in the root host, which would otherwise never be removed.
      * Used only on the main thread.
      */
-    private static final Map<ComponentHost, List<ComponentHost>> innerCards = new WeakHashMap<>();
+    private static final Map<ComponentHost, List<WeakReference<ComponentHost>>> innerCards = new WeakHashMap<>();
 
     /** Shorts that are kept. */
     private static final int MAX_SHORTS = 500;
@@ -1732,14 +1734,22 @@ public final class FeedVideoCardsPatch {
                 }
                 final String cardVideoId = PLAYLIST.equals(videoId) ? null : videoId;
 
-                List<ComponentHost> previousCards = cards.isEmpty()
-                        ? innerCards.remove(root)
-                        : innerCards.put(root, cards);
+                List<WeakReference<ComponentHost>> previousCards;
+                if (cards.isEmpty()) {
+                    previousCards = innerCards.remove(root);
+                } else {
+                    List<WeakReference<ComponentHost>> cardRefs = new ArrayList<>(cards.size());
+                    for (ComponentHost card : cards) {
+                        cardRefs.add(new WeakReference<>(card));
+                    }
+                    previousCards = innerCards.put(root, cardRefs);
+                }
                 if (previousCards != null) {
-                    for (ComponentHost previous : previousCards) {
+                    for (WeakReference<ComponentHost> previousRef : previousCards) {
+                        ComponentHost previous = previousRef.get();
                         // Litho reuses the hosts, so a previous card can be in another root host now,
                         // which draws on it.
-                        if (!cards.contains(previous) && findRootHost(previous) == root) {
+                        if (previous != null && !cards.contains(previous) && findRootHost(previous) == root) {
                             cardVideoIds.remove(previous);
                             FeedEngagementCountsPatch.onCardLaidOut(previous, null, null);
                             if (shortsCards.remove(previous)) {
