@@ -2,6 +2,39 @@
 
 Per-app version notes and historical verification logs split out from [DEVELOPMENT.md](../DEVELOPMENT.md).
 
+## YouTube 21.45.82 and Music 9.46.51
+
+Both hosts use the shared Litho text adapter. YouTube also registers RenderNext adapters for
+paint units, layers, images, text and node views. A server experiment can change the renderer
+per item. A successful fingerprint scan only confirms the targets in the APK.
+
+### Device checks
+
+1. Enable **Hide layout components** in the module. Force-stop and reopen YouTube after installing
+   the module. In Morphe → Feed, compare the same channel with **Hide 'Members only' videos**
+   off and on. The default is off. Check that regular uploads remain, member cards and their
+   shelf header disappear, and scrolling leaves no blank rows. Repeat on Home and related videos.
+2. Open Downloads offline. A normal download must remain visible even when the template contains
+   a membership icon. Verify that a channel's Posts tab still loads, and Library filters stay
+   confined to the intended tab.
+3. Toggle **Hide view count** and **Hide upload time** separately and together on RenderNext
+   video cards. Check that the channel name and title remain. These hooks target the subtitle
+   of supported card templates. Other renderers and Shorts shelves can still show metadata.
+4. To confirm renderer coverage, briefly enable **RenderNext logging** in debugging settings.
+   Look for `RenderNext element` locally. A missing marker leaves the RenderNext path unverified.
+   Disable logging afterwards. Logs can contain screen text and should be redacted before sharing.
+5. Force-stop and reopen Music. Check that a download menu reflects changes to download state
+   without needing YouTube to run. Repeat a warm start of each host to exercise cached lookups.
+
+### Upgrading after a gap
+
+Keep the existing reference APK while testing the candidate. Compare both directly with
+`tools/diff_apk_targets.py` and the fingerprint scan. Use numeric version thresholds for
+known API transitions and validate actual method shapes before hooking. In 21.45.82 the
+enablement check takes a byte array. A host using a stream reader needs separate validation
+of the caller, offset, length and nesting checks. Verify each host independently before
+promoting a candidate. Intermediate APKs are unnecessary for this comparison.
+
 ## Facebook & X (Twitter)
 
 Facebook ad filtering is registered through `AppPatchInfo`, per-app patch toggles, the Xposed scope list, and Android package queries. The Facebook patches reuse `PatchExecutor`, cached direct finders, and `hookMethod` with no separate discovery/cache/settings service.
