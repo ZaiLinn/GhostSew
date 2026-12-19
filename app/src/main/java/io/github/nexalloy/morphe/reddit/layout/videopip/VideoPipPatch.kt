@@ -11,12 +11,12 @@ import android.app.Activity
 import android.os.Parcel
 import android.os.Parcelable
 import app.morphe.extension.reddit.patches.VideoPipPatch
+import io.github.nexalloy.common.WeakHostAdapters
 import io.github.nexalloy.morphe.reddit.interaction.media.mediaChromeVisibleField
 import io.github.nexalloy.morphe.reddit.misc.settings.SettingsHook
 import io.github.nexalloy.morphe.setExtensionIsPatchIncluded
 import io.github.nexalloy.patch
 import java.lang.reflect.Proxy
-import java.util.WeakHashMap
 
 /**
  * Port of Morphe's `Video picture-in-picture` patch (#5699) for LSPosed runtime.
@@ -58,9 +58,6 @@ val RedditVideoPip = patch(
         .apply { isAccessible = true }
         .get(null) as Parcelable.Creator<Any>
     val function1Class = classLoader.loadClass("kotlin.jvm.functions.Function1")
-
-    // Reuse one Player adapter per FullBleedViewModel so VideoPipPatch's reference equality checks hold.
-    val players = WeakHashMap<Any, VideoPipPatch.Player>()
 
     fun wrapChromeState(chrome: Any, videoPage: Any): VideoPipPatch.ChromeState =
         object : VideoPipPatch.ChromeState {
@@ -119,23 +116,21 @@ val RedditVideoPip = patch(
         }
     }
 
-    fun wrapPlayer(vm: Any): VideoPipPatch.Player = synchronized(players) {
-        players.getOrPut(vm) {
-            object : VideoPipPatch.Player {
-                override fun patch_refreshActive() {
-                    setActiveMethod.invoke(vm, VideoPipPatch.isAppActive())
-                }
+    val players = WeakHostAdapters<VideoPipPatch.Player> { vm ->
+        object : VideoPipPatch.Player {
+            override fun patch_refreshActive() {
+                setActiveMethod.invoke(vm.get() ?: return, VideoPipPatch.isAppActive())
+            }
 
-                override fun patch_getCurrentPage(): Any? {
-                    val page = currentPageMethod.invoke(vm) ?: return null
-                    return if (videoPageClass.isInstance(page)) wrapVideoPage(page) else page
-                }
+            override fun patch_getCurrentPage(): Any? {
+                val page = currentPageMethod.invoke(vm.get() ?: return null) ?: return null
+                return if (videoPageClass.isInstance(page)) wrapVideoPage(page) else page
+            }
 
-                override fun patch_toggleChrome() {
-                    val producer = chromeProducerField.get(vm) ?: return
-                    val modification = modificationCtor.newInstance(toggleChromeModifier())
-                    applyModificationMethod.invoke(producer, modification)
-                }
+            override fun patch_toggleChrome() {
+                val producer = chromeProducerField.get(vm.get() ?: return) ?: return
+                val modification = modificationCtor.newInstance(toggleChromeModifier())
+                applyModificationMethod.invoke(producer, modification)
             }
         }
     }
@@ -159,7 +154,7 @@ val RedditVideoPip = patch(
         before {
             val vm = it.thisObject ?: return@before
             val active = it.args.firstOrNull() as? Boolean ?: return@before
-            it.args[0] = VideoPipPatch.resolveActive(wrapPlayer(vm), active)
+            it.args[0] = VideoPipPatch.resolveActive(players[vm], active)
         }
     }
 

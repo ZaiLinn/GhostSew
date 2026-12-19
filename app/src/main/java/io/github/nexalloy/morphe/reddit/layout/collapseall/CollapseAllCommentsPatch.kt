@@ -12,6 +12,7 @@ import app.morphe.extension.reddit.patches.CollapseAllCommentsPatch
 import app.morphe.extension.reddit.patches.CollapseAllCommentsPatch.CollapseAllScope
 import app.morphe.extension.reddit.settings.Settings
 import app.morphe.extension.shared.Logger
+import io.github.nexalloy.common.WeakHostAdapters
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.reddit.misc.settings.SettingsHook
 import io.github.nexalloy.morphe.setExtensionIsPatchIncluded
@@ -69,7 +70,7 @@ internal fun planCollapseAllUpdate(
 }
 
 private class RuntimeCommentTree(
-    private val store: Any,
+    private val storeRef: WeakReference<Any>,
     private val stateField: Field,
     private val getLoadedState: Method,
     private val visibleIdsField: Field,
@@ -83,6 +84,7 @@ private class RuntimeCommentTree(
     private val getCollapsed: Method,
 ) {
     fun readComments(): List<CommentSnapshot> {
+        val store = storeRef.get() ?: return emptyList()
         val state = stateField.get(store)
         val loaded = getLoadedState.invoke(null, state) ?: return emptyList()
         @Suppress("UNCHECKED_CAST")
@@ -99,12 +101,11 @@ private class RuntimeCommentTree(
         return comments
     }
 
-    fun collapse(id: String) {
-        applyOperation.invoke(null, store, collapseCtor.newInstance(id))
-    }
-
-    fun expand(id: String) {
-        applyOperation.invoke(null, store, expandCtor.newInstance(id))
+    fun update(id: String, collapse: Boolean): Boolean {
+        val store = storeRef.get() ?: return false
+        val ctor = if (collapse) collapseCtor else expandCtor
+        applyOperation.invoke(null, store, ctor.newInstance(id))
+        return true
     }
 }
 
@@ -155,14 +156,9 @@ private object CollapseAllCommentsRuntime {
 
                 override fun doFrame(frameTimeNanos: Long) {
                     try {
-                        val id = plan.ids[index++]
-                        if (plan.collapse) {
-                            tree.collapse(id)
-                        } else {
-                            tree.expand(id)
-                        }
-
-                        if (index < plan.ids.size) {
+                        if (commentTreeRef.get() === tree && Settings.COLLAPSE_ALL_COMMENTS.get() &&
+                            tree.update(plan.ids[index++], plan.collapse) && index < plan.ids.size
+                        ) {
                             Choreographer.getInstance().postFrameCallback(this)
                             return
                         }
@@ -173,6 +169,7 @@ private object CollapseAllCommentsRuntime {
                 }
             })
         } catch (ex: Exception) {
+            updatingComments = false
             Logger.printException({ "onCollapseAllClick failure" }, ex)
         }
     }
@@ -216,28 +213,27 @@ val RedditCollapseAllComments = patch(
         val getKindWithId = commentClass.getMethod("getKindWithId")
         val getCollapsed = commentClass.getMethod("getCollapsed")
 
-        val treeAdapters = Collections.synchronizedMap(WeakHashMap<Any, RuntimeCommentTree>())
+        val treeAdapters = WeakHostAdapters { storeRef ->
+            RuntimeCommentTree(
+                storeRef = storeRef,
+                stateField = stateField,
+                getLoadedState = getLoadedState,
+                visibleIdsField = visibleIdsField,
+                getComment = getComment,
+                applyOperation = applyOperation,
+                collapseCtor = collapseCtor,
+                expandCtor = expandCtor,
+                commentClass = commentClass,
+                getDepth = getDepth,
+                getKindWithId = getKindWithId,
+                getCollapsed = getCollapsed,
+            )
+        }
         applyOperation.hookMethod {
             before {
                 val store = it.args[0] ?: return@before
                 if (!Settings.COLLAPSE_ALL_COMMENTS.get()) return@before
-                val adapter = treeAdapters.getOrPut(store) {
-                    RuntimeCommentTree(
-                        store = store,
-                        stateField = stateField,
-                        getLoadedState = getLoadedState,
-                        visibleIdsField = visibleIdsField,
-                        getComment = getComment,
-                        applyOperation = applyOperation,
-                        collapseCtor = collapseCtor,
-                        expandCtor = expandCtor,
-                        commentClass = commentClass,
-                        getDepth = getDepth,
-                        getKindWithId = getKindWithId,
-                        getCollapsed = getCollapsed,
-                    )
-                }
-                CollapseAllCommentsRuntime.setCommentTree(adapter)
+                CollapseAllCommentsRuntime.setCommentTree(treeAdapters[store])
             }
         }
 

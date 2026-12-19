@@ -51,8 +51,10 @@ import io.github.nexalloy.morphe.youtube.shared.startVideoInformerPatch
 import io.github.nexalloy.morphe.youtube.video.format.hookAdaptiveFormat
 import io.github.nexalloy.morphe.youtube.video.format.videoFormatPatch
 import io.github.nexalloy.morphe.youtube.video.information.VideoInformationPatch
+import io.github.nexalloy.common.WeakHostAdapters
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
+import java.lang.ref.WeakReference
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.Collections
@@ -88,11 +90,11 @@ private class CornerControllerProxy(
 }
 
 private class BoundsControllerProxy(
-    private val controller: Any,
+    private val controller: WeakReference<Any>,
     private val repositionMethod: Method,
 ) : MinimalMiniplayerPatch.MiniplayerBoundsController {
     override fun patch_setBounds(bounds: Rect) {
-        repositionMethod.invoke(controller, bounds)
+        repositionMethod.invoke(controller.get() ?: return, bounds)
     }
 }
 
@@ -211,20 +213,13 @@ val miniplayerPatch = patch(
     val previousRectField = ::miniplayerPreviousRectField.field
     val rectField = ::miniplayerRectField.field
     val repositionMethod = MiniplayerHorizontalRepositionFingerprint.method
-    val boundsProxies = Collections.synchronizedMap(
-        WeakHashMap<Any, MinimalMiniplayerPatch.MiniplayerBoundsController>(),
-    )
+    val boundsProxies = WeakHostAdapters { BoundsControllerProxy(it, repositionMethod) }
     val inReposition = ThreadLocal<Boolean>()
 
     MiniplayerHorizontalRepositionFingerprint.hookMethod {
         before { param ->
             val controller = param.thisObject ?: return@before
-            val proxy = synchronized(boundsProxies) {
-                boundsProxies.getOrPut(controller) {
-                    BoundsControllerProxy(controller, repositionMethod)
-                }
-            }
-            MinimalMiniplayerPatch.setBoundsController(proxy)
+            MinimalMiniplayerPatch.setBoundsController(boundsProxies[controller])
 
             val inputRect = param.args[0] as? Rect ?: return@before
             val previousRect = previousRectField.get(controller) as? Rect
@@ -382,22 +377,10 @@ val miniplayerPatch = patch(
         val animatorField = ::miniplayerAnimatorField.field
         val layoutRectMethod = ::miniplayerLayoutRectMethod.method
 
-        val cornerProxies = Collections.synchronizedMap(
-            WeakHashMap<Any, MiniplayerPatch.MiniplayerCornerController>(),
+        // Corner calculations are synchronous. Never cache a proxy holding the controller.
+        fun proxyFor(controller: Any) = CornerControllerProxy(
+            controller, rectField, destinationField, animatorField, cornerRectMethod, cornerValues,
         )
-        fun proxyFor(controller: Any): MiniplayerPatch.MiniplayerCornerController =
-            synchronized(cornerProxies) {
-                cornerProxies.getOrPut(controller) {
-                    CornerControllerProxy(
-                        controller = controller,
-                        rectField = rectField,
-                        destinationField = destinationField,
-                        animatorField = animatorField,
-                        cornerRectMethod = cornerRectMethod,
-                        cornerValues = cornerValues,
-                    )
-                }
-            }
 
         val cornerMode = ThreadLocal.withInitial { CORNER_MODE_NONE }
 
