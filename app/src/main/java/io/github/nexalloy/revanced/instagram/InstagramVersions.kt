@@ -19,3 +19,10 @@ internal fun java.lang.reflect.Method.readIgField(receiver: Any, key: String): A
 internal fun Class<*>.igGetter(legacy: String): java.lang.reflect.Method =
     if (name == MEDIA_459 || name == "X.02gr") IgxReflect.method(this, "Bu7", Integer.TYPE)
     else IgxReflect.method(this, legacy)
+
+internal fun Class<*>.imageInfoGetter(imageInfo: Class<*>, modern: Boolean): java.lang.reflect.Method {
+    val reader = if (modern) IgxReflect.method(this, "Bu7", Integer.TYPE) else IgxReflect.method(this, "A3C")
+    val expected = if (modern) Any::class.java else imageInfo
+    if (reader.returnType != expected) throw NoSuchMethodException("$name.${reader.name} must return ${expected.name}")
+    return reader
+}

@@ -117,9 +117,7 @@ internal class IgxFullResBindings(
             val imageFallbackField = runCatching {
                 extendedImageUrlClass.getDeclaredField("A01").apply { isAccessible = true }
             }.getOrNull()
-            val mediaImageInfoMethod = mediaClass.igGetter("A3C")
-                .takeIf { it.parameterCount == 0 && it.returnType == imageInfoClass }
-                ?: throw NoSuchMethodException("Media.A3C")
+            val mediaImageInfoMethod = mediaClass.imageInfoGetter(imageInfoClass, modern)
             val mediaFallbackImageField = runCatching {
                 mediaClass.getDeclaredField("A03").apply { isAccessible = true }
             }.getOrNull()

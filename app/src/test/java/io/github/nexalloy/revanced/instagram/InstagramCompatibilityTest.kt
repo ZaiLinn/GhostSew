@@ -9,11 +9,28 @@ import io.github.nexalloy.appPatchConfigurations
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.luckypray.dexkit.DexKitBridge
 
 class InstagramCompatibilityTest {
+    private class Media {
+        fun A3C(): String = "legacy"
+        fun Bu7(key: Int): Any? = if (key == "image_versions2".hashCode()) "modern" else null
+    }
+
+    @Test fun imageReaderAcceptsBothSignaturesAndPassesThePandoKey() {
+        val media = Media()
+        val legacy = media.javaClass.imageInfoGetter(String::class.java, modern = false)
+        val modern = media.javaClass.imageInfoGetter(String::class.java, modern = true)
+        assertEquals("legacy", legacy.readIgField(media, "image_versions2"))
+        assertEquals("modern", modern.readIgField(media, "image_versions2"))
+        assertFailsWith<NoSuchMethodException> {
+            media.javaClass.imageInfoGetter(List::class.java, modern = false)
+        }
+    }
+
     @Test fun bothReleasesExposeAllSettings() {
         val info = appPatchConfigurations.single { it.appName == "Instagram" }
         for (version in listOf("457.0.0.55.73", "459.1.0.56.68")) {
