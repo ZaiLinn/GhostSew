@@ -73,12 +73,11 @@ val HideFeedAds = patch(name = "Hide feed ads",
     count += block(::sponsoredRenderers) { receiver, args ->
         filter.sponsored(receiver) || args.any(filter::sponsored)
     }
-    runCatching {
+    if (installOptionalCapability("classic feed runnable") {
         ::feedRunnable.hookMethod {
             before { param -> guard { filter.filterRunnable(param.thisObject) } }
         }
-        count++
-    }.onFailure { Logger.printInfo { "Facebook classic feed hook unavailable: ${it.message}" } }
+    }) count++
     for (method in ::feedCacheFilters.dexMethodList) {
         method.hookMethod {
             before { param -> guard { param.args[2] = filter.filtered(param.args[2]) } }

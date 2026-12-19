@@ -62,14 +62,15 @@ class PatchDiagnosticsTest {
     }
 
     @Test
-    fun `reads records written before skipped capabilities existed`() {
+    fun `reads records written before optional list fields existed`() {
         val legacy = """
             {"packageName":"org.wikipedia","hostVersion":"50625","moduleVersion":"2.1.163",
-             "coldStart":true,"totalMs":12,"appliedCount":3,"failedPatches":[],"slowestPatches":[],
-             "timestampMs":1797656400000}
+             "coldStart":true,"totalMs":12,"appliedCount":3,"timestampMs":1797656400000}
         """.trimIndent()
         val decoded = PatchLoadDiagnostics.fromJson(legacy)
         assertNotNull(decoded)
+        assertTrue(decoded.failedPatches.isEmpty())
+        assertTrue(decoded.slowestPatches.isEmpty())
         assertTrue(decoded.skippedCapabilities.isEmpty())
     }
 
@@ -78,6 +79,7 @@ class PatchDiagnosticsTest {
         assertNull(PatchLoadDiagnostics.fromJson(null))
         assertNull(PatchLoadDiagnostics.fromJson(""))
         assertNull(PatchLoadDiagnostics.fromJson("{not json"))
+        assertNull(PatchLoadDiagnostics.fromJson("{}"))
         assertNull(PatchLoadDiagnostics.fromJson("""{"packageName":""}"""))
         assertNull(PatchLoadDiagnostics.fromJson("x".repeat(9000)))
     }

@@ -45,6 +45,7 @@
     <string name="settings_write_failed">Could not save patch settings.</string>
     <string name="settings_diagnostics_title">Last load diagnostics</string>
     <string name="settings_diagnostics_summary">%1$d applied · %2$d failed · %3$s · %4$dms</string>
+    <string name="settings_diagnostics_unavailable">Unavailable on this host version:</string>
     <string name="settings_diagnostics_copy">Copy</string>
     <string name="settings_diagnostics_clear">Clear</string>
     <string name="settings_diagnostics_copied">Diagnostics copied</string>

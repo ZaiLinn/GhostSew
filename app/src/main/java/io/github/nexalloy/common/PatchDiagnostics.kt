@@ -73,19 +73,22 @@ data class PatchLoadDiagnostics(
             if (raw.isNullOrBlank() || raw.length > MAX_JSON_LENGTH) return null
             return runCatching {
                 val parsed = gson.fromJson(raw, PatchLoadDiagnostics::class.java) ?: return null
-                // Records written before skipped capabilities existed have no such field at all.
+                // Gson can deserialize missing JSON fields as null even into non-null Kotlin properties.
+                val packageName: String? = parsed.packageName
+                val failed: List<PatchFailureSummary>? = parsed.failedPatches
+                val slowest: List<PatchTimingSummary>? = parsed.slowestPatches
                 val skipped: List<SkippedCapabilitySummary>? = parsed.skippedCapabilities
-                if (parsed.packageName.isBlank()) return null
+                if (packageName.isNullOrBlank()) return null
                 parsed.copy(
                     hostVersion = sanitizeDiagnosticMessage(parsed.hostVersion).ifBlank { "unknown" },
                     moduleVersion = sanitizeDiagnosticMessage(parsed.moduleVersion).ifBlank { "unknown" },
-                    failedPatches = parsed.failedPatches.take(20).map {
+                    failedPatches = failed.orEmpty().take(20).map {
                         PatchFailureSummary(
                             patchName = sanitizeDiagnosticMessage(it.patchName),
                             error = sanitizeDiagnosticMessage(it.error),
                         )
                     },
-                    slowestPatches = parsed.slowestPatches.take(5).map {
+                    slowestPatches = slowest.orEmpty().take(5).map {
                         PatchTimingSummary(
                             patchName = sanitizeDiagnosticMessage(it.patchName),
                             durationMs = it.durationMs.coerceAtLeast(0L),

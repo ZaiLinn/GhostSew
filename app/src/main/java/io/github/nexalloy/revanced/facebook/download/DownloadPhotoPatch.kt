@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Build
 import android.view.Menu
 import android.view.MenuItem
-import de.robv.android.xposed.XposedBridge
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
 
@@ -67,13 +66,11 @@ internal val FacebookDownloadPhoto = patch(
                 }
             }
         }
-        runCatching {
+        installOptionalCapability("post photo menu") {
             val builders = ::postPhotoMenus.dexMethodList.map { it.toMethod() }
             hookFacebookPostPhotoMenu(
                 classLoader, bindings, downloadIcon, builders, story, getStoryFlag, models, downloads,
             )
-        }.onFailure { error ->
-            XposedBridge.log("NexAlloy Facebook: post photo menu setup failed (${error.javaClass.simpleName})")
         }
     }
 

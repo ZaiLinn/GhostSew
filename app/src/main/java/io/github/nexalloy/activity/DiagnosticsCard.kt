@@ -127,7 +127,7 @@ internal fun LastLoadDiagnosticsCard(
                     }
                     if (diagnostics.skippedCapabilities.isNotEmpty()) {
                         Text(
-                            text = "Unavailable on this host version:",
+                            text = stringResource(R.string.settings_diagnostics_unavailable),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             color = secondaryColor,

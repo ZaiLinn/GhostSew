@@ -418,7 +418,7 @@ The module code lives in [`app/src/main/java/io/github/nexalloy/`](app/src/main/
 
 - `MainHook.kt` identifies the host. `AppPatchInfo.kt` registers its patches and `PatchExecutor.kt` applies enabled, compatible patches.
 - `HookTargets.kt` resolves DEX references, including inherited methods and fields, and checks signatures before hook installation.
-- `morphe/` contains YouTube, YouTube Music, Reddit and shared fingerprint infrastructure. The vendored Morphe release reference is [v2.7.0](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.7.0).
+- `morphe/` contains YouTube, YouTube Music, Reddit and shared fingerprint infrastructure. The vendored `morphe-patches/patches/src/main/kotlin/` reference sources are synced to [v2.7.0-dev.6](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.7.0-dev.6) (`PATCH_VERSION` `2.7.0`), while the compiled `extensions/` and `resources/` carry the curated 2.4.0–2.7.0-dev.6 ports used by the module.
 - `revanced/` contains the other app integrations, including `medium/`, `twitch/`, `twitter/` for X and shared `meta/` code for Instagram and Threads.
 - `activity/SettingsSchema.kt` defines the per-app settings and filters version-specific options.
 
