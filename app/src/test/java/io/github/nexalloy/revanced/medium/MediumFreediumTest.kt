@@ -1,12 +1,12 @@
 package io.github.nexalloy.revanced.medium
 
 import io.github.nexalloy.ApkContext
+import io.github.nexalloy.HostFixture
 import io.github.nexalloy.revanced.medium.paywall.MediumFreediumPaywallRedirect
 import io.github.nexalloy.revanced.medium.paywall.MediumFreediumRedirector
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import java.util.zip.ZipFile
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -14,22 +14,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class MediumFreediumTest {
-    private fun extractMediumBaseApk(): File? {
-        val explicit = System.getenv("MEDIUM_TEST_APK")?.let(::File)
-        val bundle = File("binaries/Medium_4.5.1784911247.apks")
-        if (explicit != null) return explicit
-        if (!bundle.isFile) return null
-        return File.createTempFile("medium-base-", ".apk").apply {
-            deleteOnExit()
-            ZipFile(bundle).use { zip ->
-                val entry = zip.getEntry("base.apk")
-                    ?: error("base.apk not found in ${bundle.absolutePath}")
-                zip.getInputStream(entry).use { input ->
-                    outputStream().use { output -> input.copyTo(output) }
-                }
-            }
-        }
-    }
+    private fun extractMediumBaseApk(): File? = HostFixture.baseApk(
+        env = "MEDIUM_TEST_APK",
+        packageName = "com.medium.reader",
+        versionName = "4.5.1784911247",
+        legacyBundle = "Medium_4.5.1784911247.apks",
+        tempPrefix = "medium-base-",
+    )
 
     @Test
     fun `Medium Freedium patch registration, cache, and dedup helpers work`() {

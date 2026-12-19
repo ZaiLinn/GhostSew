@@ -1,33 +1,24 @@
 package io.github.nexalloy.revanced.gmail
 
 import io.github.nexalloy.ApkContext
+import io.github.nexalloy.HostFixture
 import io.github.nexalloy.morphe.ResourceType
 import io.github.nexalloy.morphe.getResourceId
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import java.util.zip.ZipFile
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class GmailPatchesFingerprintTest {
-    private fun extractGmailBaseApk(): File? {
-        val explicit = System.getenv("GMAIL_TEST_APK")?.let(::File)
-        val bundle = File("binaries/Gmail_2026.11.09.1019722178.Release.apks")
-        if (explicit != null) return explicit
-        if (!bundle.isFile) return null
-        return File.createTempFile("gmail-patches-", ".apk").apply {
-            deleteOnExit()
-            ZipFile(bundle).use { zip ->
-                val entry = zip.getEntry("base.apk")
-                    ?: error("base.apk not found in ${bundle.absolutePath}")
-                zip.getInputStream(entry).use { input ->
-                    outputStream().use { output -> input.copyTo(output) }
-                }
-            }
-        }
-    }
+    private fun extractGmailBaseApk(): File? = HostFixture.baseApk(
+        env = "GMAIL_TEST_APK",
+        packageName = "com.google.android.gm",
+        versionName = "2026.11.09.1019722178.Release",
+        legacyBundle = "Gmail_2026.11.09.1019722178.Release.apks",
+        tempPrefix = "gmail-patches-",
+    )
 
     @Test
     fun `all Gmail patches are registered and toggleable`() {

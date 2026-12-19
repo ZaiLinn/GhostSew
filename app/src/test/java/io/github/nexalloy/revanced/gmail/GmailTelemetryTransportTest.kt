@@ -1,10 +1,9 @@
 package io.github.nexalloy.revanced.gmail
 
+import io.github.nexalloy.HostFixture
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.luckypray.dexkit.DexKitBridge
-import java.io.File
-import java.util.zip.ZipFile
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -17,19 +16,13 @@ class GmailTelemetryTransportTest {
 
     @Test
     fun `batch enable flag resolves on Gmail APK and belongs to the Clearcut sender`() {
-        val explicit = System.getenv("GMAIL_TEST_APK")?.let(::File)
-        val bundle = File("binaries/Gmail_2026.11.09.1019722178.Release.apks")
-        val temporary = if (explicit == null && bundle.isFile) {
-            File.createTempFile("gmail-telemetry-", ".apk").apply {
-                deleteOnExit()
-                ZipFile(bundle).use { zip ->
-                    zip.getInputStream(checkNotNull(zip.getEntry("base.apk"))).use { input ->
-                        outputStream().use { output -> input.copyTo(output) }
-                    }
-                }
-            }
-        } else null
-        val apk = explicit ?: temporary
+        val apk = HostFixture.baseApk(
+            env = "GMAIL_TEST_APK",
+            packageName = "com.google.android.gm",
+            versionName = "2026.11.09.1019722178.Release",
+            legacyBundle = "Gmail_2026.11.09.1019722178.Release.apks",
+            tempPrefix = "gmail-telemetry-",
+        )
         assumeTrue(apk?.isFile == true, "Supply Gmail base APK through GMAIL_TEST_APK or app/binaries/")
         System.loadLibrary("dexkit")
         DexKitBridge.create(apk!!.absolutePath).use { bridge ->
