@@ -85,7 +85,11 @@ import io.github.nexalloy.morphe.youtube.video.buffer.playbackBufferPatch
 import io.github.nexalloy.morphe.youtube.misc.refreshrate.appRefreshRatePatch
 import io.github.nexalloy.morphe.youtube.layout.widesearchbar.wideSearchBarPatch
 import io.github.nexalloy.morphe.youtube.layout.glassmenus.glassMenusPatch
+import io.github.nexalloy.morphe.youtube.layout.player.fullscreen.disableFullscreenGesturesPatch
+import io.github.nexalloy.morphe.youtube.layout.player.fullscreen.exitFullscreenPatch
+import io.github.nexalloy.morphe.youtube.layout.player.fullscreen.forceFullscreenLandscapePatch
 import io.github.nexalloy.morphe.youtube.layout.player.fullscreen.fullscreenVideoScalePatch
+import io.github.nexalloy.morphe.youtube.layout.player.fullscreen.openVideosFullscreenPatch
 import io.github.nexalloy.morphe.youtube.layout.player.overlay.customPlayerOverlayOpacityPatch
 import io.github.nexalloy.morphe.youtube.layout.snackbar.snackbarPatch
 import io.github.nexalloy.morphe.youtube.layout.statusbar.hideStatusBarPatch
@@ -311,6 +315,11 @@ val YouTubePatches = arrayOf(
     fixImageGradientEdgesPatch,
     smoothSeekbarPatch,
     shortsActionButtonsPatch,
+    // wave5: yt-fullscreen
+    disableFullscreenGesturesPatch,
+    exitFullscreenPatch,
+    openVideosFullscreenPatch,
+    forceFullscreenLandscapePatch,
     SettingsHook,
     FeatureOverride,
     finalizeYouTubeSettings,

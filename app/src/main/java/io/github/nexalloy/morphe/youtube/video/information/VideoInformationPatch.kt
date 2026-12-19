@@ -30,6 +30,7 @@ import io.github.nexalloy.scopedHook
 import java.lang.ref.WeakReference
 import java.lang.reflect.Field
 import java.lang.reflect.Method
+import java.util.concurrent.CopyOnWriteArrayList
 
 private val onCreateHooks = mutableListOf<(VideoInformation.PlaybackController) -> Unit>()
 private val onCreateHooksMDX = mutableListOf<(VideoInformation.PlaybackController) -> Unit>()
@@ -90,6 +91,15 @@ internal fun PatchExecutor.playerStatusOverrideHook(hook: (status: Enum<*>) -> B
             if (hook(it.args[0] as Enum<*>)) it.result = null
         }
     }
+}
+
+private val playerStatusObservers = CopyOnWriteArrayList<(Enum<*>) -> Unit>()
+
+/**
+ * Observe player status changes without vetoing them. The observer receives the host status enum.
+ */
+fun playerStatusHook(observer: (Enum<*>) -> Unit) {
+    playerStatusObservers.add(observer)
 }
 
 lateinit var setPlaybackSpeedMethod: Method
@@ -169,6 +179,14 @@ val VideoInformationPatch = patch(
     )
 
     qualityFormatIds = ::videoQualityFormatIdsField.field
+
+    // Dispatch non-vetoing status observers registered by dependent patches.
+    PlayerStatusFingerprint.hookMethod {
+        before { param ->
+            val status = param.args[0] as Enum<*>
+            playerStatusObservers.forEach { it(status) }
+        }
+    }
 
     //region playerController
     PlayerInitFingerprint.apply {
