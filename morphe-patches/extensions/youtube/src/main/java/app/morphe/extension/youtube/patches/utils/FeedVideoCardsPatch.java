@@ -51,6 +51,7 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.patches.ElementHostsPatch;
 import app.morphe.extension.youtube.patches.FeedEngagementCountsPatch;
 import app.morphe.extension.youtube.patches.FeedVideoActionsPatch;
+import app.morphe.extension.youtube.patches.FeedThumbnailScrubPatch;
 import app.morphe.extension.youtube.patches.FeedViewCountPatch;
 import app.morphe.extension.youtube.patches.PostImageDownloadPatch;
 import app.morphe.extension.youtube.patches.PostTranslatePatch;
@@ -76,6 +77,7 @@ public final class FeedVideoCardsPatch {
 
     private static final boolean ENABLED = FeedEngagementCountsPatch.ENABLED
             || FeedViewCountPatch.ENABLED
+            || FeedThumbnailScrubPatch.ENABLED
             || Settings.FEED_WATCH_LATER_BUTTON.get()
             // FeedVideoActionsPatch is given every card, so its long press also works
             // when its own features are the only ones on.
@@ -93,6 +95,7 @@ public final class FeedVideoCardsPatch {
     private static final boolean VIDEO_CARDS = ENABLED
             && (FeedEngagementCountsPatch.ENABLED
             || FeedViewCountPatch.ENABLED
+            || FeedThumbnailScrubPatch.ENABLED
             || Settings.FEED_WATCH_LATER_BUTTON.get()
             || Settings.FEED_LONG_PRESS_MENU.get()
             || FeedVideoActionsPatch.QUEUE_BUTTON_ENABLED);

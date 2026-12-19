@@ -36,7 +36,7 @@ internal val feedVideoCardsHookPatch = patch(
     val countsEnabled = Settings.RYD_ENABLED.get() &&
             (Settings.RYD_FEED_LIKE_COUNT.get() || Settings.RYD_FEED_LIKE_RATIO.get())
     if (countsEnabled || Settings.POST_IMAGE_DOWNLOAD.get() || Settings.POST_TRANSLATE.get() ||
-        Settings.FEED_LONG_PRESS_MENU.get() || Settings.FEED_WATCH_LATER_BUTTON.get() ||
+        Settings.FEED_THUMBNAIL_SCRUB.get() || Settings.FEED_LONG_PRESS_MENU.get() || Settings.FEED_WATCH_LATER_BUTTON.get() ||
         Settings.FEED_VIEW_COUNT.get() || Settings.NATIVE_QUEUE_THUMBNAIL_BUTTON.get()
     ) {
         installRenderNext("feed layouts") {

@@ -2513,4 +2513,9 @@ Refresh or reopen the page after changing the filter"</string>
     <string name="morphe_unwatched_videos_chip">Unwatched</string>
     <string name="morphe_unwatched_videos_show_unwatched">Show unwatched videos</string>
     <string name="morphe_unwatched_videos_refresh">Refresh or reopen this page to apply the video filter</string>
+    <string name="morphe_feed_thumbnail_scrub_title">Scrub thumbnails to preview</string>
+    <string name="morphe_feed_thumbnail_scrub_summary">Hold briefly on a feed video thumbnail and drag sideways to preview the video and open it at the selected time. Slide up or down outside the thumbnail to cancel</string>
+    <string name="morphe_feed_thumbnail_scrub_open_on_release_title">Scrubbing opens video</string>
+    <string name="morphe_feed_thumbnail_scrub_open_on_release_summary">Open the video at the selected time when releasing a thumbnail scrub. Turn off to preview only</string>
+    <string name="morphe_feed_thumbnail_scrub_release_to_cancel">Release to cancel</string>
 </resources>

@@ -1,5 +1,7 @@
 package io.github.nexalloy.morphe.youtube.misc.feedcards
 
+import app.morphe.extension.youtube.patches.FeedThumbnailScrubPatch
+import io.github.nexalloy.morphe.youtube.misc.loadvideo.loadVideoHookPatch
 import android.view.MotionEvent
 import android.view.ViewGroup
 import app.morphe.extension.youtube.patches.FeedVideoActionsPatch
@@ -17,13 +19,18 @@ import io.github.nexalloy.patch
 
 internal val feedVideoActionsPatch = patch(
     name = "Feed video actions",
-    description = "Adds a long press menu and a Watch later button to video cards.",
+    description = "Adds thumbnail scrubbing, a long press menu and a Watch later button to video cards.",
 ) {
     PreferenceScreen.FEED.addPreferences(
+        SwitchPreference("morphe_feed_thumbnail_scrub", summary = true),
+        SwitchPreference("morphe_feed_thumbnail_scrub_open_on_release", summary = true),
         SwitchPreference("morphe_feed_long_press_menu", summary = true),
         SwitchPreference("morphe_feed_watch_later_button", summary = true),
     )
-    if (!Settings.FEED_LONG_PRESS_MENU.get() && !Settings.FEED_WATCH_LATER_BUTTON.get()) return@patch
+    if (Settings.FEED_THUMBNAIL_SCRUB.get()) {
+        dependsOn(loadVideoHookPatch)
+        setExtensionIsPatchIncluded(FeedThumbnailScrubPatch::class.java)
+    } else if (!Settings.FEED_LONG_PRESS_MENU.get() && !Settings.FEED_WATCH_LATER_BUTTON.get()) return@patch
     dependsOn(feedVideoCardsHookPatch, flyoutPatch)
     if (Settings.FEED_WATCH_LATER_BUTTON.get()) {
         dependsOn(authHookPatch, commandRouterHookPatch)
