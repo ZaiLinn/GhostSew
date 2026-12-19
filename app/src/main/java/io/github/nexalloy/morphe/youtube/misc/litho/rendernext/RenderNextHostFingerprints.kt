@@ -152,3 +152,49 @@ internal object NodeTreeProcessorAttachFingerprint : Fingerprint(
         methodCall(definingClass = ELEMENTS_RUNTIME_CLASS, name = "jniAttachNodeTreeProcessor"),
     ),
 )
+
+/**
+ * Lays out a RenderNext view group: the root view of an element, or a node view group in it.
+ */
+@SkipTest
+internal object PaintUnitOwnerLayoutFingerprint : Fingerprint(
+    superclass = "Landroid/view/ViewGroup;",
+    interfaces = listOf(PAINT_UNIT_OWNER_CLASS),
+    name = "onLayout",
+    returnType = "V",
+    parameters = listOf("Z", "I", "I", "I", "I"),
+)
+
+/**
+ * Dispatches the touches of a RenderNext view group: the root view of an element, or a node view group in it.
+ */
+@SkipTest
+internal object PaintUnitOwnerTouchFingerprint : Fingerprint(
+    superclass = "Landroid/view/ViewGroup;",
+    interfaces = listOf(PAINT_UNIT_OWNER_CLASS),
+    name = "dispatchTouchEvent",
+    returnType = "Z",
+    parameters = listOf("Landroid/view/MotionEvent;"),
+)
+
+/**
+ * Creates a styled text of RenderNext, which is laid out by the native code of the processor of its element.
+ */
+@SkipTest
+internal object RenderNextStyledTextFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Ljava/lang/CharSequence;",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Landroid/util/DisplayMetrics;",
+        "L", // TextType or Paragraph.
+        "Ljava/lang/CharSequence;",
+        "L",
+        "L",
+        "L",
+        "Ljava/util/Map;",
+        "L",
+        "L",
+        "I",
+    ),
+)

@@ -2655,7 +2655,13 @@
     "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.PaintUnitLayerGetPaintUnitsFingerprint": {
       "skip": "skip_test"
     },
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.PaintUnitOwnerLayoutFingerprint": {
+      "skip": "skip_test"
+    },
     "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.PaintUnitOwnerOnDrawFingerprint": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.PaintUnitOwnerTouchFingerprint": {
       "skip": "skip_test"
     },
     "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextEnablementCheckCallerFingerprint": {
@@ -2667,7 +2673,34 @@
     "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextEnablementCheckFingerprint": [
       "Lxaq;->c([B)Z"
     ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextHooksKt.backgroundPaintUnitDrawMethods": [
+      "Lyke;->h(Landroid/graphics/Canvas;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextHooksKt.imagePaintUnitDrawMethods": [
+      "Lafvn;->draw(Landroid/graphics/Canvas;)V",
+      "Lafwb;->draw(Landroid/graphics/Canvas;)V",
+      "Lauio;->h(Landroid/graphics/Canvas;)V",
+      "Laxex;->draw(Landroid/graphics/Canvas;)V",
+      "Lhjw;->draw(Landroid/graphics/Canvas;)V",
+      "Lhk;->draw(Landroid/graphics/Canvas;)V",
+      "Lyjn;->h(Landroid/graphics/Canvas;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextHooksKt.paintUnitOwnerLayoutMethods": [
+      "Lyek;->onLayout(ZIIII)V",
+      "Lyoq;->onLayout(ZIIII)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextHooksKt.paintUnitOwnerTouchMethods": [
+      "Lyek;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z",
+      "Lyoq;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z"
+    ],
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextHooksKt.renderNextStyledTextMethods": [
+      "Lymx;->q(Landroid/content/Context;Landroid/util/DisplayMetrics;Lbrxk;Ljava/lang/CharSequence;Lyhf;Lxeg;Lyjz;Ljava/util/Map;Lymn;Lzxx;I)Ljava/lang/CharSequence;",
+      "Lyno;->m(Landroid/content/Context;Landroid/util/DisplayMetrics;Lcom/google/android/libraries/multiplatform/elements/text/experimental/Paragraph;Ljava/lang/CharSequence;Lyhf;Lyvz;Lyjz;Ljava/util/Map;Lymn;Lzxx;I)Ljava/lang/CharSequence;"
+    ],
     "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextProtoReaderMethod": {
+      "skip": "skip_test"
+    },
+    "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextStyledTextFingerprint": {
       "skip": "skip_test"
     },
     "io.github.nexalloy.morphe.youtube.misc.litho.rendernext.RenderNextSupportPatchKt.backgroundPaintUnitDrawMethods": [
