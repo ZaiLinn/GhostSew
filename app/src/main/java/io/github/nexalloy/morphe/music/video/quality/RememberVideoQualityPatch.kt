@@ -86,6 +86,7 @@ val rememberVideoQualityPatch = patch(
             val originalIndex = param.args[1] as? Int ?: return@before
             val menuObj = param.thisObject ?: return@before
 
+            val listener = listenerField.get(menuObj) ?: return@before
             val qualityProxies = Array(rawQualities.size) { index ->
                 val item = rawQualities[index]
                 RememberVideoQualityPatch.VideoQualityInterface {
@@ -93,12 +94,9 @@ val rememberVideoQualityPatch = patch(
                 }
             }
             val menuProxy = RememberVideoQualityPatch.VideoQualityMenuInterface { resolution ->
-                val listener = listenerField.get(menuObj) ?: return@VideoQualityMenuInterface
-                runCatching {
-                    setQualityMethod(listener, resolution)
-                }.onFailure { err ->
-                    Logger.printException({ "Failed to apply video quality" }, err)
-                }
+                Logger.printDebug { "Changing quality to default: ${resolution}p" }
+                // Propagate a failed invocation so the menu preserves its original selection.
+                setQualityMethod(listener, resolution)
             }
 
             param.args[1] = RememberVideoQualityPatch.setVideoQuality(

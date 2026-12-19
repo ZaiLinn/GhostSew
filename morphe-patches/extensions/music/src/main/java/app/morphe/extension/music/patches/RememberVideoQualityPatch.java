@@ -115,59 +115,65 @@ public final class RememberVideoQualityPatch {
                 return originalQualityIndex;
             }
 
-            final int defaultResolution = getDefaultQualityResolution();
-            if (defaultResolution == AUTOMATIC_VIDEO_QUALITY_VALUE) {
-                qualityNeedsUpdating = false;
-                return originalQualityIndex;
-            }
-
-            // The highest quality that is not higher than the default quality,
-            // or the lowest quality if all qualities are higher.
-            int qualityIndex = -1;
-            int qualityResolution = Integer.MIN_VALUE;
-            int lowestQualityIndex = -1;
-            int lowestQualityResolution = Integer.MAX_VALUE;
-
-            for (int i = 0; i < qualities.length; i++) {
-                final int resolution = qualities[i].patch_getResolution();
-                if (resolution <= 0) {
-                    // Automatic quality.
-                    continue;
-                }
-
-                if (resolution <= defaultResolution && resolution > qualityResolution) {
-                    qualityIndex = i;
-                    qualityResolution = resolution;
-                }
-                if (resolution < lowestQualityResolution) {
-                    lowestQualityIndex = i;
-                    lowestQualityResolution = resolution;
-                }
-            }
-
-            if (qualityIndex < 0) {
-                if (lowestQualityIndex < 0) {
-                    // No qualities yet.
-                    return originalQualityIndex;
-                }
-                qualityIndex = lowestQualityIndex;
-                qualityResolution = lowestQualityResolution;
-            }
-
-            qualityNeedsUpdating = false;
-
-            // The quality is set even if it is playing,
-            // so the player does not change the quality automatically.
-            final int resolution = qualityResolution;
-            Logger.printDebug(() -> "Changing quality to default: " + resolution + "p");
-            menu.patch_setQuality(resolution);
-
-            return qualityIndex;
+            return applyDefaultQuality(qualities, menu, originalQualityIndex, getDefaultQualityResolution());
         } catch (Exception ex) {
             Logger.printException(() -> "setVideoQuality failure", ex);
         }
 
         return originalQualityIndex;
+    }
+
+    static int applyDefaultQuality(VideoQualityInterface[] qualities, VideoQualityMenuInterface menu,
+                                   int originalQualityIndex, int defaultResolution) {
+        if (!qualityNeedsUpdating) return originalQualityIndex;
+        if (defaultResolution == AUTOMATIC_VIDEO_QUALITY_VALUE) {
+            qualityNeedsUpdating = false;
+            return originalQualityIndex;
+        }
+
+        // The highest quality that is not higher than the default quality,
+        // or the lowest quality if all qualities are higher.
+        int qualityIndex = -1;
+        int qualityResolution = Integer.MIN_VALUE;
+        int lowestQualityIndex = -1;
+        int lowestQualityResolution = Integer.MAX_VALUE;
+
+        for (int i = 0; i < qualities.length; i++) {
+            final int resolution = qualities[i].patch_getResolution();
+            if (resolution <= 0) {
+                // Automatic quality.
+                continue;
+            }
+
+            if (resolution <= defaultResolution && resolution > qualityResolution) {
+                qualityIndex = i;
+                qualityResolution = resolution;
+            }
+            if (resolution < lowestQualityResolution) {
+                lowestQualityIndex = i;
+                lowestQualityResolution = resolution;
+            }
+        }
+
+        if (qualityIndex < 0) {
+            if (lowestQualityIndex < 0) {
+                // No qualities yet.
+                return originalQualityIndex;
+            }
+            qualityIndex = lowestQualityIndex;
+            qualityResolution = lowestQualityResolution;
+        }
+
+        // The setter can synchronously publish the menu again. Block re-entry, but allow
+        // the next menu update to retry if the host rejected this selection.
+        qualityNeedsUpdating = false;
+        try {
+            menu.patch_setQuality(qualityResolution);
+            return qualityIndex;
+        } catch (Exception ex) {
+            qualityNeedsUpdating = true;
+            throw ex;
+        }
     }
 
     /**
