@@ -39,13 +39,19 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
 
-      - name: Test fingerprint baseline comparison
-        run: python3 tools/test_fingerprint_baselines.py
+      - name: Run Python tool unit tests
+        run: python3 -m unittest discover -s tools -p 'test_*.py' -v
 
       # --no-daemon: the runner is single-use, so a warm daemon saves nothing and
       # can linger after the step.
       - name: Run APK-free unit tests
         run: ./gradlew :app:testDebugUnitTest -Pnexalloy.skipApkTests=true --no-daemon --stacktrace
+
+      - name: Verify Release compilation, resources, and merged preferences
+        run: |
+          ./gradlew :app:compileReleaseJavaWithJavac :app:processReleaseResources --no-daemon --stacktrace
+          python3 tools/check_music_preferences.py --app youtube --variant Release
+          python3 tools/check_music_preferences.py --app music --variant Release
 
       - name: Upload test reports
         if: always()
