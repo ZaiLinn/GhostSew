@@ -10,10 +10,7 @@
       "LX/034v;->A00(LX/02YB;LX/02df;)Ljava/lang/String;"
     ],
     "io.github.nexalloy.revanced.facebook.ad.ExtraAdFingerprintsKt.aiStoryAccessors": [
-      "Lcom/facebook/graphql/model/GraphQLStory;->A0M()LX/04I3;",
-      "Lcom/facebook/graphql/model/GraphQLStory;->A0T()LX/04I4;",
-      "Lcom/facebook/graphql/model/GraphQLStory;->A0U()LX/04I4;",
-      "Lcom/facebook/graphql/model/GraphQLStory;->A0m()Lcom/google/common/collect/ImmutableList;"
+      "Lcom/facebook/graphql/model/GraphQLStory;->A0T()LX/04I4;"
     ],
     "io.github.nexalloy.revanced.facebook.ad.ExtraAdFingerprintsKt.bumperChecks": [
       "LX/02ie;->A0E(LX/02df;)Z"
@@ -145,6 +142,35 @@
       "LX/0QRU;->A04(LX/0Rg4;LX/04I3;LX/0TRW;LX/094a;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIJZZZZ)V",
       "LX/0QWO;->A0A(Lcom/facebook/auth/usersession/FbUserSession;LX/04I3;LX/04I3;LX/0QWO;)V",
       "LX/0QWg;->A06(Lcom/facebook/auth/usersession/FbUserSession;LX/04I3;LX/05m5;IZZ)V"
+    ],
+    "io.github.nexalloy.revanced.facebook.download.PhotoFingerprintsKt.photoSaveActions": [
+      "LX/0D2m;->newSavePhotoAction(LX/0DVU;)Landroid/view/MenuItem$OnMenuItemClickListener;"
+    ],
+    "io.github.nexalloy.revanced.facebook.download.PhotoFingerprintsKt.photoViewerMenus": [
+      "LX/0Bjg;->A08(Landroid/view/Menu;Lcom/facebook/auth/usersession/FbUserSession;LX/0fSC;Lcom/facebook/graphql/model/GraphQLStory;LX/0DVU;LX/0Bjq;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V"
+    ],
+    "io.github.nexalloy.revanced.facebook.download.PhotoFingerprintsKt.postPhotoMenus": [
+      "LX/02sM;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0Af2;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0CPs;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0Dv5;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0EgN;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0QmU;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0QmV;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0QmW;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0Qmd;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0Qme;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0Qmf;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0ZfG;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0Zi9;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0ZuT;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0ZuU;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0znS;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0znT;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0znU;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0znV;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/11QV;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/12Ss;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V"
     ],
     "io.github.nexalloy.revanced.facebook.download.VideoDownloadFingerprintsKt.feedVideoMenus": [
       "LX/0QmW;->BHQ(Landroid/view/Menu;Landroid/view/View;LX/02df;LX/0MEM;LX/04I3;LX/02iu;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V"

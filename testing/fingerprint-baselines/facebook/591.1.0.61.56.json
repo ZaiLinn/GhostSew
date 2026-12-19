@@ -1,0 +1,193 @@
+{
+  "app": "facebook",
+  "checks": {
+    "io.github.nexalloy.revanced.facebook.ad.ExtraAdFingerprintsKt.adIdSenders": [
+      "LX/095e;->A01(Landroid/view/InputEvent;LX/095e;Ljava/lang/Long;Ljava/lang/String;J)V",
+      "LX/0Gdv;->run()V",
+      "LX/0bMV;->run()V"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.ExtraAdFingerprintsKt.affiliateFooterIdLookups": [
+      "LX/03pO;->A00(LX/02i2;LX/02ul;)Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.ExtraAdFingerprintsKt.aiStoryAccessors": [
+      "Lcom/facebook/graphql/model/GraphQLStory;->A0B()LX/04LU;"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.ExtraAdFingerprintsKt.bumperChecks": [
+      "LX/032A;->A0C(LX/02ul;)Z"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.ExtraAdFingerprintsKt.feedEdgeFunnels": [
+      "LX/01pb;->addNewEdgeToCollection(Lcom/google/common/collect/ImmutableList$Builder;Lcom/facebook/graphql/model/GraphQLFeedUnitEdge;LX/01it;)Z"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.ExtraAdFingerprintsKt.searchModuleConverters": [
+      "LX/0EXM;->A01(Lcom/google/common/collect/ImmutableList;)Lcom/google/common/collect/ImmutableList;"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.ExtraAdFingerprintsKt.searchRoleEnums": [
+      "LX/0GLx;-><clinit>()V"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.ExtraAdFingerprintsKt.searchRoleFields": [
+      "LX/0EU7;->A06:LX/0GLx;",
+      "LX/0EXM;->A00:LX/0GLx;",
+      "LX/0Ee1;->A02:LX/0GLx;",
+      "LX/0Ee4;->A01:LX/0GLx;",
+      "LX/0EfP;->A01:LX/0GLx;",
+      "LX/0EfQ;->A00:LX/0GLx;",
+      "LX/0GX2;->A05:LX/0GLx;",
+      "LX/0GX2;->A06:LX/0GLx;",
+      "LX/0ZY0;->A00:LX/0GLx;",
+      "Lcom/facebook/search/model/GraphSearchQuerySpecImpl;->A04:LX/0GLx;",
+      "Lcom/facebook/search/results/model/SearchResultsMutableContext;->A00:LX/0GLx;"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.FeedCacheFilters": [
+      "LX/029k;->C08(Lcom/facebook/auth/usersession/FbUserSession;LX/02Gr;Lcom/google/common/collect/ImmutableList;I)LX/02mW;",
+      "LX/0b1x;->C08(Lcom/facebook/auth/usersession/FbUserSession;LX/02Gr;Lcom/google/common/collect/ImmutableList;I)LX/02mW;",
+      "LX/0b1z;->C08(Lcom/facebook/auth/usersession/FbUserSession;LX/02Gr;Lcom/google/common/collect/ImmutableList;I)LX/02mW;"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.FeedRequests": [
+      "LX/01m2;->Bli(LX/01n0;LX/07il;)V",
+      "LX/02Uc;->A0C(LX/02Uc;Lcom/facebook/auth/usersession/FbUserSession;LX/01n0;LX/02XB;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/String;Z)V"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.FeedRunnable": [
+      "LX/02wc;->run()V"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.LegacyAdBreakTargets": [
+      "LX/032k;->A03(LX/06BN;)LX/0Vrb;",
+      "LX/032k;->A04(Ljava/lang/String;)LX/0Vrb;",
+      "LX/032k;->A05(LX/06BN;)LX/0WUq;",
+      "LX/032k;->A06(Ljava/lang/String;)Ljava/lang/Integer;",
+      "LX/032k;->A07(Ljava/lang/String;Z)V",
+      "LX/032k;->A09(ILjava/lang/String;Z)Z",
+      "LX/0Uyx;->A0v(LX/01To;LX/01QG;Ljava/lang/Object;)V",
+      "LX/0Uyx;->A0x(LX/01To;LX/01QG;Ljava/lang/Object;)V",
+      "LX/0VW0;->A00()LX/0VJJ;",
+      "LX/0VgX;->A09(Lcom/facebook/auth/usersession/FbUserSession;LX/04LV;LX/06BN;IZZ)V",
+      "LX/0Vrb;->A0I(LX/02ul;Ljava/lang/String;Z)V",
+      "LX/0Vrb;->JcV(Ljava/lang/String;)V",
+      "LX/0Vro;->LTr(Lcom/facebook/auth/usersession/FbUserSession;LX/06BN;IIIZ)V"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.LegacyFullscreenFetch": [
+      "LX/0Vac;->maybeFetchTapToFullscreenAd(LX/06BN;Lcom/facebook/video/common/playerorigin/PlayerOrigin;LX/032p;)Z"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.LegacyVideoTargets": {
+      "skip": "optional_empty"
+    },
+    "io.github.nexalloy.revanced.facebook.ad.MarketplaceRenderers": [
+      "LX/0UzR;->A17(LX/01To;)LX/01IM;",
+      "LX/0cpq;->A17(LX/01To;)LX/01IM;",
+      "LX/15Cb;->render(LX/027x;)LX/01IM;"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.MarketplaceRequests": [
+      "Lcom/facebook/fbreactmodules/network/TigonFBNetworkingModule;->sendRequest(Ljava/lang/String;Ljava/lang/String;DLcom/facebook/react/bridge/ReadableArray;Lcom/facebook/react/bridge/ReadableMap;Ljava/lang/String;ZDZ)V"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.MultiAdRenderers": [
+      "LX/0UsJ;->render(LX/027x;)LX/01IM;",
+      "LX/0Vn1;->FTC(Lkotlin/jvm/functions/Function0;)LX/01IM;"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.ReelsBannerRenderers": [
+      "LX/0U8Z;->A17(LX/01To;)LX/01IM;"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.ReelsDispatchers": [
+      "LX/09Os;->A08(Lcom/facebook/auth/usersession/FbUserSession;LX/09OZ;)V",
+      "LX/09UV;->A01(Lcom/facebook/auth/usersession/FbUserSession;LX/0U8z;Lcom/google/common/collect/ImmutableMap$Builder;Lcom/google/common/collect/ImmutableMap;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;I)V"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.ShortsMidCardGetters": [
+      "LX/05wx;->A00()LX/01n2;"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.SponsoredPool": [
+      "LX/02Pf;->A1D(LX/03Ry;Lkotlin/jvm/functions/Function1;)Lcom/facebook/graphql/model/GraphQLFeedUnitEdge;",
+      "LX/05xD;->A0G(LX/06Ws;)V",
+      "LX/06jo;->A0S(Lcom/facebook/auth/usersession/FbUserSession;LX/03MS;LX/03MU;LX/03Ry;Ljava/util/List;Ljava/util/List;IZ)LX/06Ws;",
+      "LX/06jo;->A0U(LX/03MU;LX/03Ry;Ljava/util/List;I)LX/06Ws;",
+      "LX/06jo;->A0Y(Lcom/facebook/auth/usersession/FbUserSession;LX/06Ws;LX/02ZB;)V"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.SponsoredRenderers": [
+      "LX/03p4;->A09(Lcom/facebook/quicklog/LightweightQuickPerformanceLogger;Ljava/util/List;)LX/01IM;"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.StoriesTrayRoots": [
+      "LX/01ds;->A0D(LX/01zQ;Ljava/lang/Object;)Ljava/lang/Integer;",
+      "LX/02fj;->A17(LX/01To;)LX/01IM;",
+      "LX/035K;->A17(LX/01To;)LX/01IM;",
+      "LX/035K;->A1A(LX/01To;LX/01Vs;)LX/01Vs;"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.StoryAdParsers": [
+      "LX/0CEE;->A01(LX/0CEB;LX/0h0h;LX/0CED;Lcom/facebook/auth/usersession/FbUserSession;)LX/0C1z;"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.StoryTileRenders": [
+      "LX/03cm;->render(LX/027x;)LX/01IM;",
+      "LX/047E;->render(LX/027x;)LX/01IM;",
+      "LX/0CCV;->render(LX/027x;)LX/01IM;",
+      "LX/0PFn;->render(LX/027x;)LX/01IM;",
+      "LX/0PG6;->render(LX/027x;)LX/01IM;",
+      "LX/0PHh;->render(LX/027x;)LX/01IM;",
+      "LX/0PJJ;->render(LX/027x;)LX/01IM;",
+      "LX/0PJr;->render(LX/027x;)LX/01IM;",
+      "LX/0PKM;->render(LX/027x;)LX/01IM;",
+      "LX/0cmw;->render(LX/027x;)LX/01IM;",
+      "LX/0cnx;->render(LX/027x;)LX/01IM;",
+      "LX/0ep2;->render(LX/027x;)LX/01IM;",
+      "LX/0vyP;->render(LX/027x;)LX/01IM;",
+      "LX/0vya;->render(LX/027x;)LX/01IM;",
+      "LX/0zUl;->render(LX/027x;)LX/01IM;",
+      "LX/12BQ;->render(LX/027x;)LX/01IM;",
+      "LX/15F6;->render(LX/027x;)LX/01IM;",
+      "LX/15Ga;->render(LX/027x;)LX/01IM;",
+      "LX/15HF;->render(LX/027x;)LX/01IM;",
+      "LX/15I5;->render(LX/027x;)LX/01IM;",
+      "LX/15I6;->render(LX/027x;)LX/01IM;",
+      "LX/15I7;->render(LX/027x;)LX/01IM;"
+    ],
+    "io.github.nexalloy.revanced.facebook.ad.VideoAdFetchers": [
+      "LX/0U6p;->A05(LX/0AMq;LX/04LV;LX/0WpW;LX/09OZ;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;IIJZZZZ)V",
+      "LX/0Vac;->A0C(Lcom/facebook/auth/usersession/FbUserSession;LX/04LV;LX/04LV;LX/0Vac;)V",
+      "LX/0VgX;->A09(Lcom/facebook/auth/usersession/FbUserSession;LX/04LV;LX/06BN;IZZ)V"
+    ],
+    "io.github.nexalloy.revanced.facebook.download.PhotoFingerprintsKt.photoSaveActions": [
+      "LX/0AR5;->newSavePhotoAction(LX/0DmH;)Landroid/view/MenuItem$OnMenuItemClickListener;"
+    ],
+    "io.github.nexalloy.revanced.facebook.download.PhotoFingerprintsKt.photoViewerMenus": [
+      "LX/08UP;->A0A(Landroid/view/Menu;Lcom/facebook/auth/usersession/FbUserSession;LX/0cJk;Lcom/facebook/graphql/model/GraphQLStory;LX/0DmH;LX/08UZ;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V"
+    ],
+    "io.github.nexalloy.revanced.facebook.download.PhotoFingerprintsKt.postPhotoMenus": [
+      "LX/03kX;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0EIk;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0EL7;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0ELp;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0F4z;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0U6F;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0UFN;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0UU3;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0UU4;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0UU5;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0UU6;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0UUD;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0UUE;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0UUF;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0UUG;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0z2P;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0z2Q;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0z2R;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/0zpz;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V",
+      "LX/118u;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V"
+    ],
+    "io.github.nexalloy.revanced.facebook.download.VideoDownloadFingerprintsKt.feedVideoMenus": [
+      "LX/0UU6;->BOF(Landroid/view/Menu;Landroid/view/View;LX/02ul;LX/0Wn4;LX/04LV;LX/032p;Lcom/facebook/video/common/playerorigin/PlayerOrigin;)V"
+    ],
+    "io.github.nexalloy.revanced.facebook.download.VideoDownloadFingerprintsKt.reelMoreSheetRows": [
+      "LX/0Vaa;->A06(Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/fbshorts/analytics/AnalyticsConstants$UpstreamPlayerSource;LX/0U8z;LX/01To;LX/01To;Lcom/facebook/video/common/playerorigin/PlayerOrigin;LX/05El;LX/0AcB;Ljava/lang/String;Ljava/util/List;)V"
+    ],
+    "io.github.nexalloy.revanced.facebook.download.VideoDownloadFingerprintsKt.storyMenuRowBuilders": [
+      "Lcom/facebook/stories/viewer/ui/buckets/regular/topbar/menu/StoryViewerMoreButtonCallback;->A06(Landroid/content/Context;Lcom/facebook/auth/usersession/FbUserSession;LX/0QnQ;Lcom/google/common/collect/ImmutableList$Builder;Z)V"
+    ],
+    "io.github.nexalloy.revanced.facebook.reels.ReelsFingerprintsKt.feedTailAdders": [
+      "LX/01oc;->A0K(Lcom/facebook/graphql/model/GraphQLFeedUnitEdge;)Z"
+    ],
+    "io.github.nexalloy.revanced.facebook.reels.ReelsFingerprintsKt.jewelCounts": [
+      "LX/01en;->A00(Lcom/facebook/auth/usersession/FbUserSession;LX/01en;Lcom/facebook/navigation/tabbar/state/model/TabTag;I)I"
+    ],
+    "io.github.nexalloy.revanced.facebook.reels.ReelsFingerprintsKt.shownTabBuilders": [
+      "LX/01Lh;->A02(LX/01Lh;)V"
+    ]
+  },
+  "schema": 1,
+  "sha256": "879f9ab070718746154578f9e2b7e9b75b522add5199d5c5082830dd36b3ebf8",
+  "version": "591.1.0.61.56"
+}
