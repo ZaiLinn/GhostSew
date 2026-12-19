@@ -1334,7 +1334,34 @@
     "io.github.nexalloy.morphe.shared.misc.downloads.FormatStreamXtagsMethod": [
       "Lwhw;->C()Ljava/lang/String;"
     ],
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideBeginRequest": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideClearRequest": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideImageModel": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideRequestBuilderIntoFingerprint": {
+      "skip": "target_app"
+    },
     "io.github.nexalloy.morphe.shared.misc.glide.GlideRequestBuilderLoadGenericFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideRequestTrackerClearAndRemoveFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideRequestTrackerToStringFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideSingleRequestBeginFingerprint": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideTargetView": {
+      "skip": "target_app"
+    },
+    "io.github.nexalloy.morphe.shared.misc.glide.GlideViewTargetGetRequestFingerprint": {
       "skip": "target_app"
     },
     "io.github.nexalloy.morphe.shared.misc.initialization.GlobalConfigGroupFingerprint": [
