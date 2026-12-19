@@ -22,6 +22,9 @@ class Wikipedia50625FingerprintTest {
                 val target = host(owner).methods.single { it.name == name }
                 assertEquals("$name$signature", target.descriptor.substringAfter("->"))
             }
+            method("dataclient.okhttp.OkHttpWebViewClient", "request", "(Landroid/webkit/WebResourceRequest;)Lokhttp3/Response;")
+            val fetcher = requireNotNull(bridge.getClassData("coil3.network.NetworkFetcher"))
+            fetcher.methods.single { it.descriptor.contains("-><init>(Ljava/lang/String;Lcoil3/request/Options;") }
             method("page.PageActivity", "onCreate", "(Landroid/os/Bundle;)V")
             method("navtab.MenuNavTabDialog", "onCreateView",
                 "(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;")

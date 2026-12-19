@@ -372,6 +372,7 @@ The advanced quality menu uses the active player's menu for regular videos and S
 
 ### Wikipedia
 
+- **High resolution images** on 50625 requests 1920 px Wikimedia thumbnails in native views and articles by default. Images below 200 px and images already at least 1920 px wide keep their original URLs.
 - Hide donation requests, the **Donate** menu entry, Games, feature prompts, and surveys with separate switches.
 - Keep the screen on while reading articles and opt out of app experiments.
 - Block usage analytics and install-referrer tracking, and suppress the install ID header with a separate switch.

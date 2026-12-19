@@ -6,6 +6,7 @@ import io.github.nexalloy.revanced.wikipedia.donations.HideDonationRequests
 import io.github.nexalloy.revanced.wikipedia.experiments.LeaveExperiments
 import io.github.nexalloy.revanced.wikipedia.games.HideGames
 import io.github.nexalloy.revanced.wikipedia.prompts.HideFeaturePrompts
+import io.github.nexalloy.revanced.wikipedia.reading.HighResolutionImages
 import io.github.nexalloy.revanced.wikipedia.reading.KeepScreenOn
 import io.github.nexalloy.revanced.wikipedia.surveys.HideSurveys
 import io.github.nexalloy.revanced.wikipedia.tracking.BlockTracking
@@ -15,6 +16,7 @@ internal const val WIKIPEDIA_50625 = "50625-r-2026-12-14"
 
 val WikipediaPatches = arrayOf(
     KeepScreenOn,
+    HighResolutionImages,
     HideDonationRequests,
     HideDonateButtons,
     LeaveExperiments,
