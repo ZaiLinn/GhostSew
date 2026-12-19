@@ -190,9 +190,15 @@ internal fun countActivePatches(
 internal fun buildSettingsSections(appPatchInfo: AppPatchInfo): List<SettingSection> = buildList {
     val extra = appExtraSettings(appPatchInfo.packageName)
     if (extra.isNotEmpty()) add(SettingSection(R.string.settings_section_options, extra))
-    val items = appPatchInfo.userPatches()
-        .sortedBy { it.name }
-        .map { it.toToggle() }
+    val remaining = appPatchInfo.userPatches().toMutableSet()
+    if (appPatchInfo.packageName == "com.instagram.android") {
+        for ((title, group) in instagramSettingGroups()) {
+            val toggles = group.filter(remaining::remove).map { it.toToggle() }
+            if (toggles.isNotEmpty()) add(SettingSection(title, toggles))
+        }
+    }
+    // Keep new or uncategorized patches visible until assigned to a section.
+    val items = remaining.sortedBy { it.name }.map { it.toToggle() }
     if (items.isNotEmpty()) add(SettingSection(R.string.settings_section_patches, items))
 }
 

@@ -76,6 +76,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -265,9 +266,15 @@ private fun AppPatchSettingsScreen(
         searchQuery = ""
     }
 
-    val filteredSections = remember(sections, searchQuery) {
+    val resources = LocalContext.current.resources
+    val filteredSections = remember(sections, searchQuery, resources) {
         val query = searchQuery.trim()
         sections.mapNotNull { section ->
+            val category = section.titleRes != R.string.settings_section_options &&
+                section.titleRes != R.string.settings_section_patches
+            if (query.isEmpty() || (category && resources.getString(section.titleRes).contains(query, ignoreCase = true))) {
+                return@mapNotNull section
+            }
             val visibleItems = section.items.filter { item ->
                 item.title.contains(query, ignoreCase = true) ||
                     item.description.contains(query, ignoreCase = true)

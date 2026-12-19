@@ -33,6 +33,13 @@
     <string name="settings_waiting_service">Waiting for Xposed service…</string>
     <string name="settings_close">Close</string>
     <string name="settings_section_patches">Patches</string>
+    <string name="settings_instagram_quality">Playback and photos</string>
+    <string name="settings_instagram_ads">Ads and promotions</string>
+    <string name="settings_instagram_feed">Feed, Reels and Explore</string>
+    <string name="settings_instagram_downloads">Downloads</string>
+    <string name="settings_instagram_uploads">Upload quality</string>
+    <string name="settings_instagram_messages">Messages and calls</string>
+    <string name="settings_instagram_privacy">Privacy and links</string>
     <string name="settings_section_options">Options</string>
     <string name="settings_save">Save</string>
     <string name="settings_back">Back</string>

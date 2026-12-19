@@ -1,5 +1,8 @@
 package io.github.nexalloy.revanced.instagram
 
+import io.github.nexalloy.R
+import io.github.nexalloy.activity.PatchToggle
+import io.github.nexalloy.activity.buildSettingsSections
 import io.github.nexalloy.activity.defaultSettingsState
 import io.github.nexalloy.activity.forHostVersion
 import io.github.nexalloy.appPatchConfigurations
@@ -16,6 +19,24 @@ class InstagramCompatibilityTest {
         for (version in listOf("457.0.0.55.73", "459.1.0.56.68")) {
             assertEquals(defaultSettingsState(info), defaultSettingsState(info.forHostVersion(version)))
             assertTrue(InstagramPlaybackQuality.supportsVersion(version))
+        }
+    }
+
+    @Test fun sectionsPreserveEveryAvailableToggleExactlyOnce() {
+        val info = appPatchConfigurations.single { it.appName == "Instagram" }
+        for (version in listOf(INSTAGRAM_457, INSTAGRAM_459, null)) {
+            val available = info.forHostVersion(version)
+            val sections = buildSettingsSections(available)
+            assertTrue(sections.none { it.items.isEmpty() || it.titleRes == R.string.settings_section_patches })
+            assertEquals(sections.size, sections.distinctBy { it.titleRes }.size)
+            val toggles = sections.flatMap { it.items }.filterIsInstance<PatchToggle>()
+            val expected = defaultSettingsState(available).booleans
+            assertEquals(expected.size, toggles.size)
+            assertEquals(expected, toggles.associate { it.key to it.defaultValue })
+            if (version != null) {
+                assertEquals(7, sections.size)
+                assertEquals(InstagramPlaybackQuality.name, toggles.first().key)
+            }
         }
     }
 
