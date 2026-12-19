@@ -10,7 +10,6 @@ import android.content.pm.PackageInfo
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
-import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -20,7 +19,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,10 +40,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -54,13 +49,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
@@ -82,8 +73,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.libxposed.service.XposedService
@@ -611,282 +600,27 @@ private fun AppPatchSettingsScreen(
 
     activeChoice?.let { choice ->
         val selected = state?.string(choice.key, choice.defaultValue) ?: choice.defaultValue
-        AlertDialog(
-            onDismissRequest = { activeChoice = null },
-            title = { Text(choice.title) },
-            text = {
-                Column {
-                    choice.options.forEach { (value, label) ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .selectable(
-                                    selected = value == selected,
-                                    role = Role.RadioButton,
-                                    onClick = {
-                                        onSetString(choice.key, value)
-                                        activeChoice = null
-                                    },
-                                )
-                                .padding(vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = value == selected, onClick = null)
-                            Spacer(Modifier.width(12.dp))
-                            Text(text = label, style = MaterialTheme.typography.bodyLarge)
-                        }
-                    }
-                }
+        ChoiceSettingDialog(
+            choice = choice,
+            selectedValue = selected,
+            onSelect = { value ->
+                onSetString(choice.key, value)
+                activeChoice = null
             },
-            confirmButton = {
-                TextButton(onClick = { activeChoice = null }) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-            },
+            onDismiss = { activeChoice = null },
         )
     }
 
     activeText?.let { setting ->
-        var draft by remember(setting.key) {
-            mutableStateOf(state?.string(setting.key, setting.defaultValue) ?: setting.defaultValue)
-        }
-        AlertDialog(
-            onDismissRequest = { activeText = null },
-            title = { Text(setting.title) },
-            text = {
-                Column {
-                    if (setting.description.isNotBlank()) {
-                        Text(
-                            text = setting.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                    }
-                    OutlinedTextField(
-                        value = draft,
-                        onValueChange = { draft = it },
-                        placeholder = if (setting.hint.isNotBlank()) {
-                            { Text(setting.hint) }
-                        } else null,
-                        minLines = 2,
-                        maxLines = 5,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+        val initialValue = state?.string(setting.key, setting.defaultValue) ?: setting.defaultValue
+        TextSettingDialog(
+            setting = setting,
+            initialValue = initialValue,
+            onSave = { value ->
+                onSetString(setting.key, value)
+                activeText = null
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    onSetString(setting.key, draft.trim())
-                    activeText = null
-                }) {
-                    Text(stringResource(R.string.settings_save))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { activeText = null }) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-            },
+            onDismiss = { activeText = null },
         )
-    }
-}
-
-@Composable
-private fun OptionRow(
-    title: String,
-    description: String,
-    valueText: String,
-    muted: Boolean = false,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-            )
-            if (description.isNotBlank()) {
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (valueText.isNotBlank()) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = valueText,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ToggleRow(
-    item: PatchToggle,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-            )
-            if (item.description.isNotBlank()) {
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = item.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Spacer(Modifier.width(12.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = null,
-        )
-    }
-}
-
-@Composable
-private fun LastLoadDiagnosticsCard(
-    diagnostics: PatchLoadDiagnostics,
-    onCopy: () -> Unit,
-    onClear: () -> Unit,
-) {
-    var expanded by rememberSaveable { mutableStateOf(diagnostics.failedPatches.isNotEmpty()) }
-    val hasFailures = diagnostics.failedPatches.isNotEmpty()
-    val containerColor = if (hasFailures) {
-        MaterialTheme.colorScheme.errorContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
-    }
-    val contentColor = if (hasFailures) {
-        MaterialTheme.colorScheme.onErrorContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-    val secondaryColor = if (hasFailures) {
-        MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f)
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val relativeTime = remember(diagnostics.timestampMs) {
-        DateUtils.getRelativeTimeSpanString(diagnostics.timestampMs).toString()
-    }
-    val modeLabel = if (diagnostics.coldStart) "cold" else "warm"
-
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 16.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = containerColor,
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { expanded = !expanded }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.settings_diagnostics_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Medium,
-                        color = contentColor,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(
-                            R.string.settings_diagnostics_summary,
-                            diagnostics.appliedCount,
-                            diagnostics.failedPatches.size,
-                            modeLabel,
-                            diagnostics.totalMs,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = secondaryColor,
-                    )
-                    Text(
-                        text = "v${diagnostics.hostVersion} · NexAlloy v${diagnostics.moduleVersion} · $relativeTime",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = secondaryColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Icon(
-                    imageVector = if (expanded) NexIcons.ExpandLess else NexIcons.ExpandMore,
-                    contentDescription = null,
-                    tint = secondaryColor,
-                )
-            }
-
-            if (expanded) {
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    if (diagnostics.failedPatches.isNotEmpty()) {
-                        diagnostics.failedPatches.forEach { failure ->
-                            Text(
-                                text = "• ${failure.patchName}: ${failure.error}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = contentColor,
-                            )
-                        }
-                    }
-                    if (diagnostics.slowestPatches.isNotEmpty()) {
-                        Text(
-                            text = diagnostics.slowestPatches.joinToString(" · ") {
-                                "${it.patchName} ${it.durationMs}ms"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = secondaryColor,
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        TextButton(onClick = onClear) {
-                            Text(stringResource(R.string.settings_diagnostics_clear))
-                        }
-                        TextButton(onClick = onCopy) {
-                            Text(stringResource(R.string.settings_diagnostics_copy))
-                        }
-                    }
-                }
-            }
-        }
     }
 }
