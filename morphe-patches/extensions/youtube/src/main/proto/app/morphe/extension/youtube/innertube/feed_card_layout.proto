@@ -47,6 +47,8 @@ message ElementModel {
     VideoActionBarModel videoActionBarModel = 389155117;
     // Channel bar of the watch page, in its own row above the action bar (compact_channel_bar.eml).
     CompactChannelBarModel compactChannelBarModel = 391108665;
+    // Presence only. Menus on fullscreen controls do not belong to a feed card.
+    optional bytes quickActionsModel = 386137609;
     // Header of the shelves, such as the Shorts shelf (shelf_header.eml).
     ShelfHeaderModel shelfHeaderModel = 229393850;
     // Horizontal shelf of videos, with its header (horizontal_shelf.eml).
@@ -309,6 +311,11 @@ message ChannelBarHeaderViewModel {
 
 message VideoActionBarModel {
     VideoActionBarData videoActionBarData = 17;
+    VideoActionBarDataHolder videoActionBarDataHolder = 18;
+}
+
+message VideoActionBarDataHolder {
+    VideoActionBarData videoActionBarData = 37057;
 }
 
 message VideoActionBarData {

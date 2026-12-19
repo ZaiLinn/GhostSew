@@ -12,6 +12,8 @@ package app.morphe.extension.youtube.patches.components;
 
 import androidx.annotation.NonNull;
 
+import com.google.protobuf.InvalidProtocolBufferException;
+
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -19,11 +21,13 @@ import java.util.List;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.patches.ElementHostsPatch;
 import app.morphe.extension.shared.patches.components.BufferAsciiStrings;
 import app.morphe.extension.shared.patches.components.ByteArrayFilterGroup;
 import app.morphe.extension.shared.patches.components.ByteArrayFilterGroupList;
 import app.morphe.extension.shared.patches.components.ContextInterface;
 import app.morphe.extension.shared.patches.components.Filter;
+import app.morphe.extension.shared.patches.components.LithoFilterPatch;
 import app.morphe.extension.shared.patches.components.StringFilterGroup;
 import app.morphe.extension.shared.patches.components.StringFilterGroupList;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ButtonViewModel;
@@ -31,6 +35,7 @@ import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.Component
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.Element;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ElementModel;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.LockupModel;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoActionBarData;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoActionBarItem;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoActionBarItemContent;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoActionBarModel;
@@ -175,6 +180,7 @@ public final class VideoActionButtonsFilter extends Filter {
     private static final String MORE_BUTTON_PATH = "overflow_menu_button.e";
 
     private final StringFilterGroup actionBarGroup;
+    private final StringFilterGroup minimalActionBarGroup = new StringFilterGroup(null, COMPACTIFY_VIDEO_ACTION_BAR_PREFIX);
     private final StringFilterGroup likeSubscribeGlow;
     private final StringFilterGroup moreButton;
     private final StringFilterGroup channelProfile;
@@ -193,6 +199,7 @@ public final class VideoActionButtonsFilter extends Filter {
                 COMPACT_CHANNEL_BAR_PREFIX
         );
         addIdentifierCallbacks(actionBarGroup, channelBarGroup);
+        if (HIDE_ACTION_BUTTON) addIdentifierCallbacks(minimalActionBarGroup);
 
 
         likeSubscribeGlow = new StringFilterGroup(
@@ -258,6 +265,10 @@ public final class VideoActionButtonsFilter extends Filter {
                               StringFilterGroup matchedGroup,
                               FilterContentType contentType,
                               int contentIndex) {
+        if (matchedGroup == minimalActionBarGroup) {
+            return ElementHostsPatch.isRenderNextContext(contextInterface)
+                    && !LithoFilterPatch.requiresRenderNext(buffer) && hasOnlyHiddenActions(buffer);
+        }
         if (matchedGroup == likeSubscribeGlow) {
             return Utils.startsWithAny(path, COMPACT_CHANNEL_BAR_PREFIX, COMPACTIFY_VIDEO_ACTION_BAR_PREFIX, VIDEO_ACTION_BAR_PREFIX);
         } else if (matchedGroup == moreButton) {
@@ -296,10 +307,15 @@ public final class VideoActionButtonsFilter extends Filter {
 
             if (model.hasVideoActionBarModel()) {
                 VideoActionBarModel actionBarModel = model.getVideoActionBarModel();
-                newModel.setVideoActionBarModel(actionBarModel.toBuilder()
-                        .setVideoActionBarData(actionBarModel.getVideoActionBarData().toBuilder()
-                                .clearActions()
-                                .addAllActions(getShownActions(actionBarModel.getVideoActionBarData().getActionsList()))));
+                VideoActionBarModel.Builder newActionBarModel = actionBarModel.toBuilder();
+                if (actionBarModel.hasVideoActionBarData()) {
+                    newActionBarModel.setVideoActionBarData(withShownActions(actionBarModel.getVideoActionBarData()));
+                }
+                if (actionBarModel.getVideoActionBarDataHolder().hasVideoActionBarData()) {
+                    newActionBarModel.setVideoActionBarDataHolder(actionBarModel.getVideoActionBarDataHolder().toBuilder()
+                            .setVideoActionBarData(withShownActions(actionBarModel.getVideoActionBarDataHolder().getVideoActionBarData())));
+                }
+                newModel.setVideoActionBarModel(newActionBarModel);
             } else if (model.getLockupModel().getViewModel().hasVideoActionBarViewModel()) {
                 LockupModel lockupModel = model.getLockupModel();
                 VideoActionBarViewModel actionBar = lockupModel.getViewModel().getVideoActionBarViewModel();
@@ -329,6 +345,27 @@ public final class VideoActionButtonsFilter extends Filter {
         }
 
         return bytes;
+    }
+
+    private static boolean hasOnlyHiddenActions(byte[] bytes) {
+        try {
+            LockupModel lockupModel = Element.parseFrom(bytes).getType().getComponentType().getModel().getLockupModel();
+            if (!lockupModel.getViewModel().hasVideoActionBarViewModel()) {
+                return false;
+            }
+            List<VideoActionBarItem> actions = lockupModel.getViewModel().getVideoActionBarViewModel().getActionsList();
+            return !actions.isEmpty() && getShownActions(actions).isEmpty();
+        } catch (InvalidProtocolBufferException ex) {
+            Logger.printException(() -> "hasOnlyHiddenActions failure", ex);
+        }
+        return false;
+    }
+
+    private static VideoActionBarData withShownActions(VideoActionBarData data) {
+        return data.toBuilder()
+                .clearActions()
+                .addAllActions(getShownActions(data.getActionsList()))
+                .build();
     }
 
     private static List<VideoActionBarItem> getShownActions(List<VideoActionBarItem> actions) {

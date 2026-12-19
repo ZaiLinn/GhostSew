@@ -225,6 +225,11 @@ public final class LithoFilterPatch {
             new byte[]{(byte) 0xEA, (byte) 0xEB, (byte) 0xD2, (byte) 0xFF, 0x0E}
     );
 
+    /** A child-only filter must leave CSS roots intact. They cannot fall back to Litho. */
+    public static boolean requiresRenderNext(byte[] element) {
+        return STYLE_SHEET.check(element).isFiltered() && CLASS_PROPERTIES.check(element).isFiltered();
+    }
+
     // Called under the registry lock. A feed can register many lists in one layout.
     // Sweep on growth instead of scanning every live reference on every insertion.
     static final class WeakRegistry<T> {
@@ -526,7 +531,7 @@ public final class LithoFilterPatch {
                     || watchPagePathSearchTree.matches(pathBuilder, parameter));
 
             if (globalMatched || watchPageMatched) {
-                if (STYLE_SHEET.check(element).isFiltered() && CLASS_PROPERTIES.check(element).isFiltered()) {
+                if (requiresRenderNext(element)) {
                     if (ElementHostsPatch.isUnknownValueRead(context)
                             || !ElementProtoParserPatch.hideCheckedElement(element)) {
                         Logger.printDebug(() -> "Not hiding element styled with CSS: " + identifier);

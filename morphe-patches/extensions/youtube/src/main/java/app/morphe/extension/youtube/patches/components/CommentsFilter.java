@@ -31,6 +31,7 @@ import java.util.Collections;
 import java.util.List;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.patches.ElementHostsPatch;
 import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
@@ -39,6 +40,7 @@ import app.morphe.extension.shared.patches.components.ByteArrayFilterGroup;
 import app.morphe.extension.shared.patches.components.ByteArrayFilterGroupList;
 import app.morphe.extension.shared.patches.components.ContextInterface;
 import app.morphe.extension.shared.patches.components.Filter;
+import app.morphe.extension.shared.patches.components.LithoFilterPatch;
 import app.morphe.extension.shared.patches.components.StringFilterGroup;
 import app.morphe.extension.youtube.innertube.NextResponseOuterClass.ChannelGuidelinesStateEntityPayload;
 import app.morphe.extension.youtube.innertube.NextResponseOuterClass.NewElement;
@@ -86,6 +88,7 @@ public class CommentsFilter extends Filter {
     private final StringFilterGroup commentComposer;
     private final StringFilterGroup commentComposerButtons;
     private final ByteArrayFilterGroupList commentComposerButtonsGroupList = new ByteArrayFilterGroupList();
+    private final StringFilterGroup commentThreads = new StringFilterGroup(null, COMMENT_THREAD_PATH);
     private final StringFilterGroup comments;
     private final StringFilterGroup commentsFilterBar;
     private final StringFilterGroup dislikeButton;
@@ -255,6 +258,7 @@ public class CommentsFilter extends Filter {
                 commentsByMembers,
                 commentsContexts,
                 commentsFilterBar,
+                commentThreads,
                 communityGuidelines,
                 createAShortButton,
                 dislikeButton,
@@ -276,6 +280,23 @@ public class CommentsFilter extends Filter {
     }
 
     @Override
+    protected boolean acceptsMatch(ContextInterface context, String identifier, CharSequence path,
+                                   StringFilterGroup group, FilterContentType type, int index) {
+        // Only force a Litho pass when a nested button needs filtering.
+        if (group == commentThreads) {
+            return ElementHostsPatch.isRenderNextContext(context)
+                    && (Settings.HIDE_COMMENTS_DISLIKE_BUTTON.get()
+                    || Settings.HIDE_COMMENTS_GIFS_AND_IMAGES.get()
+                    || Settings.HIDE_COMMENTS_MENU_BUTTON.get()
+                    || Settings.HIDE_COMMENTS_TRANSLATE_BUTTON.get());
+        }
+        // Avoid encoding the entire comment while scrolling.
+        return group != commentComposerButtons
+                || (VersionCheckPatch.IS_20_31_OR_GREATER && !Utils.contains(path, COMMENT_PATH)
+                && (Settings.HIDE_COMMENTS_CREATE_A_SHORT_BUTTON.get() || Settings.HIDE_COMMENTS_THANKS_BUTTON.get()));
+    }
+
+    @Override
     public boolean isFiltered(ContextInterface contextInterface,
                               String identifier,
                               String accessibility,
@@ -285,7 +306,17 @@ public class CommentsFilter extends Filter {
                               StringFilterGroup matchedGroup,
                               FilterContentType contentType,
                               int contentIndex) {
+        if (matchedGroup == commentThreads) {
+            return !LithoFilterPatch.requiresRenderNext(buffer);
+        }
         if (matchedGroup == comments) {
+            if (ElementHostsPatch.isRenderNextContext(contextInterface)
+                    && Utils.startsWith(path, VIDEO_METADATA_CAROUSEL_PATH)
+                    && (Settings.HIDE_COMMENTS_PREVIEW_COMMENT.get()
+                    || Settings.HIDE_COMMENTS_PREVIEW_COMMENT_CARDS.get())
+                    && !LithoFilterPatch.requiresRenderNext(buffer)) {
+                return true;
+            }
             if (Utils.startsWith(path, VIDEO_LOCKUP_WITH_ATTACHMENT_PATH)) {
                 return Settings.HIDE_COMMENTS_SECTION_IN_HOME_FEED.get();
             }
@@ -297,13 +328,6 @@ public class CommentsFilter extends Filter {
         }
 
         if (matchedGroup == commentComposerButtons) {
-            if (!VersionCheckPatch.IS_20_31_OR_GREATER) {
-                return false;
-            }
-            // A comment has no composer buttons, and its buffer is large and laid out again while the comments scroll.
-            if (Utils.contains(path, COMMENT_PATH)) {
-                return false;
-            }
             return commentComposerButtonsGroupList.check(buffer).isFiltered();
         }
 
