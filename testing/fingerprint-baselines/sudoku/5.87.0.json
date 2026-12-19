@@ -1,0 +1,35 @@
+{
+  "app": "sudoku",
+  "checks": {
+    "io.github.nexalloy.revanced.sudoku.ads.disableadsdk.AdModuleInitFingerprint": [
+      "Ljb/b;->a(Lkb/b;)V"
+    ],
+    "io.github.nexalloy.revanced.sudoku.ads.instantrewards.RewardedAdShowFingerprint": [
+      "Lcom/meevii/common/utils/AdUtil;->c0(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljd/l;)Z"
+    ],
+    "io.github.nexalloy.revanced.sudoku.ads.removeads.AdFreeStateFingerprint": [
+      "Lcom/meevii/iap/hepler/d;->w()Z"
+    ],
+    "io.github.nexalloy.revanced.sudoku.ads.removeads.AdUtilIsAdFreeFingerprint": [
+      "Lcom/meevii/common/utils/AdUtil;->J()Z"
+    ],
+    "io.github.nexalloy.revanced.sudoku.ads.removeads.AdUtilShouldShowInterstitialFingerprint": [
+      "Lcom/meevii/common/utils/AdUtil;->o(Lcom/meevii/common/utils/AdUtil$AdPositionType;Z)Z"
+    ],
+    "io.github.nexalloy.revanced.sudoku.ads.removeads.AdUtilShowBannerFingerprint": [
+      "Lcom/meevii/common/utils/AdUtil;->W(Ljava/lang/String;Landroid/view/ViewGroup;)V"
+    ],
+    "io.github.nexalloy.revanced.sudoku.privacy.tracking.AdvertisingIdGetIdFingerprint": [
+      "Lcom/google/android/gms/ads/identifier/AdvertisingIdClient$Info;->getId()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.sudoku.privacy.tracking.AdvertisingIdLimitTrackingFingerprint": [
+      "Lcom/google/android/gms/ads/identifier/AdvertisingIdClient$Info;->isLimitAdTrackingEnabled()Z"
+    ],
+    "io.github.nexalloy.revanced.sudoku.privacy.tracking.AppsFlyerStartFingerprint": [
+      "Lcom/appsflyer/internal/AFb1rSDK;->start(Landroid/content/Context;Ljava/lang/String;Lcom/appsflyer/attribution/AppsFlyerRequestListener;)V"
+    ]
+  },
+  "schema": 1,
+  "sha256": "8ac690dbdd8bca6414509e227d6616ddb9c7c541e238b940143402488a089ae5",
+  "version": "5.87.0"
+}

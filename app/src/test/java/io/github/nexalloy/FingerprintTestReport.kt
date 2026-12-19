@@ -38,7 +38,7 @@ object FingerprintTestReport {
         "com.reddit.frontpage" to "reddit", "com.twitter.android" to "twitter",
         "tv.twitch.android.app" to "twitch", "com.instagram.android" to "instagram",
         "com.instagram.barcelona" to "threads", "com.facebook.katana" to "facebook",
-        "com.tumblr" to "tumblr", "jp.pxv.android" to "pixiv", "pixiv" to "pixiv",
+        "com.tumblr" to "tumblr", "jp.pxv.android" to "pixiv",
         "com.google.android.gm" to "gmail", "com.google.android.apps.photos" to "googlephotos",
         "com.quora.android" to "quora", "com.medium.reader" to "medium",
         "org.wikipedia" to "wikipedia", "easy.sudoku.puzzle.solver.free" to "sudoku",

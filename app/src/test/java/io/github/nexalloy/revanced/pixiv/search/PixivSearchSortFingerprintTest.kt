@@ -7,7 +7,7 @@ import kotlin.test.*
 
 class PixivSearchSortFingerprintTest {
     @Test fun `6_205 popular sort gate and premium flag resolve`() {
-        val apk = File(System.getenv("PIXIV_TEST_APK") ?: "binaries/pixiv_6.205.0.apk")
+        val apk = File(System.getenv("PIXIV_TEST_APK") ?: "binaries/jp.pxv.android_6.205.0.apk")
         assumeTrue(apk.isFile, "Supply Pixiv 6.205.0 APK through PIXIV_TEST_APK")
         System.loadLibrary("dexkit")
         DexKitBridge.create(apk.absolutePath).use { bridge ->

@@ -79,7 +79,7 @@ class ReflectionNameAuditTest {
         Host("tv.twitch.android.app", "twitch", listOf("revanced/twitch"), listOf("tv.twitch.android.app", "Twitch_")),
         Host("com.quora.android", "quora", listOf("revanced/quora"), listOf("com.quora.android", "Quora_")),
         Host("com.tumblr", "tumblr", listOf("revanced/tumblr"), listOf("com.tumblr", "Tumblr_")),
-        Host("jp.pxv.android", "pixiv", listOf("revanced/pixiv"), listOf("jp.pxv.android", "pixiv", "Pixiv_")),
+        Host("jp.pxv.android", "pixiv", listOf("revanced/pixiv"), listOf("jp.pxv.android", "Pixiv_")),
         // revanced/meta is shared with Instagram and refers to Instagram classes that happen to
         // collide with Facebook's obfuscated names, so it is not verified against the Facebook
         // dex. Instagram is where those names actually live.

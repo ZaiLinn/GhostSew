@@ -9,7 +9,7 @@ import kotlin.test.*
 
 class Pixiv6205FingerprintTest {
     @Test fun `6_205 ad gate and main entry resolve`() {
-        val apk = File(System.getenv("PIXIV_TEST_APK") ?: "binaries/pixiv_6.205.0.apk")
+        val apk = File(System.getenv("PIXIV_TEST_APK") ?: "binaries/jp.pxv.android_6.205.0.apk")
         assumeTrue(apk.isFile, "Supply Pixiv 6.205.0 APK through PIXIV_TEST_APK")
         System.loadLibrary("dexkit")
         DexKitBridge.create(apk.absolutePath).use { bridge ->
@@ -31,7 +31,7 @@ class Pixiv6205FingerprintTest {
     }
 
     @Test fun `6_205 ranking preview resolves the client builder constructor`() {
-        val apk = File(System.getenv("PIXIV_TEST_APK") ?: "binaries/pixiv_6.205.0.apk")
+        val apk = File(System.getenv("PIXIV_TEST_APK") ?: "binaries/jp.pxv.android_6.205.0.apk")
         assumeTrue(apk.isFile, "Supply Pixiv 6.205.0 APK through PIXIV_TEST_APK")
         System.loadLibrary("dexkit")
         DexKitBridge.create(apk.absolutePath).use { bridge ->

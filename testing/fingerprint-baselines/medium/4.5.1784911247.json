@@ -1,0 +1,44 @@
+{
+  "app": "medium",
+  "checks": {
+    "io.github.nexalloy.revanced.medium.MediumExternalWebViewActivityClass": [
+      "Lcom/medium/android/donkey/read/web/ExternalWebViewActivity;"
+    ],
+    "io.github.nexalloy.revanced.medium.MediumFullPostContentField": [
+      "Lcom/medium/android/graphql/fragment/FullPostData;->content:Lcom/medium/android/graphql/fragment/FullPostData$Content;"
+    ],
+    "io.github.nexalloy.revanced.medium.MediumFullPostDataField": [
+      "Lcom/medium/android/graphql/FullPostQuery$Post;->fullPostData:Lcom/medium/android/graphql/fragment/FullPostData;"
+    ],
+    "io.github.nexalloy.revanced.medium.MediumFullPostIsLockedPreviewOnlyField": [
+      "Lcom/medium/android/graphql/fragment/FullPostData$Content;->isLockedPreviewOnly:Z"
+    ],
+    "io.github.nexalloy.revanced.medium.MediumFullPostMetaDataField": [
+      "Lcom/medium/android/graphql/fragment/FullPostData;->postMetaData:Lcom/medium/android/graphql/fragment/PostMetaData;"
+    ],
+    "io.github.nexalloy.revanced.medium.MediumFullPostQueryPostField": [
+      "Lcom/medium/android/graphql/FullPostQuery$Data;->post:Lcom/medium/android/graphql/FullPostQuery$Post;"
+    ],
+    "io.github.nexalloy.revanced.medium.MediumNavigateToPostMethod": [
+      "Lcom/medium/android/core/navigation/s;->i(Lcom/medium/android/core/navigation/s;Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/medium/android/core/models/ReadingContext;I)V"
+    ],
+    "io.github.nexalloy.revanced.medium.MediumPostMetaDataConstructor": [
+      "Lcom/medium/android/graphql/fragment/PostMetaData;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/medium/android/graphql/type/PostVisibilityType;Lcom/medium/android/graphql/fragment/PostMetaData$ViewerEdge;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/Long;Ljava/lang/Boolean;Ljava/lang/Boolean;ZLjava/lang/String;Ljava/lang/Long;Lcom/medium/android/graphql/fragment/PostMetaData$PreviewImage;Lcom/medium/android/graphql/fragment/PostMetaData$InResponseToPostResult;Lcom/medium/android/graphql/fragment/PostMetaData$InResponseToMediaResource;Lcom/medium/android/graphql/type/InResponseToEntityType;Ljava/lang/String;Lcom/medium/android/graphql/fragment/PostMetaData$Collection;Lcom/medium/android/graphql/fragment/PostMetaData$Creator;Lcom/medium/android/graphql/fragment/PostMetaData$PreviewContent;Ljava/lang/Long;ZLcom/medium/android/graphql/fragment/PostClapsData;Lcom/medium/android/graphql/fragment/ResponseCountData;Lcom/medium/android/graphql/fragment/PostVisibilityData;Lcom/medium/android/graphql/fragment/PostMenuData;)V"
+    ],
+    "io.github.nexalloy.revanced.medium.MediumPostMetaIdField": [
+      "Lcom/medium/android/graphql/fragment/PostMetaData;->id:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.medium.MediumPostMetaIsLockedField": [
+      "Lcom/medium/android/graphql/fragment/PostMetaData;->isLocked:Ljava/lang/Boolean;"
+    ],
+    "io.github.nexalloy.revanced.medium.MediumPostMetaUrlField": [
+      "Lcom/medium/android/graphql/fragment/PostMetaData;->mediumUrl:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.medium.MediumPostViewModelOnFullPostData": [
+      "Lnkb;->p(Lcom/medium/android/graphql/FullPostQuery$Data;ZLjava/util/ArrayList;)V"
+    ]
+  },
+  "schema": 1,
+  "sha256": "7efe20b26bd0ae234ac5e26a82c9f5c1ca02679cce7079fbb7b3921622b2e6e7",
+  "version": "4.5.1784911247"
+}

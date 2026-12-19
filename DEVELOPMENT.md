@@ -165,7 +165,7 @@ Host APKs are never committed (`app/binaries/.gitignore` ignores `*.apk`, root `
 
 ### Comparing host releases
 
-Store both base APKs under their package names with an underscore before the version.
+Store both base APKs under their package names with an underscore before the version (for example `jp.pxv.android_6.205.0.apk`, `org.wikipedia_50625-r-2026-12-14.apk`). Keep at most two active versions per host (current + previous transition release) in `supportedVersions` and `testing/fingerprint-baselines/<app>/`; `AppRegistryConsistencyTest` enforces this two-version sliding window along with registry/manifest/scope alignment.
 For a fast upgrade loop on a newly supplied `.apk` / `.apks` / `.apkm`, start with `tools/triage_apk.py`:
 
 ```sh

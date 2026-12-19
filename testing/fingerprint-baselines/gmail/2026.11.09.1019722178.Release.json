@@ -1,0 +1,116 @@
+{
+  "app": "gmail",
+  "checks": {
+    "io.github.nexalloy.revanced.gmail.GmailAccountMenuStorageCardBuilder": [
+      "Laxno;->a()Laxns;"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailActionBarGeminiSwitch": [
+      "Lobv;->f(Z)V"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailAdItemsCoordinatorFetch": [
+      "Lbdpf;->d(Ljava/lang/String;)Lcom/google/common/util/concurrent/ListenableFuture;"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailAdsStatusMethods": [
+      "Lbdql;->a()Lbdqk;",
+      "Lbghu;->a()Lbght;"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailChatPromoEnvClass": [
+      "Lbqbf;"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailConversationToolbarGeminiTest": [
+      "Lobs;->dm(Z)Z"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailConversationUriField": [
+      "Lcom/android/mail/providers/Conversation;->d:Landroid/net/Uri;"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailConversationWebViewShouldOverrideUrl": [
+      "Lnit;->shouldOverrideUrlLoading(Landroid/webkit/WebView;Ljava/lang/String;)Z"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailDismissibleStorageBannerBind": [
+      "Lcom/google/android/apps/gmail/libraries/storagealerts/impl/StorageAlertsDismissibleBannerImpl;->c(Labos;Lvmj;)V"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailDismissibleStorageBannerField": [
+      "Labos;->b:Labph;"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailFetchAdsSection": [
+      "Lbdql;->b()Lcom/google/common/util/concurrent/ListenableFuture;"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailGemnovaUpsellMethods": [
+      "Lwao;->c(Landroid/view/ViewStub;Lcom/google/android/apps/gmail/libraries/accounts/android/GmailAndroidAccount;)V",
+      "Lwao;->d(Lcom/google/android/apps/gmail/libraries/accounts/android/GmailAndroidAccount;Lchdr;Lehy;Ldvo;I)V"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailGenAiEligibilityInfoConstructor": [
+      "Lbeaq;-><init>(Lbydq;Lbeam;Lbean;Lbear;Lbear;Lbear;Lbear;Lbear;Lbear;Lbear;Lbear;Lbear;Lbear;Lbear;Lbear;)V"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailGenAiIneligibleField": [
+      "Lbear;->a:Lbear;"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailGetAllAds": [
+      "Lbdpz;->g()Lcom/google/common/util/concurrent/ListenableFuture;"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailGrowthKitStart": [
+      "Lauzg;->a()Lcom/google/common/util/concurrent/ListenableFuture;"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailImmediateFutureConstructor": [
+      "Lcixn;-><init>(Ljava/lang/Object;)V"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailLinkClickLogging": [
+      "Lblcn;->aD(Ljava/lang/String;)V"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailMeetAskGeminiBind": [
+      "Lbkyg;->K(ZZ)V"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailNonGoogleNotificationPost": [
+      "Loix;->w(Landroid/content/Context;ILandroid/app/Notification;)V"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailNotificationActionConstructor": [
+      "Lcom/android/mail/utils/NonGoogleAccountNotificationActionUtils$NotificationAction;-><init>(Loip;Lcom/google/android/apps/gmail/libraries/accounts/legacy/Account;Lcom/android/mail/providers/Conversation;Lcom/android/mail/providers/Message;Lcom/android/mail/providers/Folder;JII)V"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailPromoConfigHostField": [
+      "Lbglj;->u:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailPromoConfigMethod": [
+      "Laavu;->d(Lbgkp;Lbglj;Lcom/google/android/apps/gmail/libraries/accounts/android/GmailAndroidAccount;Ljava/util/Locale;ILjava/lang/String;)V"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailSearchBarGeminiTest": [
+      "Lbddl;->d(Lbdcr;Z)Z"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailSettingsShowImagesConstructors": [
+      "Lcom/android/mail/providers/Settings;-><init>(Landroid/database/Cursor;)V",
+      "Lcom/android/mail/providers/Settings;-><init>(Landroid/os/Parcel;)V",
+      "Lcom/android/mail/providers/Settings;-><init>(Lnya;)V",
+      "Lcom/android/mail/providers/Settings;-><init>(Lorg/json/JSONObject;)V",
+      "Lcom/android/mail/providers/Settings;-><init>([B)V"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailSettingsShowImagesField": [
+      "Lcom/android/mail/providers/Settings;->n:I"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailSidekickEligibilityFuture": [
+      "Lxbz;->e(Lcom/google/android/apps/gmail/libraries/accounts/android/GmailAndroidAccount;)Lcom/google/common/util/concurrent/ListenableFuture;"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailSidekickIsGoogleAccount": [
+      "Loid;->o(Lcom/google/android/apps/gmail/libraries/accounts/android/GmailAndroidAccount;Z)Z"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailSmartComposeEnabled": [
+      "Lxjq;->ab()Z"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailSmartReplyEnabled": [
+      "Lxjq;->X()Z"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailSurveyHostGetter": [
+      "Lbaui;->a()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailTelemetryBatchingEnabled": [
+      "Lcswa;->f(Landroid/content/Context;)Z"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailWorkspaceOffersBuilder": [
+      "Lcgtu;->a(Landroid/accounts/Account;Lcuwn;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.revanced.gmail.GmailWorkspaceOffersEmptyListConstructor": [
+      "Lcnpk;-><init>(Ljava/util/List;)V"
+    ]
+  },
+  "schema": 1,
+  "sha256": "0e67a9fdae19e252e286aadff7cec7488cd07ad9c919fcd460d38f4e556d29cc",
+  "version": "2026.11.09.1019722178.Release"
+}
