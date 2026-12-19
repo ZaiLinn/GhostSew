@@ -17,9 +17,11 @@ Use the Gradle wrapper from the repository root. CI uses JDK 21, Android SDK Pla
 # Full suite with local host fixtures
 ./gradlew :app:testDebugUnitTest
 python3 tools/check_test_skips.py
+python3 -m unittest discover -s tools -p 'test_*.py' -v
 
 # Compare local base APKs with reviewed snapshots
 ./gradlew :app:checkFingerprintBaselines
+./gradlew :app:checkFingerprintBaselines -Pnexalloy.fingerprintApps=all
 ./gradlew :app:checkFingerprintBaselines -Pnexalloy.fingerprintApps=youtube,music,reddit
 
 # Fast new-APK triage, targeted old-vs-new DEX/resource diff, and on-device verification
@@ -27,15 +29,15 @@ python3 tools/triage_apk.py app/binaries/<App_Version.apks>
 python3 tools/diff_apk_targets.py app/binaries/<pkg_old.apk> app/binaries/<pkg_new.apk> --class <Cls> --string <anchor> --resource <name_or_0xid>
 python3 tools/verify_device.py <app_alias_or_package> --warm-restart
 
-# Filtered reflection audit for a single host
-./gradlew :app:testDebugUnitTest --tests io.github.nexalloy.ReflectionNameAuditTest -Pnexalloy.reflectionAuditApps=wikipedia
+# Filtered reflection audit for a single host (optionally pinned to one APK filename)
+./gradlew :app:testDebugUnitTest --tests io.github.nexalloy.ReflectionNameAuditTest -Pnexalloy.reflectionAuditApps=wikipedia -Pnexalloy.reflectionAuditApk=org.wikipedia_50625-r-2026-12-14.apk
 
 # Check merged preferences after building the corresponding variant
 python3 tools/check_music_preferences.py --app youtube --variant Release
 python3 tools/check_music_preferences.py --app music --variant Release
 ```
 
-Keep host APKs under `app/binaries/`. Some tests need additional fixtures. `PINTEREST_TEST_APK` and `WIKIPEDIA_TEST_APK` point to base APK files. `TWITCH_EMOTE_FIXTURES` points to a directory of captured provider responses. Report missing fixtures and skipped tests. The APK-free tier deliberately excludes APK-dependent classes.
+Keep host base APKs under `app/binaries/` named `<packageName>_<versionName>.apk` (extract `base.apk` from `.apks`/`.apkm` via `tools/triage_apk.py` and remove redundant split bundles once staged). Some tests need additional fixtures. `PINTEREST_TEST_APK` and `WIKIPEDIA_TEST_APK` point to base APK files. `TWITCH_EMOTE_FIXTURES` points to a directory of captured provider responses. Report missing fixtures and skipped tests. The APK-free tier deliberately excludes APK-dependent classes.
 
 ### Build & Packaging Constraints
 
@@ -53,7 +55,8 @@ Keep host APKs under `app/binaries/`. Some tests need additional fixtures. `PINT
 - **Two-version sliding window** — Keep at most two active host versions per app (current + one previous transition release) in both `Patch.supportedVersions` and `testing/fingerprint-baselines/<app>/`. Retire older version branches and snapshots when adding a third release. Guarded by `AppRegistryConsistencyTest` along with manifest `<queries>`, `scope.list`, code stamps and reflection audit coverage.
 - **Morphe-based apps** (`YouTube`, `YouTube Music`, `Reddit`): `app/src/main/java/io/github/nexalloy/morphe/` + vendored extension sources in `morphe-patches/extensions/` and resources in `morphe-patches/patches/src/main/resources/`.
 - **Other apps** (`Twitch`, `Instagram`, `Facebook`, `Threads`, `X`, `Gmail`, etc.): `app/src/main/java/io/github/nexalloy/revanced/<app>/` with mirrored tests in `app/src/test/java/io/github/nexalloy/revanced/<app>/`.
-- **Module Settings UI (Compose)**: `app/src/main/java/io/github/nexalloy/activity/SettingsSchema.kt` and `AppPatchSettingsActivity.kt`. Supports `PatchToggle` (Boolean), `ChoiceSetting` (String single-choice), and `TextSetting` (String text input) persisted via LSPosed `XSharedPreferences` (`PatchExecutor.isPatchEnabled` / `PatchExecutor.getPatchString`).
+- **Module Settings UI (Compose)**: `app/src/main/java/io/github/nexalloy/activity/SettingsSchema.kt`, `SettingsActivity.kt`, and `AppPatchSettingsActivity.kt`. Supports `PatchToggle` (Boolean), `ChoiceSetting` (String single-choice), and `TextSetting` (String text input) persisted via LSPosed `XSharedPreferences` (`PatchExecutor.isPatchEnabled` / `PatchExecutor.getPatchString`). Module & Info intentionally omits remote update checking and displays version, Morphe link, and open-source licenses only.
+- **Last-load diagnostics**: `PatchExecutor` asynchronously reports a sanitized per-host summary (`common/PatchDiagnostics.kt`) to `activity/DiagnosticsProvider.kt` (verified via Binder `callingPackage in configurationsByPackage`). `AppPatchSettingsActivity` renders a collapsible diagnostics card with copy/clear actions at the top of each host's settings page.
 
 ## Git Workflow
 
@@ -63,9 +66,16 @@ Keep host APKs under `app/binaries/`. Some tests need additional fixtures. `PINT
 
 1. **Keep patch display names stable**: patch `name` strings double as `SharedPreferences` keys.
 2. **Preserve finder identities** — Direct finder keys include the declaring JVM class and property name. Renaming a `FingerprintsKt` holder or moving a property changes its key.
-3. **Prefer DexKit fingerprints over hardcoded obfuscated names**: declare fingerprints in `Fingerprints.kt` (`Fingerprint` / `findMethodDirect` / `findMethodListDirect`) so patches survive host app R8 renames and benefit from NexAlloy's fingerprint cache.
+3. **Prefer DexKit fingerprints and structural lookups over hardcoded names/IDs**: declare fingerprints in `Fingerprints.kt` (`Fingerprint` / `findMethodDirect` / `findMethodListDirect`) so patches survive host app R8 renames and benefit from NexAlloy's fingerprint cache. Resolve host resource IDs by name (`resources.getIdentifier`, checking Redex split types such as `drawable.3` on Facebook) and prefer unique structural method/field signatures with explicit fallbacks over raw `0x7f...` constants or per-version name branches.
 4. **Verify Morphe resources on every extension change**: every `str("morphe_...")`, `getStringArray("morphe_...")`, and `ResourceType.DRAWABLE` reference in active Morphe extensions must exist in default `values` / `drawable*` resources. Guarded by `MorpheStringResourcesTest`.
-5. **Twitch 32.2.0 notes**:
+5. **Fast host upgrade loop**:
+   - Stage and triage the new APK/bundle with `python3 tools/triage_apk.py <path>` to get a single failure report (version gates, baselines + slowest queries, filtered `ReflectionNameAuditTest`, and app unit tests).
+   - Trace any broken class, R8 relocation, string anchor, or resource ID drift against the previous local base APK with `python3 tools/diff_apk_targets.py <old.apk> <new.apk> --class/--string/--resource` instead of full DEX dumps.
+   - Keep `AppRegistryConsistencyTest`, `PatchVersionTest`, and `checkFingerprintBaselines` green, retiring any third older version per the 2-version sliding window.
+   - Commit final edits first, build `:app:assembleRelease` once, verify APK signature, and run `python3 tools/verify_device.py <app> --warm-restart` when a device is attached.
+6. **Wikipedia 50625 notes**:
+   - `HighResolutionImages` upgrades `200px`–`1919px` Wikimedia thumbnails to the standard `1920px` step via `coil3.network.NetworkFetcher.<init>` (native views/gallery) and `OkHttpWebViewClient.request` (inline article WebView), each guarded in its own `runCatching` block.
+7. **Twitch 32.2.0 notes**:
    - `TwitchHermesSupport` patches `index.android.bundle` at process startup using offsets in `TwitchHermesEdits.kt` (regenerated via `tools/generate_twitch_hermes_edits.py`).
    - Incoming IRC frames (`PRIVMSG`, `CLEARMSG`, `CLEARCHAT`, `ROOMSTATE`) are hooked via the `twitchWebSocketTextMessage` DexKit fingerprint.
    - Keep the third-party picker coordinated with the native chat tray. Exact typed matches render inline without appending a space. The chat animation limit applies only to message rows.
@@ -134,7 +144,7 @@ In 2.1.125, restricting method lookup to the class named in the DEX reference br
 
 - Review `app/build/reports/fingerprints/baselines.txt` and `scanFingerprintBaselines.json` in the same directory. The default scan covers supported APKs available locally. Request specific apps to detect missing inputs. Use `twitter` for X and `music` for YouTube Music.
 - Check changed descriptors, match counts, missing checks, skip reasons and same-version APK hashes before recording an intentional change. For example, `./gradlew :app:updateFingerprintBaselines -Pnexalloy.fingerprintApps=twitter` rewrites every local X version. Review modified and new JSON files under `testing/fingerprint-baselines/` before committing.
-- Test the comparator without APKs using `python3 tools/test_fingerprint_baselines.py`. When changing persisted query identities, bump `FINGERPRINT_CACHE_SCHEMA` in `morphe/FingerprintCacheKey.kt`. Keep shared resolver inputs in the code stamp calculation in `app/build.gradle.kts`.
+- Test all Python tools without APKs using `python3 -m unittest discover -s tools -p 'test_*.py' -v`. When changing persisted query identities, bump `FINGERPRINT_CACHE_SCHEMA` in `morphe/FingerprintCacheKey.kt`. Keep shared resolver inputs in the code stamp calculation in `app/build.gradle.kts`.
 
 ## On-Device Debugging (ADB + Root/LSPosed)
 
