@@ -23,6 +23,7 @@ import app.morphe.extension.reddit.patches.FeedAutoScrollPatch.ScrollSpeed;
 import app.morphe.extension.reddit.patches.GlassNavigationBarPatch.FrostedGlassAvailability;
 import app.morphe.extension.reddit.patches.GlassNavigationBarPatch.GlassColor;
 import app.morphe.extension.reddit.patches.GlassNavigationBarPatch.GlassStyle;
+import app.morphe.extension.reddit.patches.HideViewedPostsPatch.ViewedPosts;
 import app.morphe.extension.reddit.patches.PermanentNsfwPatch;
 import app.morphe.extension.reddit.patches.PostSidePanelPatch.FeedDim;
 import app.morphe.extension.reddit.patches.PostSidePanelPatch.PanelWidth;
@@ -119,6 +120,7 @@ public class Settings extends BaseSettings {
      * Regular expressions of community names, one per line.
      */
     public static final StringSetting COMMUNITY_FILTERS = new StringSetting("morphe_community_filters", "");
+    public static final EnumSetting<ViewedPosts> HIDE_VIEWED_POSTS = new EnumSetting<>("morphe_hide_viewed_posts", ViewedPosts.OFF);
 
     // Layout
     public static final BooleanSetting ALWAYS_SHOW_HIDE = new BooleanSetting("morphe_always_show_hide", FALSE);

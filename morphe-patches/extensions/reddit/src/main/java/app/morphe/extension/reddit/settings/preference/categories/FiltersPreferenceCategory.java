@@ -14,11 +14,13 @@ import android.preference.PreferenceScreen;
 
 import app.morphe.extension.reddit.patches.ContentTypeFilterPatch;
 import app.morphe.extension.reddit.patches.FlairFiltersPatch;
+import app.morphe.extension.reddit.patches.HideViewedPostsPatch;
 import app.morphe.extension.reddit.patches.KeywordFiltersPatch;
 import app.morphe.extension.reddit.settings.Settings;
 import app.morphe.extension.reddit.settings.preference.BooleanSettingPreference;
 import app.morphe.extension.reddit.settings.preference.FlairFiltersPreference;
 import app.morphe.extension.reddit.settings.preference.CommunityFiltersPreference;
+import app.morphe.extension.reddit.settings.preference.HideViewedPostsPreference;
 import app.morphe.extension.reddit.settings.preference.KeywordFiltersPreference;
 import app.morphe.extension.reddit.settings.preference.SeenFlairsPreference;
 import app.morphe.extension.shared.Utils;
@@ -35,6 +37,7 @@ public class FiltersPreferenceCategory extends ConditionalPreferenceCategory {
     public boolean getSettingsStatus() {
         return ContentTypeFilterPatch.isPatchIncluded() ||
                 FlairFiltersPatch.isPatchIncluded() ||
+                HideViewedPostsPatch.isPatchIncluded() ||
                 KeywordFiltersPatch.isPatchIncluded();
     }
 
@@ -57,6 +60,9 @@ public class FiltersPreferenceCategory extends ConditionalPreferenceCategory {
         if (KeywordFiltersPatch.isPatchIncluded()) {
             addPreference(new KeywordFiltersPreference(context));
             addPreference(new CommunityFiltersPreference(context));
+        }
+        if (HideViewedPostsPatch.isPatchIncluded()) {
+            addPreference(new HideViewedPostsPreference(context));
         }
 
         Utils.setPreferenceTitlesToMultiLine(this);

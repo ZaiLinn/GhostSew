@@ -64,6 +64,7 @@ import io.github.nexalloy.morphe.reddit.layout.suspensionbanner.HideSuspensionBa
 import io.github.nexalloy.morphe.reddit.layout.theme.RedditTheme
 import io.github.nexalloy.morphe.reddit.layout.upsell.RedditHidePremiumUpsells
 import io.github.nexalloy.morphe.reddit.layout.videoquality.RedditDefaultVideoQuality
+import io.github.nexalloy.morphe.reddit.layout.viewedposts.hideViewedPosts
 import io.github.nexalloy.morphe.reddit.layout.volumekeys.RedditVolumeKeyNavigation
 import io.github.nexalloy.morphe.reddit.misc.debugging.EnableRedditDebugging
 import io.github.nexalloy.morphe.reddit.misc.downloadlocation.RedditDownloadLocation
@@ -102,6 +103,7 @@ private val redditVersionPatches = arrayOf(
     disableBottomBarAutoHide,
     keywordFilters,
     flairFilters,
+    hideViewedPosts,
     feedAutoScroll,
     feedMediaMaxHeight,
     fullWidthFeedMedia,

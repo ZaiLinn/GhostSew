@@ -127,6 +127,11 @@ To use an older version, you must &lt;b>uninstall&lt;/b> Reddit and then install
     <string name="morphe_community_filters_hint">Regular expression</string>
     <string name="morphe_community_filters_invalid">Invalid regular expression: %s</string>
     <string name="morphe_community_filters_saved">Refresh the feed to apply the changes</string>
+    <string name="morphe_hide_viewed_posts_title">Hide viewed posts</string>
+    <string name="morphe_hide_viewed_posts_summary">Posts you viewed while this is on are left out the next time the Home, Following or Popular feed loads. Pages with no new post keep one post, so the feed keeps loading. The list of viewed posts stays on your device, and choosing Off clears it</string>
+    <string name="morphe_hide_viewed_posts_entry_off">Off</string>
+    <string name="morphe_hide_viewed_posts_entry_opened">Posts I opened</string>
+    <string name="morphe_hide_viewed_posts_entry_opened_or_seen">Posts I opened or saw in a feed</string>
 
     <string name="morphe_screen_layout_title">Layout</string>
     <string name="morphe_copy_text_title">Copy text</string>

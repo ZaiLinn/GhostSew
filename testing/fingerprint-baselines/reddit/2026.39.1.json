@@ -1336,6 +1336,15 @@
     "io.github.nexalloy.morphe.reddit.layout.videoquality.TrackSelectionIsExcludedMethod": [
       "Lts5;->a(IJ)Z"
     ],
+    "io.github.nexalloy.morphe.reddit.layout.viewedposts.MarkLinkAsReadFingerprint": [
+      "Lcom/reddit/link/impl/data/repository/d;->O(Ljava/lang/String;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.viewedposts.MarkLinksAsSeenFingerprint": [
+      "Lcom/reddit/link/impl/data/repository/d;->Q(Ljava/util/List;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.reddit.layout.viewedposts.SwitchSessionFingerprint": [
+      "Lcom/reddit/session/g;->j(Lcom/reddit/session/Session;ZZZLcom/reddit/session/manager/storage/ExplicitLogoutStateChange;)V"
+    ],
     "io.github.nexalloy.morphe.reddit.layout.volumekeys.AppCompatActivityDispatchKeyEventFingerprint": [
       "Ls13;->dispatchKeyEvent(Landroid/view/KeyEvent;)Z"
     ],
