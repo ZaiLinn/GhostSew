@@ -8,7 +8,11 @@ import kotlin.test.assertEquals
 
 class Pinterest14450MediaBindingsTest {
     @Test fun `14_45_0 download menu and media getter bindings exist in the supplied APK`() {
-        val apk = File(System.getenv("PINTEREST_TEST_APK") ?: "/tmp/pinterest_14450/base.apk")
+        val apk = listOfNotNull(
+            System.getenv("PINTEREST_TEST_APK")?.let(::File),
+            File("binaries/com.pinterest_14.45.0.apk"),
+            File("/tmp/pinterest_14450/base.apk"),
+        ).firstOrNull { it.isFile } ?: File("binaries/com.pinterest_14.45.0.apk")
         assumeTrue(apk.isFile, "Supply Pinterest 14.45.0 with PINTEREST_TEST_APK")
         System.loadLibrary("dexkit")
         DexKitBridge.create(apk.absolutePath).use { bridge ->

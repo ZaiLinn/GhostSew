@@ -9,6 +9,7 @@ import io.github.nexalloy.morphe.reddit.RedditPatches
 import io.github.nexalloy.revanced.scpreader.SCPReaderPatches
 import io.github.nexalloy.revanced.tumblr.TumblrPatches
 import io.github.nexalloy.revanced.twitch.TwitchPatches
+import io.github.nexalloy.revanced.pinterest.PinterestPatches
 import io.github.nexalloy.revanced.twitter.XPatches
 import io.github.nexalloy.morphe.youtube.YouTubePatches
 import io.github.nexalloy.revanced.googlephotos.GooglePhotosPatches
@@ -34,6 +35,7 @@ val appPatchConfigurations = listOf(
     AppPatchInfo("Threads", "com.instagram.barcelona") { ThreadsPatches },
     AppPatchInfo("Tumblr", "com.tumblr") { TumblrPatches },
     AppPatchInfo("Twitch", "tv.twitch.android.app") { TwitchPatches },
+    AppPatchInfo("Pinterest", "com.pinterest") { PinterestPatches },
     AppPatchInfo("X", "com.twitter.android") { XPatches },
     AppPatchInfo("Facebook", "com.facebook.katana") { FacebookPatches },
     AppPatchInfo("LinkedIn", "com.linkedin.android") { LinkedInPatches },

@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
  * reflection audit coverage, and the 2-version sliding compatibility window aligned.
  */
 class AppRegistryConsistencyTest {
-    private val unregisteredSourceOnly = setOf("com.pinterest")
+    private val unregisteredSourceOnly = emptySet<String>()
     private val maxSlidingWindowVersions = 2
 
     private val registeredPackages: Set<String>

@@ -12,6 +12,7 @@
 //    and the Pinterest Cronet client loop is eh2.c0.intercept(chain).
 package io.github.nexalloy.revanced.pinterest
 
+import io.github.nexalloy.AllowAbstract
 import io.github.nexalloy.morphe.Opcode
 import io.github.nexalloy.morphe.findFieldDirect
 import io.github.nexalloy.morphe.findFieldListDirect
@@ -245,6 +246,7 @@ internal val pinterestOrigImagesPageLookups = findMethodListDirect {
  * build constructor, and the chain's proceed. Verified in 14.45.0: b80.a.a,
  * eh2.c0.intercept, gk3.d0.l, gk3.o0.a, gk3.o0.<init>(ap.t), gk3.e0.b.
  */
+@get:AllowAbstract // proceed (gk3.e0.b) is an interface method invoked on the chain instance, not hooked.
 internal val pinterestOrigImagesRetryParts = findMethodListDirect {
     val stock = findMethod { matcher {
         usingStrings(PINTEREST_ORIG_IMAGES_PROXY_AUTH)

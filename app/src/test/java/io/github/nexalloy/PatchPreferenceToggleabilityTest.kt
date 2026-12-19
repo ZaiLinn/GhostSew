@@ -480,10 +480,9 @@ class PatchPreferenceToggleabilityTest {
         /**
          * Registries whose source is kept but which are deliberately absent from
          * appPatchConfigurations. They are not "top-level patches" by this file's
-         * definition, so their entries must not be counted as registered. Pinterest's
-         * patch sources stay in the tree for reference while the app is unscoped.
+         * definition, so their entries must not be counted as registered.
          */
-        val UNREGISTERED_REGISTRIES = setOf("PinterestPatches")
+        val UNREGISTERED_REGISTRIES = emptySet<String>()
 
         /**
          * Top-level patches that legitimately keep an `<...>` name while registering a

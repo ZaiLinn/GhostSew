@@ -40,6 +40,7 @@ If a patch is missing, check the installed app version. NexAlloy filters version
 | Quora | `com.quora.android` | 3.2.47 |
 | Easy Sudoku | `easy.sudoku.puzzle.solver.free` | 5.87.0 |
 | Twitch | `tv.twitch.android.app` | 32.2.0 |
+| Pinterest | `com.pinterest` | 14.45.0 |
 | Medium | `com.medium.reader` | 4.5.1784911247 |
 | Tumblr | `com.tumblr` | 47.3.0.110 |
 | X | `com.twitter.android` | 12.46.1-prod.01 and 12.48.0-prod.01 |
@@ -49,7 +50,6 @@ The table follows the [app registry](app/src/main/java/io/github/nexalloy/AppPat
 
 - Reddit uses its full patch set by default on `2026.30.0` and later. Older or unreadable versions default to core patches.
 - Facebook 588 and 591 have fingerprint and unit coverage. Legacy 1.27 rules remain in the source and have yet to be revalidated on older APKs.
-- Pinterest 14.45.0 has source and offline tests only. The current module excludes it from the app registry and LSPosed scope.
 
 ## Patches
 
