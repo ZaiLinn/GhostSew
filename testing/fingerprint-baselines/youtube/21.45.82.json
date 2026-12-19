@@ -540,9 +540,6 @@
     "io.github.nexalloy.morphe.youtube.interaction.copytext.ComponentHostDispatchTouchEventFingerprint": [
       "Lcom/facebook/litho/ComponentHost;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z"
     ],
-    "io.github.nexalloy.morphe.youtube.interaction.doubletap.DoubleTapInfoCtorFingerprint": [
-      "Lashe;-><init>(Landroid/view/MotionEvent;IZLj$/time/Duration;)V"
-    ],
     "io.github.nexalloy.morphe.youtube.interaction.downloads.CopyOfflineFormatListMethod": [
       "Laznl;->n(Ljava/util/Collection;)Laznl;"
     ],

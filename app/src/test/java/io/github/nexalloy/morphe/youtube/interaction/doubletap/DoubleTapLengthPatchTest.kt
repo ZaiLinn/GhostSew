@@ -1,5 +1,6 @@
 package io.github.nexalloy.morphe.youtube.interaction.doubletap
 
+import io.github.nexalloy.morphe.youtube.interaction.chapterskip.DoubleTapInfoCtorFingerprint
 import io.github.nexalloy.morphe.youtube.YouTubePatches
 import io.github.nexalloy.morphe.youtube.misc.settings.finalizeYouTubeSettings
 import org.junit.jupiter.api.Assumptions.assumeTrue

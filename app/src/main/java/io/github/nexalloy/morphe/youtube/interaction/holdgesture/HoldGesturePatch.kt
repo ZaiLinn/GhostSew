@@ -12,7 +12,6 @@ import io.github.nexalloy.morphe.shared.misc.settings.preference.PreferenceScree
 import io.github.nexalloy.morphe.shared.misc.settings.preference.SwitchPreference
 import io.github.nexalloy.morphe.shared.misc.settings.preference.TextPreference
 import io.github.nexalloy.morphe.youtube.layout.sponsorblock.controlsOverlayFingerprint
-import io.github.nexalloy.morphe.youtube.layout.sponsorblock.inset_overlay_view_layout
 import io.github.nexalloy.morphe.youtube.misc.settings.PreferenceScreen
 import io.github.nexalloy.morphe.youtube.video.speed.custom.TapAndHoldSpeedFingerprint
 import io.github.nexalloy.patch
@@ -111,7 +110,6 @@ val HoldGesturePatch = patch(
                 "Landroid/view/LayoutInflater;->inflate(ILandroid/view/ViewGroup;)Landroid/view/View;"
             ).toMember(),
         ) {
-            val insetOverlayViewLayout = inset_overlay_view_layout
             after { param ->
                 if (param.args[0] != controlsOverlayLayout) return@after
                 val overlayView = param.result as? ViewGroup ?: return@after

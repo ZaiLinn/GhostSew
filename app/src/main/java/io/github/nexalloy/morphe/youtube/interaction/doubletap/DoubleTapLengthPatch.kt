@@ -3,6 +3,7 @@ package io.github.nexalloy.morphe.youtube.interaction.doubletap
 import app.morphe.extension.youtube.settings.Settings
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.shared.misc.settings.preference.ListPreference
+import io.github.nexalloy.morphe.youtube.interaction.chapterskip.DoubleTapInfoCtorFingerprint
 import io.github.nexalloy.morphe.youtube.misc.settings.PreferenceScreen
 import io.github.nexalloy.patch
 
