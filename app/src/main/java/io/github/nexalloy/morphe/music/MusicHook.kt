@@ -50,6 +50,8 @@ import io.github.nexalloy.morphe.music.misc.spoof.spoofVideoStreamsPatch
 import io.github.nexalloy.morphe.music.interaction.automaticmix.NoAutomaticMix
 import io.github.nexalloy.morphe.music.video.loudness.SmartLoudnessControl
 import io.github.nexalloy.morphe.music.misc.musiclinks.OpenMusicLinks
+import io.github.nexalloy.morphe.music.interaction.scrobbling.scrobblingPatch
+import io.github.nexalloy.morphe.music.interaction.casting.castingPatch
 
 val YTMusicPatches = arrayOf(
     ExtensionResourceHook,
@@ -103,6 +105,9 @@ val YTMusicPatches = arrayOf(
     enableSwipeToDismissMiniplayerPatch,
     miniplayerPreviousNextButtonsPatch,
     lyricsPatch,
+    // wave5: ytm-scrobble-cast
+    scrobblingPatch,
+    castingPatch,
     // All patches must add their preferences before SettingsHook closes the screens.
     SettingsHook
 )

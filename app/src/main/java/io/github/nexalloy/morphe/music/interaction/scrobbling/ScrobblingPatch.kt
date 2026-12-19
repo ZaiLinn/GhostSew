@@ -1,0 +1,164 @@
+package io.github.nexalloy.morphe.music.interaction.scrobbling
+
+import app.morphe.extension.music.patches.scrobbling.ScrobblePatch
+import app.morphe.extension.music.settings.preference.LastFMTokenPreference
+import app.morphe.extension.music.settings.preference.ListenBrainzTokenPreference
+import app.morphe.extension.shared.settings.preference.SeekBarPreference
+import io.github.nexalloy.morphe.music.misc.mediasession.addSetMetadataHook
+import io.github.nexalloy.morphe.music.misc.mediasession.addSetPlaybackStateHook
+import io.github.nexalloy.morphe.music.misc.mediasession.mediaSessionHookPatch
+import io.github.nexalloy.morphe.music.misc.settings.PreferenceScreen
+import io.github.nexalloy.morphe.music.video.information.musicVideoInformationPatch
+import io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.LikeEndpointParserFingerprint
+import io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.endpointServiceNameField
+import io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.votePayloadPresenceField
+import io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.votePayloadTargetField
+import io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.votePayloadUnpackMethod
+import io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.voteTargetField
+import io.github.nexalloy.morphe.shared.layout.returnyoutubedislike.voteVideoIdField
+import io.github.nexalloy.morphe.shared.misc.settings.preference.NonInteractivePreference
+import io.github.nexalloy.morphe.shared.misc.settings.preference.PreferenceCategory
+import io.github.nexalloy.morphe.shared.misc.settings.preference.PreferenceScreenPreference
+import io.github.nexalloy.morphe.shared.misc.settings.preference.SwitchPreference
+import io.github.nexalloy.morphe.shared.misc.settings.preference.TextPreference
+import io.github.nexalloy.morphe.shared.misc.settings.preference.screenInfoPreferenceCategory
+import io.github.nexalloy.patch
+import io.github.nexalloy.scopedHook
+
+/**
+ * The scrobbling settings screen of the music settings. The key, icon and sorting match the
+ * upstream music settings patch, so the screen and its preferences keep their translations.
+ */
+private val scrobblingScreen = PreferenceScreen.Screen(
+    key = "morphe_scrobbling_screen",
+    summaryKey = null,
+    icon = "@drawable/morphe_settings_screen_13_scrobbling",
+    iconBold = "@drawable/morphe_settings_screen_13_scrobbling_bold",
+    layout = "@layout/morphe_preference_with_icon",
+    sorting = PreferenceScreenPreference.Sorting.UNSORTED,
+)
+
+/**
+ * Runtime port of the music scrobbling patch. Upstream rewrites the media session forwarding
+ * methods to call the scrobble manager; the runtime module hooks the framework `setMetadata` /
+ * `setPlaybackState` call sites through the shared media session hooks and forwards the like
+ * clicks through the same endpoint parser fields the Return YouTube Dislike patch resolves.
+ */
+val scrobblingPatch = patch(
+    name = "Scrobbling",
+    description = "Adds options to add played tracks to Last.fm and ListenBrainz.",
+) {
+    dependsOn(musicVideoInformationPatch, mediaSessionHookPatch)
+
+    scrobblingScreen.addPreferences(
+        PreferenceCategory(
+            key = "morphe_music_listenbrainz",
+            preferences = setOf(
+                SwitchPreference("morphe_music_listenbrainz_enabled"),
+                NonInteractivePreference(
+                    key = "morphe_music_listenbrainz_token",
+                    summaryKey = null,
+                    tag = ListenBrainzTokenPreference::class.java,
+                    selectable = true,
+                ),
+                SwitchPreference("morphe_music_listenbrainz_now_playing"),
+                NonInteractivePreference(
+                    key = "morphe_music_listenbrainz_min_song_duration",
+                    tag = SeekBarPreference::class.java,
+                    selectable = true,
+                ),
+                NonInteractivePreference(
+                    key = "morphe_music_listenbrainz_delay_percent",
+                    tag = SeekBarPreference::class.java,
+                    selectable = true,
+                ),
+                NonInteractivePreference(
+                    key = "morphe_music_listenbrainz_delay_seconds",
+                    tag = SeekBarPreference::class.java,
+                    selectable = true,
+                ),
+            ),
+        ),
+        PreferenceCategory(
+            key = "morphe_music_lastfm",
+            preferences = setOf(
+                SwitchPreference("morphe_music_lastfm_enabled"),
+                NonInteractivePreference(
+                    key = "morphe_music_lastfm_session_key",
+                    summaryKey = null,
+                    tag = LastFMTokenPreference::class.java,
+                    selectable = true,
+                ),
+                SwitchPreference("morphe_music_lastfm_love_on_like", summary = true),
+                SwitchPreference("morphe_music_lastfm_now_playing"),
+                NonInteractivePreference(
+                    key = "morphe_music_lastfm_min_song_duration",
+                    tag = SeekBarPreference::class.java,
+                    selectable = true,
+                ),
+                NonInteractivePreference(
+                    key = "morphe_music_lastfm_delay_percent",
+                    tag = SeekBarPreference::class.java,
+                    selectable = true,
+                ),
+                NonInteractivePreference(
+                    key = "morphe_music_lastfm_delay_seconds",
+                    tag = SeekBarPreference::class.java,
+                    selectable = true,
+                ),
+            ),
+        ),
+        PreferenceCategory(
+            key = "morphe_settings_music_scrobbling_metadata",
+            preferences = setOf(
+                SwitchPreference("morphe_music_scrobbling_metadata_cleanup"),
+                TextPreference("morphe_music_scrobbling_custom_regex"),
+                SwitchPreference("morphe_music_scrobbling_parse_title", summary = true),
+                SwitchPreference("morphe_music_scrobbling_guess_album", summary = true),
+            ),
+        ),
+        screenInfoPreferenceCategory(
+            key = "morphe_music_scrobbling_about",
+            preferences = setOf(
+                NonInteractivePreference(
+                    key = "morphe_music_scrobbling_about",
+                    summaryKey = "morphe_music_scrobbling_about_summary",
+                ),
+            ),
+        ),
+    )
+
+    addSetMetadataHook(ScrobblePatch::onSetMetadata)
+    addSetPlaybackStateHook(ScrobblePatch::onSetPlaybackState)
+
+    // region Capture like clicks through the shared like/dislike endpoint parser.
+
+    val endpointField = ::endpointServiceNameField.field
+    val videoIdField = ::voteVideoIdField.field
+    val targetField = ::voteTargetField.field
+    val presenceField = ::votePayloadPresenceField.field
+
+    LikeEndpointParserFingerprint.hookMethod(scopedHook(::votePayloadUnpackMethod.method) {
+        after {
+            val payload = it.result ?: return@after
+            if (targetField.declaringClass.isInstance(payload) &&
+                presenceField.getInt(payload) and 2 != 0
+            ) {
+                outerParam.setObjectExtra("scrobbleVoteTarget", targetField.get(payload))
+            }
+        }
+    })
+
+    LikeEndpointParserFingerprint.hookMethod {
+        after {
+            if (it.hasThrowable()) return@after
+            val target = it.getObjectExtra("scrobbleVoteTarget") ?: return@after
+            ScrobblePatch.onLikeClicked(
+                endpointField.get(it.thisObject) as String,
+                videoIdField.get(target) as String,
+            )
+        }
+    }
+
+    // endregion
+}
