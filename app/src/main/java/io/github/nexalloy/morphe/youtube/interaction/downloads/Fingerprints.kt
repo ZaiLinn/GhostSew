@@ -468,3 +468,14 @@ internal val downloadSelectedVideoFormatsMethod = findMethodDirect {
 internal val downloadFormatPairConstructor = findMethodDirect {
     DownloadTransferStreamsFingerprint.instructionMatches[3].instruction.methodRef!!
 }
+
+// Match the playlist save overload by its renderer, not the unrelated remove action.
+internal val saveOfflinePlaylistMethod = findMethodDirect {
+    val renderer = saveOfflineVideoMethod().paramTypes[1].descriptor
+    OfflinePlaylistEndpointFingerprint().instructions.mapNotNull { it.methodRef }.single {
+        it.returnType?.descriptor == "V" && it.paramTypes.size == 4 &&
+            it.paramTypes[0].descriptor == "Ljava/lang/String;" &&
+            it.paramTypes[1].descriptor == renderer &&
+            it.paramTypes.drop(2).all { type -> type.descriptor.startsWith("L") }
+    }
+}

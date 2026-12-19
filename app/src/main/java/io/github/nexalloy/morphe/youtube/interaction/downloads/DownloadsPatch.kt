@@ -180,12 +180,19 @@ val Downloads = patch(
 
     // Unlock the qualities of the video, and save the video instead of showing the Premium upsell.
     val offlineabilityDefault = ::offlineabilityDefaultInstance.field.get(null)!!
-    ::saveOfflineVideoMethod.hookMethod {
+    fun installQualityPicker(save: java.lang.reflect.Method) = save.hookMethod {
         before {
             InAppDownloadsPatch.unlockOfflineability(it.args[1])?.let { bytes ->
                 it.args[1] = parse(offlineabilityDefault, bytes)
             }
         }
+    }
+
+    installQualityPicker(::saveOfflineVideoMethod.method)
+    installOptionalCapability("playlist download quality picker") {
+        val save = ::saveOfflinePlaylistMethod.method
+        check(save.parameterTypes[1].isInstance(offlineabilityDefault))
+        installQualityPicker(save)
     }
 
     // Save the video instead of showing the Premium upsell of the offline upsell endpoint.

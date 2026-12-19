@@ -479,7 +479,7 @@ public final class VideoInformation extends BaseVideoInformation {
         if (!playerVideo.videoId.equals(newlyLoadedVideoId)) {
             Logger.printDebug(() -> "New video ID: " + newlyLoadedVideoId);
             playerVideo.videoId = newlyLoadedVideoId;
-            LocalQueuePatch.onVideoChanged();
+            LocalQueuePatch.onVideoChanged(newlyLoadedVideoId);
             onVideoIdChange.invoke(newlyLoadedVideoId);
         }
     }

@@ -636,6 +636,9 @@
     "io.github.nexalloy.morphe.youtube.interaction.downloads.ResolveCommandFingerprint": [
       "Lalar;->h(Lbegh;Ljava/util/Map;)V"
     ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.SaveOfflinePlaylistMethod": [
+      "Lnvz;->f(Ljava/lang/String;Lbkof;Lanos;Lbkiz;)V"
+    ],
     "io.github.nexalloy.morphe.youtube.interaction.downloads.SaveOfflineVideoCallFingerprint": [
       "Ljdl;->e(Ljava/util/Map;Lbkmr;Ljava/lang/String;Lbkmq;)V"
     ],
@@ -3846,6 +3849,18 @@
     ],
     "io.github.nexalloy.morphe.youtube.video.speed.custom.ClampFloatFingerprint": [
       "Lagcm;->n(FFF)F"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.speed.custom.PlaybackSpeedItemLabel": [
+      "Loec;->k:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.speed.custom.PlaybackSpeedItemSpeedFingerprint": [
+      "Lasci;->d([Lbowt;F)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.speed.custom.PlaybackSpeedLabelFingerprint": [
+      "Loec;->c([Lbowt;I)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.video.speed.custom.RefreshPlaybackSpeedItem": [
+      "Loec;->j()V"
     ],
     "io.github.nexalloy.morphe.youtube.video.speed.custom.ServerSideMaxSpeedFeatureFlagFingerprint": [
       "Laptd;->bg()Z"

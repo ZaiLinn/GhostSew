@@ -3,6 +3,7 @@ package io.github.nexalloy.morphe.youtube.video.speed.custom
 import io.github.nexalloy.RequireAppVersion
 import io.github.nexalloy.morphe.AccessFlags
 import io.github.nexalloy.morphe.Fingerprint
+import io.github.nexalloy.morphe.InstructionLocation.MatchAfterImmediately
 import io.github.nexalloy.morphe.Opcode
 import io.github.nexalloy.morphe.OpcodesFilter
 import io.github.nexalloy.morphe.fieldAccess
@@ -15,6 +16,7 @@ import io.github.nexalloy.morphe.opcode
 import io.github.nexalloy.morphe.parameters
 import io.github.nexalloy.morphe.returns
 import io.github.nexalloy.morphe.string
+import io.github.nexalloy.morphe.youtube.shared.InitializePlaybackSpeedValuesFingerprint
 import io.github.nexalloy.morphe.youtube.shared.SpeedLimiterFingerprint
 
 internal object SpeedArrayGeneratorFingerprint : Fingerprint(
@@ -124,3 +126,34 @@ internal object AudioOffloadEnabledFingerprint : Fingerprint(
         Opcode.IGET_BOOLEAN
     )
 )
+
+internal object PlaybackSpeedItemSpeedFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("[L", "F"),
+    filters = listOf(
+        methodCall(definingClass = "Ljava/lang/Float;", name = "compare"),
+        methodCall(reference = { InitializePlaybackSpeedValuesFingerprint() })
+    )
+)
+
+// The menu refresh immediately consumes the nullable label written by the speed lookup.
+internal object PlaybackSpeedLabelFingerprint : Fingerprint(
+    classFingerprint = InitializePlaybackSpeedValuesFingerprint,
+    returnType = "V",
+    parameters = listOf("[L", "I"),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IPUT_OBJECT, definingClass = "this", type = "Ljava/lang/String;"),
+        methodCall(opcode = Opcode.INVOKE_DIRECT, definingClass = "this", parameters = emptyList(),
+            returnType = "V", location = MatchAfterImmediately()),
+        string("menu_item_playback_speed")
+    )
+)
+
+internal val playbackSpeedItemLabel = findFieldDirect {
+    PlaybackSpeedLabelFingerprint.instructionMatches.first().instruction.fieldRef!!
+}
+
+internal val refreshPlaybackSpeedItem = findMethodDirect {
+    PlaybackSpeedLabelFingerprint.instructionMatches[1].instruction.methodRef!!
+}

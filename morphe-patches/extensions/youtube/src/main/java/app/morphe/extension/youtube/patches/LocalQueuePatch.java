@@ -10,6 +10,8 @@ package app.morphe.extension.youtube.patches;
 import static app.morphe.extension.shared.StringRef.str;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.view.View;
 
 import androidx.annotation.GuardedBy;
@@ -77,6 +79,10 @@ public final class LocalQueuePatch {
     @GuardedBy("LOCK")
     private static final Set<String> metadataLoading = new HashSet<>();
     private static volatile long lastAdvanceTime;
+    // Only the initial launch waits for confirmation. A failed launch leaves the item available.
+    @GuardedBy("LOCK")
+    @Nullable
+    private static Item pendingFirst;
 
     @Nullable
     private static volatile Runnable changeListener;
@@ -138,20 +144,16 @@ public final class LocalQueuePatch {
                 return;
             }
 
-            final boolean playNow = PlayerType.getCurrent().isNoneOrHidden() && size() == 0;
-            if (playNow) {
-                if (!startPlayback(videoId)) {
-                    Utils.showSnackbarShort(str("morphe_local_queue_play_failed"));
-                }
-                return;
-            }
-
+            final boolean idle = PlayerType.getCurrent().isNoneOrHidden();
+            final boolean playNow;
+            final Item item;
             synchronized (LOCK) {
                 load();
+                playNow = idle && items.isEmpty();
                 final int existing = indexOf(videoId);
-                final Item item;
                 if (existing >= 0) {
                     item = items.remove(existing);
+                    if (pendingFirst == item) pendingFirst = null;
                 } else {
                     if (items.size() >= MAX_ITEMS) {
                         Utils.showSnackbarShort(str("morphe_local_queue_full"));
@@ -161,11 +163,22 @@ public final class LocalQueuePatch {
                 }
                 items.add(playNext ? 0 : items.size(), item);
                 save();
-                fetchMetadataIfNeeded(item);
+                if (playNow) pendingFirst = item;
             }
-
-            Utils.showSnackbarShort(str("morphe_local_queue_added"));
             notifyChanged();
+            if (playNow) {
+                if (startPlayback(videoId)) {
+                    lastAdvanceTime = System.currentTimeMillis();
+                    return;
+                }
+                synchronized (LOCK) {
+                    if (pendingFirst == item) pendingFirst = null;
+                }
+                Utils.showSnackbarShort(str("morphe_local_queue_play_failed"));
+            } else {
+                Utils.showSnackbarShort(str("morphe_local_queue_added"));
+            }
+            fetchMetadataIfNeeded(item);
         } catch (Exception ex) {
             Logger.printException(() -> "add failure", ex);
         }
@@ -175,6 +188,7 @@ public final class LocalQueuePatch {
         synchronized (LOCK) {
             load();
             if (!items.removeIf(item -> item.videoId.equals(videoId))) return;
+            if (pendingFirst != null && pendingFirst.videoId.equals(videoId)) pendingFirst = null;
             save();
         }
         notifyChanged();
@@ -200,6 +214,7 @@ public final class LocalQueuePatch {
             load();
             if (items.isEmpty()) return;
             items.clear();
+            pendingFirst = null;
             save();
         }
         notifyChanged();
@@ -296,6 +311,7 @@ public final class LocalQueuePatch {
             }
 
             next = items.remove(0);
+            if (pendingFirst == next) pendingFirst = null;
             save();
         }
 
@@ -344,6 +360,17 @@ public final class LocalQueuePatch {
 
     private static boolean startPlayback(String videoId) {
         try {
+            // History can open before YouTube has constructed its player. Use the
+            // signed host's watch link only from a visible activity in that case.
+            if (!LoadVideoPatch.isPlayerInterfaceAvailable()) {
+                Activity activity = Utils.getActivity();
+                if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                        || activity.getWindow().getDecorView().getWindowVisibility() != View.VISIBLE) return false;
+                Uri watch = Uri.parse("https://www.youtube.com/watch").buildUpon()
+                        .appendQueryParameter("v", videoId).build();
+                activity.startActivity(new Intent(Intent.ACTION_VIEW, watch).setPackage(activity.getPackageName()));
+                return true;
+            }
             if (!canStartPlayback()) {
                 if (!canDeliverInProcess()) {
                     Logger.printDebug(() -> "Cannot start queued video, no active player interface");
@@ -372,7 +399,17 @@ public final class LocalQueuePatch {
         return -1;
     }
 
-    public static void onVideoChanged() {
+    static boolean consumeFirst(List<Item> queue, @Nullable Item pending, String videoId) {
+        return pending != null && pending.videoId.equals(videoId) && queue.remove(pending);
+    }
+
+    public static void onVideoChanged(String videoId) {
+        synchronized (LOCK) {
+            if (consumeFirst(items, pendingFirst, videoId)) {
+                pendingFirst = null;
+                save();
+            }
+        }
         notifyChanged();
     }
 

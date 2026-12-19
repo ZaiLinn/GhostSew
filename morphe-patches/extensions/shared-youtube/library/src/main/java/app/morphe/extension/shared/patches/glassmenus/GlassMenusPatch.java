@@ -641,7 +641,7 @@ public final class GlassMenusPatch {
                 if (blur != null) {
                     setBackgroundLayers();
                     if (BlurRegion.isSamsungWindowBlurSupported()) {
-                        onBlurEnabledChanged(true);
+                        onSystemBlurEnabledChanged(BlurRegion.isSamsungBlurEnabled(view));
                     } else if (manager != null) {
                         // The listener gets the current state only after the first frame of the menu is drawn.
                         onSystemBlurEnabledChanged(manager.isCrossWindowBlurEnabled());

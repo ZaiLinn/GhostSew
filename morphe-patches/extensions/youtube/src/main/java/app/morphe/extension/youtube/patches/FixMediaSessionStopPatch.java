@@ -224,30 +224,39 @@ public final class FixMediaSessionStopPatch {
                 }
             }
 
-            for (BackgroundPlayback playback : playbacks) {
-                if (playback.patch_isPlaying() && playback.patch_isIdle()
-                        && !preparedWhilePaused.contains(playback)) {
-                    // The app decides if the video can play in the background.
-                    // Binds the service and shows the media notification, as when the video starts playing.
-                    playback.patch_prepare();
-
-                    // Moves the service to the foreground, as when the app goes to the background.
-                    movingToForegroundWhilePaused = true;
-                    try {
-                        playback.patch_moveToForeground();
-                    } finally {
-                        movingToForegroundWhilePaused = false;
-                    }
-                    preparedWhilePaused.add(playback);
-                }
-            }
-
-            if (!preparedWhilePaused.isEmpty()) {
+            if (prepareTransitions(playbacks, preparedWhilePaused)) {
                 Logger.printDebug(() -> "Background playback prepared while the main activity pauses");
             }
         } catch (Exception ex) {
             Logger.printException(() -> "onMainActivityPaused failure", ex);
         }
+    }
+
+    static boolean prepareTransitions(List<BackgroundPlayback> playbacks, List<BackgroundPlayback> pending) {
+        // A transition is prepared again at every pause, also if it was prepared at an earlier pause
+        // and the app has not gone to the background since (another activity of the app was opened,
+        // or the main activity resumed without stopping): the app can have stopped the service since then.
+        boolean prepared = false;
+        for (BackgroundPlayback playback : playbacks) {
+            if (playback.patch_isPlaying() && playback.patch_isIdle()) {
+                // The app decides if the video can play in the background.
+                // Binds the service and shows the media notification, as when the video starts playing.
+                playback.patch_prepare();
+
+                // Moves the service to the foreground, as when the app goes to the background.
+                movingToForegroundWhilePaused = true;
+                try {
+                    playback.patch_moveToForeground();
+                } finally {
+                    movingToForegroundWhilePaused = false;
+                }
+                if (!pending.contains(playback)) {
+                    pending.add(playback);
+                }
+                prepared = true;
+            }
+        }
+        return prepared;
     }
 
     @SuppressWarnings("deprecation")

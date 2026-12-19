@@ -19,6 +19,10 @@ import io.github.nexalloy.morphe.youtube.video.speed.settingsMenuVideoSpeedGroup
 import io.github.nexalloy.patch
 import io.github.nexalloy.scopedHook
 import java.lang.reflect.Array as ReflectArray
+import java.text.DecimalFormat
+
+internal fun missingSpeedLabel(speed: Float): String? =
+    if (speed.isFinite() && speed > 0f) DecimalFormat("0.0#").format(speed) else null
 
 val CustomPlaybackSpeed = patch(
     description = "Adds custom playback speed options.",
@@ -39,6 +43,20 @@ val CustomPlaybackSpeed = patch(
             ),
         )
     )
+
+    installOptionalCapability("custom speed menu label") {
+        val label = ::playbackSpeedItemLabel.field
+        val refresh = ::refreshPlaybackSpeedItem.method
+        check(label.declaringClass == refresh.declaringClass && label.type == String::class.java)
+        PlaybackSpeedItemSpeedFingerprint.hookMethod(scopedHook(refresh) {
+            before {
+                if (label.get(it.thisObject) == null) {
+                    val speed = outerParam.args[1] as Float
+                    missingSpeedLabel(speed)?.let { text -> label.set(it.thisObject, text) }
+                }
+            }
+        })
+    }
 
     // Override the min/max speeds that can be used.
     setOf(

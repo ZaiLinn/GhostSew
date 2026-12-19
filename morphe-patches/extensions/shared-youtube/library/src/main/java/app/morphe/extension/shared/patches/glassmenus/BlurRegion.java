@@ -35,7 +35,7 @@ import app.morphe.extension.shared.Logger;
  * it is not available, the menu has no blur and is nearly opaque instead.
  * <p>
  * Samsung devices report the cross-window blur of Android as off, but blur behind this drawable with the window blur
- * of One UI, which is what {@code View.semSetBlurInfo} of Samsung uses.
+ * of One UI, which is what {@code View.semSetBlurInfo} of Samsung uses outside power saving mode.
  */
 @RequiresApi(Build.VERSION_CODES.S)
 final class BlurRegion {
@@ -100,6 +100,12 @@ final class BlurRegion {
     static boolean isSamsungWindowBlurSupported() {
         initialize();
         return samsungWindowBlurSupported;
+    }
+
+    // One UI does not report its own power-saving blur policy to WindowManager.
+    static boolean isSamsungBlurEnabled(View view) {
+        PowerManager power = view.getContext().getSystemService(PowerManager.class);
+        return power == null || !power.isPowerSaveMode();
     }
 
     /**
