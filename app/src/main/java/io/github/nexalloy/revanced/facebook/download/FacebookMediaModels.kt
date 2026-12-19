@@ -7,7 +7,7 @@ import java.net.URI
 import java.util.IdentityHashMap
 
 private const val VIDEO_DATA_SOURCE = "com.facebook.video.engine.api.VideoDataSource"
-private const val VIDEO_PLAYER_PARAMS = "com.facebook.video.engine.api.VideoPlayerParams"
+internal const val VIDEO_PLAYER_PARAMS = "com.facebook.video.engine.api.VideoPlayerParams"
 private const val MAX_NODES = 256
 
 /*
@@ -20,6 +20,7 @@ private const val MAX_NODES = 256
 internal class FacebookMediaModels(private val tree: Class<*>) {
     private val getString = tree.getMethod("getString", Int::class.javaPrimitiveType)
     private val getTree = tree.getMethod("getTree", Int::class.javaPrimitiveType)
+    private val getTreeList = tree.getMethod("getTreeList", Int::class.javaPrimitiveType)
     private val isValid = tree.getMethod("isValidGraphServicesJNIModel")
 
     private val playableUrl = "playable_url".hashCode()
@@ -40,6 +41,9 @@ internal class FacebookMediaModels(private val tree: Class<*>) {
 
     private fun child(model: Any, field: Int): Any? =
         runCatching { getTree.invoke(model, field) }.getOrNull()
+
+    private fun children(model: Any, field: Int): Iterable<*> =
+        runCatching { getTreeList.invoke(model, field) as? Iterable<*> }.getOrNull() ?: emptyList<Any>()
 
     private fun url(model: Any, field: Int): URI? = string(model, field)?.let(::facebookPhotoUri)
 
@@ -62,14 +66,12 @@ internal class FacebookMediaModels(private val tree: Class<*>) {
         val current = node ?: return
         found.addAll(videoUrls(current))
         child(current, attachedStory)?.let { walkFeed(it, depth + 1, found) }
-        val list = child(current, attachments) as? Iterable<*> ?: return
-        for (attachment in list) {
+        for (attachment in children(current, attachments)) {
             val tree = attachment ?: continue
             if (!isTree(tree)) continue
             child(tree, media)?.let { found.addAll(videoUrls(it)) }
             if (depth < 2) {
-                val children = child(tree, subattachments) as? Iterable<*> ?: continue
-                for (sub in children) {
+                for (sub in children(tree, subattachments)) {
                     child(sub ?: continue, media)?.let { found.addAll(videoUrls(it)) }
                 }
             }
@@ -100,28 +102,9 @@ internal class FacebookMediaModels(private val tree: Class<*>) {
         return url(image, uriField)
     }
 
-    /** A player state carries exactly one VideoPlayerParams field (or is one). */
-    fun looksLikePlayer(candidate: Any?): Boolean {
-        candidate ?: return false
-        if (candidate.javaClass.name == VIDEO_PLAYER_PARAMS) return true
-        return fieldsOf(candidate).count { it.type.name == VIDEO_PLAYER_PARAMS } == 1
-    }
-
-    /** The single-file address held by a reel's player params. */
-    fun playerVideoUrl(player: Any?): URI? {
-        val source = playerSource(player) ?: return null
+    fun playerVideoUrl(params: Any?): URI? {
+        val source = params?.let { firstFieldValue(it, VIDEO_DATA_SOURCE) } ?: return null
         return sourceUris(source).firstOrNull()
-    }
-
-    private fun playerSource(player: Any?): Any? {
-        var current = player
-        repeat(3) {
-            current ?: return null
-            val source = firstFieldValue(current, VIDEO_DATA_SOURCE, 0)
-            if (source != null) return source
-            current = firstFieldValue(current, VIDEO_PLAYER_PARAMS, 0)
-        }
-        return null
     }
 
     private fun sourceUris(source: Any): List<URI> =
@@ -176,17 +159,9 @@ internal class FacebookMediaModels(private val tree: Class<*>) {
         return found.toList()
     }
 
-    private fun firstFieldValue(host: Any, typeName: String, depth: Int): Any? {
-        var current: Any? = host
-        repeat(depth + 1) {
-            current ?: return null
-            val matches = fieldsOf(current).filter { it.type.name == typeName }.toList()
-            if (matches.size != 1) return null
-            current = runCatching {
-                matches[0].apply { isAccessible = true }.get(current)
-            }.getOrNull() ?: return null
-        }
-        return current
+    private fun firstFieldValue(host: Any, typeName: String): Any? {
+        val field = fieldsOf(host).singleOrNull { it.type.name == typeName } ?: return null
+        return runCatching { field.apply { isAccessible = true }.get(host) }.getOrNull()
     }
 
     private fun fieldsOf(host: Any): Sequence<Field> =

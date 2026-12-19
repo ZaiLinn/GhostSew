@@ -61,7 +61,16 @@ class FacebookCompatibilityTest {
             method("com.facebook.stories.model.StoryCard", "getMedia()")
             assertTrue(type(STORY_MENU_CLASS).fields.any { it.typeName == "com.facebook.stories.model.StoryCard" })
             assertEquals(IMMUTABLE_BUILDER, storyMenuRowBuilders(bridge).single().paramTypeNames[3])
-            assertEquals("java.util.List", reelMoreSheetRows(bridge).single().paramTypeNames.last())
+            val argsReel = reelMoreSheetRows(bridge).single().paramTypeNames
+            assertEquals("java.util.List", argsReel.last())
+            val getter = if (version == FACEBOOK_591) "A0F" else "A0E"
+            val player = type(argsReel[6]).methods.single { it.name == getter && it.paramCount == 0 }
+            assertEquals(1, type(player.returnTypeName).methods.count {
+                it.paramCount == 0 && it.returnTypeName == VIDEO_PLAYER_PARAMS
+            })
+            assertEquals(1, type(VIDEO_PLAYER_PARAMS).fields.count {
+                it.typeName == "com.facebook.video.engine.api.VideoDataSource"
+            })
         }
     }
 }

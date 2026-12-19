@@ -66,19 +66,29 @@ internal val FacebookDownloadReels = patch(
     val models = FacebookMediaModels(classLoader.loadClass(TREE))
     val downloads = FacebookMediaDownloads(appContext)
     var count = 0
-    for (method in ::reelMoreSheetRows.dexMethodList) {
+    for (dex in ::reelMoreSheetRows.dexMethodList) {
+        val method = dex.toMethod()
+        // Argument 6 holds a weak reference to the active player. Capture its params
+        // while building the menu so a later click cannot select a different reel.
+        val manager = method.parameterTypes[6]
+        val active = manager.getMethod(if (installedVersionName == FACEBOOK_591) "A0F" else "A0E")
+        val params = active.returnType.declaredMethods.single {
+            it.parameterCount == 0 && it.returnType.name == VIDEO_PLAYER_PARAMS
+        }
         method.hookMethod {
             after { param ->
                 if (param.hasThrowable()) return@after
                 runCatching {
-                    val player = param.args.firstOrNull(models::looksLikePlayer)
+                    val owner = param.args[6] ?: return@runCatching
+                    val player = active.invoke(owner) ?: return@runCatching
+                    val current = params.invoke(player) ?: return@runCatching
                     val list = param.args.lastOrNull { it is List<*> }
                     addSheetRow(
                         list,
                         appContext.facebookPhotoText("下载视频", "Download video"),
                         REEL_ROW_ID,
                     ) {
-                        val source = models.playerVideoUrl(player)
+                        val source = models.playerVideoUrl(current)
                         if (source == null || !downloads.enqueue(listOf(source))) {
                             Utils.showToastShort(
                                 appContext.facebookPhotoText("找不到视频地址", "Couldn't find the video address"),
