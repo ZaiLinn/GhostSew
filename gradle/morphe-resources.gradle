@@ -222,6 +222,7 @@ abstract class CopyResourcesTask extends DefaultTask {
             "reloadbutton/drawable"        : null,
             "speedbutton/drawable"         : null,
             "navigationbar/drawable"       : null,
+            "miniplayer/drawable"          : null,
             "speed/drawable"               : null,
         ]
 

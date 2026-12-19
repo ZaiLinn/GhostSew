@@ -43,6 +43,7 @@ import io.github.nexalloy.morphe.youtube.layout.flyout.addToQueuePatch
 import io.github.nexalloy.morphe.youtube.layout.hide.general.HideLayoutComponents
 import io.github.nexalloy.morphe.youtube.layout.hide.general.hideShowMoreButtonPatch
 import io.github.nexalloy.morphe.youtube.layout.hide.shorts.HideShortsComponents
+import io.github.nexalloy.morphe.youtube.layout.miniplayer.miniplayerPatch
 import io.github.nexalloy.morphe.youtube.layout.originaltitles.restoreOriginalTitlesPatch
 import io.github.nexalloy.morphe.youtube.layout.playbackinfeeds.playbackInFeedsPatch
 import io.github.nexalloy.morphe.youtube.layout.returnyoutubedislike.returnYouTubeDislikePatch
@@ -338,6 +339,7 @@ val YouTubePatches = arrayOf(
     feedViewCountPatch,
     commentSearchPatch,
     playlistSearchPatch,
+    miniplayerPatch,
     SettingsHook,
     FeatureOverride,
     finalizeYouTubeSettings,
