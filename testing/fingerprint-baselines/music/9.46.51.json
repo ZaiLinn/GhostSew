@@ -77,6 +77,9 @@
     "io.github.nexalloy.morphe.music.interaction.automaticmix.WatchReplyEventConstructorFingerprint": [
       "Labdv;-><init>(Labsr;Lwhm;)V"
     ],
+    "io.github.nexalloy.morphe.music.interaction.casting.MdxMediaRouteButtonPerformClickFingerprint": [
+      "Lcom/google/android/libraries/youtube/mdx/mediaroute/MdxMediaRouteButton;->performClick()Z"
+    ],
     "io.github.nexalloy.morphe.music.interaction.crossfade.MusicAudioEffectSessionFingerprint": [
       "Lzgw;-><init>(Landroid/content/Context;Lzmh;)V"
     ],
@@ -345,6 +348,24 @@
     "io.github.nexalloy.morphe.music.interaction.loop.TimeLabelFormatter": [
       "Lidm;->a(J)Ljava/lang/CharSequence;"
     ],
+    "io.github.nexalloy.morphe.music.interaction.playlisttracktap.CommandBuilderGetExtensionFingerprint": [
+      "Lairj;->b(Laiqy;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.playlisttracktap.WatchEndpointDefaultInstanceField": [
+      "Laruf;->a:Laruf;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.playlisttracktap.WatchEndpointExtensionField": [
+      "Larug;->a:Lairn;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.playlisttracktap.WatchEndpointPlaylistIdField": [
+      "Laruf;->e:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.playlisttracktap.WatchEndpointPlaylistIndexField": [
+      "Laruf;->f:I"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.playlisttracktap.WatchEndpointPresenceBitsField": [
+      "Laruf;->b:I"
+    ],
     "io.github.nexalloy.morphe.music.interaction.remember.repeatstate.RepeatOffField": [
       "Liek;->a:Liek;"
     ],
@@ -357,6 +378,12 @@
     "io.github.nexalloy.morphe.music.interaction.remember.repeatstate.RepeatTrackLegacyFingerprint": {
       "skip": "version"
     },
+    "io.github.nexalloy.morphe.music.interaction.remember.shufflestate.DisplayedQueueMoveFingerprint": [
+      "Lifi;->x(II)V"
+    ],
+    "io.github.nexalloy.morphe.music.interaction.remember.shufflestate.QueueRemovalMutationFingerprint": [
+      "Lifd;->e(Libm;)V"
+    ],
     "io.github.nexalloy.morphe.music.interaction.remember.shufflestate.ShuffleApplyFingerprint": [
       "Ljuf;->g(Lifp;)V"
     ],
@@ -1160,6 +1187,33 @@
     ],
     "io.github.nexalloy.morphe.music.video.playerresponse.PlayerParameterBuilderFingerprint": [
       "Labwu;->c(Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;IZILapta;Ljava/util/Set;Ljava/lang/String;Ljava/lang/String;Lxju;ZZZLj$/time/Duration;)Labww;"
+    ],
+    "io.github.nexalloy.morphe.music.video.quality.MusicInitialResolutionField": [
+      "Labsv;->i:Lj$/util/Optional;"
+    ],
+    "io.github.nexalloy.morphe.music.video.quality.MusicPlaybackStartParametersInitFingerprint": [
+      "Labsv;-><init>(Lxju;ZIIZLznb;Lj$/util/Optional;Lj$/util/Optional;ILj$/util/Optional;Lacdp;ZLjup;)V"
+    ],
+    "io.github.nexalloy.morphe.music.video.quality.MusicPlaybackStartParametersToStringFingerprint": [
+      "Labsv;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.morphe.music.video.quality.MusicVideoQualityFingerprint": [
+      "Lwka;-><init>(ILaizb;Ljava/lang/String;ZLagvd;)V"
+    ],
+    "io.github.nexalloy.morphe.music.video.quality.VideoQualityItemOnClickFingerprint": [
+      "Liat;->onItemClick(Landroid/widget/AdapterView;Landroid/view/View;IJ)V"
+    ],
+    "io.github.nexalloy.morphe.music.video.quality.VideoQualityMenuListenerField": [
+      "Libg;->b:Labmz;"
+    ],
+    "io.github.nexalloy.morphe.music.video.quality.VideoQualityMenuSetQualitiesFingerprint": [
+      "Libg;->d([Lwka;IZ)V"
+    ],
+    "io.github.nexalloy.morphe.music.video.quality.VideoQualityResolutionField": [
+      "Lwka;->a:I"
+    ],
+    "io.github.nexalloy.morphe.music.video.quality.VideoQualitySetMethod": [
+      "Labmz;->b(I)V"
     ],
     "io.github.nexalloy.morphe.music.video.skipsilence.ApplySkipSilenceFingerprint": [
       "Lcdp;->O(J)V"
