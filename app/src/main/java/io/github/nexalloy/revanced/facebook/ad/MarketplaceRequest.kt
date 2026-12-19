@@ -18,8 +18,9 @@ internal object MarketplaceRequest {
         }
         val name = values["fb_api_req_friendly_name"] ?: values["friendly_name"]
             ?: queryName.find(values["query"] ?: body)?.groupValues?.get(1) ?: return body
-        if (adQueries.any { name.startsWith(it) || name.startsWith("RelayFBNetwork_$it") }) return DROP
-        if (name !in feedQueries) return body
+        val operation = name.removePrefix("RelayFBNetwork_")
+        if (adQueries.any { operation.startsWith(it) }) return DROP
+        if (operation !in feedQueries) return body
         val variables = JsonParser.parseString(values["variables"] ?: return body).asJsonObject
         val flags = listOf("shouldSkipAdRequest", "shouldSkipBoostedListingAdRequest")
         if (flags.all { variables[it]?.asBoolean == true }) return body

@@ -26,6 +26,13 @@ class MarketplaceRequestTest {
         }
     }
 
+    @Test fun relayFeedQueriesAlsoSkipSponsoredListings() {
+        val request = "friendly_name=RelayFBNetwork_MarketplaceHomeFeedQueryRendererQuery&variables=%7B%7D"
+        val result = URLDecoder.decode(MarketplaceRequest.rewrite(request), "UTF-8")
+        assertContains(result, "\"shouldSkipAdRequest\":true")
+        assertContains(result, "\"shouldSkipBoostedListingAdRequest\":true")
+    }
+
     @Test fun `ordinary query containing ad words in data is preserved`() {
         val body = "fb_api_req_friendly_name=SearchQuery&variables=MarketplaceHomeFeedAds"
         assertEquals(body, MarketplaceRequest.rewrite(body))
