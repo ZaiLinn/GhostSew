@@ -3,23 +3,31 @@ package io.github.nexalloy.revanced.facebook.ad
 import io.github.nexalloy.morphe.findMethodDirect
 import io.github.nexalloy.morphe.findMethodListDirect
 import org.luckypray.dexkit.DexKitBridge
+import org.luckypray.dexkit.query.enums.StringMatchType
 import org.luckypray.dexkit.result.MethodData
 import java.lang.reflect.Modifier
 
 internal const val IMMUTABLE_LIST = "com.google.common.collect.ImmutableList"
 internal const val EDGE = "com.facebook.graphql.model.GraphQLFeedUnitEdge"
 
+// One pass per group, retaining the original anchor order and substring matches.
+internal fun DexKitBridge.methodsUsingAny(anchors: List<String>): List<MethodData> {
+    if (anchors.size == 1) return findMethod { matcher { usingStrings(anchors.single()) } }
+    val matches = batchFindMethodUsingStrings {
+        groups(anchors.associateWith { listOf(it) }, StringMatchType.Contains)
+    }
+    return anchors.flatMap { matches[it].orEmpty() }.distinctBy { it.descriptor }
+}
+
 // Keep the 1.27 anchors: obfuscated names change between releases. Never hook the
 // shared (int)->String tables which now contain several of these literals in 588.
 private fun DexKitBridge.anchored(vararg anchors: String): List<MethodData> =
-    anchors.flatMap { anchor ->
-        findMethod { matcher { usingStrings(anchor) } }
-    }.filter { method ->
+    methodsUsingAny(anchors.asList()).filter { method ->
         method.name != "<init>" && method.name != "<clinit>" &&
             !Modifier.isAbstract(method.modifiers) &&
             !(Modifier.isStatic(method.modifiers) && method.returnTypeName == "java.lang.String" &&
                 method.paramTypeNames == listOf("int"))
-    }.distinctBy { it.descriptor }
+    }
 
 internal val feedRequests = findMethodListDirect {
     anchored("FeedNetworkController.doAdChannelNetworkRequest").filter { it.returnTypeName == "void" } +
@@ -76,16 +84,9 @@ internal val storyTileRenders = findMethodListDirect {
         "StoryTileSpecVitoComponent_profile", "StoryTileSpecVitoComponent_preview",
         "TopContentStoryTileComponent", "RetryStoryTileSpecVitoComponent",
         "OnlineNowTileComponent", "native_storiestray")
-    anchors.flatMap { anchor ->
-        findMethod {
-            matcher {
-                name("render")
-                declaredClass { usingStrings(anchor) }
-            }
-        }
-    }.filter {
-        it.returnType?.descriptor?.startsWith("L") == true
-    }.distinctBy { it.descriptor }
+    methodsUsingAny(anchors).distinctBy { it.declaredClassName }
+        .flatMap { it.declaredClass?.methods.orEmpty() }
+        .filter { it.name == "render" && it.returnType?.descriptor?.startsWith("L") == true }
 }
 
 // The tray row itself: its root KComponent (render method A1B, seen live as
@@ -181,10 +182,9 @@ internal val marketplaceRequests = findMethodListDirect {
 }
 
 internal val marketplaceRenderers = findMethodListDirect {
-    val candidates = listOf("MarketplaceVideoAdQuery", "MarketplaceVideoAdsComponent",
-        "MarketplaceVideoAdsGrootLayoutSpec").flatMap { anchor ->
-        findMethod { matcher { usingStrings(anchor) } }
-    }.distinctBy { it.declaredClassName }
+    val candidates = methodsUsingAny(listOf(
+        "MarketplaceVideoAdQuery", "MarketplaceVideoAdsComponent", "MarketplaceVideoAdsGrootLayoutSpec",
+    )).distinctBy { it.declaredClassName }
         .flatMap { it.declaredClass?.methods.orEmpty() }
         .filter { it.paramCount == 1 }
     // The one-argument Litho layout method returns the same component base type

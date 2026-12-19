@@ -146,8 +146,8 @@ internal val feedEdgeFunnels = findMethodListDirect {
 }
 
 internal val adIdSenders = findMethodListDirect {
-    AD_ID_SENDER_ANCHORS.flatMap { anchor ->
-        findMethod { matcher { usingStrings(anchor); returnType("void") } }
-            .filter { anchor in it.usingStrings }
-    }.filter { !it.isConstructor && !it.isStaticInitializer }.distinctBy { it.descriptor }
+    methodsUsingAny(AD_ID_SENDER_ANCHORS).filter { method ->
+        method.returnTypeName == "void" && !method.isConstructor && !method.isStaticInitializer &&
+            method.usingStrings.any { it in AD_ID_SENDER_ANCHORS }
+    }
 }
