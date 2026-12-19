@@ -122,10 +122,8 @@ val HidePostPrompts = patch(
 
 /**
  * Derived from Hushfacebook's HideAiDetectedPostsPatch/Fingerprints (GPL-3.0).
- * Facebook's own label plugin reads was_detected_as_ai_generated on the model
- * returned by a GraphQLStory accessor. We discover those accessors from that
- * plugin's calls, then drop the edge at the feed funnel when the flag is true,
- * the same point and the same false answer Hushfacebook's guard uses.
+ * Read was_detected_as_ai_generated on the detected-info model and drop
+ * the edge at the feed funnel only when the flag is true.
  */
 val HideAiDetectedPosts = patch(
     name = "Hide AI-detected posts",
@@ -155,8 +153,12 @@ val HideAiDetectedPosts = patch(
         return false
     }
 
+    val nodes = FeedNodeReader(edgeType)
     val storyGetters = ConcurrentHashMap<Class<*>, List<Method>>()
     fun storyOf(edge: Any): Any? {
+        val node = nodes.read(edge)
+        if (node != null) return node.takeIf(storyType::isInstance)
+        // Older hosts expose a concrete GraphQLStory getter.
         val candidates = storyGetters.getOrPut(edge.javaClass) {
             runCatching {
                 edge.javaClass.methods.filter {

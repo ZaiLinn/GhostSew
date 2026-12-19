@@ -8,6 +8,14 @@ import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.concurrent.ConcurrentHashMap
 
+// Both hosts expose the feed node as an interface. Reading the cached GraphQL
+// field avoids calling the alternative getter that inflates the whole feed unit.
+internal class FeedNodeReader(edgeType: Class<*>) {
+    private val getter = runCatching { edgeType.getMethod("getCachedVirtualModel", Integer.TYPE) }.getOrNull()
+
+    fun read(edge: Any): Any? = runCatching { getter?.invoke(edge, "node".hashCode()) }.getOrNull()
+}
+
 /** Host models only. Unknown objects and failed reads are kept. No text matching on posts. */
 internal class FacebookAdFilter(
     private val edgeType: Class<*>,
@@ -32,6 +40,7 @@ internal class FacebookAdFilter(
         }.getOrNull()
     }
 
+    private val nodes = FeedNodeReader(edgeType)
     private val fields = ConcurrentHashMap<Class<*>, List<Field>>()
     private class Accessors(val category: Method?, val hasField: Method?, val edges: List<Method>)
     private val accessors = ConcurrentHashMap<Class<*>, Accessors>()
@@ -60,6 +69,11 @@ internal class FacebookAdFilter(
         )
     }
 
+    private fun hasSponsoredData(model: Any): Boolean {
+        val hash = sponsoredHash ?: return false
+        return runCatching { accessors(model.javaClass).hasField?.invoke(model, hash) == true }.getOrDefault(false)
+    }
+
     fun sponsored(value: Any?): Boolean {
         val seen = Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())
         return sponsored(value, 0, seen)
@@ -78,15 +92,16 @@ internal class FacebookAdFilter(
         // Do not recurse through trays/shorts containers and discard their organic items.
         if (category == "FB_SHORTS" || category == "MULTI_FB_STORIES_TRAY") return false
         if (category == "SPONSORED") return true
+        if (edgeType.isInstance(value)) {
+            val node = nodes.read(value)
+            if (node != null && hasSponsoredData(node)) return true
+        }
         val name = value.javaClass.name
         if (name == "com.facebook.graphql.model.GraphQLFBMultiAdsFeedUnit" ||
             name == "com.facebook.audience.snacks.model.AdBucket") return true
         if (!(name.startsWith("X.") || name.startsWith("com.facebook."))) return false
         val api = accessors(value.javaClass)
-        if (name.startsWith("com.facebook.graphql.") && sponsoredHash != null) {
-            val hasField = api.hasField
-            if (runCatching { hasField?.invoke(value, sponsoredHash) == true }.getOrDefault(false)) return true
-        }
+        if (name.startsWith("com.facebook.graphql.") && hasSponsoredData(value)) return true
         // CSR items expose an edge through an interface accessor in newer Facebook.
         if (depth == 2) return false
         for (method in api.edges) {

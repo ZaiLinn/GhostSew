@@ -11,6 +11,21 @@ open class TestEdge(private val category: TestCategory, val text: String = "") {
 class FacebookAdFilterTest {
     private val filter = FacebookAdFilter(TestEdge::class.java, TestCategory::class.java) { it.toList() }
 
+    class CachedEdge(val node: Any?) {
+        fun getCachedVirtualModel(hash: Int): Any? {
+            check(hash == 3386882)
+            return node
+        }
+    }
+
+    @Test fun readsOnlyTheCachedNodeAndKeepsUnknownModels() {
+        val reader = FeedNodeReader(CachedEdge::class.java)
+        val node = Any()
+        assertSame(node, reader.read(CachedEdge(node)))
+        assertNull(reader.read(CachedEdge(null)))
+        assertNull(reader.read(Any()))
+    }
+
     @Test fun `removes sponsored edge but preserves organic sponsored words`() {
         val organic = TestEdge(TestCategory.ORGANIC, "SPONSORED: discussing sponsored posts")
         val ad = TestEdge(TestCategory.SPONSORED)

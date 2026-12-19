@@ -38,6 +38,10 @@ class Facebook588FingerprintTest {
                 assertTrue(methods.none { it.name.startsWith('<') || it.returnTypeName == "java.lang.String" || it.returnTypeName.contains("Future") }, name)
             }
             assertEquals(aiGetter, aiStoryAccessors(bridge).single().name)
+            assertTrue(bridge.getClassData(BASE_MODEL_WITH_TREE)!!.methods.any {
+                it.descriptor.endsWith("->getCachedVirtualModel(I)Ljava/lang/Object;")
+            })
+            assertTrue(feedEdgeFunnels(bridge).single().paramTypeNames.contains(EDGE))
             assertEquals(runnable, feedRunnable(bridge).descriptor)
             assertEquals(2, groups.getValue("feedRequests").size)
             assertEquals(dispatchers, groups.getValue("reelsDispatchers").size)

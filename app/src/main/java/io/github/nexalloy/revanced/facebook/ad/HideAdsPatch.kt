@@ -65,6 +65,11 @@ val HideFeedAds = patch(name = "Hide feed ads",
     description = "Filter sponsored feed stories and cached ads; block ad-channel requests.") {
     val filter = filter()
     var count = block(::feedRequests) + block(::sponsoredPool) + block(::multiAdRenderers)
+    // Some edges are inserted directly, bypassing the cache and classic runnable.
+    val edge = classLoader.loadClass(EDGE)
+    count += block(::feedEdgeFunnels) { _, args ->
+        args.firstOrNull(edge::isInstance)?.let(filter::sponsored) == true
+    }
     count += block(::sponsoredRenderers) { receiver, args ->
         filter.sponsored(receiver) || args.any(filter::sponsored)
     }
