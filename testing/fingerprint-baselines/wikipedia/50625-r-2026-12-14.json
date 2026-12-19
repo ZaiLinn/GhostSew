@@ -1,0 +1,17 @@
+{
+  "app": "wikipedia",
+  "checks": {
+    "io.github.nexalloy.revanced.wikipedia.tracking.CommonHeadersFingerprint": [
+      "Lokhttp3/internal/cache/CacheInterceptor;->intercept(Lokhttp3/internal/http/RealInterceptorChain;)Lokhttp3/Response;"
+    ],
+    "io.github.nexalloy.revanced.wikipedia.tracking.TestKitchenSubmitInteractionFingerprint": [
+      "Lorg/wikimedia/testkitchen/TestKitchenClient;->submitInteraction$default(Lorg/wikimedia/testkitchen/TestKitchenClient;Landroidx/room/RoomConnectionManager;Lretrofit2/Retrofit;Lorg/wikimedia/testkitchen/context/PageData;Lorg/wikimedia/testkitchen/context/MediawikiData;Landroidx/appcompat/widget/PopupMenu;I)V"
+    ],
+    "io.github.nexalloy.revanced.wikipedia.tracking.WikipediaHeaderCalls": [
+      "Lretrofit2/Retrofit;->header(Ljava/lang/String;Ljava/lang/String;)V"
+    ]
+  },
+  "schema": 1,
+  "sha256": "9067cdcb33bc78a673c127bd93b07187036a1dca18d6528ccf2e66bd22dfbb13",
+  "version": "50625-r-2026-12-14"
+}

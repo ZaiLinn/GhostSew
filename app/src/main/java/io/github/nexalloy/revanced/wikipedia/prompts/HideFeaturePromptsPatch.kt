@@ -5,6 +5,7 @@ import app.morphe.extension.shared.Logger
 import io.github.nexalloy.patch
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.singletonOf
+import io.github.nexalloy.revanced.wikipedia.WIKIPEDIA_50625
 import io.github.nexalloy.revanced.wikipedia.shared.setPrefsTrueAtStart
 
 /**
@@ -34,6 +35,10 @@ val HideFeaturePrompts = patch(
         Logger.printInfo { "NexAlloy Wikipedia: announcement coroutine not found: $it" }
     }
 
+    // The Explore feed update has a separate gate outside the announcement coroutine.
+    if (installedVersionName == WIKIPEDIA_50625) {
+        setPrefsTrueAtStart(listOf("exploreFeedUpdatePromptShown"))
+    }
     // The other prompts are shown once and then remember it in a preference.
     setPrefsTrueAtStart(
         listOf(

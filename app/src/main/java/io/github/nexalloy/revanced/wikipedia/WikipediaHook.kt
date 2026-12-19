@@ -11,6 +11,8 @@ import io.github.nexalloy.revanced.wikipedia.surveys.HideSurveys
 import io.github.nexalloy.revanced.wikipedia.tracking.BlockTracking
 import io.github.nexalloy.revanced.wikipedia.tracking.RemoveInstallId
 
+internal const val WIKIPEDIA_50625 = "50625-r-2026-12-14"
+
 val WikipediaPatches = arrayOf(
     KeepScreenOn,
     HideDonationRequests,
