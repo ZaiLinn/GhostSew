@@ -534,6 +534,21 @@
     "io.github.nexalloy.morphe.youtube.interaction.downloads.CopyOfflineFormatListMethod": [
       "Laznl;->n(Ljava/util/Collection;)Laznl;"
     ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.DownloadFormatPairConstructor": [
+      "Lapsz;-><init>(Lallc;Lallc;)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.DownloadFormatStreamsField": [
+      "Lalnj;->q:Ljava/util/List;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.DownloadSelectedVideoFormatsMethod": [
+      "Lapal;->n()[Lallc;"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.DownloadStreamingDataConstructorFingerprint": [
+      "Lalnj;-><init>(Lcom/google/protos/youtube/api/innertube/StreamingDataOuterClass$StreamingData;Lbhom;[BLbkts;JJLalnf;Ljava/lang/String;IZZLactr;ZZ)V"
+    ],
+    "io.github.nexalloy.morphe.youtube.interaction.downloads.DownloadTransferStreamsFingerprint": [
+      "Largn;->c(IILjava/lang/String;Ljava/lang/String;Lalnj;Lalne;Laqub;Z)Laqzr;"
+    ],
     "io.github.nexalloy.morphe.youtube.interaction.downloads.FormatTypeLabelFingerprint": [
       "Larhz;->b(Lbkoa;)I"
     ],

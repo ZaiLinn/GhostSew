@@ -1,5 +1,10 @@
 package io.github.nexalloy.morphe.youtube.interaction.downloads
 
+import app.morphe.extension.shared.patches.BaseInAppDownloadsPatch.StreamingDataInterface
+import app.morphe.extension.youtube.settings.Settings
+import app.morphe.extension.youtube.settings.preference.DownloadAudioLanguagePreference
+import io.github.nexalloy.morphe.shared.misc.downloads.FormatStreamProxy
+import io.github.nexalloy.morphe.shared.misc.downloads.formatStreamInterfacePatch
 import android.net.Uri
 import app.morphe.extension.shared.settings.preference.ExportFolderPreference
 import app.morphe.extension.shared.settings.preference.ExternalDownloaderPreference
@@ -60,6 +65,8 @@ val Downloads = patch(
             sorting = PreferenceScreenPreference.Sorting.UNSORTED,
             preferences = setOf(
                 ListPreference("morphe_download_mode"),
+                ListPreference("morphe_download_audio_language", tag = DownloadAudioLanguagePreference::class.java,
+                    entriesKey = null, entryValuesKey = null),
                 SwitchPreference("morphe_shorts_download_flyout_button", summary = true),
                 SwitchPreference("morphe_feed_download_flyout_button", summary = true),
                 // SwitchPreference("morphe_download_force_4k", summary = true),
@@ -237,4 +244,31 @@ val Downloads = patch(
     }
 
     // endregion
+    if (Settings.DOWNLOAD_AUDIO_LANGUAGE.get().isNotBlank()) {
+        dependsOn(formatStreamInterfacePatch)
+        // The same constructor also pairs cached and finalized streams. Wait for fresh selection.
+        val formatStreams = ::downloadFormatStreamsField.field
+        DownloadTransferStreamsFingerprint.hookMethod(scopedHook(
+            ::downloadSelectedVideoFormatsMethod.method to {
+                after {
+                    if (!it.hasThrowable()) outerParam.setObjectExtra("pairingNewDownloadFormats", true)
+                }
+            },
+            ::downloadFormatPairConstructor.constructor to {
+                before {
+                    if (outerParam.getObjectExtra("pairingNewDownloadFormats") != true) return@before
+                    outerParam.setObjectExtra("pairingNewDownloadFormats", false)
+                    if (Settings.DOWNLOAD_AUDIO_LANGUAGE.get().isBlank()) return@before
+                    val audio = it.args[1]?.let(::FormatStreamProxy) ?: return@before
+                    val video = it.args[0]?.let(::FormatStreamProxy)
+                    val data = outerParam.args[4] ?: return@before
+                    val selected = InAppDownloadsPatch.selectPreferredAudio(audio, video, StreamingDataInterface {
+                        (formatStreams.get(data) as List<*>).filterNotNull().map(::FormatStreamProxy)
+                    })
+                    (selected as? FormatStreamProxy)?.let { stream -> it.args[1] = stream.stream }
+                }
+            },
+        ))
+    }
+
 }

@@ -12,7 +12,6 @@ import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
-import com.facebook.litho.ComponentHost;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Rect;
@@ -1644,7 +1643,7 @@ public final class FeedVideoCardsPatch {
                 if (!VIDEO_CARDS) {
                     // Only the post features are on, which do not use the video of the card.
                     PostImageDownloadPatch.onRootLaidOut(root);
-                    if (root instanceof ComponentHost litho) PostTranslatePatch.onRootLaidOut(litho);
+                    PostTranslatePatch.onRootLaidOut(root);
                     continue;
                 }
                 String videoId = findVideoId(root);
@@ -1931,7 +1930,7 @@ public final class FeedVideoCardsPatch {
                 }
                 FeedVideoActionsPatch.onCardLaidOut(root, fullWidthCardVideoId, true);
                 PostImageDownloadPatch.onRootLaidOut(root);
-                if (root instanceof ComponentHost litho) PostTranslatePatch.onRootLaidOut(litho);
+                PostTranslatePatch.onRootLaidOut(root);
             }
         } catch (Exception ex) {
             Logger.printException(() -> "updateRoots failure", ex);

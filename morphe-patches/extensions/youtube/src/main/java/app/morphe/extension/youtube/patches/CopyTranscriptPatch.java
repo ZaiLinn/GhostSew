@@ -110,7 +110,7 @@ public final class CopyTranscriptPatch {
      *              Panels reuse their header, so this is called for every panel.
      */
     public static void onPanelHeaderSetUp(@Nullable View panel) {
-        if (panel == null || !Settings.COPY_TRANSCRIPT.get()) return;
+        if (panel == null || (!Settings.COPY_TRANSCRIPT.get() && !Settings.TRANSCRIPT_SEARCH.get())) return;
 
         // The panel is opened after its header is set up.
         panel.post(() -> {
@@ -134,13 +134,28 @@ public final class CopyTranscriptPatch {
             return;
         }
 
-        View copyButton = headerRow.findViewWithTag(COPY_BUTTON_TAG);
-        if (copyButton == null) {
-            copyButton = createCopyButton(headerRow, closeButton);
+        boolean shown = isTranscriptPanel(EngagementPanel.getLastOpenedPanelId());
+        if (Settings.COPY_TRANSCRIPT.get()) {
+            View copy = headerRow.findViewWithTag(COPY_BUTTON_TAG);
+            if (copy == null) copy = createButton(headerRow, closeButton, false);
+            copy.setVisibility(shown ? View.VISIBLE : View.GONE);
         }
-        copyButton.setVisibility(isTranscriptPanel(EngagementPanel.getLastOpenedPanelId())
-                ? View.VISIBLE
-                : View.GONE);
+        if (Settings.TRANSCRIPT_SEARCH.get()) {
+            View search = headerRow.findViewWithTag(SEARCH_TAG);
+            if (search == null) search = createButton(headerRow, closeButton, true);
+            search.setVisibility(shown ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private static final String SEARCH_TAG = "morphe_transcript_search_button";
+
+    public static int addSearchButton(Object panel, int index) {
+        if (!Settings.TRANSCRIPT_SEARCH.get() || !Settings.TRANSCRIPT_SEARCH_FLYOUT.get()) return index;
+        return FlyoutUtils.addFlyoutButton(panel, ResourceUtils.getDrawable("morphe_channel_search_button"),
+                str("morphe_transcript_search_menu_title"), view -> {
+                    FlyoutUtils.dismissFlyout();
+                    TranscriptSearchPatch.open();
+                }, index);
     }
 
     private static boolean isTranscriptPanel(@Nullable String panelId) {
@@ -153,7 +168,7 @@ public final class CopyTranscriptPatch {
      * @return A button that looks like the close button, added before the menu button of the
      *         header, otherwise before the close button.
      */
-    private static View createCopyButton(ViewGroup headerRow, ImageView closeButton) {
+    private static View createButton(ViewGroup headerRow, ImageView closeButton, boolean search) {
         View anchor = headerRow.findViewById(ID_ACTION_BUTTON);
         if (anchor == null) {
             anchor = closeButton;
@@ -161,9 +176,9 @@ public final class CopyTranscriptPatch {
         ViewGroup header = (ViewGroup) anchor.getParent();
 
         ImageView button = new ImageView(header.getContext());
-        button.setTag(COPY_BUTTON_TAG);
-        button.setContentDescription(str("morphe_copy_transcript_title"));
-        button.setImageDrawable(ResourceUtils.getDrawable(COPY_ICON));
+        button.setTag(search ? SEARCH_TAG : COPY_BUTTON_TAG);
+        button.setContentDescription(str(search ? "morphe_transcript_search_menu_title" : "morphe_copy_transcript_title"));
+        button.setImageDrawable(ResourceUtils.getDrawable(search ? "morphe_channel_search_button" : COPY_ICON));
         button.setImageTintList(closeButton.getImageTintList());
         button.setScaleType(closeButton.getScaleType());
         button.setPadding(closeButton.getPaddingLeft(), closeButton.getPaddingTop(),
@@ -172,8 +187,11 @@ public final class CopyTranscriptPatch {
         if (background != null && background.getConstantState() != null) {
             button.setBackground(background.getConstantState().newDrawable().mutate());
         }
-        button.setOnClickListener(view -> copyTranscript());
-        button.setOnLongClickListener(view -> {
+        button.setOnClickListener(view -> {
+            if (search) TranscriptSearchPatch.open();
+            else copyTranscript();
+        });
+        if (!search) button.setOnLongClickListener(view -> {
             showOptionsSheet(view);
             return true;
         });

@@ -560,4 +560,55 @@ public final class InAppDownloadsPatch extends BaseInAppDownloadsPatch {
     private static Object getNoOpInteractionLogger() {
         return null; // Modified during patching.
     }
+
+    public static FormatStreamInterface selectPreferredAudio(FormatStreamInterface audio, FormatStreamInterface video,
+                                                              StreamingDataInterface data) {
+        if (!isInAppDownloadMode()) return audio;
+        return selectDownloadAudioStream(selectLanguageAudioStream(audio, data), video, data);
+    }
+
+    private static FormatStreamInterface selectLanguageAudioStream(FormatStreamInterface picked,
+                                                                   StreamingDataInterface streamingData) {
+        String language = Settings.DOWNLOAD_AUDIO_LANGUAGE.get().trim();
+        if (language.isEmpty()) {
+            return picked;
+        }
+        try {
+            AudioTrackTags pickedTags = AudioTrackTags.parse(picked.patch_getXtags());
+            FormatStreamInterface languageStream = null;
+            int bestScore = -1;
+            for (FormatStreamInterface stream : streamingData.patch_getFormatStreams()) {
+                if (stream.patch_getMimeType() == null || !stream.patch_getMimeType().startsWith("audio/")) {
+                    continue;
+                }
+                AudioTrackTags tags = AudioTrackTags.parse(stream.patch_getXtags());
+                if (!tags.isLanguage(language)) {
+                    continue;
+                }
+                // Each check outweighs all the checks after it.
+                final int score = (tags.getContentRank() << 3)
+                        | (tags.isStableVolume() == pickedTags.isStableVolume() ? 4 : 0)
+                        | (stream.patch_getItag() == picked.patch_getItag() ? 2 : 0)
+                        | (stream.patch_getMimeType().equals(picked.patch_getMimeType()) ? 1 : 0);
+                if (score > bestScore) {
+                    bestScore = score;
+                    languageStream = stream;
+                }
+            }
+
+            if (languageStream == null) {
+                Logger.printDebug(() -> "No audio track of language " + language + ", saving audio itag "
+                        + picked.patch_getItag() + " " + pickedTags);
+                return picked;
+            }
+            FormatStreamInterface chosen = languageStream;
+            Logger.printDebug(() -> "Saving audio itag " + chosen.patch_getItag() + " "
+                    + AudioTrackTags.parse(chosen.patch_getXtags()) + ", the app picked itag "
+                    + picked.patch_getItag() + " " + pickedTags);
+            return chosen;
+        } catch (Exception ex) {
+            Logger.printException(() -> "selectLanguageAudioStream failure", ex);
+            return picked;
+        }
+    }
 }

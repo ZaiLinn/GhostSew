@@ -1048,6 +1048,9 @@ public final class FlyoutUtils {
             allButtonsVideoId = flyoutVideoId;
         } else if (PlayerFlyoutMenuComponentsFilter.getTopFlyoutMenuVisible()) {
             allButtonsVideoId = VideoInformation.getVideoId();
+            if (CopyTranscriptPatch.isPatchIncluded()) {
+                nextButtonIndex = CopyTranscriptPatch.addSearchButton(flyoutPanel, nextButtonIndex);
+            }
         } else {
             allButtonsVideoId = "";
         }

@@ -2518,4 +2518,18 @@ Refresh or reopen the page after changing the filter"</string>
     <string name="morphe_feed_thumbnail_scrub_open_on_release_title">Scrubbing opens video</string>
     <string name="morphe_feed_thumbnail_scrub_open_on_release_summary">Open the video at the selected time when releasing a thumbnail scrub. Turn off to preview only</string>
     <string name="morphe_feed_thumbnail_scrub_release_to_cancel">Release to cancel</string>
+    <string name="morphe_download_audio_language_title">Preferred download audio language</string>
+    <string name="morphe_download_audio_language_summary">Videos without an audio track in this language save the default track</string>
+    <string name="morphe_download_audio_language_summary_default">Downloads save the default audio track of the video</string>
+    <string name="morphe_download_audio_language_entry_default">Default audio track</string>
+    <string name="morphe_transcript_search_title">Enable transcript search</string>
+    <string name="morphe_transcript_search_summary">Adds a search button to the transcript panel to find spoken words and jump to matching lines</string>
+    <string name="morphe_transcript_search_flyout_title">Show in player menu</string>
+    <string name="morphe_transcript_search_flyout_summary">Adds a Search transcript item to the video player menu</string>
+    <string name="morphe_transcript_search_menu_title">Search transcript</string>
+    <string name="morphe_transcript_search_hint">Search spoken words</string>
+    <string name="morphe_transcript_search_no_transcript">No transcript available for this video</string>
+    <string name="morphe_transcript_search_no_matches">No matches found</string>
+    <string name="morphe_transcript_search_error">Could not load transcript</string>
+    <string name="morphe_transcript_search_loading">Loading transcript…</string>
 </resources>

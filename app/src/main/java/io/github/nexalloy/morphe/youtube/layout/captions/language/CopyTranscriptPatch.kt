@@ -13,7 +13,7 @@ import io.github.nexalloy.morphe.youtube.layout.captions.core.settingsMenuCaptio
 
 val CopyTranscript = patch(
     name = "Copy transcript",
-    description = "Adds a button to the transcript panel that copies the transcript.",
+    description = "Adds transcript copying, search and playback jumps to matching lines.",
 ) {
     dependsOn(
         EngagementPanelHook,
@@ -23,6 +23,8 @@ val CopyTranscript = patch(
     )
 
     settingsMenuCaptionGroup.addAll(listOf(
+        SwitchPreference("morphe_transcript_search", summary = true),
+        SwitchPreference("morphe_transcript_search_flyout", summary = true),
         SwitchPreference("morphe_copy_transcript", summary = true),
         SwitchPreference("morphe_copy_transcript_timestamps", summary = true),
         SwitchPreference("morphe_copy_transcript_chapters", summary = true),
