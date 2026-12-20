@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 import kotlin.test.*
 
 class XCustomizationTest {
-    private enum class Tab { HOME, EXPLORE, DM, GROK }
+    private enum class Tab { HOME, EXPLORE, DM, GROK, NOTIFICATIONS }
 
     @Test fun orderedTabs() {
         val tabs = Tab.entries.toList()
@@ -18,6 +18,13 @@ class XCustomizationTest {
         assertEquals(expected + Tab.GROK, visibleTabs(tabs, Tab.GROK, order))
         assertSame(tabs, visibleTabs(tabs, Tab.HOME, labels("home,unknown")))
         assertSame(tabs, visibleTabs(tabs, Tab.HOME, emptyList()))
+    }
+
+    @Test fun savedTabsApplyToTheClassicFiveTabLayout() {
+        val original = listOf(Tab.HOME, Tab.EXPLORE, Tab.GROK, Tab.NOTIFICATIONS, Tab.DM)
+        val order = labels("HOME,EXPLORE,DM,COMMUNITIES,SPACES")
+        assertEquals(listOf(Tab.HOME, Tab.EXPLORE, Tab.DM), visibleTabs(original, null, order))
+        assertSame(original, visibleTabs(original, null, labels("HOME,COMMUNITIES,SPACES")))
     }
 
     @Test fun localizedTitles() {
