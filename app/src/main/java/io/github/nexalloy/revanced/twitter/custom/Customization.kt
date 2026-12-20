@@ -1,5 +1,6 @@
 package io.github.nexalloy.revanced.twitter.custom
 
+import de.robv.android.xposed.XC_MethodReplacement
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.revanced.twitter.settings.xOption
 import io.github.nexalloy.revanced.twitter.settings.NativeSettingsIcon
@@ -72,6 +73,26 @@ val XHighQuality = patch(
         before { param ->
             // Keep Media3's exclusion checks, buffer policy and any higher measured budget.
             param.args[1] = (param.args[1] as Long).coerceAtLeast(12_000_000L)
+        }
+    }
+}
+
+val XDisableBlur = patch(
+    name = "Disable blur effects",
+    description = "Disable real-time Haze and glass blur effects to reduce scrolling frame drops while keeping auto-hiding bars.",
+    use = false,
+) {
+    val none = XBlurTierEnum.declaredClass.enumConstants!!
+        .first { (it as Enum<*>).name == "NONE" }
+    for (method in ::xBlurTierMethods.dexMethodList) {
+        method.toMethod().hookMethod(XC_MethodReplacement.returnConstant(none))
+    }
+    if (installedVersionName == "12.52.0-prod.01") {
+        // Also skip attaching hazeSource offscreen RenderNode capture when blur is disabled.
+        XHazeBlurConfigConstructor.constructor.hookMethod {
+            before { param ->
+                param.args[7] = true
+            }
         }
     }
 }

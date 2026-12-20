@@ -28,6 +28,7 @@ val XPatches = arrayOf(
     XHideLiveVideoCarousel,
     XBottomNavigation,
     XSidebar,
+    XDisableBlur,
     XOriginalImages,
     XHighQuality,
     XDownloadMedia,

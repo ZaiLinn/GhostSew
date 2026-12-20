@@ -4,12 +4,25 @@
     "io.github.nexalloy.revanced.twitter.custom.XAdaptiveTrack": [
       "Landroidx/media3/exoplayer/trackselection/c;->v(JJ)I"
     ],
+    "io.github.nexalloy.revanced.twitter.custom.XBlurTierEnum": [
+      "Lcom/x/device/clustering/c;-><clinit>()V"
+    ],
+    "io.github.nexalloy.revanced.twitter.custom.XBlurTierMethods": [
+      "Lcom/x/device/clustering/j;->e()Lcom/x/device/clustering/c;",
+      "Lcom/x/device/clustering/j;->g()Lcom/x/device/clustering/c;"
+    ],
     "io.github.nexalloy.revanced.twitter.custom.XDrawerRows": [
       "Lcom/x/main/drawer/b0;->c(Lcom/x/icons/b;Lcom/x/main/drawer/d0;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V",
       "Lcom/x/main/drawer/l;->a(Ljava/lang/String;Lcom/x/icons/b;Lcom/x/main/drawer/f0;Lcom/x/main/drawer/d0;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V",
       "Lcom/x/main/drawer/l;->m(Lcom/x/main/drawer/f0;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lcom/x/main/drawer/d0;Landroidx/compose/runtime/internal/h;Landroidx/compose/runtime/Composer;I)V",
       "Lcom/x/main/drawer/l;->o(Ljava/lang/String;Lcom/x/icons/b;Lkotlin/jvm/functions/Function0;Lcom/x/main/drawer/d0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/internal/h;Landroidx/compose/runtime/internal/h;Landroidx/compose/runtime/Composer;II)V"
     ],
+    "io.github.nexalloy.revanced.twitter.custom.XHazeBlurConfig": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.revanced.twitter.custom.XHazeBlurConfigConstructor": {
+      "skip": "version"
+    },
     "io.github.nexalloy.revanced.twitter.custom.XImageUrl": [
       "Lcom/x/media/imageloader/c;->a(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"
     ],
