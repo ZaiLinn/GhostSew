@@ -8,12 +8,12 @@
 package app.morphe.extension.youtube.settings.preference;
 
 import android.content.Context;
+import android.preference.PreferenceManager;
 import android.util.AttributeSet;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.preference.CustomDialogListPreference;
 import app.morphe.extension.youtube.holdgesture.LauncherAction;
 
@@ -26,29 +26,31 @@ public class HoldGestureLauncherActionPreference extends CustomDialogListPrefere
 
     public HoldGestureLauncherActionPreference(Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
         super(context, attrs, defStyleAttr, defStyleRes);
-        init();
     }
 
     public HoldGestureLauncherActionPreference(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
-        init();
     }
 
     public HoldGestureLauncherActionPreference(Context context, AttributeSet attrs) {
         super(context, attrs);
-        init();
     }
 
     public HoldGestureLauncherActionPreference(Context context) {
         super(context);
-        init();
     }
 
-    private void init() {
+    // NexAlloy builds these preferences programmatically. The constructors run
+    // before the key and both arrays are assigned. The parent binds the saved value.
+    @Override
+    protected void onAttachedToHierarchy(PreferenceManager manager) {
+        super.onAttachedToHierarchy(manager);
         CharSequence[] entries = getEntries();
         CharSequence[] entryValues = getEntryValues();
-        // The preference value is only loaded once it is attached to the hierarchy.
-        String currentValue = String.valueOf(Setting.getSettingFromPath(getKey()).get());
+        if (entries == null || entryValues == null || entries.length != entryValues.length) {
+            return;
+        }
+        String currentValue = getValue();
         List<CharSequence> shownEntries = new ArrayList<>(entries.length);
         List<CharSequence> shownValues = new ArrayList<>(entryValues.length);
 
