@@ -158,6 +158,16 @@ class ReflectionCallsTest {
         return calls
     }
 
+    /** Parameter propagation with a lookup that resolves members, so projections can resolve. */
+    private fun scanResolving(source: String, member: (AuditCall) -> AuditMember?): List<AuditCall> {
+        val calls = mutableListOf<AuditCall>()
+        ReflectionCalls(resolve = { null }) { call ->
+            calls += call
+            member(call)
+        }.scanAll(mapOf("Sample.kt" to source.trimIndent()))
+        return calls
+    }
+
     @Test fun propagatesConstructorAndFunctionArgumentsAcrossFilesInEitherOrder() {
         val models = """
             package demo
@@ -824,4 +834,73 @@ class ReflectionCallsTest {
         assertEquals("unresolved-parameter", call.reason)
     }
 
+    // ---- partial parameters --------------------------------------------------------
+
+    @Test fun keepsUnresolvedSourcesThroughMultiHopCalls() {
+        val calls = scanFiles("""
+            package demo
+            private fun inner(type: Class<*>) = type.getMethod("title")
+            private fun outer(type: Class<*>) = inner(type)
+            val known = outer(loader.loadClass("A"))
+            val unknown = outer(other)
+        """)
+        val titles = calls.filter { it.name == "title" }
+        assertEquals(listOf("A"), titles.filter { it.owner != null }.map { it.owner })
+        assertEquals(listOf("partial-parameter"), titles.filter { it.owner == null }.map { it.reason })
+    }
+
+    @Test fun keepsUnresolvedSourcesThroughVariableAliases() {
+        val calls = scanFiles("""
+            package demo
+            private fun helper(type: Class<*>) {
+                val alias = type
+                alias.getMethod("title")
+            }
+            helper(loader.loadClass("A"))
+            helper(other)
+        """)
+        val titles = calls.filter { it.name == "title" }
+        assertEquals(listOf("A"), titles.filter { it.owner != null }.map { it.owner })
+        assertEquals(listOf("partial-parameter"), titles.filter { it.owner == null }.map { it.reason })
+    }
+
+    @Test fun keepsUnresolvedSourcesThroughTypeProjections() {
+        val calls = scanResolving("""
+            package demo
+            private fun helper(type: Class<*>) {
+                val method = type.getMethod("title")
+                val owner = method.declaringClass
+                owner.getMethod("extra")
+            }
+            helper(loader.loadClass("A"))
+            helper(other)
+        """) { call ->
+            when (call.name) {
+                "title" -> AuditMember("A", "java.lang.String")
+                "extra" -> AuditMember("A", "void")
+                else -> null
+            }
+        }
+        val extras = calls.filter { it.name == "extra" }
+        assertEquals(listOf("A"), extras.filter { it.owner != null }.map { it.owner })
+        assertEquals(listOf("partial-parameter"), extras.filter { it.owner == null }.map { it.reason })
+    }
+
+    // ---- collection must not record ------------------------------------------------
+
+    @Test fun collectingParametersNeverRecordsAuditCalls() {
+        val calls = mutableListOf<AuditCall>()
+        ReflectionCalls { call ->
+            calls += call
+            null
+        }.scanAll(mapOf("Sample.kt" to """
+            package demo
+            private class Model(type: Class<*>) {
+                val title = type.getMethod("title")
+            }
+            val a = Model(loader.loadClass("A"))
+        """.trimIndent()))
+        // Parameter collection runs several rounds; the declaration site is reported once.
+        assertEquals(1, calls.count { it.name == "title" })
+    }
 }

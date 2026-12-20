@@ -66,12 +66,26 @@ internal class AuditParameters(sources: Map<String, String>) {
         """([\w.]+)\??\.\s*let\(\s*::(""" + simpleNames.joinToString("|") + """)\s*\)"""
     )
 
-    fun collect(qualified: String, args: List<String>?, type: (String) -> String?) {
+    /**
+     * Record what one call site passes. [type] resolves a single class; [candidates] keeps a
+     * value that stands for several classes, and reports an unknown source as a null entry so
+     * the parameter stays incomplete.
+     */
+    fun collect(
+        qualified: String,
+        args: List<String>?,
+        type: (String) -> String?,
+        candidates: (String) -> List<String?>? = { null },
+    ) {
         val target = targets[qualified] ?: return
         for (param in target.args) {
             // Unknown or named arguments must not be silently dropped from consensus.
-            val expr = args?.getOrNull(param.index)
-            param.values += expr?.let(type)
+            val expr = args?.getOrNull(param.index) ?: run {
+                param.values += null
+                continue
+            }
+            val values = candidates(expr) ?: listOf(type(expr))
+            param.values += values
         }
     }
 

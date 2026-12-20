@@ -129,7 +129,13 @@ internal class ReflectionCalls(
             ?: constants[expr] ?: hostStrings[expr] ?: sharedConstants[imports[expr] ?: "$pkg.$expr"]
         val scope = ArrayDeque<Frame>()
         scope.addLast(Frame(0))
-        fun emit(call: AuditCall): AuditMember? = if (collect != null && resolve != null) resolve.invoke(call) else lookup(call)
+        // Collecting parameters must never record an audit call, so a round without a resolver
+        // resolves nothing instead of falling back to the recording lookup.
+        fun emit(call: AuditCall): AuditMember? = when {
+            collect == null -> lookup(call)
+            resolve != null -> resolve.invoke(call)
+            else -> null
+        }
         /** Where the scanner currently is, so a parameter of the enclosing declaration resolves. */
         var offset = 0
         /**
@@ -258,7 +264,7 @@ internal class ReflectionCalls(
                 val imported = imports[outer]?.let { it + name.removePrefix(outer).replace('.', '$') }
                 return when {
                     imported != null -> imported
-                    name in builtins -> builtins[name]
+                    name in builtins && name !in declaredTypes -> builtins[name]
                     '.' in name && name.first().isLowerCase() -> name
                     else -> null
                 }
@@ -279,6 +285,20 @@ internal class ReflectionCalls(
             return if (projectionSuffix.matches(suffix)) projection(bound, suffix) else null
         }
         typeOf = ::type
+        // A value that stands for several classes, or for classes plus call sites this scan
+        // cannot resolve, keeps both when it is handed to another declaration's parameter.
+        val candidatesOf: (String) -> List<String?>? = { expr ->
+            val name = expr.trim().removeSuffix("!!")
+            if (!simpleName.matches(name)) null
+            else binding(name)?.let { bound ->
+                val owners = bound.owners ?: return@let null
+                when {
+                    owners.isEmpty() -> listOf(null)
+                    bound.partial -> owners + null
+                    else -> owners
+                }
+            }
+        }
 
         // `receiver?.let(::target)` hands the receiver to the target's first parameter. The
         // receiver is only known once its own assignment has been scanned, so these wait for the
@@ -292,7 +312,7 @@ internal class ReflectionCalls(
             while (referenceIndex < pendingReferences.size && pendingReferences[referenceIndex].first <= until) {
                 val (at, receiver, caller) = pendingReferences[referenceIndex++]
                 offset = at
-                collect?.collect(imports[caller] ?: "$pkg.$caller", listOf(receiver), ::type)
+                collect?.collect(imports[caller] ?: "$pkg.$caller", listOf(receiver), ::type, candidatesOf)
             }
         }
 
@@ -427,7 +447,7 @@ internal class ReflectionCalls(
                     listCall.matches(rhs.substringBefore('(') + "(") ->
                         Binding(items = AuditLists.items(source, code, end))
                     parent != null && projectionSuffix.matches(suffix) ->
-                        Binding(derived = lazy { projection(parent, suffix) })
+                        Binding(derived = lazy { projection(parent, suffix) }, partial = parent.partial)
                     conditional.matchEntire(rhs) != null -> Binding(names = names(rhs))
                     query != null -> queryBinding(query)
                     selection != null -> Binding(member = lazy {
@@ -451,7 +471,7 @@ internal class ReflectionCalls(
                 if ((qualifier == null || qualifier in declaredTypes) &&
                     !declarationPrefix.containsMatchIn(prefix)
                 ) {
-                    collect.collect(imports[caller] ?: "$pkg.$caller", arguments(source, code, end), ::type)
+                    collect.collect(imports[caller] ?: "$pkg.$caller", arguments(source, code, end), ::type, candidatesOf)
                 }
                 continue
             }
@@ -518,29 +538,42 @@ internal class ReflectionCalls(
                 reason(if (owner == null) receiver else null, if (name == null) first else null)
             } else null
             val call = AuditCall(origin, receiver, owner, kind, name, params, optional, unresolved)
+            // True when the receiver or the first argument came from a parameter that still has
+            // call sites this scan could not resolve.
+            val partialSource = collect == null && listOfNotNull(
+                receiver.takeIf { it.isNotEmpty() },
+                first,
+            ).any { binding(it.substringBefore('.'))?.partial == true }
+            var recorded = false
             val result = when {
                 collect != null -> if (classCall) null else emit(call)
                 classCall && alternatives != null -> {
                     alternatives.forEach { emit(call.copy(owner = it, name = it, reason = null)) }
                     null
                 }
-                owners != null && name != null -> {
-                    val verified = owners.map { emit(call.copy(owner = it, reason = null)) }.singleOrNull()
-                    // A parameter with unresolved call sites stays visible next to its verified candidates.
-                    if (binding(receiver)?.partial == true) emit(call.copy(owner = null, reason = "partial-parameter"))
-                    verified
-                }
+                owners != null && name != null ->
+                    owners.map { emit(call.copy(owner = it, reason = null)) }.singleOrNull()
                 alternatives != null && owner != null -> alternatives.map { emit(call.copy(name = it, reason = null)) }.singleOrNull()
-                else -> emit(call)
+                else -> {
+                    recorded = true
+                    emit(call)
+                }
+            }
+            // A parameter with unresolved call sites stays visible next to its verified candidates,
+            // however the owner or the name was resolved.
+            if (partialSource && !(recorded && call.reason == "partial-parameter")) {
+                emit(call.copy(owner = null, reason = "partial-parameter"))
             }
             val caught = caughtAssignment.find(prefix)?.groupValues?.get(1)
             // A val that already carries a precise member or projection must not be replaced by
             // the type of the inner call that produced it.
             val precise = assigned?.let { scope.last().entries[it] }?.let { it.member != null || it.derived != null || it.members != null }
             if (assigned != null && precise != true) {
-                scope.last().entries[assigned] = if (classCall) Binding(name ?: alternatives?.singleOrNull(), owners = alternatives) else Binding(member = lazyOf(result))
+                scope.last().entries[assigned] = if (classCall) Binding(name ?: alternatives?.singleOrNull(), owners = alternatives)
+                else Binding(member = lazyOf(result), partial = partialSource)
             } else if (caught != null && scope.size >= 2 && catchResult.containsMatchIn(source.substring(end, minOf(end + 260, source.length)))) {
-                scope[scope.lastIndex - 1].entries[caught] = if (classCall) Binding(name ?: alternatives?.singleOrNull(), owners = alternatives) else Binding(member = lazyOf(result))
+                scope[scope.lastIndex - 1].entries[caught] = if (classCall) Binding(name ?: alternatives?.singleOrNull(), owners = alternatives)
+                else Binding(member = lazyOf(result), partial = partialSource)
             }
         }
         collectReferences(code.length)
@@ -593,6 +626,7 @@ internal class ReflectionCalls(
 
         private fun mask(source: String) = tokens.replace(source) { it.value.replace(nonNewline, " ") }
         private val declarationPrefix = Regex("""\b(?:class|fun)\s+(?:\w+\.)?$""")
+        private val simpleName = Regex("""\w+""")
 
         /** The receiver written before the call at [start], or null for an unqualified call. */
         private fun qualifierOf(code: String, start: Int): String? {
@@ -614,7 +648,19 @@ internal class ReflectionCalls(
             "ByteArray" to "byte[]", "IntArray" to "int[]", "LongArray" to "long[]",
             "Int" to "int", "Long" to "long", "Boolean" to "boolean", "Float" to "float",
             "Double" to "double", "Byte" to "byte", "Short" to "short", "Char" to "char",
+            "Collection" to "java.util.Collection", "Iterator" to "java.util.Iterator",
+            "ArrayList" to "java.util.ArrayList", "LinkedList" to "java.util.LinkedList",
+            "HashMap" to "java.util.HashMap", "HashSet" to "java.util.HashSet",
+            "LinkedHashMap" to "java.util.LinkedHashMap", "LinkedHashSet" to "java.util.LinkedHashSet",
+            "TreeMap" to "java.util.TreeMap", "TreeSet" to "java.util.TreeSet",
+            "Collections" to "java.util.Collections", "Arrays" to "java.util.Arrays",
+            "Objects" to "java.util.Objects", "Optional" to "java.util.Optional",
+            "StringBuilder" to "java.lang.StringBuilder", "StringBuffer" to "java.lang.StringBuffer",
+            "Thread" to "java.lang.Thread", "Runnable" to "java.lang.Runnable",
+            "Number" to "java.lang.Number", "Comparable" to "java.lang.Comparable",
+            "Exception" to "java.lang.Exception", "RuntimeException" to "java.lang.RuntimeException",
         )
+        // A type this file declares itself always wins over a platform default of the same name.
         private val typeDeclaration = Regex(
             """(?m)^[ \t]*(?:(?:private|internal|public|open|abstract|sealed|data|inner|value|expect|actual) )*""" +
                 """(?:class|interface|object|typealias)\s+(\w+)"""
