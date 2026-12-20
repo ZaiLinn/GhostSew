@@ -38,7 +38,6 @@ import androidx.annotation.Nullable;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.util.LinkedHashSet;
-import java.util.Objects;
 import java.util.Set;
 
 import app.morphe.extension.reddit.settings.preference.RedditPreferenceFragment;
@@ -263,10 +262,15 @@ public class RedditActivityHook {
             }
         });
 
-        Drawable backIcon = Objects.requireNonNull(ResourceUtils.getDrawable("icon_arrow_back"));
-        backIcon = backIcon.mutate();
-        backIcon.setTint(appForegroundColor);
-        toolbar.setNavigationIcon(backIcon);
+        // The host icon only ships with Reddit. X uses the shared Morphe vector.
+        int backId = ResourceUtils.getDrawableIdentifier("icon_arrow_back");
+        if (backId == 0) backId = ResourceUtils.getDrawableIdentifier("morphe_settings_toolbar_arrow_left");
+        Drawable backIcon = backId == 0 ? null : activity.getDrawable(backId);
+        if (backIcon != null) {
+            backIcon = backIcon.mutate();
+            backIcon.setTint(appForegroundColor);
+            toolbar.setNavigationIcon(backIcon);
+        }
         toolbar.setNavigationOnClickListener(v -> navigateUp.run());
         // The settings screens change the title to the current screen level.
         settingsToolbar = new WeakReference<>(toolbar);

@@ -745,7 +745,8 @@ public final class RedditSettingsStyle {
         ViewGroup widgetFrame = view.findViewById(android.R.id.widget_frame);
         if (widgetFrame == null || styledViews.contains(widgetFrame)) return;
 
-        Drawable caret = ResourceUtils.getDrawable("icon_caret_right");
+        Drawable caret = ResourceUtils.getDrawable(ResourceUtils.getDrawableIdentifier("icon_caret_right") != 0
+                ? "icon_caret_right" : "morphe_settings_caret_right");
         if (caret == null) return;
         styledViews.add(widgetFrame);
 
@@ -956,7 +957,8 @@ public final class RedditSettingsStyle {
             final int checkColor = color(checkMarkColor());
             if (!checkIconLoaded) {
                 checkIconLoaded = true;
-                Drawable icon = ResourceUtils.getDrawable("icon_checkmark");
+                Drawable icon = ResourceUtils.getDrawableIdentifier("icon_checkmark") == 0
+                        ? null : ResourceUtils.getDrawable("icon_checkmark");
                 checkIcon = icon != null ? icon.mutate() : null;
             }
 
