@@ -1,5 +1,9 @@
 package io.github.nexalloy.morphe.reddit.layout.hide
 
+import android.app.Activity
+import android.os.SystemClock
+import android.view.Choreographer
+import android.view.View
 import app.morphe.extension.reddit.patches.HideSidebarComponentsPatch
 import app.morphe.extension.reddit.patches.SettingsInSidebarPatch
 import app.morphe.extension.reddit.settings.RedditActivityHook
@@ -116,17 +120,26 @@ val RedditSettingsInSidebar = patch(
         val row = if (Settings.SETTINGS_IN_SIDEBAR.get()) settingsRow else null
         if (row == null || rows.any { it === row }) rows else listOf(row) + rows
     }
+    val drawerId by lazy { ResourceUtils.getIdIdentifier("community_drawer_container") }
+    var opening = false
     itemClick.hookMethod {
         before {
             val event = it.args[0] ?: return@before
             if (!position.declaringClass.isInstance(event)) return@before
             val rows = boundRows.get(it.thisObject) as? List<*> ?: return@before
             if (!isSettingsClick(rows, position.invoke(event) as Int, settingsRow)) return@before
-            val screen = screenField.get(it.thisObject)
-            val activity = screen?.let { s -> getActivity.invoke(s) as? android.app.Activity }
-            close.invoke(screen)
-            RedditActivityHook.openSettings(activity)
             it.result = null
+            if (opening) return@before
+            val screen = screenField.get(it.thisObject) ?: return@before
+            val activity = getActivity.invoke(screen) as? Activity
+            val drawer = activity?.findViewById<View>(drawerId)
+            close.invoke(screen)
+            if (activity == null || drawer == null) {
+                RedditActivityHook.openSettings(activity)
+                return@before
+            }
+            opening = true
+            afterDrawerClosed(activity, drawer) { opening = false }
         }
     }
     setExtensionIsPatchIncluded(SettingsInSidebarPatch::class.java)
@@ -134,3 +147,25 @@ val RedditSettingsInSidebar = patch(
 
 internal fun isSettingsClick(rows: List<*>, position: Int, settingsRow: Any?): Boolean =
     settingsRow != null && rows.getOrNull(position) === settingsRow
+
+// DrawerLayout moves the panel off screen and sets it INVISIBLE on the final frame.
+// Waiting for that frame keeps preference inflation out of the closing animation.
+private fun afterDrawerClosed(activity: Activity, drawer: View, finished: () -> Unit) {
+    val frames = Choreographer.getInstance()
+    val deadline = SystemClock.uptimeMillis() + 1_500L
+    frames.postFrameCallback(object : Choreographer.FrameCallback {
+        override fun doFrame(frameTimeNanos: Long) {
+            if (activity.isFinishing || activity.isDestroyed || !drawer.isAttachedToWindow) {
+                finished()
+                return
+            }
+            if (drawer.visibility == View.VISIBLE) {
+                // A cancelled close (e.g. the user reopened the drawer) must not pop a dialog later.
+                if (SystemClock.uptimeMillis() < deadline) frames.postFrameCallback(this) else finished()
+                return
+            }
+            finished()
+            if (activity.hasWindowFocus()) RedditActivityHook.openSettings(activity)
+        }
+    })
+}
