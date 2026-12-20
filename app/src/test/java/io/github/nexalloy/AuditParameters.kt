@@ -28,7 +28,12 @@ internal class AuditParameters(sources: Map<String, String>) {
                     classParameter.matchEntire(raw.trim())?.let { Parameter(index, it.groupValues[1]) }
                 }
                 val indent = match.groupValues[1]
-                val to = extentEnd(code, match.range.last + 1, indent.length)
+                val to = if (match.groupValues[4] == "{") {
+                    // A block body ends where its braces balance.
+                    braceEnd(code, match.range.last) ?: continue
+                } else {
+                    extentEnd(code, match.range.last + 1, indent.length)
+                }
                 found += Triple(
                     "$pkg.${match.groupValues[2]}",
                     Target(path, match.range.first, to, args),
@@ -92,21 +97,52 @@ internal class AuditParameters(sources: Map<String, String>) {
         private val declaration = Regex(
             """(?m)^([ \t]*)(?:(?:private|internal|public|inline|open|override|suspend) )*""" +
                 """(?:class |fun (?:\w+\.)?)(\w+)\s*\(([^()]*)\)""" +
-                """\s*(?::\s*[\w.<>*?, ]+)?\s*(?:\{|=)"""
+                """\s*(?::\s*[\w.<>*?, ]+)?\s*(\{|=)"""
         )
         private val classParameter = Regex("""(?:(?:private|val)\s+)*(\w+)\s*:\s*Class<\*>""")
 
+        /** The offset just past the `}` closing the block that opens at [open], or null. */
+        private fun braceEnd(code: String, open: Int): Int? {
+            var depth = 0
+            for (i in open until code.length) {
+                when (code[i]) {
+                    '{' -> depth++
+                    '}' -> if (--depth == 0) return i + 1
+                }
+            }
+            return null
+        }
+
         /**
-         * Where a declaration's parameters stop being in scope: the first following line that
+         * Where an expression body's parameters stop being in scope: the first following line that
          * starts a statement at the declaration's own indentation or further out. An expression
-         * body has no closing brace, so indentation is the only reliable boundary.
+         * body has no closing brace, so a line that only continues the expression - or that closes
+         * a bracket the expression itself opened - keeps the scope open.
          */
         private fun extentEnd(code: String, from: Int, indent: Int): Int {
-            var index = code.indexOf('\n', from).let { if (it < 0) code.length else it + 1 }
+            var depth = 0
+
+            fun track(line: String, base: Int): Int? {
+                for (i in line.indices) {
+                    when (line[i]) {
+                        '(', '[', '{' -> depth++
+                        ')', ']', '}' -> if (depth > 0) depth--
+                    }
+                    if (line[i] == ';' && depth <= 0) return base + i + 1
+                }
+                return null
+            }
+
+            val firstBreak = code.indexOf('\n', from).let { if (it < 0) code.length else it }
+            track(code.substring(from, firstBreak), from)?.let { return it }
+            var index = firstBreak + 1
             while (index < code.length) {
                 val end = code.indexOf('\n', index).let { if (it < 0) code.length else it }
                 val line = code.substring(index, end)
-                if (line.isNotBlank() && line.takeWhile { it == ' ' || it == '\t' }.length <= indent) return index
+                if (line.isNotBlank() && depth <= 0 &&
+                    line.takeWhile { it == ' ' || it == '\t' }.length <= indent
+                ) return index
+                track(line, index)?.let { return it }
                 index = end + 1
             }
             return code.length

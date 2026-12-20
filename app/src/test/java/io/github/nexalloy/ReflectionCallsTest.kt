@@ -679,4 +679,149 @@ class ReflectionCallsTest {
         assertEquals(listOf<String?>(null), loadedNames(source, "old"))
     }
 
+    // ---- lexical scopes ------------------------------------------------------------
+
+    @Test fun localFunctionParameterShadowsOuterVariable() {
+        val calls = scanFiles("""
+            package demo
+            fun read() {
+                val cls = loader.loadClass("Outer")
+                fun helper(cls: Class<*>) {
+                    cls.getMethod("method")
+                }
+                helper(loader.loadClass("Inner"))
+            }
+        """)
+        assertEquals("Inner", calls.single { it.name == "method" }.owner)
+    }
+
+    @Test fun innerParameterShadowsOuterParameter() {
+        val calls = scanFiles("""
+            package demo
+            fun outer(cls: Class<*>) {
+                fun helper(cls: Class<*>) {
+                    cls.getMethod("method")
+                }
+                helper(loader.loadClass("Inner"))
+            }
+            outer(loader.loadClass("Outer"))
+        """)
+        assertEquals("Inner", calls.single { it.name == "method" }.owner)
+    }
+
+    @Test fun unknownParameterStillShadowsAKnownOuterBinding() {
+        val calls = scanFiles("""
+            package demo
+            fun read() {
+                val cls = loader.loadClass("Outer")
+                fun helper(cls: Class<*>) {
+                    cls.getMethod("method")
+                }
+                helper(unknown)
+            }
+        """)
+        val call = calls.single { it.name == "method" }
+        assertEquals(null, call.owner)
+        assertEquals("unresolved-parameter", call.reason)
+    }
+
+    @Test fun blockLocalShadowsParameterAndRestoresItAfterwards() {
+        val calls = scanFiles("""
+            package demo
+            fun read(cls: Class<*>) {
+                run {
+                    val cls = loader.loadClass("Inner")
+                    cls.getMethod("inside")
+                }
+                cls.getMethod("outside")
+            }
+            read(loader.loadClass("Outer"))
+        """)
+        assertEquals("Inner", calls.single { it.name == "inside" }.owner)
+        assertEquals("Outer", calls.single { it.name == "outside" }.owner)
+    }
+
+    @Test fun nestedFunctionCapturesUnshadowedOuterParameter() {
+        val calls = scanFiles("""
+            package demo
+            fun outer(cls: Class<*>) {
+                fun middle(other: Class<*>) {
+                    fun inner() {
+                        cls.getMethod("method")
+                    }
+                    inner()
+                }
+                middle(loader.loadClass("Middle"))
+            }
+            outer(loader.loadClass("Outer"))
+        """)
+        assertEquals("Outer", calls.single { it.name == "method" }.owner)
+    }
+
+    @Test fun siblingFunctionsDoNotShareParameters() {
+        val calls = scanFiles("""
+            package demo
+            fun first(cls: Class<*>) {
+                cls.getMethod("first")
+            }
+            fun second(cls: Class<*>) {
+                cls.getMethod("second")
+            }
+            first(loader.loadClass("A"))
+            second(loader.loadClass("B"))
+        """)
+        assertEquals("A", calls.single { it.name == "first" }.owner)
+        assertEquals("B", calls.single { it.name == "second" }.owner)
+    }
+
+    @Test fun qualifiedCallsDoNotFeedLocalFunctions() {
+        val calls = scanFiles("""
+            package demo
+            fun read() {
+                val owner = loader.loadClass("Owner")
+                fun helper(cls: Class<*>) {
+                    cls.getMethod("method")
+                }
+                owner.helper(loader.loadClass("Inner"))
+                helper(loader.loadClass("Direct"))
+            }
+        """)
+        val call = calls.single { it.name == "method" }
+        // Only the unqualified call may feed the local function.
+        assertEquals("Direct", call.owner)
+    }
+
+    @Test fun typeQualifiedCallsStillFeedDeclaredFunctions() {
+        val calls = scanFiles("""
+            package demo
+            internal object Redirector {
+                fun open(context: String, target: Class<*>) {
+                    target.getMethod("method")
+                }
+            }
+            fun install() {
+                val activity = loader.loadClass("A")
+                Redirector.open(context, activity)
+            }
+        """)
+        assertEquals("A", calls.single { it.name == "method" }.owner)
+    }
+
+    @Test fun boundMethodReferenceDoesNotFeedLocalFunctions() {
+        val calls = scanFiles("""
+            package demo
+            fun read() {
+                fun helper(cls: Class<*>) {
+                    cls.getMethod("method")
+                }
+                val other = loader.loadClass("Other")
+                val bound = other::helper
+                bound.getMethod("nope")
+            }
+        """)
+        val call = calls.single { it.name == "method" }
+        assertEquals(null, call.owner)
+        assertEquals("unresolved-parameter", call.reason)
+    }
+
 }

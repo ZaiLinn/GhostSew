@@ -59,6 +59,11 @@ internal class ReflectionCalls(
     private val resolve: ((AuditCall) -> AuditMember?)? = null,
     private val lookup: (AuditCall) -> AuditMember?,
 ) {
+    /** Types declared anywhere in the scanned source set, so a qualified call can be attributed. */
+    private var sourceTypes: Set<String> = emptySet()
+    /** One block scope, and where it starts, so a nearer scope can shadow an outer binding. */
+    private class Frame(val start: Int, val entries: MutableMap<String, Binding> = mutableMapOf())
+
     private data class Binding(
         val type: String? = null,
         val member: Lazy<AuditMember?>? = null,
@@ -75,6 +80,7 @@ internal class ReflectionCalls(
 
     fun scanAll(files: Map<String, String>) {
         val code = files.mapValues { (_, text) -> mask(text) }
+        sourceTypes = code.values.flatMap { text -> typeDeclaration.findAll(text).map { it.groupValues[1] } }.toSet()
         val parameters = AuditParameters(code)
         val calls = parameters.calls
         if (calls != null) {
@@ -118,22 +124,43 @@ internal class ReflectionCalls(
         val constants = constant.findAll(source).filter { code.startsWith("const", it.range.first) }
             .associate { it.groupValues[1] to literal(it.groupValues[2]) }
         val declaredParameters = declaredParameterNames(code)
+        val declaredTypes = sourceTypes + typeDeclaration.findAll(code).map { it.groupValues[1] }
         fun constantValue(expr: String) = quoted.matchEntire(expr)?.let { literal(it.groupValues[1]) }
             ?: constants[expr] ?: hostStrings[expr] ?: sharedConstants[imports[expr] ?: "$pkg.$expr"]
-        val scope = ArrayDeque<MutableMap<String, Binding>>()
-        scope.addLast(mutableMapOf())
+        val scope = ArrayDeque<Frame>()
+        scope.addLast(Frame(0))
         fun emit(call: AuditCall): AuditMember? = if (collect != null && resolve != null) resolve.invoke(call) else lookup(call)
         /** Where the scanner currently is, so a parameter of the enclosing declaration resolves. */
         var offset = 0
+        /**
+         * The binding that is lexically closest to the current offset. A block opened inside a
+         * declaration's scope shadows its parameters, a nested declaration's parameters shadow the
+         * enclosing scope, and a parameter that resolved to nothing still hides an outer binding
+         * of the same name instead of falling back to it.
+         */
         fun binding(key: String): Binding? {
-            scope.asReversed().firstNotNullOfOrNull { it[key] }?.let { return it }
-            val params = parameters.filter { it.from <= offset && offset < it.to }.maxByOrNull { it.from } ?: return null
-            val bound = params.params[key] ?: return null
-            return when {
-                bound.owners.isEmpty() -> Binding()
-                bound.owners.size == 1 && bound.complete -> Binding(bound.owners.single())
-                else -> Binding(owners = bound.owners, partial = !bound.complete)
+            var best: Binding? = null
+            var bestAt = Int.MIN_VALUE
+            for (frame in scope) {
+                val bound = frame.entries[key] ?: continue
+                if (frame.start >= bestAt) {
+                    bestAt = frame.start
+                    best = bound
+                }
             }
+            for (params in parameters) {
+                if (offset < params.from || offset >= params.to) continue
+                val bound = params.params[key] ?: continue
+                if (params.from > bestAt) {
+                    bestAt = params.from
+                    best = when {
+                        bound.owners.isEmpty() -> Binding()
+                        bound.owners.size == 1 && bound.complete -> Binding(bound.owners.single())
+                        else -> Binding(owners = bound.owners, partial = !bound.complete)
+                    }
+                }
+            }
+            return best
         }
         // Assigned once [type] exists, so a condition may compare a resolved declaring class.
         var typeOf: (String) -> String? = { null }
@@ -358,7 +385,7 @@ internal class ReflectionCalls(
                         }
                     }
                     blocks.addLast(Block(end, taken, blocks.last().excluded || taken == false))
-                    scope.addLast(locals)
+                    scope.addLast(Frame(start, locals))
                     continue
                 }
                 "}" -> {
@@ -393,7 +420,7 @@ internal class ReflectionCalls(
                 val parent = binding(rhs.substringBefore('.'))
                 val suffix = rhs.substringAfter('.', "").substringBefore(".requireSubtypeOf(")
                 val array = simpleArray.matchEntire(rhs)
-                scope.last()[key] = when {
+                scope.last().entries[key] = when {
                     event.value.startsWith("var") -> Binding()
                     instagramProbe.matches(rhs) || versionCheck.matches(rhs) -> Binding(flag = condition(rhs))
                     array != null -> Binding(spread = array.groupValues[1].split(',').filter { it.isNotBlank() }.map(::type))
@@ -418,7 +445,12 @@ internal class ReflectionCalls(
             if (collect != null && event.groups[3] != null) {
                 val caller = event.groupValues[3]
                 val prefix = code.substring(maxOf(0, start - 100), start)
-                if (!declarationPrefix.containsMatchIn(prefix)) {
+                // Only an unqualified call, or one qualified by a type this source set declares,
+                // names the declaration; `value.name(...)` may belong to an unrelated receiver.
+                val qualifier = qualifierOf(code, start)
+                if ((qualifier == null || qualifier in declaredTypes) &&
+                    !declarationPrefix.containsMatchIn(prefix)
+                ) {
                     collect.collect(imports[caller] ?: "$pkg.$caller", arguments(source, code, end), ::type)
                 }
                 continue
@@ -442,7 +474,7 @@ internal class ReflectionCalls(
                 val method = args?.getOrNull(1)?.let(::string)
                 val target = emit(AuditCall(origin, cls.orEmpty(), cls, kind, method, null, false))
                 assignment.find(source.substring(0, start))?.let {
-                    scope.last()[it.groupValues[1]] = Binding(member = lazyOf(target))
+                    scope.last().entries[it.groupValues[1]] = Binding(member = lazyOf(target))
                 }
                 continue
             }
@@ -504,11 +536,11 @@ internal class ReflectionCalls(
             val caught = caughtAssignment.find(prefix)?.groupValues?.get(1)
             // A val that already carries a precise member or projection must not be replaced by
             // the type of the inner call that produced it.
-            val precise = assigned?.let { scope.last()[it] }?.let { it.member != null || it.derived != null || it.members != null }
+            val precise = assigned?.let { scope.last().entries[it] }?.let { it.member != null || it.derived != null || it.members != null }
             if (assigned != null && precise != true) {
-                scope.last()[assigned] = if (classCall) Binding(name ?: alternatives?.singleOrNull(), owners = alternatives) else Binding(member = lazyOf(result))
+                scope.last().entries[assigned] = if (classCall) Binding(name ?: alternatives?.singleOrNull(), owners = alternatives) else Binding(member = lazyOf(result))
             } else if (caught != null && scope.size >= 2 && catchResult.containsMatchIn(source.substring(end, minOf(end + 260, source.length)))) {
-                scope[scope.lastIndex - 1][caught] = if (classCall) Binding(name ?: alternatives?.singleOrNull(), owners = alternatives) else Binding(member = lazyOf(result))
+                scope[scope.lastIndex - 1].entries[caught] = if (classCall) Binding(name ?: alternatives?.singleOrNull(), owners = alternatives) else Binding(member = lazyOf(result))
             }
         }
         collectReferences(code.length)
@@ -561,6 +593,17 @@ internal class ReflectionCalls(
 
         private fun mask(source: String) = tokens.replace(source) { it.value.replace(nonNewline, " ") }
         private val declarationPrefix = Regex("""\b(?:class|fun)\s+(?:\w+\.)?$""")
+
+        /** The receiver written before the call at [start], or null for an unqualified call. */
+        private fun qualifierOf(code: String, start: Int): String? {
+            if (start <= 0) return null
+            var end = start
+            if (code[start - 1] == ':') end = start - 1
+            if (end <= 0 || code[end - 1] != '.') return if (end == start) null else ""
+            var index = end - 2
+            while (index >= 0 && (code[index].isJavaIdentifierPart() || code[index] == '.')) index--
+            return code.substring(index + 1, end - 1).substringAfterLast('.')
+        }
         private val reflectionCall = Regex("""\b(?:imdbMethod|loadClass|findClass|forName|clazz|IgxReflect\.(?:field|method)|ThreadsReflect\.field|get(?:Declared)?(?:Method|Field|Constructor))\s*\(""")
         val loaders = setOf("loadClass", "forName", "findClass")
         private val builtins = mapOf(
@@ -571,6 +614,10 @@ internal class ReflectionCalls(
             "ByteArray" to "byte[]", "IntArray" to "int[]", "LongArray" to "long[]",
             "Int" to "int", "Long" to "long", "Boolean" to "boolean", "Float" to "float",
             "Double" to "double", "Byte" to "byte", "Short" to "short", "Char" to "char",
+        )
+        private val typeDeclaration = Regex(
+            """(?m)^[ \t]*(?:(?:private|internal|public|open|abstract|sealed|data|inner|value|expect|actual) )*""" +
+                """(?:class|interface|object|typealias)\s+(\w+)"""
         )
         private val primitives = mapOf(
             "Integer.TYPE" to "int", "Long.TYPE" to "long", "Boolean.TYPE" to "boolean",
