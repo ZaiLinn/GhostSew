@@ -24,16 +24,10 @@ val DoubleTapLengthPatch = patch(
 ) {
     val constructor = DoubleTapInfoCtorFingerprint.constructor
     // Resolve against the host parameter itself before exposing a working control.
-    val durationType = constructor.parameterTypes[3]
-    val factory = durationType.getDeclaredMethod("ofNanos", Long::class.javaPrimitiveType)
-    check(java.lang.reflect.Modifier.isStatic(factory.modifiers) && factory.returnType == durationType)
-    factory.isAccessible = true
-
+    val binding = SeekDurationBinding(constructor.parameterTypes[3])
     constructor.hookMethod {
         before { param ->
-            replaceSeekDuration(param.args, Settings.DOUBLE_TAP_LENGTH.get()) { nanos ->
-                factory.invoke(null, nanos)
-            }
+            binding.replace(param.args, Settings.DOUBLE_TAP_LENGTH.get())
         }
     }
 
@@ -42,12 +36,27 @@ val DoubleTapLengthPatch = patch(
     )
 }
 
-internal inline fun replaceSeekDuration(args: Array<Any?>, seconds: Int, create: (Long) -> Any?) {
-    if (seconds <= 0 || args.size != 4) return
-    val duration = try {
-        create(seconds * 1_000_000_000L)
-    } catch (_: ReflectiveOperationException) {
-        return
+// YouTube signs the duration before constructing the gesture. Its desugared
+// Duration belongs to the host class loader, so bind both methods to that type.
+internal class SeekDurationBinding(private val type: Class<*>) {
+    private val millis = type.getDeclaredMethod("toMillis").apply {
+        check(returnType == Long::class.javaPrimitiveType)
+        isAccessible = true
     }
-    if (duration != null) args[3] = duration
+    private val factory = type.getDeclaredMethod("ofNanos", Long::class.javaPrimitiveType).apply {
+        check(java.lang.reflect.Modifier.isStatic(modifiers) && returnType == type)
+        isAccessible = true
+    }
+
+    fun replace(args: Array<Any?>, seconds: Int) {
+        if (seconds <= 0 || args.size != 4 || !type.isInstance(args[3])) return
+        try {
+            val original = millis.invoke(args[3]) as Long
+            if (original == 0L) return
+            val nanos = seconds * 1_000_000_000L
+            args[3] = factory.invoke(null, if (original < 0) -nanos else nanos) ?: return
+        } catch (_: ReflectiveOperationException) {
+            // Leave the original duration intact if host reflection fails.
+        }
+    }
 }

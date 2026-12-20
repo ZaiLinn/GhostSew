@@ -6,6 +6,7 @@ import io.github.nexalloy.morphe.youtube.misc.settings.finalizeYouTubeSettings
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.luckypray.dexkit.DexKitBridge
 import java.io.File
+import java.time.Duration
 import java.lang.reflect.Modifier
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,17 +25,32 @@ class DoubleTapLengthPatchTest {
     }
 
     @Test
-    fun `seek replaces only the duration and preserves chapter skip and host fallback`() {
+    fun `configured seconds preserve host direction and chapter flag`() {
+        val binding = SeekDurationBinding(Duration::class.java)
         val event = Any()
-        val args = arrayOf<Any?>(event, 1, true, "original")
-        replaceSeekDuration(args, 0) { error("disabled") }
-        replaceSeekDuration(args, 10) { throw IllegalAccessException() }
-        replaceSeekDuration(args, 10) { null }
-        assertEquals("original", args[3])
-        for (seconds in listOf(3, 10, 240)) {
-            replaceSeekDuration(args, seconds) { it }
-            assertEquals(listOf(event, 1, true, seconds * 1_000_000_000L), args.toList())
+        for (seconds in listOf(3, 10, 240)) for (direction in listOf(-1L, 1L)) {
+            val side = if (direction < 0) 2 else 1
+            for (chapter in listOf(false, true)) {
+                val args = arrayOf<Any?>(event, side, chapter, Duration.ofSeconds(5 * direction))
+                binding.replace(args, seconds)
+                assertEquals(listOf(event, side, chapter, Duration.ofSeconds(seconds * direction)), args.toList())
+            }
         }
+    }
+
+    @Test
+    fun `disabled malformed or zero seeks preserve original value`() {
+        val binding = SeekDurationBinding(Duration::class.java)
+        for (original in listOf(null, "unknown", Duration.ZERO, Duration.ofSeconds(-5))) {
+            val args = arrayOf<Any?>(Any(), 2, false, original)
+            binding.replace(args, if (original == Duration.ofSeconds(-5)) 0 else 10)
+            assertEquals(original, args[3])
+        }
+        binding.replace(emptyArray(), 10)
+        val overflow = Duration.ofSeconds(Long.MAX_VALUE)
+        val args = arrayOf<Any?>(Any(), 1, false, overflow)
+        binding.replace(args, 10)
+        assertEquals(overflow, args[3])
     }
 
     @Test
@@ -46,6 +62,9 @@ class DoubleTapLengthPatchTest {
             with(bridge) {
                 val type = DoubleTapInfoCtorFingerprint().paramTypes[3]
                 assertEquals("Lj$/time/Duration;", type.descriptor)
+                assertTrue(type.methods.any {
+                    it.name == "toMillis" && it.paramTypes.isEmpty() && it.returnType?.descriptor == "J"
+                })
                 assertTrue(type.methods.any {
                     it.name == "ofNanos" && Modifier.isStatic(it.modifiers) &&
                         it.paramTypes.map { p -> p.descriptor } == listOf("J") &&
