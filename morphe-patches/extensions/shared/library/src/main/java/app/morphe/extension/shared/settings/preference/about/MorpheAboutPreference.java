@@ -128,7 +128,7 @@ public class MorpheAboutPreference extends Preference {
         return str(key, args);
     }
 
-    private String createDialogHtml(List<WebLink> aboutLinks, @Nullable String currentVersion) {
+    private String createDialogHtml(List<WebLink> aboutLinks) {
         StringBuilder html = new StringBuilder(AboutDialogStyle.documentStart(getContext()))
                 .append(AboutDialogStyle.pageStart(true));
 
@@ -201,24 +201,7 @@ public class MorpheAboutPreference extends Preference {
                 .append(useNonBreakingHyphens(AboutDialogStyle.isolateLtr(appPatchesVersion)))
                 .append("</div>");
 
-        // Nothing stands here while the latest version is unknown: that is not the same as up to date.
-        if (currentVersion != null) {
-            if (appPatchesVersion.equalsIgnoreCase(currentVersion)) {
-                html.append("<div class=\"version-status\">")
-                        .append(getString("morphe_settings_about_links_dev_header_up_to_date"))
-                        .append("</div>");
-            } else {
-                html.append("<div class=\"version-status update\"><div class=\"version-status-text\">")
-                        .append(useNonBreakingHyphens(getString("morphe_settings_about_update_available",
-                                AboutDialogStyle.isolateLtr(currentVersion))))
-                        .append("<div class=\"version-hint\">")
-                        .append(getString("morphe_settings_about_update_hint"))
-                        .append("</div></div><a href=\"").append(MANAGER_LINK_PLACEHOLDER_URL)
-                        .append("\" class=\"update-button\">")
-                        .append(getString("morphe_patches_update_notice_dialog_update"))
-                        .append("</a></div>");
-            }
-        }
+        // NexAlloy ships through its own channel, so the upstream Morphe update status is never shown.
 
         html.append("</div></div>"); // end .version-card and .dialog-header
 
@@ -249,7 +232,7 @@ public class MorpheAboutPreference extends Preference {
             Context context = pref.getContext();
 
             // Show a progress spinner if the social links are not fetched yet.
-            if (Utils.isNetworkConnected() && !AboutRoutes.hasFetchedLinks() && !AboutRoutes.hasFetchedPatchersVersion()) {
+            if (Utils.isNetworkConnected() && !AboutRoutes.hasFetchedLinks()) {
                 // Show a progress spinner, but only if the api fetch takes more than a half a second.
                 final long delayToShowProgressSpinner = 500;
                 ProgressDialog progress = new ProgressDialog(getContext());
@@ -275,8 +258,7 @@ public class MorpheAboutPreference extends Preference {
                                          Runnable showDialogRunnable,
                                          @Nullable ProgressDialog progress) {
         List<WebLink> links = AboutRoutes.fetchAboutLinks();
-        String currentVersion = AboutRoutes.getLatestPatchesVersion();
-        String htmlDialog = createDialogHtml(links, currentVersion);
+        String htmlDialog = createDialogHtml(links);
 
         // Enable to randomly force a delay to debug the spinner logic.
         final boolean debugSpinnerDelayLogic = false;
