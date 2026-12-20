@@ -390,7 +390,8 @@ The advanced quality menu uses the active player's menu for regular videos and S
 - **Disable tracking** limits advertising ID access and disables measurement.
 
 ### X (Twitter)
-- Hide promoted/RTB/Jetfuel timeline items and conversation ads.
+- Hide promoted posts, accounts and trends, Superhero, RTB and Jetfuel ads. The filter checks entry IDs and promotion metadata, including in search results.
+- Hide Who to follow and Videos for you independently of the Home live banner.
 - Filter Han-language posts while keeping the opened conversation's root post. A separate search-results patch controls Top, Latest and Media searches.
 - Hide the Home Premium upgrade button, live/Spaces banner and live video carousel.
 - Save videos and GIF media through the native Save menu to `Movies/X` (GIF media is provided by X as MP4). Downloads write directly to MediaStore and do not require the system Download Manager.

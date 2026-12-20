@@ -5,12 +5,16 @@ import io.github.nexalloy.revanced.twitter.live.XHideLiveVideoCarousel
 import io.github.nexalloy.revanced.twitter.timeline.XFilterChineseSearchPosts
 import io.github.nexalloy.revanced.twitter.timeline.XFilterChineseTimelinePosts
 import io.github.nexalloy.revanced.twitter.timeline.XHideTimelineAds
+import io.github.nexalloy.revanced.twitter.timeline.XHideWhoToFollow
+import io.github.nexalloy.revanced.twitter.timeline.XHideRecommendedVideos
 import io.github.nexalloy.revanced.twitter.upsell.XHideUpgradeButton
 
 internal const val X_PACKAGE = "com.twitter.android"
 
 val XPatches = arrayOf(
     XHideTimelineAds,
+    XHideWhoToFollow,
+    XHideRecommendedVideos,
     XFilterChineseTimelinePosts,
     XFilterChineseSearchPosts,
     XHideUpgradeButton,

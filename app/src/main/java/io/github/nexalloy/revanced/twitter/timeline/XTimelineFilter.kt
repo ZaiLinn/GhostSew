@@ -271,7 +271,7 @@ internal object XTimelineFilter {
         rootId: Any?,
     ): Any? {
         if (list.isEmpty()) return null
-        val promoted = filterPromoted && !searchScope(scope)
+        val promoted = filterPromoted
         val chinese = shouldFilterChinese(scope, rootId)
         if (!promoted && !chinese) return null
 

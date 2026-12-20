@@ -76,6 +76,15 @@
     "io.github.nexalloy.revanced.twitter.timeline.XCommentStateConstructorFingerprint": [
       "Lcom/x/urt/v3;-><init>(Lcom/x/models/timelines/v;Lkotlinx/collections/immutable/c;Lcom/x/urt/u3;ZZ)V"
     ],
+    "io.github.nexalloy.revanced.twitter.timeline.XConvertEntry": [
+      "Lcom/x/urt/visibility/h;->E(Lcom/x/android/main/fragment/bl1;Lcom/x/models/fh;)Lcom/x/models/timelines/items/p0;"
+    ],
+    "io.github.nexalloy.revanced.twitter.timeline.XConvertItem": [
+      "Lcom/x/urt/visibility/h;->D(Lcom/x/android/main/fragment/dd1;Lcom/x/models/fh;JLjava/lang/String;Lcom/x/models/h4;)Lcom/x/models/timelines/items/p0;"
+    ],
+    "io.github.nexalloy.revanced.twitter.timeline.XEntryId": [
+      "Lcom/x/models/timelines/items/p0;->a()Ljava/lang/String;"
+    ],
     "io.github.nexalloy.revanced.twitter.timeline.XHomeBatchFingerprint": [
       "Lcom/x/urt/s0;->X(Ljava/util/List;)Ljava/util/List;"
     ],
@@ -107,6 +116,24 @@
     ],
     "io.github.nexalloy.revanced.twitter.timeline.XTimelineModuleToStringFingerprint": [
       "Lcom/x/models/timelines/items/b1;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.timeline.XTimelineTrend": [
+      "Lcom/x/models/timelines/items/a2;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.timeline.XTimelineUser": [
+      "Lcom/x/models/timelines/items/d2;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.timeline.XTrend": [
+      "Lcom/x/models/tf;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.timeline.XTrendModel": [
+      "Lcom/x/models/timelines/items/a2;->a:Lcom/x/models/tf;"
+    ],
+    "io.github.nexalloy.revanced.twitter.timeline.XTrendPromotion": [
+      "Lcom/x/models/tf;->j:Lcom/x/models/ff;"
+    ],
+    "io.github.nexalloy.revanced.twitter.timeline.XUserPromotion": [
+      "Lcom/x/models/timelines/items/d2;->h:Lcom/x/models/ff;"
     ],
     "io.github.nexalloy.revanced.twitter.upsell.XUpgradeProducerFingerprint": [
       "Lcom/x/home/tabbed/t;->q(Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;"

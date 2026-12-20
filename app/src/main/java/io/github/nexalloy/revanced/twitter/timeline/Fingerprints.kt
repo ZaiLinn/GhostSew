@@ -1,5 +1,8 @@
 package io.github.nexalloy.revanced.twitter.timeline
 
+import io.github.nexalloy.AllowAbstract
+import io.github.nexalloy.morphe.findFieldDirect
+import io.github.nexalloy.morphe.methodCall
 import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.Opcode
 import io.github.nexalloy.morphe.findFieldListDirect
@@ -137,3 +140,49 @@ internal val xCommentBoundaryMethod = findMethodDirect {
 context(bridge: DexKitBridge)
 internal fun xScopeEnumDescriptor(): String =
     XScopeEnumInitFingerprint.run().declaredClass!!.descriptor
+
+// Both converters return nullable items. Filtering here also covers profile and search pages.
+private const val ITEMS = "Lcom/x/models/timelines/items/"
+private const val FRAGMENT = "Lcom/x/android/main/fragment/"
+private const val MODEL = "Lcom/x/models/"
+
+internal object XConvertItem : Fingerprint(
+    isStatic = true, returnType = ITEMS,
+    parameters = listOf(FRAGMENT, MODEL, "J", "Ljava/lang/String;", MODEL),
+    strings = listOf("POLITICAL", "SEE_MORE"),
+)
+
+internal object XConvertEntry : Fingerprint(
+    isStatic = true, returnType = ITEMS,
+    parameters = listOf(FRAGMENT, MODEL),
+    filters = listOf(
+        methodCall(definingClass = { XTimelineModuleToStringFingerprint.run().declaredClass!!.descriptor },
+            name = "<init>"),
+    ),
+)
+
+@get:AllowAbstract
+internal val xEntryId = findMethodDirect {
+    val type = XConvertItem.run().returnType!!
+    check(type == XConvertEntry.run().returnType)
+    type.methods.single { it.paramTypeNames.isEmpty() && it.returnTypeName == "java.lang.String" }
+}
+
+internal object XTimelineUser : Fingerprint(
+    definingClass = ITEMS, name = "toString", strings = listOf("UrtTimelineUser(user="),
+)
+
+internal object XTimelineTrend : Fingerprint(
+    definingClass = ITEMS, name = "toString", strings = listOf("UrtTimelineTrend(timelineTrend="),
+)
+
+internal object XTrend : Fingerprint(
+    definingClass = MODEL, name = "toString", strings = listOf("TimelineTrend(thumbnailImageUrl="),
+)
+
+private fun MethodData.fieldOfType(model: MethodData) =
+    declaredClass!!.fields.single { it.typeName == model.declaredClassName }
+
+internal val xUserPromotion = findFieldDirect { XTimelineUser.run().fieldOfType(XPromotedMetadataToStringFingerprint.run()) }
+internal val xTrendPromotion = findFieldDirect { XTrend.run().fieldOfType(XPromotedMetadataToStringFingerprint.run()) }
+internal val xTrendModel = findFieldDirect { XTimelineTrend.run().fieldOfType(XTrend.run()) }
