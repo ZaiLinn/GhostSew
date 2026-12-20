@@ -2,6 +2,7 @@ package io.github.nexalloy.revanced.twitter.downloads
 
 import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.findFieldDirect
+import io.github.nexalloy.morphe.methodCall
 
 internal object XVideoMediaFingerprint : Fingerprint(
     name = "toString", returnType = "Ljava/lang/String;",
@@ -72,6 +73,10 @@ internal object XVideoActionDispatcherFingerprint : Fingerprint(
 
 internal object XVideoCloseMenuFingerprint : Fingerprint(
     classFingerprint = XVideoActionDispatcherFingerprint, returnType = "V", parameters = emptyList(),
+    isStatic = false,
+    // The dismiss action clears the menu StateFlow. 12.52 also has a no-arg reader.
+    filters = listOf(methodCall(definingClass = "Lkotlinx/coroutines/flow/",
+        parameters = listOf("Ljava/lang/Object;"), returnType = "V")),
 )
 
 internal object XVideoProgressEventFingerprint : Fingerprint(

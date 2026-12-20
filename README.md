@@ -42,7 +42,7 @@ If a patch is missing, check the installed app version. NexAlloy filters version
 | Twitch | `tv.twitch.android.app` | 32.2.0 |
 | Medium | `com.medium.reader` | 4.5.1784911247 |
 | Tumblr | `com.tumblr` | 47.3.0.110 |
-| X | `com.twitter.android` | 12.46.1-prod.01 and 12.48.0-prod.01 |
+| X | `com.twitter.android` | 12.48.0-prod.01 and 12.52.0-prod.01 |
 | Pixiv | `jp.pxv.android` | 6.205.0 |
 
 The table follows the [app registry](app/src/main/java/io/github/nexalloy/AppPatchInfo.kt) and [LSPosed scope](app/src/main/resources/META-INF/xposed/scope.list). Reference versions include offline APK checks. Server experiments and runtime behavior can vary. A dash means no reference version is listed.

@@ -34,14 +34,13 @@ internal object XHomeLiveBannerFingerprint : Fingerprint(
     classFingerprint = XBroadcastPillFingerprint,
     isStatic = true,
     returnType = "V",
-    parameters = listOf(
-        "Lkotlinx/coroutines/flow/",
-        "Lkotlin/jvm/functions/Function1;",
-        "Landroidx/compose/ui/Modifier;", "Z",
-        "Lkotlin/jvm/functions/Function1;",
-        "Lkotlin/jvm/functions/Function2;", "Lkotlin/jvm/functions/Function2;",
-        "Lkotlin/jvm/functions/Function1;", "Lkotlin/jvm/functions/Function1;",
-        "Lkotlin/jvm/functions/Function0;", "Lkotlin/jvm/functions/Function0;",
-        "Landroidx/compose/runtime/Composer;", "I", "I",
-    ),
+    // 12.52 reorders the callbacks and drops one Compose flags argument.
+    parameters = {
+        XBroadcastPillFingerprint.run().declaredClass!!.methods.single { method ->
+            val types = method.paramTypeNames
+            types.size in 13..14 && types.any { it.startsWith("kotlinx.coroutines.flow.") } &&
+                "androidx.compose.ui.Modifier" in types && "androidx.compose.runtime.Composer" in types &&
+                types.count { it.startsWith("kotlin.jvm.functions.Function") } == 8
+        }.paramTypes.map { it.descriptor }
+    },
 )

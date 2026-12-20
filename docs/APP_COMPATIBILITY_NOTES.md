@@ -86,14 +86,14 @@ Use an extracted **base.apk** from each supplied APKS for focused tests:
 ```sh
 ANDROID_HOME=/path/to/android-sdk \
 FACEBOOK_TEST_APK=/path/to/facebook-588-base.apk \
-X_TEST_APK=/path/to/x-12.46.1-base.apk \
+X_TEST_APK=/path/to/x-12.52.0-base.apk \
 ./gradlew --offline --no-daemon :app:testDebugUnitTest \
   --tests 'io.github.nexalloy.revanced.facebook.ad.*' \
   --tests 'io.github.nexalloy.revanced.twitter.*' \
   --tests 'io.github.nexalloy.PatchPlanAndRegistryTest'
 ```
 
-`X12461FingerprintTest` checks all twelve named fingerprints and the conversation finder against the supplied 12.46.1 APK. The model regression covers independent ad/language filtering, conversation root preservation, supplementary Han text, module metadata, and null child preservation. Shared hook installation is marked complete only after each boundary hook succeeds; missing/ambiguous Home scope bindings fail visibly instead of installing an inert filter.
+`X12480FingerprintTest` and `X12520FingerprintTest` check the current X fixtures. X 12.52 reorders the Home banner parameters and drops one Compose flag. Its player adds a second no-argument void method, so we identify menu dismissal by the flow write. The model regression covers independent ad/language filtering, conversation root preservation, supplementary Han text, module metadata, and null child preservation. Shared hook installation is marked complete only after each boundary hook succeeds; missing/ambiguous Home scope bindings fail visibly instead of installing an inert filter.
 
 These checks do not establish device behavior, server experiment coverage, or compatibility of unprovided older Facebook APKs. Input identities, matched methods, and test results are recorded in `testing/facebook-twitter-compatibility.json`.
 
