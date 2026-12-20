@@ -9,10 +9,11 @@ internal data class LoopSource(
 /** Recognize flat listOf loops and lambda traversals. Keep paired arguments in the same row and
  * never discard an unresolved item. Leave nested expressions and arbitrary iterables alone. */
 internal object AuditLists {
-    private val mapping = Regex("""\.\s*(?:map|forEach|flatMap)\s*$""")
+    private val mapping = Regex("""\.\s*(?:map|mapNotNull|mapIndexed|forEach|flatMap)\s*$""")
     private val loop = Regex("""\bfor\s*\(\s*(\w+)\s+in\s+(.+?)\s*\)\s*$""")
     private val parameters = Regex("""\s*(\w+|\(\s*\w+\s*,\s*\w+\s*\))(?:\s*:\s*[\w.<>*?]+)?\s*->""")
     private val dexList = Regex("""(::)?(\w+)\.dexMethodList$""")
+    private val listCall = Regex("""(?:listOf|sequenceOf|setOf|arrayOf)\s*\(""")
 
     /** The parameters a lambda opening at [open] declares, or the implicit `it`. */
     fun lambdaParameters(code: String, open: Int): List<String> {
@@ -21,9 +22,9 @@ internal object AuditLists {
     }
 
     fun items(source: String, code: String, start: Int): List<String>? {
-        if (!code.startsWith("listOf", start)) return null
         val open = code.indexOf('(', start)
         if (open < 0) return null
+        if (!listCall.matches(code.substring(start, open + 1).trimStart())) return null
         val result = mutableListOf<String>()
         var depth = 0
         var from = open + 1
@@ -134,7 +135,7 @@ internal object AuditLists {
         dexList.matchEntire(text)?.let {
             return LoopSource(members = dexMembers(it.groupValues[2], it.groupValues[1].isNotEmpty()).orEmpty())
         }
-        if (code.startsWith("listOf", start)) {
+        if (listCall.find(text)?.range?.first == 0) {
             if (listEnd(code, start) != end) return LoopSource()
             return LoopSource(expressions = items(source, code, start).orEmpty())
         }

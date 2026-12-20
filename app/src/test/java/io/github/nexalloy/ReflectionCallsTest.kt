@@ -431,4 +431,30 @@ class ReflectionCallsTest {
         """)
         assertEquals("A", calls.single { it.name == "getScreen" }.owner)
     }
+
+    @Test fun traversesSequencesArraysAndVersionCandidates() {
+        val calls = scan("""
+            package demo
+            val media = classLoader.loadClass("demo.Media")
+            sequenceOf("getId", "getUrl").mapNotNull { name -> media.getDeclaredMethod(name) }
+            for (name in arrayOf("illustAiType", "x")) {
+                media.getDeclaredField(name)
+            }
+        """.trimIndent())
+        assertEquals(listOf("getId", "getUrl"), calls.filter { it.kind == "getDeclaredMethod" }.map { it.name })
+        assertEquals(listOf("illustAiType", "x"), calls.filter { it.kind == "getDeclaredField" }.map { it.name })
+        assertTrue(calls.all { it.owner == "demo.Media" })
+    }
+
+    @Test fun aliasesOfRuntimeClassesStayRuntimeClasses() {
+        val calls = scan("""
+            package demo
+            fun hook(param: Any) {
+                val original = param.args[4] ?: return
+                val type = original.javaClass
+                type.getMethod("hasKey")
+            }
+        """.trimIndent())
+        assertEquals("runtime-class", calls.single { it.name == "hasKey" }.reason)
+    }
 }

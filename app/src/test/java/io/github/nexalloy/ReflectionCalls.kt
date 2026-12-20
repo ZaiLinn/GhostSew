@@ -67,6 +67,7 @@ internal class ReflectionCalls(
         val names: List<String>? = null,
         val owners: List<String>? = null,
         val members: List<AuditMember>? = null,
+        val source: String? = null,
     )
 
     fun scanAll(files: Map<String, String>) {
@@ -253,6 +254,8 @@ internal class ReflectionCalls(
             for (raw in exprs) {
                 val expr = raw?.trim() ?: continue
                 if (expr == "javaClass" || expr.endsWith(".javaClass")) return "runtime-class"
+                val origin = binding(expr.substringBefore('.'))?.source
+                if (origin != null && (origin == "javaClass" || origin.endsWith(".javaClass"))) return "runtime-class"
                 if (expr.substringBefore('.') in declaredParameters) return "unresolved-parameter"
             }
             return null
@@ -347,8 +350,9 @@ internal class ReflectionCalls(
                 scope.last()[key] = when {
                     event.value.startsWith("var") -> Binding()
                     instagramProbe.matches(rhs) || versionCheck.matches(rhs) -> Binding(flag = condition(rhs))
-                    rhs.startsWith("listOf(") -> Binding(items = AuditLists.items(source, code, end))
                     array != null -> Binding(spread = array.groupValues[1].split(',').filter { it.isNotBlank() }.map(::type))
+                    listCall.matches(rhs.substringBefore('(') + "(") ->
+                        Binding(items = AuditLists.items(source, code, end))
                     parent != null && projectionSuffix.matches(suffix) ->
                         Binding(derived = lazy { projection(parent, suffix) })
                     query != null -> queryBinding(query)
@@ -360,7 +364,7 @@ internal class ReflectionCalls(
                             ?.let { constructor(it) }
                     })
                     classFinder.matches(rhs) -> Binding(derived = lazy { type(rhs) })
-                    else -> binding(rhs) ?: Binding(type(rhs))
+                    else -> binding(rhs) ?: Binding(type(rhs), source = rhs)
                 }
                 continue
             }
@@ -521,6 +525,7 @@ internal class ReflectionCalls(
             "Double.TYPE" to "double", "Byte.TYPE" to "byte", "Character.TYPE" to "char",
             "Short.TYPE" to "short", "Float.TYPE" to "float",
         )
+        private val listCall = Regex("""(?:listOf|sequenceOf|setOf|arrayOf)\s*\(""")
         private val simpleArray = Regex("""arrayOf\(([^()]*)\)""")
         private val parameterProjection = Regex("""parameterTypes(?:\[(\d+)]|\.(first|last|single)\(\))""")
         private val projectionSuffix = Regex("""declaringClass|returnType|type|className|declaredClassName|parameterTypes(?:\[(\d+)]|\.(?:first|last|single)\(\))""")
