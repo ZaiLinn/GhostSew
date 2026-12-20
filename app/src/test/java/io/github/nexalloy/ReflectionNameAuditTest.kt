@@ -107,7 +107,7 @@ class ReflectionNameAuditTest {
     /** Statuses a host upgrade has to look at by hand; everything else resolved on this APK. */
     private val reviewStatuses = setOf(
         "unknown-owner", "dynamic-name", "runtime-class", "unresolved-parameter",
-        "query-empty", "ambiguous-constructor", "partial",
+        "query-empty", "ambiguous-constructor", "partial", "partial-parameter",
     )
 
     private companion object {
@@ -191,7 +191,7 @@ class ReflectionNameAuditTest {
                                 constants, audit::superclass, audit::fingerprint, context.versionName,
                                 instagram459 = { audit.instagram459 }, lookup = audit::lookup,
                                 hostStrings = audit.hostStrings, constructor = audit::constructor,
-                                dexMembers = audit::dexMembers,
+                                dexMembers = audit::dexMembers, resolve = audit::quiet,
                             )
                             scanner.scanAll(sources)
                             audit.details.forEach { line ->
@@ -230,10 +230,25 @@ class ReflectionNameAuditTest {
         val instagram459 by lazy { if (app == "instagram") context.dexkit.isInstagram459 else null }
         private val queries = mutableMapOf<String, AuditMember?>()
 
+        /** Suppresses recording while a call is only resolved to feed parameter propagation. */
+        private var quiet = false
+
         private fun record(status: String, message: String, error: Boolean = false) {
+            if (quiet) return
             counts[status] = counts.getOrDefault(status, 0) + 1
             details += "$status $message"
             if (error) errors += message
+        }
+
+        /** Resolves a call without recording it; the final pass records every call again. */
+        fun quiet(call: AuditCall): AuditMember? {
+            val previous = quiet
+            quiet = true
+            return try {
+                lookup(call)
+            } finally {
+                quiet = previous
+            }
         }
 
         fun fingerprint(qualified: String, kind: String, direct: Boolean): AuditMember? =

@@ -55,6 +55,8 @@ internal class ReflectionCalls(
     private val hostStrings: Map<String, String> = emptyMap(),
     private val constructor: (AuditConstructor) -> AuditMember? = { null },
     private val dexMembers: (String, Boolean) -> List<AuditMember>? = { _, _ -> null },
+    /** Verifies a call without recording it, used while collecting parameter arguments. */
+    private val resolve: ((AuditCall) -> AuditMember?)? = null,
     private val lookup: (AuditCall) -> AuditMember?,
 ) {
     private data class Binding(
@@ -68,6 +70,7 @@ internal class ReflectionCalls(
         val owners: List<String>? = null,
         val members: List<AuditMember>? = null,
         val source: String? = null,
+        val partial: Boolean = false,
     )
 
     fun scanAll(files: Map<String, String>) {
@@ -83,7 +86,7 @@ internal class ReflectionCalls(
                 val seeds = code.keys.associateWith { parameters.bindings(it) }
                 parameters.reset()
                 for ((path, text) in code) {
-                    if (calls.containsMatchIn(text)) {
+                    if (calls.containsMatchIn(text) || parameters.references?.containsMatchIn(text) == true) {
                         scan(path, files.getValue(path), text, collectEvents, seeds.getValue(path), collect = parameters)
                     }
                 }
@@ -104,7 +107,7 @@ internal class ReflectionCalls(
         source: String,
         code: String,
         pattern: Regex,
-        parameters: Map<Int, Map<String, List<String>?>> = emptyMap(),
+        parameters: List<ParameterScope> = emptyList(),
         collect: AuditParameters? = null,
     ) {
         val pkg = packageName.find(code)?.groupValues?.get(1).orEmpty()
@@ -119,12 +122,32 @@ internal class ReflectionCalls(
             ?: constants[expr] ?: hostStrings[expr] ?: sharedConstants[imports[expr] ?: "$pkg.$expr"]
         val scope = ArrayDeque<MutableMap<String, Binding>>()
         scope.addLast(mutableMapOf())
-        fun binding(key: String) = scope.asReversed().firstNotNullOfOrNull { it[key] }
+        fun emit(call: AuditCall): AuditMember? = if (collect != null && resolve != null) resolve.invoke(call) else lookup(call)
+        /** Where the scanner currently is, so a parameter of the enclosing declaration resolves. */
+        var offset = 0
+        fun binding(key: String): Binding? {
+            scope.asReversed().firstNotNullOfOrNull { it[key] }?.let { return it }
+            val params = parameters.filter { it.from <= offset && offset < it.to }.maxByOrNull { it.from } ?: return null
+            val bound = params.params[key] ?: return null
+            return when {
+                bound.owners.isEmpty() -> Binding()
+                bound.owners.size == 1 && bound.complete -> Binding(bound.owners.single())
+                else -> Binding(owners = bound.owners, partial = !bound.complete)
+            }
+        }
+        // Assigned once [type] exists, so a condition may compare a resolved declaring class.
+        var typeOf: (String) -> String? = { null }
         fun condition(expr: String): Boolean? {
             if (instagramProbe.matches(expr)) return instagram459()
             versionCheck.matchEntire(expr)?.let {
                 val expected = constantValue(it.groupValues[1]) ?: return null
                 return version?.let { actual -> expected == actual }
+            }
+            // `someMethod.declaringClass.name == CONST` decides on this APK once the member resolves.
+            classNameCheck.matchEntire(expr)?.let {
+                val owner = typeOf(it.groupValues[1]) ?: return null
+                val expected = constantValue(it.groupValues[2]) ?: return null
+                return owner == expected
             }
             return binding(expr)?.flag
         }
@@ -151,6 +174,7 @@ internal class ReflectionCalls(
             string(expr)?.let { return listOf(it) }
             binding(expr)?.let { return it.names }
             memberOwners(expr)?.let { return it }
+            // A version condition this APK cannot decide still offers both branches to verify.
             val template = quoted.matchEntire(expr)?.groupValues?.get(1) ?: return null
             val slot = TEMPLATE.findAll(template).singleOrNull() ?: return null
             val key = slot.value.drop(1).removeSurrounding("{", "}")
@@ -227,6 +251,23 @@ internal class ReflectionCalls(
             if (value != "$root.$suffix") return null
             return if (projectionSuffix.matches(suffix)) projection(bound, suffix) else null
         }
+        typeOf = ::type
+
+        // `receiver?.let(::target)` hands the receiver to the target's first parameter. The
+        // receiver is only known once its own assignment has been scanned, so these wait for the
+        // scanner to reach them.
+        val pendingReferences = if (collect == null) emptyList() else {
+            collect.references?.findAll(code)?.map { Triple(it.range.first, it.groupValues[1], it.groupValues[2]) }
+                ?.toList().orEmpty()
+        }
+        var referenceIndex = 0
+        fun collectReferences(until: Int) {
+            while (referenceIndex < pendingReferences.size && pendingReferences[referenceIndex].first <= until) {
+                val (at, receiver, caller) = pendingReferences[referenceIndex++]
+                offset = at
+                collect?.collect(imports[caller] ?: "$pkg.$caller", listOf(receiver), ::type)
+            }
+        }
 
         /** Translate a constructor predicate into a query, or null when it uses an unsupported shape. */
         fun constructorQuery(owner: String, selector: String, predicate: String): AuditConstructor? {
@@ -256,7 +297,15 @@ internal class ReflectionCalls(
                 if (expr == "javaClass" || expr.endsWith(".javaClass")) return "runtime-class"
                 val origin = binding(expr.substringBefore('.'))?.source
                 if (origin != null && (origin == "javaClass" || origin.endsWith(".javaClass"))) return "runtime-class"
-                if (expr.substringBefore('.') in declaredParameters) return "unresolved-parameter"
+                val root = expr.substringBefore('.')
+                if (root in declaredParameters) {
+                    val bound = binding(root)
+                    return when {
+                        bound?.owners.isNullOrEmpty() -> "unresolved-parameter"
+                        bound?.partial == true -> "partial-parameter"
+                        else -> null
+                    }
+                }
             }
             return null
         }
@@ -269,6 +318,8 @@ internal class ReflectionCalls(
         for (event in pattern.findAll(code)) {
             val start = event.range.first
             val end = event.range.last + 1
+            offset = start
+            collectReferences(start)
             when (event.value) {
                 "{" -> {
                     val prefix = code.substring(maxOf(0, start - 200), start)
@@ -276,18 +327,13 @@ internal class ReflectionCalls(
                     val taken = if (predicate != null) condition(predicate.trim()) else previousBranch?.let { (end, active) ->
                         if (code.substring(end, start).trim() == "else") !active else null
                     }
-                    val locals = parameters[start].orEmpty().mapValues { (_, candidates) ->
-                        when {
-                            candidates == null -> Binding()
-                            candidates.size == 1 -> Binding(candidates.single())
-                            else -> Binding(owners = candidates)
-                        }
-                    }.toMutableMap()
+                    val locals = mutableMapOf<String, Binding>()
                     if (!blocks.last().excluded) {
                         val loops = AuditLists.variables(
                             source, code, start,
                             { binding(it)?.items },
                             { id, direct -> dexMembers(imports[id] ?: "$pkg.$id", direct) },
+                            ::condition,
                         )
                         for ((key, loop) in loops) {
                             val strings = loop.expressions.mapNotNull { names(it)?.singleOrNull() }
@@ -355,6 +401,7 @@ internal class ReflectionCalls(
                         Binding(items = AuditLists.items(source, code, end))
                     parent != null && projectionSuffix.matches(suffix) ->
                         Binding(derived = lazy { projection(parent, suffix) })
+                    conditional.matchEntire(rhs) != null -> Binding(names = names(rhs))
                     query != null -> queryBinding(query)
                     selection != null -> Binding(member = lazy {
                         val owner = type(head) ?: return@lazy null
@@ -377,7 +424,6 @@ internal class ReflectionCalls(
                 continue
             }
             val operation = event.groupValues[2]
-            if (collect != null && operation !in loaders) continue
             val wrapped = operation.contains('.')
             val kind = when (operation.substringAfterLast('.')) {
                 "clazz" -> "forName"
@@ -394,7 +440,7 @@ internal class ReflectionCalls(
                 if (code.substring(0, start).endsWith("fun PatchExecutor.")) continue
                 val cls = args?.getOrNull(0)?.let(::string)
                 val method = args?.getOrNull(1)?.let(::string)
-                val target = lookup(AuditCall(origin, cls.orEmpty(), cls, kind, method, null, false))
+                val target = emit(AuditCall(origin, cls.orEmpty(), cls, kind, method, null, false))
                 assignment.find(source.substring(0, start))?.let {
                     scope.last()[it.groupValues[1]] = Binding(member = lazyOf(target))
                 }
@@ -441,14 +487,19 @@ internal class ReflectionCalls(
             } else null
             val call = AuditCall(origin, receiver, owner, kind, name, params, optional, unresolved)
             val result = when {
-                collect != null -> null
+                collect != null -> if (classCall) null else emit(call)
                 classCall && alternatives != null -> {
-                    alternatives.forEach { lookup(call.copy(owner = it, name = it, reason = null)) }
+                    alternatives.forEach { emit(call.copy(owner = it, name = it, reason = null)) }
                     null
                 }
-                owners != null && name != null -> owners.map { lookup(call.copy(owner = it, reason = null)) }.singleOrNull()
-                alternatives != null && owner != null -> alternatives.map { lookup(call.copy(name = it, reason = null)) }.singleOrNull()
-                else -> lookup(call)
+                owners != null && name != null -> {
+                    val verified = owners.map { emit(call.copy(owner = it, reason = null)) }.singleOrNull()
+                    // A parameter with unresolved call sites stays visible next to its verified candidates.
+                    if (binding(receiver)?.partial == true) emit(call.copy(owner = null, reason = "partial-parameter"))
+                    verified
+                }
+                alternatives != null && owner != null -> alternatives.map { emit(call.copy(name = it, reason = null)) }.singleOrNull()
+                else -> emit(call)
             }
             val caught = caughtAssignment.find(prefix)?.groupValues?.get(1)
             // A val that already carries a precise member or projection must not be replaced by
@@ -460,6 +511,7 @@ internal class ReflectionCalls(
                 scope[scope.lastIndex - 1][caught] = if (classCall) Binding(name ?: alternatives?.singleOrNull(), owners = alternatives) else Binding(member = lazyOf(result))
             }
         }
+        collectReferences(code.length)
     }
 
     private fun arguments(source: String, code: String, start: Int): List<String>? {
@@ -542,7 +594,7 @@ internal class ReflectionCalls(
         private val sharedConstant = Regex("""(?m)^(?:internal |public )?const val (\w+)\s*=\s*"([^"\n]+)" """.trim())
         private val constant = Regex("""\bconst val (\w+)\s*=\s*"([^"\n]+)" """.trim())
         private val events = Regex("""[{}]|\b(?:val|var)\s+(\w+)(?:\s*:\s*(?:Constructor<\*>|Field|Method))?[ \t]*=[ \t]*|\b(imdbMethod|loadClass|forName|findClass|(?:IgxReflect|ThreadsReflect)\.(?:clazz|field|method)|getMethod|getField|getDeclaredMethod|getDeclaredField|getConstructor|getDeclaredConstructor)\s*\(""")
-        private val wrappedClass = Regex("""(?:Igx|Threads)Reflect\.clazz\(\w+,\s*(.+)\)""")
+        private val wrappedClass = Regex("""(?:Igx|Threads)Reflect\.(?:clazz|classOrNull)\(\w+,\s*(.+)\)""")
         private val load = Regex("""(?:\w+\.)?(?:loadClass|forName|findClass)\s*\(([^()]*)\)""")
         private val classToken = Regex("""([\w.]+)::class\.java(?:PrimitiveType)?""")
         private val valueProjection = Regex("""(.+)\.(parameterTypes(?:\[(\d+)]|\.(?:first|last|single)\(\)))""")
@@ -557,6 +609,7 @@ internal class ReflectionCalls(
         private val dexLetReceiver = Regex("""(::)?(\w+)\.dexMethod\??\.let\s*$""")
         private val instagramProbe = Regex("""(?:\w+\.)?isInstagram459""")
         private val versionCheck = Regex("""installedVersionName\s*==\s*(\w+|"[^"]+")""")
+        private val classNameCheck = Regex("""([\w.]+)\.name\s*==\s*(\w+|"[^"]+")""")
         private val conditional = Regex("""if\s*\(([^()]+)\)\s*(\w+|"[^"]+")\s+else\s+(\w+|"[^"]+")""")
         private val quotedReceiver = Regex("""("[^"\n]+")\s*\.$""")
         private val classFinder = Regex(

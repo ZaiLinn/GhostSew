@@ -73,19 +73,20 @@ internal object AuditLists {
         open: Int,
         named: (String) -> List<String>?,
         dexMembers: (String, Boolean) -> List<AuditMember>?,
+        condition: (String) -> Boolean? = { null },
     ): Map<String, LoopSource> {
         val prefix = code.substring(maxOf(0, open - 1024), open)
         val base = open - prefix.length
         loop.find(prefix)?.let { match ->
             val group = match.groups[2]!!.range
             val range = (base + group.first)..(base + group.last)
-            return mapOf(match.groupValues[1] to iterable(source, code, range, named, dexMembers))
+            return mapOf(match.groupValues[1] to iterable(source, code, range, named, dexMembers, condition))
         }
         val map = mapping.find(prefix) ?: return emptyMap()
         val keys = lambdaParameters(code, open)
         val range = trailingIterable(code, base, map.range.first)
             ?: return keys.associateWith { LoopSource() }
-        val found = iterable(source, code, range, named, dexMembers)
+        val found = iterable(source, code, range, named, dexMembers, condition)
         if (keys.size == 1) return mapOf(keys.single() to found)
         val pairs = found.expressions.map { it.split(" to ") }
         return keys.mapIndexed { index, key ->
@@ -93,6 +94,33 @@ internal object AuditLists {
                 expressions = if (pairs.all { it.size == 2 }) pairs.map { it[index].trim() } else emptyList(),
             )
         }.toMap()
+    }
+
+    /** The predicate and the two branches of a leading `if (...) A else B`, or null. */
+    private fun branches(text: String): Triple<String, String, String>? {
+        if (!text.startsWith("if")) return null
+        val open = text.indexOf('(')
+        if (open < 0) return null
+        var depth = 0
+        var close = -1
+        for (i in open until text.length) {
+            when (text[i]) {
+                '(' -> depth++
+                ')' -> if (--depth == 0) {
+                    close = i
+                }
+            }
+            if (close >= 0) break
+        }
+        if (close < 0) return null
+        val rest = text.substring(close + 1).trim()
+        val split = rest.indexOf(" else ")
+        if (split < 0) return null
+        return Triple(
+            text.substring(open + 1, close).trim(),
+            rest.substring(0, split).trim(),
+            rest.substring(split + 6).trim(),
+        )
     }
 
     /** The range of the expression a trailing `.map` applies to, or null when there is none. */
@@ -125,6 +153,7 @@ internal object AuditLists {
         range: IntRange,
         named: (String) -> List<String>?,
         dexMembers: (String, Boolean) -> List<AuditMember>?,
+        condition: (String) -> Boolean?,
     ): LoopSource {
         if (range.first < 0 || range.last >= code.length) return LoopSource()
         val raw = code.substring(range.first, range.last + 1)
@@ -132,6 +161,17 @@ internal object AuditLists {
         if (text.isEmpty()) return LoopSource()
         val start = range.first + raw.indexOf(text)
         val end = start + text.length - 1
+        branches(text)?.let { (predicate, first, second) ->
+            // Only a branch this APK decides may supply items; otherwise the loop stays unknown.
+            val branch = when (condition(predicate)) {
+                true -> first
+                false -> second
+                null -> return LoopSource()
+            }
+            val at = code.indexOf(branch, start)
+            if (at < 0 || at > end) return LoopSource()
+            return iterable(source, code, at..(at + branch.length - 1), named, dexMembers, condition)
+        }
         dexList.matchEntire(text)?.let {
             return LoopSource(members = dexMembers(it.groupValues[2], it.groupValues[1].isNotEmpty()).orEmpty())
         }

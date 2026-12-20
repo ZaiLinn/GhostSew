@@ -8,19 +8,25 @@ import kotlin.test.assertTrue
 class ReflectionCallsTest {
     private fun scan(source: String, loaders: Boolean = false): List<AuditCall> {
         val calls = mutableListOf<AuditCall>()
-        ReflectionCalls(fingerprint = { id, _, direct ->
-            when {
-                direct && id == "demo.fieldFinder" -> AuditMember("Post", "Media")
-                !direct && id == "demo.LinkFingerprint" -> AuditMember("Link", "void", listOf("Callback"))
-                else -> null
-            }
-        }) { call ->
-            calls += call
+        val member: (AuditCall) -> AuditMember? = { call ->
             when (call.name) {
                 "getMedia" -> AuditMember("Link", "Media")
                 "video" -> AuditMember("Media", "Video")
                 else -> null
             }
+        }
+        ReflectionCalls(
+            fingerprint = { id, _, direct ->
+                when {
+                    direct && id == "demo.fieldFinder" -> AuditMember("Post", "Media")
+                    !direct && id == "demo.LinkFingerprint" -> AuditMember("Link", "void", listOf("Callback"))
+                    else -> null
+                }
+            },
+            resolve = member,
+        ) { call ->
+            calls += call
+            member(call)
         }.scan("Sample.kt", source.trimIndent())
         return if (loaders) calls else calls.filterNot { it.kind in ReflectionCalls.loaders }
     }
@@ -131,7 +137,7 @@ class ReflectionCallsTest {
         assertTrue(call.accepts(AuditMember("demo.Player", "void", listOf("int"), public = false)))
     }
 
-    private fun scanFiles(vararg files: String, modern: Boolean? = null): List<AuditCall> {
+    private fun scanFiles(vararg files: String, modern: Boolean? = null, version: String? = null): List<AuditCall> {
         val calls = mutableListOf<AuditCall>()
         ReflectionCalls(
             fingerprint = { id, _, _ ->
@@ -142,7 +148,9 @@ class ReflectionCallsTest {
                     else -> null
                 }
             },
+            version = version,
             instagram459 = { modern },
+            resolve = { null },
         ) { call ->
             calls += call
             null
@@ -187,7 +195,10 @@ class ReflectionCallsTest {
             val a = Model(loader.loadClass("A"))
             val b = Model(other)
         """)
-        assertEquals(null, unknown.single { it.name == "title" }.owner)
+        // The resolved call site is verified; the unresolved one keeps the site visible.
+        val titles = unknown.filter { it.name == "title" }
+        assertEquals(listOf("A"), titles.filter { it.owner != null }.map { it.owner })
+        assertEquals(listOf("partial-parameter"), titles.filter { it.owner == null }.map { it.reason })
 
         // Two agreed classes are two separate lookups, never one guessed owner.
         val candidates = scanFiles("""
@@ -446,6 +457,36 @@ class ReflectionCallsTest {
         assertTrue(calls.all { it.owner == "demo.Media" })
     }
 
+    @Test fun decidesVersionBranchesAndClassNameConditions() {
+        val source = """
+            package demo
+            const val MODERN = "demo.Player"
+            fun read(installedVersionName: String) {
+                for (name in if (installedVersionName == MODERN) listOf("a") else listOf("b", "c")) {
+                    loader.loadClass(name)
+                }
+                val member = ::Setter.method
+                val target = if (member.declaringClass.name == MODERN) "New" else "Old"
+                loader.loadClass(target)
+                val other = ::mainClass.method
+                val fallback = if (other.declaringClass.name == MODERN) "New" else "Old"
+                loader.loadClass(fallback)
+            }
+        """
+        // The version decides the loop branch; the declaring class decides the name branch.
+        assertEquals(
+            listOf("a", "New", "Old"),
+            scanFiles(source, version = "demo.Player").filter { it.kind == "loadClass" }.mapNotNull { it.name },
+        )
+        assertEquals(
+            listOf("b", "c", "New", "Old"),
+            scanFiles(source, version = "demo.Other").filter { it.kind == "loadClass" }.mapNotNull { it.name },
+        )
+        // An undecidable version condition must not invent loop items.
+        val undecided = scanFiles(source).filter { it.kind == "loadClass" }.mapNotNull { it.name }
+        assertEquals(listOf("New", "Old"), undecided)
+    }
+
     @Test fun aliasesOfRuntimeClassesStayRuntimeClasses() {
         val calls = scan("""
             package demo
@@ -456,5 +497,47 @@ class ReflectionCallsTest {
             }
         """.trimIndent())
         assertEquals("runtime-class", calls.single { it.name == "hasKey" }.reason)
+    }
+
+    @Test fun propagatesThroughExpressionBodiesAndMethodReferences() {
+        val models = """
+            package demo
+            private fun pageFields(page: Class<*>) = runCatching {
+                page.getDeclaredField("A06")
+            }
+        """
+        val caller = """
+            package demo
+            fun install() {
+                val page = loader.loadClass("demo.Page")
+                val fields = page?.let(::pageFields)
+                fun sizeMethods(infoClass: Class<*>) = infoClass.getDeclaredMethod("getUrl")
+                val info = IgxReflect.clazz(loader, "demo.Info")
+                val methods = sizeMethods(info)
+            }
+        """
+        for (calls in listOf(scanFiles(models, caller), scanFiles(caller, models))) {
+            assertEquals("demo.Page", calls.single { it.name == "A06" }.owner)
+            assertEquals("demo.Info", calls.single { it.name == "getUrl" }.owner)
+        }
+    }
+
+    @Test fun ignoresNestedDeclarationsThatShareAName() {
+        val calls = scanFiles(
+            """
+            package demo
+            fun install() {
+                fun pick(cls: Class<*>) = cls.getDeclaredField("A")
+                val field = pick(loader.loadClass("demo.One"))
+            }
+            """,
+            """
+            package other
+            fun pick(cls: Class<*>) = cls.getDeclaredField("B")
+            """,
+        )
+        // Two declarations named `pick` make the unqualified call ambiguous, so nothing is verified.
+        assertTrue(calls.none { it.kind == "getDeclaredField" && it.owner == "demo.One" })
+        assertEquals("unresolved-parameter", calls.single { it.name == "A" }.reason)
     }
 }
