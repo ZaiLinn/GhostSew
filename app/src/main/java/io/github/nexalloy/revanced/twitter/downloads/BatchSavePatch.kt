@@ -6,6 +6,8 @@ import io.github.nexalloy.ExtensionResourceHook
 import io.github.nexalloy.R
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
+import io.github.nexalloy.scopedHook
+import java.lang.reflect.Proxy
 import io.github.nexalloy.revanced.twitter.custom.XImageUrl
 import io.github.nexalloy.revanced.twitter.settings.SettingsTitleConstructor
 import io.github.nexalloy.revanced.twitter.settings.xUnit
@@ -50,6 +52,25 @@ val XBatchSave = patch(
         XposedBridge.log("NexAlloy X: batch save failed (${error.javaClass.simpleName})")
     }
 
+    fun enqueue(gallery: Any, request: BatchSave) {
+        if (items(gallery) != request.items) return
+        val sources = gallerySources(request.items) { model ->
+            when {
+                source.supports(model) -> source.source(model)
+                photo.declaringClass.isInstance(model) -> {
+                    val raw = photo.get(model) as? String
+                    if (photoCdnUri(raw) == null) null
+                    else photoCdnUri(imageUrl.invoke(null, raw, "orig") as? String)
+                }
+                else -> null
+            }
+        }
+        downloads.enqueue(sources, request.items.size)
+    }
+
+    val labelId = if (appContext.resources.configuration.locales[0].language == "zh")
+        R.string.x_batch_save_zh else R.string.x_batch_save
+
     // Handle only our row before X casts the key to its sealed photo action type.
     dispatch.hookMethod {
         before { param ->
@@ -61,18 +82,7 @@ val XBatchSave = patch(
                 val gallery = controller(param.thisObject) ?: return@runCatching
                 if (items(gallery) != request.items) return@runCatching
                 dismiss.invoke(gallery)
-                val sources = gallerySources(request.items) { model ->
-                    when {
-                        source.supports(model) -> source.source(model)
-                        photo.declaringClass.isInstance(model) -> {
-                            val raw = photo.get(model) as? String
-                            if (photoCdnUri(raw) == null) null
-                            else photoCdnUri(imageUrl.invoke(null, raw, "orig") as? String)
-                        }
-                        else -> null
-                    }
-                }
-                downloads.enqueue(sources, request.items.size)
+                enqueue(gallery, request)
             }.onFailure {
                 report(it)
                 Utils.showToastShort("Could not save gallery")
@@ -88,13 +98,81 @@ val XBatchSave = patch(
                 val current = items(gallery)?.takeIf { it.size in 2..8 } ?: return@runCatching
                 val index = original.indexOfFirst { save.isInstance(key.get(it)) }
                 if (original.any { key.get(it) is BatchSave }) return@runCatching
-                val chinese = appContext.resources.configuration.locales[0].language == "zh"
-                val label = title.newInstance(if (chinese) R.string.x_batch_save_zh else R.string.x_batch_save)
+                val label = title.newInstance(labelId)
                 // Match X's native Save icon and default optional sheet fields.
                 val extra = item.newInstance(BatchSave(current.toList()), original.getOrNull(index)?.let(icon::get), label, null, false, null, 120)
                 val updated = ArrayList<Any?>(original)
                 updated.add(if (index >= 0) index + 1 else updated.size, extra)
                 param.args[0] = immutableList.invoke(null, updated)
+            }.onFailure(::report)
+        }
+    }
+
+    if (installedVersionName != "12.52.0-prod.01") return@patch
+    val bound = ::xOverflowHandler.field
+    val callbacks = ::xPopupCallbacks.fieldList
+    val popup = XPopupRow.method
+    val function = popup.parameterTypes[1]
+    val invoke = function.getDeclaredMethod("invoke")
+    val label = appContext.getString(labelId)
+
+    fun batchClick(action: Any?, close: Any?): Any? {
+        if (!bound.declaringClass.isInstance(action)) return null
+        val handlerObject = bound.get(action)
+        if (!owner.declaringClass.isInstance(handlerObject)) return null
+        val gallery = owner.get(handlerObject)?.takeIf(flow.declaringClass::isInstance) ?: return null
+        val current = items(gallery)?.takeIf { it.size in 2..8 } ?: return null
+        val request = BatchSave(current.toList())
+        return Proxy.newProxyInstance(classLoader, arrayOf(function)) { proxy, method, args ->
+            when (method.name) {
+                "invoke" -> {
+                    runCatching {
+                        if (close != null) invoke.invoke(close)
+                        enqueue(gallery, request)
+                    }.onFailure(::report)
+                    unit
+                }
+                "hashCode" -> System.identityHashCode(proxy)
+                "equals" -> proxy === args?.firstOrNull()
+                else -> "Save all media"
+            }
+        }
+    }
+
+    // X uses a compact popup for a single available action. The callback wraps
+    // both the dismiss action and the gallery-bound Save action.
+    ::xPopupRenderer.method.hookMethod(scopedHook(popup) {
+        after { param ->
+            val original = param.args[1]
+            if (!callbacks.first().declaringClass.isInstance(original)) return@after
+            runCatching {
+                val pair = callbacks.map { it.get(original) }
+                val action = pair.singleOrNull(bound.declaringClass::isInstance) ?: return@runCatching
+                val click = batchClick(action, pair.single { it !== action }) ?: return@runCatching
+                val extra = param.args.copyOf()
+                extra[0] = label
+                extra[1] = click
+                popup.invoke(null, *extra)
+            }.onFailure(::report)
+        }
+    })
+
+    // When quality, speed or Load in 4K are also offered, X renders a tray.
+    val trayItem = XOverflowItem.constructor
+    val onClick = ::xOverflowClick.field
+    val trayIcon = ::xOverflowIcon.field
+    XOverflowMenu.method.hookMethod {
+        before { param ->
+            val original = param.args[1] as? List<*> ?: return@before
+            runCatching {
+                for ((index, row) in original.withIndex()) {
+                    if (!onClick.declaringClass.isInstance(row)) continue
+                    val click = batchClick(onClick.get(row), null) ?: continue
+                    val updated = ArrayList<Any?>(original)
+                    updated.add(index + 1, trayItem.newInstance(trayIcon.get(row), label, click))
+                    param.args[1] = updated
+                    break
+                }
             }.onFailure(::report)
         }
     }

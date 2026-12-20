@@ -393,7 +393,7 @@ The advanced quality menu uses the active player's menu for regular videos and S
 - Enable individual patches in NexAlloy. Open **Morphe** from X’s sidebar or main settings list to configure them. Changes are stored in X’s own preferences and take effect after restarting X.
 - Pick and reorder the bottom tabs available to your account. Home stays accessible. Open Sidebar and switch on the items to hide. The list uses the titles shown in X’s drawer.
 - Optionally request original post photos and prefer higher bitrates for adaptive playback. Both can increase data use.
-- With Batch save media enabled, open a photo in a multi-item gallery and tap **Save all media** beside **Save**. This saves original photos to `Pictures/X` and the highest-bitrate available MP4 for videos and GIFs to `Movies/X`. The standalone video player keeps its single-item menu.
+- With Batch save media enabled, long-press a photo in a multi-item gallery and tap **Save all media**. On X 12.52.0 the photo’s overflow menu also offers this action. This saves original photos to `Pictures/X` and the highest-bitrate available MP4 for videos and GIFs to `Movies/X`. The standalone video player keeps its single-item menu.
 - Hide promoted posts, accounts and trends, Superhero, RTB and Jetfuel ads. The filter checks entry IDs and promotion metadata, including in search results.
 - Hide Who to follow and Videos for you independently of the Home live banner.
 - Filter Han-language posts while keeping the opened conversation's root post. A separate search-results patch controls Top, Latest and Media searches.

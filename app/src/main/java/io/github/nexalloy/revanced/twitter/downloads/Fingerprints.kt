@@ -1,6 +1,8 @@
 package io.github.nexalloy.revanced.twitter.downloads
 
 import io.github.nexalloy.morphe.Fingerprint
+import io.github.nexalloy.RequireAppVersion
+import io.github.nexalloy.morphe.findFieldListDirect
 import io.github.nexalloy.morphe.findFieldDirect
 import io.github.nexalloy.morphe.findMethodDirect
 import io.github.nexalloy.morphe.methodCall
@@ -196,4 +198,62 @@ internal val xSheetHandler = findFieldDirect {
     xSheetDispatch().declaredClass!!.fields.single {
         it.typeName == "kotlin.jvm.functions.Function1" || it.typeName == "java.lang.Object"
     }
+}
+
+// The top-right overflow is a separate Compose menu from the long-press photo sheet.
+@RequireAppVersion(minVersion = "12.52.0")
+internal object XOverflowMenu : Fingerprint(
+    definingClass = "Lcom/x/ui/immersive/chrome/", returnType = "V", isStatic = true,
+    parameters = listOf("Lkotlin/jvm/functions/Function0;", "Ljava/util/List;", "Lkotlin/jvm/functions/Function0;",
+        "Landroidx/compose/ui/Modifier;", "Landroidx/compose/runtime/Composer;", "I", "I"),
+)
+
+@RequireAppVersion(minVersion = "12.52.0")
+internal object XOverflowItem : Fingerprint(
+    definingClass = "Lcom/x/ui/immersive/chrome/", name = "<init>",
+    parameters = listOf("Lcom/x/icons/", "Ljava/lang/String;", "Lkotlin/jvm/functions/Function0;"),
+)
+
+@get:RequireAppVersion(minVersion = "12.52.0")
+internal val xOverflowClick = findFieldDirect {
+    XOverflowItem.run().declaredClass!!.fields.single { it.typeName == "kotlin.jvm.functions.Function0" }
+}
+
+@get:RequireAppVersion(minVersion = "12.52.0")
+internal val xOverflowIcon = findFieldDirect {
+    XOverflowItem.run().declaredClass!!.fields.single { it.typeName.startsWith("com.x.icons.") }
+}
+
+@get:RequireAppVersion(minVersion = "12.52.0")
+internal val xOverflowHandler = findFieldDirect {
+    val media = XGallerySaveFingerprint.run().paramTypeNames.single()
+    val render = XOverflowMenu.run().callers.single { it.declaredClassName.startsWith("com.x.media.") }
+    val binding = render.callers.flatMap { it.invokes }.distinctBy { it.descriptor }.single {
+        it.name == "<init>" && it.paramTypeNames.take(2) == listOf("kotlin.jvm.functions.Function1", media)
+    }
+    binding.declaredClass!!.fields.single { it.typeName == "kotlin.jvm.functions.Function1" }
+}
+
+@RequireAppVersion(minVersion = "12.52.0")
+internal object XPopupRow : Fingerprint(
+    definingClass = "Lcom/x/ui/common/ports/menu/", isStatic = true, returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "Lkotlin/jvm/functions/Function0;", "Landroidx/compose/ui/Modifier;",
+        "Lcom/x/icons/", "Z", "Landroidx/compose/ui/graphics/", "Z", "Z", "Z", "Z", "Ljava/lang/String;",
+        "Landroidx/compose/runtime/internal/", "Landroidx/compose/runtime/Composer;", "I", "I", "I"),
+)
+
+@get:RequireAppVersion(minVersion = "12.52.0")
+internal val xPopupRenderer = findMethodDirect {
+    XPopupRow.run().callers.distinctBy { it.descriptor }.single { method ->
+        method.invokes.any { it.name == "getTitleRes" && it.declaredClassName.startsWith("com.x.media.") }
+    }
+}
+
+@get:RequireAppVersion(minVersion = "12.52.0")
+internal val xPopupCallbacks = findFieldListDirect {
+    val function = "kotlin.jvm.functions.Function0"
+    val constructor = xPopupRenderer().invokes.single {
+        it.name == "<init>" && it.paramTypeNames == listOf(function, function, "byte")
+    }
+    constructor.instructions.mapNotNull { it.fieldRef }.filter { it.typeName == function }.also { check(it.size == 2) }
 }

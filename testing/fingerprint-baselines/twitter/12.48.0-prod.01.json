@@ -52,6 +52,21 @@
     "io.github.nexalloy.revanced.twitter.downloads.XMediaVariantFingerprint": [
       "Lcom/x/models/media/c3;->toString()Ljava/lang/String;"
     ],
+    "io.github.nexalloy.revanced.twitter.downloads.XOverflowClick": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.revanced.twitter.downloads.XOverflowHandler": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.revanced.twitter.downloads.XOverflowIcon": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.revanced.twitter.downloads.XOverflowItem": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.revanced.twitter.downloads.XOverflowMenu": {
+      "skip": "version"
+    },
     "io.github.nexalloy.revanced.twitter.downloads.XPhotoAction": [
       "Lcom/x/media/r2;->toString()Ljava/lang/String;"
     ],
@@ -76,6 +91,15 @@
     "io.github.nexalloy.revanced.twitter.downloads.XPlayerProgress": [
       "Lcom/x/video/tab/k0;->n0:Lcom/x/video/tab/y;"
     ],
+    "io.github.nexalloy.revanced.twitter.downloads.XPopupCallbacks": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.revanced.twitter.downloads.XPopupRenderer": {
+      "skip": "version"
+    },
+    "io.github.nexalloy.revanced.twitter.downloads.XPopupRow": {
+      "skip": "version"
+    },
     "io.github.nexalloy.revanced.twitter.downloads.XProgressEvent": [
       "Lcom/x/video/tab/y;->a:Lcom/x/video/tab/t7;"
     ],

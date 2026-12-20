@@ -52,6 +52,21 @@
     "io.github.nexalloy.revanced.twitter.downloads.XMediaVariantFingerprint": [
       "Lcom/x/models/media/d3;->toString()Ljava/lang/String;"
     ],
+    "io.github.nexalloy.revanced.twitter.downloads.XOverflowClick": [
+      "Lcom/x/ui/immersive/chrome/o1;->b:Lkotlin/jvm/functions/Function0;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XOverflowHandler": [
+      "Lcom/x/media/a4;->b:Lkotlin/jvm/functions/Function1;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XOverflowIcon": [
+      "Lcom/x/ui/immersive/chrome/o1;->a:Lcom/x/icons/b;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XOverflowItem": [
+      "Lcom/x/ui/immersive/chrome/o1;-><init>(Lcom/x/icons/b;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XOverflowMenu": [
+      "Lcom/x/ui/immersive/chrome/u1;->a(Lkotlin/jvm/functions/Function0;Ljava/util/List;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V"
+    ],
     "io.github.nexalloy.revanced.twitter.downloads.XPhotoAction": [
       "Lcom/x/media/f3;->toString()Ljava/lang/String;"
     ],
@@ -75,6 +90,16 @@
     ],
     "io.github.nexalloy.revanced.twitter.downloads.XPlayerProgress": [
       "Lcom/x/video/tab/r0;->z0:Lcom/x/video/tab/e0;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XPopupCallbacks": [
+      "Lcom/x/dm/chat/composables/q8;->b:Lkotlin/jvm/functions/Function0;",
+      "Lcom/x/dm/chat/composables/q8;->c:Lkotlin/jvm/functions/Function0;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XPopupRenderer": [
+      "Lcom/x/composer/mediatagpicker/r;->m(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XPopupRow": [
+      "Lcom/x/ui/common/ports/menu/d;->a(Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lcom/x/icons/b;ZLandroidx/compose/ui/graphics/z;ZZZZLjava/lang/String;Landroidx/compose/runtime/internal/g;Landroidx/compose/runtime/Composer;III)V"
     ],
     "io.github.nexalloy.revanced.twitter.downloads.XProgressEvent": [
       "Lcom/x/video/tab/e0;->a:Lcom/x/video/tab/o8;"
