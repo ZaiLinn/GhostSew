@@ -28,7 +28,17 @@ object FingerprintTestReport {
         var version: String? = null,
         val groups: MutableList<Group> = mutableListOf(),
         var versionName: String? = null,
-    )
+        /**
+         * Method shapes keyed by full method descriptor. The map doubles as the per-APK
+         * cache: a descriptor is measured at most once per scanned APK and no DexKit
+         * object is retained once the entry has been written.
+         */
+        val methodShapes: MutableMap<String, MethodShape> = linkedMapOf(),
+    ) {
+        /** Returns the cached shape for [descriptor], measuring it once on a miss. */
+        fun methodShape(descriptor: String, measure: () -> MethodShape): MethodShape =
+            methodShapes.getOrPut(descriptor, measure)
+    }
 
     private val apks = linkedMapOf<String, Apk>()
     private var startedAt = Instant.now().toString()
@@ -45,6 +55,12 @@ object FingerprintTestReport {
     )
     private val defaultApps = setOf("youtube", "music", "reddit", "twitter")
     val extended get() = !System.getProperty("fingerprints.apps").isNullOrBlank()
+
+    /**
+     * Method shapes are only measured by the baseline scan task, never by the ordinary
+     * suite, so a normal test run pays nothing for them.
+     */
+    val collectMethodShapes get() = System.getProperty("fingerprints.shapes")?.toBoolean() == true
 
     fun appFor(path: Path): String? = targets[path.name.removeSuffix(".apk").substringBefore('_')]
 
@@ -86,6 +102,7 @@ object FingerprintTestReport {
         }
         val report = linkedMapOf(
             "schema_version" to 1,
+            "method_shape_version" to MethodShape.VERSION,
             "started_at" to startedAt,
             "written_at" to Instant.now().toString(),
             "complete" to complete,

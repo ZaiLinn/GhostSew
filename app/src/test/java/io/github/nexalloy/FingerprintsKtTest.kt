@@ -34,6 +34,7 @@ class FingerprintsKtTest(val apkPath: Path) {
 
     private val errors = mutableListOf<Throwable>()
     private lateinit var resultGroup: FingerprintTestReport.Group
+    private lateinit var apkReport: FingerprintTestReport.Apk
 
     companion object {
         private val contexts = ConcurrentHashMap<Path, ApkContext>()
@@ -69,6 +70,26 @@ class FingerprintsKtTest(val apkPath: Path) {
     }
 
     /**
+     * Measure the matched methods while the bridge is open. Failures are swallowed on
+     * purpose: a shape problem must never turn a matching fingerprint into a failure,
+     * and it must never hide one either.
+     */
+    private fun collectShapes(value: Any?) {
+        val methods = when (value) {
+            is MethodData -> listOf(value)
+            is List<*> -> value.filterIsInstance<MethodData>()
+            else -> emptyList()
+        }
+        for (method in methods) {
+            try {
+                apkReport.methodShape(method.descriptor) { MethodShapeCollector.extract(method) }
+            } catch (_: Throwable) {
+                // Recorded as unavailable by MethodShapeCollector; nothing to do here.
+            }
+        }
+    }
+
+    /**
      * Run a named fingerprint test, printing result and timing.
      */
     private fun runTest(name: String, annotations: Array<Annotation>, block: DexKitBridge.() -> Any?) {
@@ -86,6 +107,7 @@ class FingerprintsKtTest(val apkPath: Path) {
                 null -> emptyList()
                 else -> listOf(value.toMatchDescriptor())
             }
+            if (FingerprintTestReport.collectMethodShapes) collectShapes(value)
             print(if (value is List<*>) value.joinToString(", ") else "$value")
             val time = (System.nanoTime() - started) / 1_000_000
             if (time > 20) print(", slow match: ${time}ms")
@@ -333,6 +355,7 @@ class FingerprintsKtTest(val apkPath: Path) {
         val app = FingerprintTestReport.appFor(apkPath) ?: return emptyList<DynamicTest>().iterator()
         val report = FingerprintTestReport.forApk(apkPath, appVersion)
         report.versionName = context.versionName
+        apkReport = report
 
         fun findFingerprintPackages(rootPackage: String): MutableList<String> =
             Files.walk(Path(rootPackage)).use { paths ->

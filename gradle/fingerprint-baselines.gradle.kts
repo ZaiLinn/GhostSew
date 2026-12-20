@@ -89,6 +89,12 @@ val baselineScan = tasks.register<Test>("scanFingerprintBaselines") {
     filter.includeTestsMatching("io.github.nexalloy.FingerprintsKtTest")
     val selection = providers.gradleProperty("nexalloy.fingerprintApps").orNull.orEmpty().ifBlank { "all" }
     systemProperty("fingerprints.apps", selection)
+    // Method shapes are measured here only, never by the ordinary suite. They can be turned
+    // off with -Pnexalloy.methodShapes=false to measure the plain scan.
+    systemProperty(
+        "fingerprints.shapes",
+        providers.gradleProperty("nexalloy.methodShapes").orNull ?: "true",
+    )
     inputs.property("fingerprintSelection", selection)
     val disabled = skipApkTests
     doFirst { require(!disabled) { "Fingerprint baselines require host APKs" } }
