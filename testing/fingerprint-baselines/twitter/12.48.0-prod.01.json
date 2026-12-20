@@ -49,6 +49,21 @@
     "io.github.nexalloy.revanced.twitter.downloads.XMediaVariantFingerprint": [
       "Lcom/x/models/media/c3;->toString()Ljava/lang/String;"
     ],
+    "io.github.nexalloy.revanced.twitter.downloads.XPhotoAction": [
+      "Lcom/x/media/r2;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XPhotoDismiss": [
+      "Lcom/x/media/q;->f()V"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XPhotoDispatch": [
+      "Lcom/x/media/n3;->invoke(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XPhotoSave": [
+      "Lcom/x/media/q0;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XPhotoSheetFactory": [
+      "Lcom/x/sports/ui/deeplink/d;->x(Ljava/lang/Iterable;)Lkotlinx/collections/immutable/implementations/immutableList/a;"
+    ],
     "io.github.nexalloy.revanced.twitter.downloads.XPhotoUrl": [
       "Lcom/x/models/v4;->c:Ljava/lang/String;"
     ],
@@ -60,6 +75,12 @@
     ],
     "io.github.nexalloy.revanced.twitter.downloads.XProgressMedia": [
       "Lcom/x/video/tab/t7;->c:Lcom/x/models/media/s3;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XSheetItem": [
+      "Lcom/x/ui/common/sheets/a;-><init>(Ljava/lang/Object;Lcom/x/icons/b;Lcom/x/models/jd;Lcom/x/models/jd;ZLcom/x/ui/common/sheets/b;I)V"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XSheetRows": [
+      "Lcom/x/ui/common/sheets/g;->b(Lkotlinx/collections/immutable/c;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V"
     ],
     "io.github.nexalloy.revanced.twitter.downloads.XVariantBitrate": [
       "Lcom/x/models/media/c3;->b:Ljava/lang/Integer;"
@@ -134,6 +155,39 @@
     ],
     "io.github.nexalloy.revanced.twitter.live.XHomeLiveBannerFingerprint": [
       "Lcom/x/spaces/ui/home/m;->j(Lkotlinx/coroutines/flow/c3;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V"
+    ],
+    "io.github.nexalloy.revanced.twitter.settings.DrawerFooter": [
+      "Lcom/x/main/drawer/j;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.revanced.twitter.settings.DrawerFooterRow": [
+      "Lcom/x/main/drawer/b0;->c(Lcom/x/icons/b;Lcom/x/main/drawer/d0;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V"
+    ],
+    "io.github.nexalloy.revanced.twitter.settings.DrawerMenu": [
+      "Lcom/x/main/drawer/l;->h(Lcom/x/main/api/landing/y;Lcom/x/main/drawer/d0;Ljava/lang/String;Lcom/x/main/drawer/f0;Lcom/x/main/api/landing/u0;Lcom/x/main/api/landing/f;ZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V"
+    ],
+    "io.github.nexalloy.revanced.twitter.settings.DrawerMenuRow": [
+      "Lcom/x/main/drawer/l;->o(Ljava/lang/String;Lcom/x/icons/b;Lkotlin/jvm/functions/Function0;Lcom/x/main/drawer/d0;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/internal/h;Landroidx/compose/runtime/internal/h;Landroidx/compose/runtime/Composer;II)V"
+    ],
+    "io.github.nexalloy.revanced.twitter.settings.NativeSettingsIcon": [
+      "Lcom/x/icons/a;->Ia:Lcom/x/icons/b;"
+    ],
+    "io.github.nexalloy.revanced.twitter.settings.SettingsIconConstructor": [
+      "Lcom/x/icons/b;-><init>(I)V"
+    ],
+    "io.github.nexalloy.revanced.twitter.settings.SettingsItemConstructor": [
+      "Lcom/x/settings/common/n;-><init>(Lcom/x/models/jd;Lcom/x/models/jd;Lcom/x/icons/b;Lcom/x/models/jd;ZLkotlin/jvm/functions/Function0;Lcom/x/settings/common/y;Lcom/x/settings/common/j;)V"
+    ],
+    "io.github.nexalloy.revanced.twitter.settings.SettingsMenu": [
+      "Lcom/x/settings/k;->c()Ljava/util/List;"
+    ],
+    "io.github.nexalloy.revanced.twitter.settings.SettingsSectionConstructor": [
+      "Lcom/x/settings/common/o;-><init>(Lcom/x/models/jd;Lcom/x/models/jd;Ljava/util/List;)V"
+    ],
+    "io.github.nexalloy.revanced.twitter.settings.SettingsSectionRows": [
+      "Lcom/x/settings/common/o;->c:Ljava/util/List;"
+    ],
+    "io.github.nexalloy.revanced.twitter.settings.SettingsTitleConstructor": [
+      "Lcom/x/models/id;-><init>(I)V"
     ],
     "io.github.nexalloy.revanced.twitter.timeline.XCommentBoundaryMethod": [
       "Lcom/x/postdetail/t;->T(Lcom/x/urt/v3;)Lcom/x/urt/v3;"

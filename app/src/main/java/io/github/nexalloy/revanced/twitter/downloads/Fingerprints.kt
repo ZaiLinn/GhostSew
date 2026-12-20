@@ -128,3 +128,43 @@ internal val xGalleryValue = findMethodDirect {
 internal val xGalleryItems = findFieldDirect {
     XGalleryIndexFingerprint.run().instructions.mapNotNull { it.fieldRef }.single { it.typeName == "java.util.List" }
 }
+
+internal object XPhotoSave : Fingerprint(
+    definingClass = "Lcom/x/media/", name = "toString", strings = listOf("Save"),
+    returnType = "Ljava/lang/String;",
+    custom = { usingEqStrings("Save") },
+)
+
+internal object XPhotoAction : Fingerprint(
+    definingClass = "Lcom/x/media/", name = "toString", strings = listOf("DidClickPhotoAction(action="),
+)
+
+internal val xPhotoDispatch = findMethodDirect {
+    XPhotoAction.run().declaredClass!!.methods.single { it.name == "<init>" }
+        .callers.single { it.name == "invoke" }
+}
+
+internal object XPhotoDismiss : Fingerprint(
+    classFingerprint = XGalleryControllerFingerprint, parameters = emptyList(), returnType = "V", isStatic = false,
+)
+
+internal object XSheetItem : Fingerprint(
+    definingClass = "Lcom/x/ui/common/sheets/", name = "<init>",
+    parameters = listOf("Ljava/lang/Object;", "Lcom/x/icons/", "Lcom/x/models/", "Lcom/x/models/",
+        "Z", "Lcom/x/ui/common/sheets/", "I"),
+)
+
+internal object XSheetRows : Fingerprint(
+    definingClass = "Lcom/x/ui/common/sheets/", isStatic = true, returnType = "V",
+    parameters = listOf("Lkotlinx/collections/immutable/", "Lkotlin/jvm/functions/Function1;",
+        "Landroidx/compose/ui/Modifier;", "Ljava/lang/String;", "Ljava/lang/String;",
+        "Landroidx/compose/runtime/Composer;", "I", "I"),
+)
+
+internal val xPhotoSheetFactory = findMethodDirect {
+    val save = XPhotoSave.run().declaredClass!!.name
+    XSheetRows.run().callers.single { method ->
+        method.name == "invoke" && method.instructions.any { it.fieldRef?.typeName == save }
+    }.invokes.distinctBy { it.descriptor }.single { it.paramTypeNames == listOf("java.lang.Iterable") &&
+        it.returnTypeName.startsWith("kotlinx.collections.immutable.") }
+}
