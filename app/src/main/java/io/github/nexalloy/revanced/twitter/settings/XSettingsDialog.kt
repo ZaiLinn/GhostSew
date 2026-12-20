@@ -1,5 +1,6 @@
 package io.github.nexalloy.revanced.twitter.settings
 
+import app.morphe.extension.shared.Utils
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.Dialog
@@ -57,9 +58,27 @@ internal fun showXSettings(activity: Activity) {
             setTextColor(if (dark) 0xff80caff.toInt() else 0xff0068a5.toInt())
         })
     }
+    val restart = Button(context).apply {
+        text = text("重启 X", "Restart X")
+        visibility = View.GONE
+        setOnClickListener { Utils.restartApp(activity) }
+    }
+    val titles = TAB_NAMES.zip(if (zh) listOf("首页", "探索", "Grok", "通知", "私信", "社群", "空间")
+        else listOf("Home", "Explore", "Grok", "Notifications", "Messages", "Communities", "Spaces")).toMap()
     fun option(key: String, title: String, hint: String, help: String) {
         fun read() = prefs.getString(key, "").orEmpty()
-        val summary = label(read().ifBlank { help }, 14)
+        fun describe(value: String) = when {
+            value.isBlank() -> help
+            key == X_TABS -> labels(value).joinToString("  ·  ") { titles[it] ?: it }
+            else -> value
+        }
+        val summary = label(describe(read()), 14)
+        fun save(value: String) {
+            if (value == read()) return
+            prefs.edit().putString(key, value).apply()
+            summary.text = describe(value)
+            restart.visibility = View.VISIBLE
+        }
         body.addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(14), dp(20), dp(14))
@@ -69,6 +88,10 @@ internal fun showXSettings(activity: Activity) {
             context.theme.resolveAttribute(android.R.attr.selectableItemBackground, attr, true)
             setBackgroundResource(attr.resourceId)
             setOnClickListener {
+                if (key == X_TABS) {
+                    editTabs(context, title, titles, labels(read()), zh, ::save)
+                    return@setOnClickListener
+                }
                 val input = EditText(context).apply {
                     setSingleLine()
                     this.hint = hint
@@ -83,13 +106,10 @@ internal fun showXSettings(activity: Activity) {
                     .setPositiveButton(android.R.string.ok, null).show()
                 edit.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                     val value = input.text.toString().trim()
-                    val normalized = if (key == X_TABS) labels(value).joinToString(", ") else value
-                    if (key == X_SHARE_DOMAIN && value.isNotEmpty() && !validDomain(value) ||
-                        key == X_TABS && value.isNotEmpty() && !validTabOrder(labels(value))) {
+                    if (key == X_SHARE_DOMAIN && value.isNotEmpty() && !validDomain(value)) {
                         input.error = help
                     } else {
-                        prefs.edit().putString(key, normalized).apply()
-                        summary.text = normalized.ifBlank { help }
+                        save(value)
                         edit.dismiss()
                     }
                 }
@@ -97,8 +117,8 @@ internal fun showXSettings(activity: Activity) {
         })
     }
     heading(text("布局", "Layout"))
-    option(X_TABS, text("底部导航栏顺序", "Visible tabs and order"), "HOME, EXPLORE, NOTIFICATIONS, DM",
-        text("按顺序输入要显示的标签，用逗号分隔。保留首页和至少一个其他标签。可选项有 ", "List visible tabs in order, including at least one besides Home. Choose from ") + TAB_NAMES.joinToString(", "))
+    option(X_TABS, text("底部导航栏顺序", "Visible tabs and order"), "",
+        text("选择要显示的标签并调整顺序。默认跟随 X。", "Select and reorder tabs. Defaults to X’s layout."))
     option(X_DRAWER, text("隐藏侧边栏项目", "Hidden sidebar items"), text("书签, 列表", "Bookmarks, Lists"),
         text("输入侧边栏显示的完整名称，用逗号分隔。", "Enter exact sidebar titles separated by commas."))
     heading(text("分享", "Sharing"))
@@ -107,6 +127,7 @@ internal fun showXSettings(activity: Activity) {
     body.addView(label(text("清空可恢复默认值。请在 NexAlloy 开启对应补丁，重启 X 生效。",
         "Clear a value to reset it. Enable the corresponding patches in NexAlloy and restart X to apply changes."), 14)
         .apply { setPadding(dp(20), dp(24), dp(20), dp(24)) })
+    body.addView(restart)
     dialog.setContentView(root)
     dialog.window?.apply {
         setBackgroundDrawable(ColorDrawable(bg))
@@ -119,4 +140,57 @@ internal fun showXSettings(activity: Activity) {
     dialog.show()
     dialog.window?.setLayout(-1, -1)
     active = WeakReference(dialog)
+}
+
+private fun editTabs(
+    context: android.content.Context, title: String, titles: Map<String, String>,
+    saved: List<String>, zh: Boolean, save: (String) -> Unit,
+) {
+    val order = (saved + TAB_NAMES).filter { it in titles }.distinct().toMutableList()
+    val visible = saved.ifEmpty { TAB_NAMES }.toMutableSet().apply { add("HOME") }
+    val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    val size = (48 * context.resources.displayMetrics.density).toInt()
+    val edit = AlertDialog.Builder(context).setTitle(title)
+        .setMessage(if (zh) "仅显示当前账号可用的标签，首页始终保留。" else "Only tabs available to your account appear. Home stays visible.")
+        .setView(ScrollView(context).apply { addView(list) })
+        .setNeutralButton(if (zh) "恢复默认" else "Reset") { _, _ -> save("") }
+        .setNegativeButton(android.R.string.cancel, null)
+        .setPositiveButton(android.R.string.ok) { _, _ -> save(order.filter(visible::contains).joinToString(",")) }
+        .show()
+    fun refresh() {
+        edit.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = validTabOrder(order.filter(visible::contains))
+        list.removeAllViews()
+        order.forEachIndexed { index, tab ->
+            val row = LinearLayout(context).apply {
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPaddingRelative(size / 3, 0, size / 4, 0)
+            }
+            row.addView(CheckBox(context).apply {
+                text = titles[tab]
+                isChecked = tab in visible
+                isEnabled = tab != "HOME"
+                setOnCheckedChangeListener { _, checked ->
+                    if (checked) visible.add(tab) else visible.remove(tab)
+                    edit.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = visible.size >= 2
+                }
+            }, LinearLayout.LayoutParams(0, size, 1f))
+            for (offset in listOf(-1, 1)) {
+                row.addView(Button(context, null, android.R.attr.borderlessButtonStyle).apply {
+                    text = if (offset < 0) "↑" else "↓"
+                    textSize = 22f
+                    setPadding(0, 0, 0, 0)
+                    contentDescription = titles.getValue(tab) + if (offset < 0) {
+                        if (zh) "上移" else " move up"
+                    } else if (zh) "下移" else " move down"
+                    isEnabled = index + offset in order.indices
+                    setOnClickListener {
+                        java.util.Collections.swap(order, index, index + offset)
+                        refresh()
+                    }
+                }, size, size)
+            }
+            list.addView(row)
+        }
+    }
+    refresh()
 }

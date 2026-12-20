@@ -390,12 +390,16 @@ The advanced quality menu uses the active player's menu for regular videos and S
 - **Disable tracking** limits advertising ID access and disables measurement.
 
 ### X (Twitter)
+- Enable individual patches in NexAlloy. Open **Morphe** from X’s sidebar or main settings list to configure them. Changes are stored in X’s own preferences and take effect after restarting X.
+- Pick and reorder the bottom tabs available to your account. Home stays accessible. Hide sidebar items by entering their displayed titles separated by commas.
+- Optionally request original post photos and prefer higher bitrates for adaptive playback. Both can increase data use.
+- With Batch save media enabled, open a photo in a multi-item gallery and tap **Save all media** beside **Save**. This saves original photos to `Pictures/X` and the highest-bitrate available MP4 for videos and GIFs to `Movies/X`. The standalone video player keeps its single-item menu.
 - Hide promoted posts, accounts and trends, Superhero, RTB and Jetfuel ads. The filter checks entry IDs and promotion metadata, including in search results.
 - Hide Who to follow and Videos for you independently of the Home live banner.
 - Filter Han-language posts while keeping the opened conversation's root post. A separate search-results patch controls Top, Latest and Media searches.
 - Hide the Home Premium upgrade button, live/Spaces banner and live video carousel.
 - Save videos and GIF media through the native Save menu to `Movies/X` (GIF media is provided by X as MP4). Downloads write directly to MediaStore and do not require the system Download Manager.
-- Strip share attribution parameters (`a`, `s`, `t`) from X post links. To use a different domain, enter a hostname such as `fxtwitter.com` in Sharing domain and enable Custom sharing domain.
+- Strip share attribution parameters (`a`, `s`, `t`) from X post links. To use a different domain, enter a hostname such as `fxtwitter.com` in X’s Morphe settings and enable Custom sharing domain in NexAlloy.
 - Optionally skip t.co redirects for post text and cards when X supplies an expanded HTTP(S) URL. This can skip t.co warnings. Missing or invalid destinations keep the original link.
 - The timeline and link patches use local DexKit bindings, drawing on XHideAds and [NexAlloy NewX / Piko](https://github.com/NexAlloy/NexAlloy/tree/5c0136b9/app/src/main/java/io/github/nexalloy/morphe/newx).
 - X 12.48.0 adds two metadata fields to timeline modules. The filter preserves those fields when rebuilding a module after removing items.

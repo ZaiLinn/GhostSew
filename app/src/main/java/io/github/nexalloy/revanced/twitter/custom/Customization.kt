@@ -2,6 +2,7 @@ package io.github.nexalloy.revanced.twitter.custom
 
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.revanced.twitter.settings.xOption
+import io.github.nexalloy.revanced.twitter.settings.NativeSettingsIcon
 import io.github.nexalloy.patch
 import io.github.nexalloy.revanced.twitter.downloads.photoCdnUri
 
@@ -29,10 +30,12 @@ val XSidebar = patch(
     use = false,
 ) {
     val hidden = labels(xOption(X_DRAWER)).toSet()
+    val settingsIcon = ::NativeSettingsIcon.field.get(null)
     for (row in ::xDrawerRows.dexMethodList.map { it.toMethod() }) {
         val index = row.parameterTypes.indexOf(String::class.java)
         row.hookMethod {
             before { param ->
+                if (param.args.any { it === settingsIcon }) return@before
                 val title = param.args[index] as? String ?: return@before
                 if (hideDrawerTitle(title, hidden)) param.result = null
             }
