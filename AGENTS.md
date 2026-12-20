@@ -39,7 +39,8 @@ python3 tools/check_test_skips.py
 # Fast new-APK upgrade loop (triage -> targeted diff -> filtered audit -> device verify)
 python3 tools/triage_apk.py app/binaries/<App_Version.apks>
 python3 tools/diff_apk_targets.py app/binaries/<pkg_old.apk> app/binaries/<pkg_new.apk> --class <Cls> --string <anchor> --resource <name_or_0xid>
-./gradlew :app:testDebugUnitTest --tests io.github.nexalloy.ReflectionNameAuditTest -Pnexalloy.reflectionAuditApps=<alias>
+./gradlew --max-workers=2 :app:testDebugUnitTest --tests io.github.nexalloy.ReflectionNameAuditTest -Pnexalloy.reflectionAuditApps=<alias>
+./gradlew --max-workers=2 :app:checkFingerprintBaselines -Pnexalloy.fingerprintApps=<alias>
 python3 tools/verify_device.py <app_alias_or_package> --warm-restart
 
 # Verify merged YouTube / Music preferences after Release resource generation
@@ -72,6 +73,13 @@ python3 tools/check_music_preferences.py --app music --variant Release
 2. **Stable keys & identities**: Never casually rename patch `name` strings (they are `SharedPreferences` keys) or move/rename `FingerprintsKt` direct finders (their JVM owner + property name is the cache key). Bump `FINGERPRINT_CACHE_SCHEMA` in `morphe/FingerprintCacheKey.kt` when persisted query identities change.
 3. **Resilient bindings**: Prefer DexKit fingerprints (`Fingerprints.kt`), resource-name lookups (`resources.getIdentifier`, checking Redex split types such as `drawable.3`), and unique structural method/field signatures with explicit fallbacks over hardcoded obfuscated names or raw `0x7f...` IDs.
 4. **Fingerprint baselines**: Review `app/build/reports/fingerprints/baselines.txt`, `scanFingerprintBaselines.json`, and the git diff under `testing/fingerprint-baselines/` before committing baseline updates. Use `twitter` for X and `music` for YouTube Music.
+
+## Reflection Audit Maintenance
+
+- Use the reflection audit to catch broken hooks during host upgrades and reduce manual investigation and device testing. For each new APK, run `tools/triage_apk.py`, then run the host-filtered reflection audit and fingerprint baseline check from Quick Commands. Keep Google Photos excluded from bulk APK verification.
+- Compare the new results with the previous version. Investigate missing targets, signature mismatches, failed queries and newly unresolved calls first. Check existing host-specific tests before scheduling device checks for affected features.
+- Treat the remaining review list as known coverage gaps. There is no target count. Leave the scanner as-is during routine upgrades unless a concrete missed hook or false alarm warrants a fix. Reproduce it in a focused regression test before changing the scanner. Keep unknown candidates visible.
+- Use `app/build/reports/reflection/audit.txt` for the latest run and [the reflection audit review](docs/REFLECTION_AUDIT_REVIEW.md) for historical context. Report offline checks separately from on-device behavior.
 
 ## Verification, Debugging & Reporting
 
