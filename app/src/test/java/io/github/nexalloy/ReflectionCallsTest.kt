@@ -540,4 +540,143 @@ class ReflectionCallsTest {
         assertTrue(calls.none { it.kind == "getDeclaredField" && it.owner == "demo.One" })
         assertEquals("unresolved-parameter", calls.single { it.name == "A" }.reason)
     }
+
+    // ---- conditional branch ranges -------------------------------------------------
+
+    private fun loadedNames(source: String, version: String? = null): List<String?> =
+        scanFiles(source, version = version).filter { it.kind == "loadClass" }.map { it.name }
+
+    private val branchHeader = """
+        package demo
+        const val MODERN = "new"
+        const val OLD_CLASS = "Old"
+    """
+
+    @Test fun picksTheBranchWhenBothMaskToTheSameText() {
+        val source = """
+            $branchHeader
+            fun read(installedVersionName: String) {
+                for (name in if (installedVersionName == MODERN) listOf("New") else listOf("Old")) {
+                    loader.loadClass(name)
+                }
+            }
+        """
+        assertEquals(listOf("Old"), loadedNames(source, "old"))
+        assertEquals(listOf("New"), loadedNames(source, "new"))
+        // An undecidable version must not guess either side.
+        assertEquals(listOf<String?>(null), loadedNames(source))
+    }
+
+    @Test fun picksTheBranchWhenBothListsDifferInLength() {
+        val source = """
+            $branchHeader
+            fun read(installedVersionName: String) {
+                for (name in if (installedVersionName == MODERN) listOf("New") else listOf("Older")) {
+                    loader.loadClass(name)
+                }
+            }
+        """
+        assertEquals(listOf("Older"), loadedNames(source, "old"))
+        assertEquals(listOf("New"), loadedNames(source, "new"))
+    }
+
+    @Test fun picksTheBranchWhenBothListsShareOneStructure() {
+        val source = """
+            $branchHeader
+            fun read(installedVersionName: String) {
+                for (name in if (installedVersionName == MODERN) listOf("New", "Extra") else listOf("Old", "Other")) {
+                    loader.loadClass(name)
+                }
+            }
+        """
+        assertEquals(listOf("Old", "Other"), loadedNames(source, "old"))
+        assertEquals(listOf("New", "Extra"), loadedNames(source, "new"))
+    }
+
+    @Test fun picksTheSwappedBranches() {
+        val source = """
+            $branchHeader
+            fun read(installedVersionName: String) {
+                for (name in if (installedVersionName == MODERN) listOf("Old") else listOf("New")) {
+                    loader.loadClass(name)
+                }
+            }
+        """
+        assertEquals(listOf("New"), loadedNames(source, "old"))
+        assertEquals(listOf("Old"), loadedNames(source, "new"))
+    }
+
+    @Test fun picksTheBranchAcrossNewlinesAndUnevenSpacing() {
+        val source = """
+            $branchHeader
+            fun read(installedVersionName: String) {
+                for (
+                    name in if (installedVersionName == MODERN)
+                        listOf("New")
+                    else
+                        listOf("Old")
+                ) {
+                    loader.loadClass(name)
+                }
+            }
+        """
+        assertEquals(listOf("Old"), loadedNames(source, "old"))
+        assertEquals(listOf("New"), loadedNames(source, "new"))
+        assertEquals(listOf<String?>(null), loadedNames(source))
+    }
+
+    @Test fun ignoresAnEarlierCopyOfTheSameExpression() {
+        val source = """
+            $branchHeader
+            val earlier = listOf("New")
+            fun read(installedVersionName: String) {
+                for (name in if (installedVersionName == MODERN) listOf("New") else listOf("Old")) {
+                    loader.loadClass(name)
+                }
+            }
+        """
+        assertEquals(listOf("Old"), loadedNames(source, "old"))
+        assertEquals(listOf("New"), loadedNames(source, "new"))
+    }
+
+    @Test fun mixesConstantsAndLiteralsInBothBranches() {
+        val source = """
+            $branchHeader
+            fun read(installedVersionName: String) {
+                for (name in if (installedVersionName == MODERN) listOf("New", OLD_CLASS) else listOf(OLD_CLASS, "Old")) {
+                    loader.loadClass(name)
+                }
+            }
+        """
+        assertEquals(listOf("Old", "Old"), loadedNames(source, "old"))
+        assertEquals(listOf("New", "Old"), loadedNames(source, "new"))
+    }
+
+    @Test fun keepsAnUndecidableConditionUnknown() {
+        val source = """
+            package demo
+            fun read(flag: Boolean) {
+                for (name in if (flag) listOf("New") else listOf("Old")) {
+                    loader.loadClass(name)
+                }
+            }
+        """
+        assertEquals(listOf<String?>(null), loadedNames(source))
+    }
+
+    @Test fun resolvesNestedConditionalBranches() {
+        val source = """
+            package demo
+            const val MODERN = "new"
+            const val LEGACY = "legacy"
+            fun read(installedVersionName: String, other: String) {
+                for (name in if (installedVersionName == MODERN) listOf("New") else if (other == LEGACY) listOf("Mid") else listOf("Old")) {
+                    loader.loadClass(name)
+                }
+            }
+        """
+        assertEquals(listOf("New"), loadedNames(source, "new"))
+        assertEquals(listOf<String?>(null), loadedNames(source, "old"))
+    }
+
 }

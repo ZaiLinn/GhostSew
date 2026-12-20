@@ -10,7 +10,8 @@ internal data class LoopSource(
  * never discard an unresolved item. Leave nested expressions and arbitrary iterables alone. */
 internal object AuditLists {
     private val mapping = Regex("""\.\s*(?:map|mapNotNull|mapIndexed|forEach|flatMap)\s*$""")
-    private val loop = Regex("""\bfor\s*\(\s*(\w+)\s+in\s+(.+?)\s*\)\s*$""")
+    private val loop = Regex("""\bfor\s*\(\s*(\w+)\s+in\s+(.+?)\s*\)\s*$""", RegexOption.DOT_MATCHES_ALL)
+    private val forOpen = Regex("""\bfor\s*\(""")
     private val parameters = Regex("""\s*(\w+|\(\s*\w+\s*,\s*\w+\s*\))(?:\s*:\s*[\w.<>*?]+)?\s*->""")
     private val dexList = Regex("""(::)?(\w+)\.dexMethodList$""")
     private val listCall = Regex("""(?:listOf|sequenceOf|setOf|arrayOf)\s*\(""")
@@ -77,10 +78,13 @@ internal object AuditLists {
     ): Map<String, LoopSource> {
         val prefix = code.substring(maxOf(0, open - 1024), open)
         val base = open - prefix.length
-        loop.find(prefix)?.let { match ->
-            val group = match.groups[2]!!.range
-            val range = (base + group.first)..(base + group.last)
-            return mapOf(match.groupValues[1] to iterable(source, code, range, named, dexMembers, condition))
+        // The header of the block being opened is the last `for (` before it.
+        forOpen.findAll(prefix).lastOrNull()?.let { header ->
+            loop.matchAt(prefix, header.range.first)?.let { match ->
+                val group = match.groups[2]!!.range
+                val range = (base + group.first)..(base + group.last)
+                return mapOf(match.groupValues[1] to iterable(source, code, range, named, dexMembers, condition))
+            }
         }
         val map = mapping.find(prefix) ?: return emptyMap()
         val keys = lambdaParameters(code, open)
@@ -96,9 +100,19 @@ internal object AuditLists {
         }.toMap()
     }
 
-    /** The predicate and the two branches of a leading `if (...) A else B`, or null. */
-    private fun branches(text: String): Triple<String, String, String>? {
-        if (!text.startsWith("if")) return null
+    /** The condition and the two branches of a leading `if (...) A else B`, as exact ranges. */
+    private class Branches(val predicate: IntRange, val first: IntRange, val second: IntRange)
+
+    private val ifStart = Regex("""^if\b""")
+
+    /**
+     * The ranges of the predicate and both branches inside [text], which starts at [base] in the
+     * masked source. Branches are located by structure only, so identical or equally long
+     * branches still resolve to the side the condition selects. Anything that cannot be split
+     * with confidence yields null and leaves the iterable unknown.
+     */
+    private fun branches(text: String, base: Int): Branches? {
+        if (!ifStart.containsMatchIn(text)) return null
         val open = text.indexOf('(')
         if (open < 0) return null
         var depth = 0
@@ -113,14 +127,40 @@ internal object AuditLists {
             if (close >= 0) break
         }
         if (close < 0) return null
-        val rest = text.substring(close + 1).trim()
-        val split = rest.indexOf(" else ")
-        if (split < 0) return null
-        return Triple(
-            text.substring(open + 1, close).trim(),
-            rest.substring(0, split).trim(),
-            rest.substring(split + 6).trim(),
+        val elseAt = topLevelElse(text, close + 1) ?: return null
+        val predicate = trimmed(text, open + 1, close) ?: return null
+        val first = trimmed(text, close + 1, elseAt) ?: return null
+        val second = trimmed(text, elseAt + 4, text.length) ?: return null
+        return Branches(
+            (base + predicate.first)..(base + predicate.last),
+            (base + first.first)..(base + first.last),
+            (base + second.first)..(base + second.last),
         )
+    }
+
+    /** The first `else` keyword outside of any bracket, or null when there is none. */
+    private fun topLevelElse(text: String, from: Int): Int? {
+        var depth = 0
+        for (i in from until text.length) {
+            when (text[i]) {
+                '(', '[', '{' -> depth++
+                ')', ']', '}' -> if (depth > 0) depth--
+            }
+            if (depth != 0 || !text.startsWith("else", i)) continue
+            val before = i == 0 || !text[i - 1].isJavaIdentifierPart()
+            val after = i + 4 >= text.length || !text[i + 4].isJavaIdentifierPart()
+            if (before && after) return i
+        }
+        return null
+    }
+
+    /** The range of [text] between [from] and [to] without surrounding whitespace, or null. */
+    private fun trimmed(text: String, from: Int, to: Int): IntRange? {
+        var start = from
+        var end = to
+        while (start < end && text[start].isWhitespace()) start++
+        while (end > start && text[end - 1].isWhitespace()) end--
+        return if (start < end) start until end else null
     }
 
     /** The range of the expression a trailing `.map` applies to, or null when there is none. */
@@ -161,16 +201,14 @@ internal object AuditLists {
         if (text.isEmpty()) return LoopSource()
         val start = range.first + raw.indexOf(text)
         val end = start + text.length - 1
-        branches(text)?.let { (predicate, first, second) ->
+        branches(text, start)?.let { split ->
             // Only a branch this APK decides may supply items; otherwise the loop stays unknown.
-            val branch = when (condition(predicate)) {
-                true -> first
-                false -> second
+            val branch = when (condition(code.substring(split.predicate.first, split.predicate.last + 1))) {
+                true -> split.first
+                false -> split.second
                 null -> return LoopSource()
             }
-            val at = code.indexOf(branch, start)
-            if (at < 0 || at > end) return LoopSource()
-            return iterable(source, code, at..(at + branch.length - 1), named, dexMembers, condition)
+            return iterable(source, code, branch, named, dexMembers, condition)
         }
         dexList.matchEntire(text)?.let {
             return LoopSource(members = dexMembers(it.groupValues[2], it.groupValues[1].isNotEmpty()).orEmpty())
