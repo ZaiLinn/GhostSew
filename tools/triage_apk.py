@@ -24,6 +24,8 @@ import time
 import xml.etree.ElementTree as ET
 import zipfile
 
+import method_drift
+
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BINARIES_DIR = REPO_ROOT / "app" / "binaries"
@@ -223,6 +225,8 @@ class TriageReport:
     reflection_problems: list[str] = field(default_factory=list)
     unit_tests_ok: bool | None = None
     unit_test_summary: list[dict[str, object]] = field(default_factory=list)
+    method_drift: dict[str, object] | None = None
+    method_drift_note: str = ""
     suggested_commands: list[str] = field(default_factory=list)
 
 
@@ -515,6 +519,32 @@ def parse_junit_results(
     return summaries
 
 
+def read_method_drift(path: Path, app_alias: str, version_name: str, sha256: str, started: float):
+    """Return (entry, note) for the drift report produced by this run for this exact APK.
+
+    A report from an earlier run, from another host, from another version or from a
+    different build of the same version is never used. Missing data is reported as
+    unavailable, never as an absence of risk.
+    """
+    if not path.is_file() or path.stat().st_mtime < started:
+        return None, "no method-drift report was produced by this run"
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return None, "method-drift report could not be read"
+    matched = False
+    for entry in data.get("apks", []):
+        if entry.get("host") != app_alias or entry.get("current_version") != version_name:
+            continue
+        matched = True
+        if entry.get("current_sha256") not in (None, sha256):
+            continue
+        return entry, ""
+    if matched:
+        return None, "method-drift report was produced for a different build of this version"
+    return None, f"method-drift report has no entry for {app_alias} {version_name}"
+
+
 def reflection_results(path: Path, apk: str, started: float) -> tuple[str, list[str]]:
     """Read only a completed section for this invocation and this exact archive."""
     if not path.is_file() or path.stat().st_mtime < started:
@@ -609,6 +639,17 @@ def format_report(report: TriageReport) -> str:
                 lines.append(
                     f"    {q['duration_ms']} ms  {q['fingerprint']} ({q['status']}, matches={q['matches']})"
                 )
+
+    if report.method_drift is not None:
+        lines.append("")
+        lines.append(method_drift.render_summary(report.method_drift).rstrip())
+        lines.append("")
+        lines.append("Details: app/build/reports/fingerprints/method-drift.txt")
+    elif report.method_drift_note:
+        lines.append("")
+        lines.append("-- Method behavior risks (UNAVAILABLE) --")
+        lines.append(f"  {report.method_drift_note}")
+        lines.append("  No comparison was made; this is not a statement that nothing changed.")
 
     if report.reflection_ok is not None:
         lines.append("")
@@ -710,6 +751,15 @@ def main(argv: list[str] | None = None) -> int:
             report.baseline_ok = res.exit_code == 0
             if not report.baseline_ok:
                 any_failed = True
+            # The scan that just ran already measured the method shapes, so the drift
+            # report is read instead of running a second scan.
+            report.method_drift, report.method_drift_note = read_method_drift(
+                REPORTS_DIR / "method-drift.json",
+                spec.alias,
+                meta.version_name,
+                digest,
+                started,
+            )
 
         if spec.supports_reflection_audit and not args.skip_reflection:
             started = time.time() - 1.0
