@@ -2,6 +2,7 @@ package io.github.nexalloy.revanced.twitter.downloads
 
 import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.findFieldDirect
+import io.github.nexalloy.morphe.findMethodDirect
 import io.github.nexalloy.morphe.methodCall
 
 internal object XVideoMediaFingerprint : Fingerprint(
@@ -98,4 +99,32 @@ internal val xProgressMedia = findFieldDirect {
     val gif = XGifMediaFingerprint.run().declaredClass!!
     val shared = video.interfaces.map { it.name }.intersect(gif.interfaces.map { it.name }.toSet())
     xProgressEvent().type.fields.single { it.typeName in shared }
+}
+
+internal object XImageMediaFingerprint : Fingerprint(
+    name = "toString", returnType = "Ljava/lang/String;",
+    strings = listOf("MediaContentImage(mediaId=", ", imageUrl="),
+)
+
+internal val xPhotoUrl = findFieldDirect {
+    XImageMediaFingerprint.run().instructions.mapNotNull { it.fieldRef }
+        .filter { it.typeName == "java.lang.String" }[1]
+}
+
+// Follow the same state flow and list X uses to look up the current gallery index.
+internal object XGalleryIndexFingerprint : Fingerprint(
+    classFingerprint = XGalleryControllerFingerprint, returnType = "Ljava/lang/Integer;",
+    parameters = { listOf(XVideoMediaFingerprint.run().declaredClass!!.superClass!!.descriptor) },
+)
+
+internal val xGalleryFlow = findFieldDirect {
+    XGalleryIndexFingerprint.run().instructions.mapNotNull { it.fieldRef }.first()
+}
+
+internal val xGalleryValue = findMethodDirect {
+    XGalleryIndexFingerprint.run().instructions.mapNotNull { it.methodRef }.single { it.name == "getValue" }
+}
+
+internal val xGalleryItems = findFieldDirect {
+    XGalleryIndexFingerprint.run().instructions.mapNotNull { it.fieldRef }.single { it.typeName == "java.util.List" }
 }
