@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from fingerprint_baselines import compare
+from fingerprint_baselines import compare, write_drift
 
 
 class BaselineTest(unittest.TestCase):
@@ -90,6 +90,71 @@ class BaselineTest(unittest.TestCase):
         self.assertEqual(self.original, self.path.read_bytes())
         new = json.loads((self.root / "other/1-prod.01.json").read_text())
         self.assertEqual(new["checks"]["example.chat"], ["D"])
+
+
+class ShapeBaselineTest(unittest.TestCase):
+    """Method shapes are optional baseline data and never change the check verdict."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.apk = self.root / "host.apk"
+        self.apk.write_bytes(b"original")
+        self.shapes = {"La;->a()V": {"availability": "AVAILABLE", "instructionCount": 3}}
+        self.host = dict(
+            app="twitter",
+            versionName="1-prod.01",
+            apk=str(self.apk),
+            groups=[dict(package_name="example", completed=True, results=[
+                dict(fingerprint="player", status="matched", matches=["La;->a()V"]),
+            ])],
+        )
+        self.report = dict(
+            schema_version=1, complete=True, method_shape_version=1, apks=[self.host],
+        )
+        self.path = self.root / "twitter/1-prod.01.json"
+
+    def test_shapes_are_recorded_without_touching_the_checks(self):
+        self.host["methodShapes"] = self.shapes
+        compare(self.report, self.root, update=True)
+        recorded = json.loads(self.path.read_text())
+        self.assertEqual(1, recorded["methodShapeVersion"])
+        self.assertEqual(self.shapes, recorded["methodShapes"])
+        self.assertEqual({"example.player": ["La;->a()V"]}, recorded["checks"])
+        lines, failed = compare(self.report, self.root)
+        self.assertFalse(failed, lines)
+
+    def test_scan_without_shapes_records_a_baseline_without_shapes(self):
+        compare(self.report, self.root, update=True)
+        self.assertNotIn("methodShapes", json.loads(self.path.read_text()))
+
+    def test_update_without_shapes_keeps_the_recorded_shapes(self):
+        self.host["methodShapes"] = self.shapes
+        compare(self.report, self.root, update=True)
+        original = self.path.read_bytes()
+        del self.host["methodShapes"]
+        compare(self.report, self.root, update=True)
+        self.assertEqual(original, self.path.read_bytes())
+
+    def test_shape_data_does_not_hide_a_changed_target(self):
+        self.host["methodShapes"] = self.shapes
+        compare(self.report, self.root, update=True)
+        self.host["groups"][0]["results"][0]["matches"] = ["Lb;->b()V"]
+        self.host["methodShapes"] = {"Lb;->b()V": {"availability": "AVAILABLE"}}
+        lines, failed = compare(self.report, self.root)
+        self.assertTrue(failed)
+        self.assertIn("CHANGED example.player", "\n".join(lines))
+
+    def test_drift_reports_are_written_next_to_the_scan(self):
+        self.host["methodShapes"] = self.shapes
+        snapshots = {}
+        compare(self.report, self.root, update=True, snapshots=snapshots)
+        drift = write_drift(self.report, self.root, snapshots, self.root / "scan.json")
+        self.assertTrue((self.root / "method-drift.json").exists())
+        self.assertTrue((self.root / "method-drift.txt").exists())
+        self.assertEqual("twitter", drift["apks"][0]["host"])
+        self.assertEqual("1-prod.01", drift["apks"][0]["current_version"])
 
 
 if __name__ == "__main__":
