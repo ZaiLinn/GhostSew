@@ -36,8 +36,10 @@ python3 -m unittest discover -s tools -p 'test_*.py' -v
 python3 tools/check_test_skips.py
 ./gradlew :app:checkFingerprintBaselines -Pnexalloy.fingerprintApps=all
 
-# Fast new-APK upgrade loop (triage -> targeted diff -> filtered audit -> device verify)
-python3 tools/triage_apk.py app/binaries/<App_Version.apks>
+# Start here for a new host version. Replace the quoted path with the supplied file.
+python3 tools/triage_apk.py "app/binaries/App_Version.apk"
+
+# Run only as needed for a reported change, a targeted rerun, or device verification
 python3 tools/diff_apk_targets.py app/binaries/<pkg_old.apk> app/binaries/<pkg_new.apk> --class <Cls> --string <anchor> --resource <name_or_0xid>
 ./gradlew --max-workers=2 :app:testDebugUnitTest --tests io.github.nexalloy.ReflectionNameAuditTest -Pnexalloy.reflectionAuditApps=<alias>
 ./gradlew --max-workers=2 :app:checkFingerprintBaselines -Pnexalloy.fingerprintApps=<alias>
@@ -74,9 +76,16 @@ python3 tools/check_music_preferences.py --app music --variant Release
 3. **Resilient bindings**: Prefer DexKit fingerprints (`Fingerprints.kt`), resource-name lookups (`resources.getIdentifier`, checking Redex split types such as `drawable.3`), and unique structural method/field signatures with explicit fallbacks over hardcoded obfuscated names or raw `0x7f...` IDs.
 4. **Fingerprint baselines**: Review `app/build/reports/fingerprints/baselines.txt`, `scanFingerprintBaselines.json`, and the git diff under `testing/fingerprint-baselines/` before committing baseline updates. Use `twitter` for X and `music` for YouTube Music.
 
+## Routine Host Upgrades
+
+1. Keep the previous base APK for comparison. From the repository root, run the triage command in Quick Commands once with the supplied `.apk`, `.apks`, `.apkm` or `.xapk` path. The script stages the base APK in `app/binaries/`, checks version gates and runs the applicable fingerprint checks, reflection audit and host tests. Skip Google Photos verification.
+2. Read the checklist and confirm the new package and version were actually tested. If the applicable checks passed and there are no new risks, report the offline result and stop. Unchanged review items alone do not require rerunning Gradle or testing on a device.
+3. For failures or new risks, inspect `app/build/reports/reflection/audit.txt` and `app/build/reports/fingerprints/baselines.txt` before rerunning checks. Use `tools/diff_apk_targets.py` with the old and new APKs and only the relevant class, string or resource selectors. Check existing host tests and distinguish a missing version baseline from a broken hook.
+4. Fix confirmed regressions, review any version gate or baseline changes and rerun the affected checks using the host alias in Quick Commands. Follow the release steps below for production changes. Use device verification only for affected behavior that remains uncertain offline.
+
 ## Reflection Audit Maintenance
 
-- Use the reflection audit to catch broken hooks during host upgrades and reduce manual investigation and device testing. For each new APK, run `tools/triage_apk.py`, then run the host-filtered reflection audit and fingerprint baseline check from Quick Commands. Keep Google Photos excluded from bulk APK verification.
+- Use the reflection audit to catch broken hooks during host upgrades and reduce manual investigation and device testing.
 - Compare the new results with the previous version. Investigate missing targets, signature mismatches, failed queries and newly unresolved calls first. Check existing host-specific tests before scheduling device checks for affected features.
 - Treat the remaining review list as known coverage gaps. There is no target count. Leave the scanner as-is during routine upgrades unless a concrete missed hook or false alarm warrants a fix. Reproduce it in a focused regression test before changing the scanner. Keep unknown candidates visible.
 - Use `app/build/reports/reflection/audit.txt` for the latest run and [the reflection audit review](docs/REFLECTION_AUDIT_REVIEW.md) for historical context. Report offline checks separately from on-device behavior.
