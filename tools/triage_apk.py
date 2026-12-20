@@ -532,13 +532,21 @@ def read_method_drift(path: Path, app_alias: str, version_name: str, sha256: str
         data = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError):
         return None, "method-drift report could not be read"
+    if not isinstance(data, dict) or not isinstance(data.get("apks"), list):
+        return None, "invalid method-drift report"
     matched = False
-    for entry in data.get("apks", []):
+    for entry in data["apks"]:
+        if not isinstance(entry, dict):
+            continue
         if entry.get("host") != app_alias or entry.get("current_version") != version_name:
             continue
         matched = True
-        if entry.get("current_sha256") not in (None, sha256):
+        if entry.get("current_sha256") != sha256:
             continue
+        try:
+            method_drift.render_summary(entry)
+        except (KeyError, TypeError, ValueError, AttributeError):
+            return None, "invalid method-drift entry"
         return entry, ""
     if matched:
         return None, "method-drift report was produced for a different build of this version"
@@ -731,7 +739,7 @@ def main(argv: list[str] | None = None) -> int:
     any_failed = False
     if spec and not args.skip_gradle and not args.no_copy:
         if spec.supports_baselines and not args.skip_baselines:
-            started = time.time() - 1.0
+            started = time.time()
             res = run_gradle(
                 [":app:checkFingerprintBaselines", f"-Pnexalloy.fingerprintApps={spec.alias}"],
                 online=args.online,
@@ -751,15 +759,11 @@ def main(argv: list[str] | None = None) -> int:
             report.baseline_ok = res.exit_code == 0
             if not report.baseline_ok:
                 any_failed = True
-            # The scan that just ran already measured the method shapes, so the drift
-            # report is read instead of running a second scan.
-            report.method_drift, report.method_drift_note = read_method_drift(
-                REPORTS_DIR / "method-drift.json",
-                spec.alias,
-                meta.version_name,
-                digest,
-                started,
-            )
+                report.method_drift_note = "fingerprint check failed"
+            else:
+                report.method_drift, report.method_drift_note = read_method_drift(
+                    REPORTS_DIR / "method-drift.json", spec.alias, meta.version_name, digest, started
+                )
 
         if spec.supports_reflection_audit and not args.skip_reflection:
             started = time.time() - 1.0

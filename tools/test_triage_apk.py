@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 import unittest
 import zipfile
+from unittest.mock import patch, Mock
 
 import triage_apk
 
@@ -229,6 +230,37 @@ class MethodDriftTriageTest(unittest.TestCase):
                 path, "twitter", "12.52.0-prod.01", "b" * 64, 0)
             self.assertEqual("", note)
             self.assertEqual("available", entry["status"])
+
+    def test_main_skips_or_rejects_drift_after_baseline_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            apk = Path(tmp) / "input.apk"
+            apk.touch()
+            staged = (apk, self.report().metadata, "b" * 64)
+            with patch.object(triage_apk, "find_sdk_tool", return_value="aapt2"), \
+                    patch.object(triage_apk, "stage_base_apk", return_value=staged), \
+                    patch.object(triage_apk, "REPORTS_DIR", Path(tmp)), \
+                    patch.object(triage_apk, "run_gradle") as run, \
+                    patch.object(triage_apk, "read_method_drift") as read, patch("builtins.print"):
+                args = [str(apk), "--binaries-dir", tmp, "--skip-reflection", "--skip-unit-tests"]
+                for flag in ("--skip-gradle", "--skip-baselines"):
+                    self.assertEqual(0, triage_apk.main(args + [flag]))
+                run.assert_not_called()
+                run.return_value = Mock(exit_code=1, stdout="", stderr="failed")
+                self.assertEqual(1, triage_apk.main(args))
+                read.assert_not_called()
+                run.return_value.exit_code = 0
+                read.return_value = (self.entry(), "")
+                self.assertEqual(0, triage_apk.main(args))
+                read.assert_called_once()
+
+    def test_incomplete_report_is_unavailable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for item in (self.entry(current_sha256=None), self.entry(risks=None)):
+                path = self.write_drift(tmp, [item])
+                entry, note = triage_apk.read_method_drift(
+                    path, "twitter", "12.52.0-prod.01", "b" * 64, 0)
+                self.assertIsNone(entry)
+                self.assertTrue(note)
 
     def test_missing_report_is_unavailable(self):
         with tempfile.TemporaryDirectory() as tmp:
