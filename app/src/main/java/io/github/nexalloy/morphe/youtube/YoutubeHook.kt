@@ -65,6 +65,7 @@ import io.github.nexalloy.morphe.youtube.misc.settings.finalizeYouTubeSettings
 import io.github.nexalloy.morphe.youtube.misc.whitelist.channelWhitelistPatch
 import io.github.nexalloy.morphe.youtube.misc.fix.backtoexitgesture.fixBackToExitGesturePatch
 import io.github.nexalloy.morphe.youtube.misc.fix.likebutton.fixLikeButtonPatch
+import io.github.nexalloy.morphe.youtube.misc.fix.backgroundaudio.keepBackgroundAudio
 import io.github.nexalloy.morphe.youtube.misc.fix.mediasessionstop.fixMediaSessionStopPatch
 import io.github.nexalloy.morphe.youtube.misc.fix.delayedping.fixDelayedPingCrashPatch
 import io.github.nexalloy.morphe.youtube.misc.fix.pipchatbar.fixPipChatBarPatch
@@ -252,6 +253,7 @@ val YouTubePatches = arrayOf(
     fixBackToExitGesturePatch,
     fixLikeButtonPatch,
     fixMediaSessionStopPatch,
+    keepBackgroundAudio,
     fixDelayedPingCrashPatch,
     fixPipChatBarPatch,
     fixPlaybackSpeedWhilePlayingPatch,

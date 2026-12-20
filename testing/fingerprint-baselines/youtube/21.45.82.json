@@ -2749,6 +2749,11 @@
     "io.github.nexalloy.morphe.youtube.misc.fix.accessibility.TouchExplorationHoverEventFingerprint": {
       "skip": "version"
     },
+    "io.github.nexalloy.morphe.youtube.misc.fix.backgroundaudio.FrameworkVideoOutputs": [
+      "Lapfc;->H()V",
+      "Lapfc;->K(Landroid/view/SurfaceHolder;)V",
+      "Lapfc;->O(Landroid/view/Surface;)V"
+    ],
     "io.github.nexalloy.morphe.youtube.misc.fix.backtoexitgesture.BackToRefreshFeatureFlagFingerprint": {
       "skip": "version"
     },
