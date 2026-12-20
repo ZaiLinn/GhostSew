@@ -27,13 +27,17 @@ internal data class AuditCall(
     }
 }
 
-/** Small Kotlin source scanner. Only propagate simple immutable bindings in the current block.
+/** Kotlin source scanner for immutable bindings and agreed class arguments from direct callers.
  * The lookup callback supplies the actual field or return type from this APK for subsequent calls.
  */
 internal class ReflectionCalls(
     private val sharedConstants: Map<String, String> = emptyMap(),
     private val superclass: (String) -> String? = { null },
     private val fingerprint: (String, String, Boolean) -> AuditMember?,
+    private val version: String? = null,
+    private val instagram459: () -> Boolean? = { null },
+    private val hostStrings: Map<String, String> = emptyMap(),
+    private val byArity: (String, Int) -> AuditMember? = { _, _ -> null },
     private val lookup: (AuditCall) -> AuditMember?,
 ) {
     private data class Binding(
@@ -41,11 +45,38 @@ internal class ReflectionCalls(
         val member: Lazy<AuditMember?>? = null,
         val derived: Lazy<String?>? = null,
         val spread: List<String?>? = null,
+        val flag: Boolean? = null,
     )
 
-    fun scan(path: String, source: String) {
-        // Mask comments and strings without shifting offsets. Read literals from the original text.
-        val code = tokens.replace(source) { it.value.replace(nonNewline, " ") }
+    fun scanAll(files: Map<String, String>) {
+        val code = files.mapValues { (_, text) -> mask(text) }
+        val parameters = AuditParameters(code)
+        val calls = parameters.calls
+        if (calls != null) {
+            val collectEvents = Regex(events.pattern + "|" + calls.pattern)
+            for ((path, text) in code) {
+                if (calls.containsMatchIn(text)) {
+                    scan(path, files.getValue(path), text, collectEvents, collect = parameters)
+                }
+            }
+        }
+        for ((path, text) in code) {
+            if (reflectionCall.containsMatchIn(text)) {
+                scan(path, files.getValue(path), text, events, parameters.bindings(path))
+            }
+        }
+    }
+
+    fun scan(path: String, source: String) = scan(path, source, mask(source), events)
+
+    private fun scan(
+        path: String,
+        source: String,
+        code: String,
+        pattern: Regex,
+        parameters: Map<Int, Map<String, String?>> = emptyMap(),
+        collect: AuditParameters? = null,
+    ) {
         val pkg = packageName.find(code)?.groupValues?.get(1).orEmpty()
         val imports = importName.findAll(code).associate {
             val full = it.groupValues[1]
@@ -53,13 +84,29 @@ internal class ReflectionCalls(
         }
         val constants = constant.findAll(source).filter { code.startsWith("const", it.range.first) }
             .associate { it.groupValues[1] to literal(it.groupValues[2]) }
-        fun string(expr: String) = quoted.matchEntire(expr)?.let { literal(it.groupValues[1]) }
-            ?: constants[expr] ?: sharedConstants[imports[expr] ?: "$pkg.$expr"]
+        fun constantValue(expr: String) = quoted.matchEntire(expr)?.let { literal(it.groupValues[1]) }
+            ?: constants[expr] ?: hostStrings[expr] ?: sharedConstants[imports[expr] ?: "$pkg.$expr"]
         val scope = ArrayDeque<MutableMap<String, Binding>>()
         scope.addLast(mutableMapOf())
         fun binding(key: String) = scope.asReversed().firstNotNullOfOrNull { it[key] }
+        fun condition(expr: String): Boolean? {
+            if (instagramProbe.matches(expr)) return instagram459()
+            versionCheck.matchEntire(expr)?.let {
+                val expected = constantValue(it.groupValues[1]) ?: return null
+                return version?.let { actual -> expected == actual }
+            }
+            return binding(expr)?.flag
+        }
+
+        fun string(expr: String): String? {
+            val branch = conditional.matchEntire(expr) ?: return constantValue(expr)
+            val useFirst = condition(branch.groupValues[1]) ?: return null
+            return constantValue(branch.groupValues[if (useFirst) 2 else 3])
+        }
+
         fun projection(bound: Binding, suffix: String): String? {
             val member = bound.member?.value ?: return null
+            if (member === excluded) return excluded.owner
             return when (suffix) {
                 "declaringClass" -> member.owner
                 "type", "returnType" -> member.result
@@ -78,6 +125,22 @@ internal class ReflectionCalls(
         fun type(expr: String): String? {
             val value = expr.trim().removeSuffix("!!")
             primitives[value]?.let { return it }
+            checkedClass.matchEntire(value)?.let { return type(it.groupValues[1]) }
+            if (value.endsWith(".parameterTypes.single()")) {
+                val target = binding(value.substringBefore('.'))?.member?.value ?: return null
+                return if (target === excluded) excluded.owner else target.parameters.singleOrNull()
+            }
+            if (value.endsWith(".superclass")) {
+                val original = type(value.removeSuffix(".superclass")) ?: return null
+                return if (original == excluded.owner) original else superclass(original)
+            }
+            classFinder.matchEntire(value)?.let {
+                val id = it.groupValues[2]
+                val direct = it.groupValues[1].isNotEmpty()
+                val member = fingerprint(imports[id] ?: "$pkg.$id", it.groupValues[3], direct) ?: return null
+                val index = it.groupValues[4].toIntOrNull()
+                return if (index == null || member === excluded) member.owner else member.parameters.getOrNull(index)
+            }
             load.matchEntire(value)?.let { return string(it.groupValues[1].trim()) }
             classToken.matchEntire(value)?.let {
                 val name = it.groupValues[1]
@@ -98,39 +161,101 @@ internal class ReflectionCalls(
             val bound = binding(root) ?: return null
             if (value == root) return bound.type ?: bound.derived?.value
             if (value != "$root.$suffix") return null
-            if (suffix == "superclass") return (bound.type ?: bound.derived?.value)?.let(superclass)
             return if (projectionSuffix.matches(suffix)) projection(bound, suffix) else null
         }
 
-        for (event in events.findAll(code)) {
+        // Restrict reachability to known version predicates. Only a direct, unconditional
+        // return at the top of a taken branch can rule out the rest of its enclosing block.
+        data class Block(val open: Int, val taken: Boolean?, var excluded: Boolean)
+        val blocks = ArrayDeque<Block>().apply { addLast(Block(0, null, false)) }
+        var previousBranch: Pair<Int, Boolean>? = null
+        for (event in pattern.findAll(code)) {
             val start = event.range.first
             val end = event.range.last + 1
             when (event.value) {
-                "{" -> { scope.addLast(mutableMapOf()); continue }
-                "}" -> { if (scope.size > 1) scope.removeLast(); continue }
+                "{" -> {
+                    val prefix = code.substring(maxOf(0, start - 200), start)
+                    val predicate = ifBlock.find(prefix)?.groupValues?.get(1)
+                    val taken = if (predicate != null) condition(predicate.trim()) else previousBranch?.let { (end, active) ->
+                        if (code.substring(end, start).trim() == "else") !active else null
+                    }
+                    val locals = parameters[start].orEmpty().mapValues { Binding(it.value) }.toMutableMap()
+                    if (!blocks.last().excluded) {
+                        letReceiver.find(prefix)?.let {
+                            locals["it"] = Binding(type(it.groupValues[1].replace("?.", ".")))
+                        }
+                    }
+                    blocks.addLast(Block(end, taken, blocks.last().excluded || taken == false))
+                    scope.addLast(locals)
+                    continue
+                }
+                "}" -> {
+                    if (scope.size > 1) {
+                        scope.removeLast()
+                        val block = blocks.removeLast()
+                        previousBranch = block.taken?.let { end to it }
+                        if (block.taken == true && directReturn.containsMatchIn(code.substring(block.open, start))) {
+                            blocks.last().excluded = true
+                        }
+                    }
+                    continue
+                }
+            }
+            if (blocks.last().excluded) {
+                val kind = event.groupValues[2]
+                if (collect == null && kind.isNotEmpty()) {
+                    val line = source.take(start).count { it == '\n' } + 1
+                    lookup(AuditCall("$path:$line", "", excluded.owner, kind, null, null, false))
+                }
+                continue
             }
             val key = event.groupValues[1]
             if (key.isNotEmpty()) {
                 val rhs = source.substring(end, source.indexOf('\n', end).let { if (it < 0) source.length else it }).trim()
                 val query = finder.matchEntire(rhs.substringBefore(".apply").trim())
+                val ctor = if (classFinder.matches(rhs)) {
+                    constructorSelection.matchAt(code, end + rhs.length)
+                } else null
                 val parent = binding(rhs.substringBefore('.'))
                 val suffix = rhs.substringAfter('.', "")
                 val array = simpleArray.matchEntire(rhs)
                 scope.last()[key] = when {
                     event.value.startsWith("var") -> Binding()
+                    instagramProbe.matches(rhs) || versionCheck.matches(rhs) -> Binding(flag = condition(rhs))
                     array != null -> Binding(spread = array.groupValues[1].split(',').filter { it.isNotBlank() }.map(::type))
                     parent != null && projectionSuffix.matches(suffix) ->
                         Binding(derived = lazy { projection(parent, suffix) })
                     query != null -> queryBinding(query)
+                    ctor != null -> Binding(member = lazy {
+                        type(rhs)?.let { owner ->
+                            if (owner == excluded.owner) excluded else byArity(owner, ctor.groupValues[1].toInt())
+                        }
+                    })
+                    classFinder.matches(rhs) -> Binding(derived = lazy { type(rhs) })
                     else -> binding(rhs) ?: Binding(type(rhs))
                 }
                 continue
             }
+            if (collect != null && event.groups[3] != null) {
+                val caller = event.groupValues[3]
+                val prefix = code.substring(maxOf(0, start - 100), start)
+                if (!declarationPrefix.containsMatchIn(prefix)) {
+                    collect.collect(imports[caller] ?: "$pkg.$caller", arguments(source, code, end), ::type)
+                }
+                continue
+            }
             val operation = event.groupValues[2]
-            val helper = operation.endsWith(".clazz")
-            val kind = if (helper) "forName" else operation
+            if (collect != null && operation !in loaders) continue
+            val wrapped = operation.contains('.')
+            val kind = when (operation.substringAfterLast('.')) {
+                "clazz" -> "forName"
+                "field" -> "getDeclaredField"
+                "method" -> "getDeclaredMethod"
+                else -> operation
+            }
             val origin = "$path:${source.take(start).count { it == '\n' } + 1}"
-            val args = arguments(source, code, end)?.drop(if (helper) 1 else 0)
+            val raw = arguments(source, code, end)
+            val args = if (wrapped) raw?.drop(1) else raw
             val constructor = kind.endsWith("Constructor")
             if (kind == "imdbMethod") {
                 // The helper requires exactly one declared method by name, irrespective of arity.
@@ -143,24 +268,42 @@ internal class ReflectionCalls(
                 }
                 continue
             }
-            val name = if (constructor) "<init>" else args?.firstOrNull()?.let(::string)
-            val before = source.substring(maxOf(0, start - 1024), start).trimEnd()
             val classCall = kind in loaders
+            val first = args?.firstOrNull()
+            val name = when {
+                constructor -> "<init>"
+                kind == "loadClass" && first != null && classFinder.matches(first) -> type(first)
+                kind == "findClass" && first == "classLoader" ->
+                    quotedReceiver.find(source.substring(0, start))?.groupValues?.get(1)?.let(::string)
+                first != null && first.endsWith(".name") && !classCall ->
+                    binding(first.removeSuffix(".name"))?.member?.value?.descriptor
+                        ?.substringAfter("->", "")?.substringBefore('(')?.substringBefore(':')?.ifEmpty { null }
+                else -> first?.let(::string)
+            }
+            val before = source.substring(maxOf(0, start - 1024), start).trimEnd()
             val match = if (classCall) null else receiverAtEnd.find(before)
-            val receiver = match?.groupValues?.get(1).orEmpty()
-            val prefix = before.dropLast(match?.value?.length ?: 0)
+            val receiver = if (wrapped && !classCall) raw?.firstOrNull().orEmpty() else match?.groupValues?.get(1).orEmpty()
+            val prefix = if (kind == "findClass" && first == "classLoader") {
+                before.dropLast(quotedReceiver.find(before)?.value?.length ?: 0)
+            } else before.dropLast(match?.value?.length ?: 0)
             val assigned = assignment.find(prefix)?.groupValues?.get(1)
             val arguments = args?.drop(if (constructor) 0 else 1)
             val params = when {
                 arguments == null -> null
                 arguments.none { it.startsWith("*") } -> arguments.map(::type)
-                else -> arguments.singleOrNull()?.removePrefix("*")?.let { binding(it)?.spread }
+                else -> arguments.singleOrNull()?.removePrefix("*")?.let {
+                    if (it.endsWith(".parameterTypes")) binding(it.removeSuffix(".parameterTypes"))?.member?.value?.parameters
+                    else binding(it)?.spread
+                }
             }
             val owner = if (classCall) name else type(receiver)
             val optional = optionalPrefix.containsMatchIn(prefix)
-            val result = lookup(AuditCall(origin, receiver, owner, kind, name, params, optional))
+            val result = if (collect != null) null else lookup(AuditCall(origin, receiver, owner, kind, name, params, optional))
+            val caught = caughtAssignment.find(prefix)?.groupValues?.get(1)
             if (assigned != null) {
                 scope.last()[assigned] = if (classCall) Binding(name) else Binding(member = lazyOf(result))
+            } else if (caught != null && scope.size >= 2 && catchResult.containsMatchIn(source.substring(end, minOf(end + 260, source.length)))) {
+                scope[scope.lastIndex - 1][caught] = if (classCall) Binding(name) else Binding(member = lazyOf(result))
             }
         }
     }
@@ -197,8 +340,12 @@ internal class ReflectionCalls(
             }
         }
 
+        private fun mask(source: String) = tokens.replace(source) { it.value.replace(nonNewline, " ") }
+        private val declarationPrefix = Regex("""\b(?:class|fun)\s+(?:\w+\.)?$""")
+        private val reflectionCall = Regex("""\b(?:imdbMethod|loadClass|findClass|forName|clazz|IgxReflect\.(?:field|method)|ThreadsReflect\.field|get(?:Declared)?(?:Method|Field|Constructor))\s*\(""")
         val loaders = setOf("loadClass", "forName", "findClass")
         private val builtins = mapOf(
+            "ClassLoader" to "java.lang.ClassLoader", "Throwable" to "java.lang.Throwable",
             "String" to "java.lang.String", "Any" to "java.lang.Object", "Class" to "java.lang.Class",
             "CharSequence" to "java.lang.CharSequence", "Iterable" to "java.lang.Iterable",
             "List" to "java.util.List", "Map" to "java.util.Map", "Set" to "java.util.Set",
@@ -221,12 +368,36 @@ internal class ReflectionCalls(
         private val importName = Regex("""(?m)^import\s+([\w.]+)(?: +as +(\w+))?""")
         private val sharedConstant = Regex("""(?m)^(?:internal |public )?const val (\w+)\s*=\s*"([^"\n]+)" """.trim())
         private val constant = Regex("""\bconst val (\w+)\s*=\s*"([^"\n]+)" """.trim())
-        private val events = Regex("""[{}]|\b(?:val|var)\s+(\w+)[ \t]*=[ \t]*|\b(imdbMethod|loadClass|forName|findClass|(?:IgxReflect|ThreadsReflect)\.clazz|getMethod|getField|getDeclaredMethod|getDeclaredField|getConstructor|getDeclaredConstructor)\s*\(""")
+        private val events = Regex("""[{}]|\b(?:val|var)\s+(\w+)(?:\s*:\s*(?:Constructor<\*>|Field|Method))?[ \t]*=[ \t]*|\b(imdbMethod|loadClass|forName|findClass|(?:IgxReflect|ThreadsReflect)\.(?:clazz|field|method)|getMethod|getField|getDeclaredMethod|getDeclaredField|getConstructor|getDeclaredConstructor)\s*\(""")
         private val load = Regex("""(?:\w+\.)?(?:loadClass|forName|findClass)\s*\(([^()]*)\)""")
         private val classToken = Regex("""([\w.]+)::class\.java(?:PrimitiveType)?""")
         private val parameter = Regex("""parameterTypes\[(\d+)]""")
-        private val finder = Regex("""(::)?(\w+)\.(method|constructor|field)""")
-        private val receiverAtEnd = Regex("""((?:::)?\w+\.(?:method|constructor|field)\.(?:returnType|declaringClass|type)|(?:\w+\.)?(?:loadClass|forName|findClass)\s*\([^()]*\)|[\w.]+::class\.java|\w+(?:\.(?:returnType|declaringClass|type|parameterTypes\[\d+]))?)\s*\?*\.$""")
+        // A version-gated query cannot supply a receiver on this APK. Keep it distinct from an unknown type.
+        val excluded = AuditMember("<version-excluded>", "<version-excluded>")
+        private val ifBlock = Regex("""\bif\s*\(([^()]+)\)\s*$""")
+        private val directReturn = Regex("""^(?:\s*val\s+\w+\s*=\s*[^{};\n]+\n)*\s*return\s+""")
+        private val constructorSelection = Regex(
+            """\s*\.declaredConstructors\.(?:first|single)\s*\{\s*it\.parameterCount\s*==\s*(\d+)\s*}"""
+        )
+        private val checkedClass = Regex("""(?:checkNotNull|requireNotNull)\(([\w.]+)\)""")
+        private val caughtAssignment = Regex("""\bval\s+(\w+)\s*=\s*runCatching\s*\{\s*$""")
+        private val catchResult = Regex("""^[^{};\n]*?\)\s*}\s*\.getOrNull\(\)""")
+        private val letReceiver = Regex("""\b(\w+\??\.(?:returnType|type|declaringClass))\??\.let\s*$""")
+        private val instagramProbe = Regex("""(?:\w+\.)?isInstagram459""")
+        private val versionCheck = Regex("""installedVersionName\s*==\s*(\w+|"[^"]+")""")
+        private val conditional = Regex("""if\s*\(([^()]+)\)\s*(\w+|"[^"]+")\s+else\s+(\w+|"[^"]+")""")
+        private val quotedReceiver = Regex("""("[^"\n]+")\s*\.$""")
+        private val classFinder = Regex(
+            """(::)?(\w+)\.(clazz|declaredClass|dexMethod\.(?:className|declaredClassName|paramTypeNames\[(\d+)]))"""
+        )
+        private val finder = Regex("""(::)?(\w+)\.(method|constructor|field|dexMethodList\.single\(\)\.toMethod\(\))""")
+        private val receiverAtEnd = Regex(
+            """((?:checkNotNull|requireNotNull)\([\w.]+\)|""" +
+                """\w+\.parameterTypes\.single\(\)|\w+(?:\.declaringClass)?\.superclass!!|""" +
+                """(?:::)?\w+\.(?:method|constructor|field)\.(?:returnType|declaringClass|type)|""" +
+                """(?:\w+\.)?(?:loadClass|forName|findClass)\s*\([^()]*\)|[\w.]+::class\.java|""" +
+                """\w+(?:\.(?:returnType|declaringClass|declaredClass|type|superclass|parameterTypes\[\d+]))?)\s*\??\.$"""
+        )
         private val assignment = Regex("""\bval\s+(\w+)\s*=\s*(?:\w+\.)?$""")
         private val optionalPrefix = Regex("""runCatching\s*\{[^{}]*$""")
         private fun literal(raw: String): String? =

@@ -130,4 +130,139 @@ class ReflectionCallsTest {
         assertEquals(null, call.parameters)
         assertTrue(call.accepts(AuditMember("demo.Player", "void", listOf("int"), public = false)))
     }
+
+    private fun scanFiles(vararg files: String, modern: Boolean? = null): List<AuditCall> {
+        val calls = mutableListOf<AuditCall>()
+        ReflectionCalls(
+            fingerprint = { id, _, _ ->
+                when (id) {
+                    "demo.mainClass" -> AuditMember("demo.Activity", "demo.Activity")
+                    "demo.Row" -> ReflectionCalls.excluded
+                    "demo.Setter" -> AuditMember("demo.Player", "void", listOf("demo.Options"))
+                    else -> null
+                }
+            },
+            instagram459 = { modern },
+        ) { call ->
+            calls += call
+            null
+        }.scanAll(files.mapIndexed { i, file -> "Sample$i.kt" to file.trimIndent() }.toMap())
+        return calls
+    }
+
+    @Test fun propagatesConstructorAndFunctionArgumentsAcrossFilesInEitherOrder() {
+        val models = """
+            package demo
+            internal class Models(private val tree: Class<*>) {
+                val read = tree.getMethod("read")
+            }
+            private fun PatchExecutor.install(activity: Class<*>) {
+                activity.getDeclaredMethod("onStart")
+            }
+            val patches = patch {
+                install(::mainClass.clazz)
+            }
+        """
+        val caller = """
+            package other
+            import demo.Models
+            val init = patch {
+                val target = loader.loadClass("demo.Tree")
+                Models(target)
+                Models(loader.loadClass("demo.Tree"))
+            }
+        """
+        for (calls in listOf(scanFiles(models, caller), scanFiles(caller, models))) {
+            assertEquals("demo.Tree", calls.single { it.name == "read" }.owner)
+            assertEquals("demo.Activity", calls.single { it.name == "onStart" }.owner)
+        }
+    }
+
+    @Test fun neverGuessesFromConflictingOrUnknownArguments() {
+        for (second in listOf("other", "loader.loadClass(\"B\")")) {
+            val calls = scanFiles("""
+                package demo
+                private class Model(type: Class<*>) {
+                    val title = type.getMethod("title")
+                }
+                val a = Model(loader.loadClass("A"))
+                val b = Model($second)
+            """)
+            assertEquals(null, calls.single { it.name == "title" }.owner)
+        }
+    }
+
+    @Test fun followsOnlyKnownBranchesAndHonorsEarlyReturn() {
+        val source = """
+            package demo
+            fun read() {
+                val modern = loader.isInstagram459
+                val model = IgxReflect.clazz(loader, if (modern) "New" else "Old")
+                if (modern) {
+                    val name = "current"
+                    return IgxReflect.method(model, "current")
+                }
+                IgxReflect.method(model, "legacy")
+            }
+            fun separate() {
+                loader.loadClass("Always")
+            }
+        """
+        for (modern in listOf(true, false)) {
+            val calls = scanFiles(source, modern = modern)
+            val live = calls.single { it.kind == "getDeclaredMethod" }
+            assertEquals(if (modern) "New" else "Old", live.owner)
+            assertEquals(if (modern) "current" else "legacy", live.name)
+            assertEquals(1, calls.count { it.owner == ReflectionCalls.excluded.owner })
+            assertEquals("Always", calls.last().name)
+        }
+        val unknown = scanFiles(source)
+        assertEquals(2, unknown.count { it.kind == "getDeclaredMethod" && it.owner == null })
+    }
+
+    @Test fun excludedFingerprintAndDexParameterAreDistinctFromUnknownTypes() {
+        val calls = scanFiles("""
+            package demo
+            val method = Row.method
+            val receiver = method.parameterTypes[1]
+            receiver.getMethod("invoke")
+            val options = loader.loadClass(Setter.dexMethod.paramTypeNames[0])
+            options.getField("speed")
+        """)
+        assertEquals(ReflectionCalls.excluded.owner, calls.single { it.name == "invoke" }.owner)
+        assertEquals("demo.Options", calls.single { it.name == "speed" }.owner)
+    }
+
+    @Test fun usesConstructorParameterOnlyWhenSelectionIsUnique() {
+        for (unique in listOf(true, false)) {
+            val calls = mutableListOf<AuditCall>()
+            ReflectionCalls(
+                fingerprint = { _, _, _ -> AuditMember("Renderer", "Renderer") },
+                byArity = { owner, count ->
+                    assertEquals("Renderer", owner)
+                    assertEquals(2, count)
+                    if (unique) AuditMember(owner, "void", listOf("State", "Optional")) else null
+                },
+            ) { calls += it; null }.scan("Sample.kt", """
+                val ctor: Constructor<*> = ::renderer.clazz
+                    .declaredConstructors.first { it.parameterCount == 2 }
+                val type = ctor.parameterTypes[1]
+                type.getMethod("get")
+            """.trimIndent())
+            assertEquals(if (unique) "Optional" else null, calls.single().owner)
+        }
+    }
+
+    @Test fun conditionalReturnDoesNotSuppressLaterLookups() {
+        val calls = scanFiles("""
+            package demo
+            fun read() {
+                if (loader.isInstagram459) {
+                    if (enabled) return readFromCache()
+                }
+                loader.loadClass("Fallback")
+            }
+        """, modern = true)
+        assertEquals("Fallback", calls.single().owner)
+    }
 }

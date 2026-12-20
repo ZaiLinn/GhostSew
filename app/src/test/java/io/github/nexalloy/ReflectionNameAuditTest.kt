@@ -1,6 +1,9 @@
 package io.github.nexalloy
 
 import io.github.nexalloy.morphe.Fingerprint
+import io.github.nexalloy.revanced.facebook.download.facebookDownloadVersions
+import io.github.nexalloy.revanced.facebook.download.facebookMenuBindings
+import io.github.nexalloy.revanced.instagram.isInstagram459
 import java.io.File
 import java.lang.reflect.Modifier
 import java.nio.file.Files
@@ -130,6 +133,7 @@ class ReflectionNameAuditTest {
         val problems = mutableListOf<String>()
         val report = File("build/reports/reflection/audit.txt")
         report.parentFile!!.mkdirs()
+        val review = sortedMapOf<String, MutableSet<String>>()
         report.printWriter().use { out ->
             for (host in targets) {
                 if (host.alias == "googlephotos" && targets.size == hosts.size) {
@@ -158,7 +162,7 @@ class ReflectionNameAuditTest {
                     { "io.github.nexalloy." + it.parentFile!!.relativeTo(sourceRoot.toFile()).invariantSeparatorsPath.replace('/', '.') },
                     { it.nameWithoutExtension + "Kt" },
                 )
-                val sources = files.filterValues { reflectionCall.containsMatchIn(it) }
+                val sources = files.mapKeys { it.key.invariantSeparatorsPath.substringAfter("src/main/java/") }
                 for (archive in selected) {
                     val label = archive.fileName.toString()
                     out.println("\n[$label]")
@@ -172,9 +176,18 @@ class ReflectionNameAuditTest {
                             }
                             context.setupCurrentThread()
                             val audit = Audit(context, host.alias, facades)
-                            val scanner = ReflectionCalls(constants, audit::superclass, audit::fingerprint, audit::lookup)
-                            sources.forEach { (file, text) -> scanner.scan(file.path.substringAfter("src/main/java/"), text) }
-                            audit.details.forEach(out::println)
+                            val scanner = ReflectionCalls(
+                                constants, audit::superclass, audit::fingerprint, context.versionName,
+                                instagram459 = { audit.instagram459 }, lookup = audit::lookup,
+                                hostStrings = audit.hostStrings, byArity = audit::constructor,
+                            )
+                            scanner.scanAll(sources)
+                            audit.details.forEach { line ->
+                                out.println(line)
+                                if (line.startsWith("unknown-owner ") || line.startsWith("dynamic-name ")) {
+                                    review.getOrPut(line) { sortedSetOf() }.add("${host.alias} ${context.versionName}")
+                                }
+                            }
                             val summary = "$label ${context.versionName}: ${audit.counts}"
                             out.println(summary)
                             println("audit: $summary")
@@ -186,17 +199,22 @@ class ReflectionNameAuditTest {
                     }
                 }
             }
+            out.println("\nReview by source reference (grouped across versions)")
+            for ((line, versions) in review) out.println("  $line  [${versions.joinToString()}]")
         }
         assertTrue(problems.isEmpty(), "${problems.size} reflection problems, see $report\n" + problems.joinToString("\n"))
     }
-
-    private val reflectionCall = Regex("""\b(?:imdbMethod|loadClass|findClass|forName|clazz|get(?:Declared)?(?:Method|Field|Constructor))\s*\(""")
 
     private inner class Audit(val context: ApkContext, val app: String, val facades: Map<String, List<String>>) {
         val details = mutableListOf<String>()
         val counts = sortedMapOf<String, Int>()
         val errors = mutableListOf<String>()
         private val classes = mutableMapOf<String, ClassData?>()
+        val hostStrings = if (app == "facebook" && context.versionName in facebookDownloadVersions) {
+            val menu = facebookMenuBindings(context.versionName)
+            mapOf("bindings.imageGetter" to menu.imageGetter, "bindings.sheetMenu" to menu.sheetMenu)
+        } else emptyMap()
+        val instagram459 by lazy { if (app == "instagram") context.dexkit.isInstagram459 else null }
         private val queries = mutableMapOf<String, AuditMember?>()
 
         private fun record(status: String, message: String, error: Boolean = false) {
@@ -233,6 +251,8 @@ class ReflectionNameAuditTest {
                         with(context.dexkit) { query.run() }
                     }
                     when (target) {
+                        is ClassData -> AuditMember(target.name, target.name, descriptor = target.descriptor)
+                        is List<*> -> (target.single() as MethodData).asMember()
                         is MethodData -> target.asMember()
                         is FieldData -> target.asMember()
                         else -> null
@@ -240,8 +260,7 @@ class ReflectionNameAuditTest {
                 } catch (_: ClassNotFoundException) {
                     null
                 } catch (_: VersionConstraintFailedException) {
-                    record("version-excluded", qualified)
-                    null
+                    ReflectionCalls.excluded
                 } catch (e: Exception) {
                     record("query-error", "$qualified: ${e.javaClass.simpleName}", true)
                     null
@@ -273,6 +292,12 @@ class ReflectionNameAuditTest {
             context.dexkit.findClass { matcher { className(owner) } }.firstOrNull()
         }
 
+        fun constructor(owner: String, count: Int): AuditMember? {
+            val candidates = findClass(owner)?.methods.orEmpty().filter { it.name == "<init>" && it.paramCount == count }
+            if (candidates.isEmpty()) record("mismatch", "No constructor on $owner with $count parameters", true)
+            return candidates.singleOrNull()?.asMember()
+        }
+
         fun superclass(owner: String): String? = findClass(owner)?.superClass?.name
 
         fun lookup(call: AuditCall): AuditMember? {
@@ -281,6 +306,10 @@ class ReflectionNameAuditTest {
             val name = call.name
             val owner = call.owner
             val isClass = call.kind in ReflectionCalls.loaders
+            if (owner == ReflectionCalls.excluded.owner || call.parameters?.contains(ReflectionCalls.excluded.owner) == true) {
+                record("version-excluded", site)
+                return ReflectionCalls.excluded
+            }
             if (name == null || owner == null) {
                 record(if (name == null) "dynamic-name" else "unknown-owner", site)
                 return null
