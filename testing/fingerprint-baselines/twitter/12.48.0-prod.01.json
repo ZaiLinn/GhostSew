@@ -4,9 +4,6 @@
     "io.github.nexalloy.revanced.twitter.custom.XAdaptiveTrack": [
       "Landroidx/media3/exoplayer/trackselection/c;->v(JJ)I"
     ],
-    "io.github.nexalloy.revanced.twitter.custom.XBottomBar": [
-      "Lcom/x/ui/common/glass/e;->f(Lkotlin/jvm/functions/Function3;ZLdev/chrisbanes/haze/e1;ZLandroidx/compose/runtime/internal/h;Ljava/util/List;ZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/internal/h;Lcom/x/navigation/me;Landroidx/compose/ui/Modifier;Ljava/util/Map;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/internal/h;Landroidx/compose/runtime/Composer;I)V"
-    ],
     "io.github.nexalloy.revanced.twitter.custom.XDrawerRows": [
       "Lcom/x/main/drawer/b0;->c(Lcom/x/icons/b;Lcom/x/main/drawer/d0;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V",
       "Lcom/x/main/drawer/l;->a(Ljava/lang/String;Lcom/x/icons/b;Lcom/x/main/drawer/f0;Lcom/x/main/drawer/d0;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V",
@@ -15,6 +12,12 @@
     ],
     "io.github.nexalloy.revanced.twitter.custom.XImageUrl": [
       "Lcom/x/media/imageloader/c;->a(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.custom.XLandingBadges": [
+      "Lcom/x/main/api/landing/x0;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.custom.XLandingConstructor": [
+      "Lcom/x/main/api/landing/x0;-><init>(Ljava/util/Map;IZLjava/util/LinkedHashMap;)V"
     ],
     "io.github.nexalloy.revanced.twitter.downloads.XGalleryControllerFingerprint": [
       "Lcom/x/media/q;-><init>(Lcom/x/navigation/af;Lcom/arkivanov/decompose/e;Lcom/x/navigation/pq;Lcom/x/inlineactionbar/f1;Lcom/x/composer/minimal/m;Lcom/x/media/playback/scribing/d1;Lcom/x/common/api/d;Lcom/x/repositories/post/u;Lcom/x/repositories/post/actions/m0;Lcom/x/repositories/profile/w1;Lcom/x/network/x;Lcom/x/android/utils/v1;Lcom/x/inappnotification/impl/a;Lcom/x/media/download/f;Lcom/x/media/imageloader/k;Lcom/x/android/permissions/v;Landroid/content/Context;Lkotlin/coroutines/CoroutineContext;Lcom/x/models/fh;Lcom/x/subscriptions/w;Lcom/x/offline/video/internal/x;Lcom/x/offline/video/internal/o0;Lcom/x/subsystem/friendship/c;Lcom/x/featureswitches/FeatureSwitchesRepository;Lcom/x/featureswitches/LargeScreenLayoutFeatures;Lcom/x/navigation/w5;Lcom/x/promoted/h;Lcom/x/scribing/y0;Lcom/x/share/api/l;Lcom/x/media/controller/f;Ljava/util/Set;Lcom/x/media/thread/e;)V"

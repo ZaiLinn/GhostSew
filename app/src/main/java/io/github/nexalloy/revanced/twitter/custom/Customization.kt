@@ -12,21 +12,26 @@ val XBottomNavigation = patch(
     use = false,
 ) {
     val order = labels(xOption(X_TABS))
-    val bar = ::xBottomBar.method
-    val list = bar.parameterTypes.indexOf(List::class.java)
-    val current = bar.parameterTypes.indices.single { bar.parameterTypes[it].isEnum &&
-        bar.parameterTypes[it].enumConstants.orEmpty().any { value -> (value as Enum<*>).name == "HOME" } }
-    bar.hookMethod {
+    // Both classic and glass renderers read the tab map. Never mutate X's input.
+    XLandingConstructor.constructor.hookMethod {
         before { param ->
-            val tabs = param.args[list] as? List<*> ?: return@before
-            param.args[list] = visibleTabs(tabs, param.args[current], order)
+            val tabs = param.args[3] as? LinkedHashMap<*, *> ?: return@before
+            val keys = tabs.keys.toList()
+            if (keys.isNotEmpty() && keys.all { it is Enum<*> }) {
+                availableTabs = keys.map { (it as Enum<*>).name }
+            }
+            val visible = visibleTabs(keys, null, order)
+            if (visible !== keys) param.args[3] = visible.associateWithTo(LinkedHashMap()) { tabs[it] }
         }
     }
 }
 
+@Volatile internal var availableTabs = emptyList<String>()
+internal val drawerTitles = linkedSetOf<String>()
+
 val XSidebar = patch(
     name = "Custom sidebar",
-    description = "Hide sidebar rows by entering their displayed titles in X’s Morphe settings.",
+    description = "Choose which sidebar rows to hide in X’s Morphe settings.",
     use = false,
 ) {
     val hidden = labels(xOption(X_DRAWER)).toSet()
@@ -37,6 +42,7 @@ val XSidebar = patch(
             before { param ->
                 if (param.args.any { it === settingsIcon }) return@before
                 val title = param.args[index] as? String ?: return@before
+                if (title.isNotBlank() && title != "Morphe") drawerTitles.add(title)
                 if (hideDrawerTitle(title, hidden)) param.result = null
             }
         }

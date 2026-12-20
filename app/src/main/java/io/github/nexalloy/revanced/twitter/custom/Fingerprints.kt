@@ -4,16 +4,15 @@ import io.github.nexalloy.morphe.*
 
 private const val TEXT = "Ljava/lang/String;"
 
-internal val xBottomBar = findMethodDirect {
-    findMethod { searchPackages("com.x.ui.common.glass") }
-        .filter { java.lang.reflect.Modifier.isStatic(it.modifiers) && it.returnTypeName == "void" }.single {
-            val types = it.paramTypeNames
-            types.firstOrNull() == "kotlin.jvm.functions.Function3" &&
-                types.count { type -> type == "java.util.List" } == 1 &&
-                types.any { type -> type.startsWith("com.x.navigation.") } &&
-                "androidx.compose.runtime.Composer" in types
-        }
-}
+internal object XLandingBadges : Fingerprint(
+    definingClass = "Lcom/x/main/api/landing/", name = "toString",
+    strings = listOf("LandingBadgesState(accountBadgeCounts=", ", tabData="),
+)
+
+internal object XLandingConstructor : Fingerprint(
+    classFingerprint = XLandingBadges, name = "<init>",
+    parameters = listOf("Ljava/util/Map;", "I", "Z", "Ljava/util/LinkedHashMap;"),
+)
 
 internal val xDrawerRows = findMethodListDirect {
     findMethod { searchPackages("com.x.main.drawer") }
