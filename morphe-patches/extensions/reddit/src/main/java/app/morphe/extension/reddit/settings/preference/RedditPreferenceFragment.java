@@ -28,7 +28,6 @@ import androidx.annotation.Nullable;
 
 import app.morphe.extension.reddit.settings.RedditActivityHook;
 import app.morphe.extension.reddit.settings.preference.categories.AdsPreferenceCategory;
-import app.morphe.extension.reddit.settings.preference.categories.ConditionalPreferenceCategory;
 import app.morphe.extension.reddit.settings.preference.categories.FiltersPreferenceCategory;
 import app.morphe.extension.reddit.settings.preference.categories.LayoutPreferenceCategory;
 import app.morphe.extension.reddit.settings.preference.categories.MiscellaneousPreferenceCategory;
@@ -76,6 +75,12 @@ public class RedditPreferenceFragment extends AbstractPreferenceFragment {
     @Nullable
     private ViewTreeObserver.OnPreDrawListener styleListener;
 
+    protected String[][] screens() { return SCREENS; }
+
+    protected RedditPreferenceFragment createCategoryFragment() {
+        return new RedditPreferenceFragment();
+    }
+
     @Override
     protected void initialize() {
         Context context = getContext();
@@ -88,7 +93,7 @@ public class RedditPreferenceFragment extends AbstractPreferenceFragment {
             // Second level: the preferences of one category.
             newCategory(context, preferenceScreen, category);
         } else {
-            for (String[] screen : SCREENS) {
+            for (String[] screen : screens()) {
                 addScreenRow(preferenceScreen, screen[0], screen[1], screen[2]);
             }
         }
@@ -106,7 +111,7 @@ public class RedditPreferenceFragment extends AbstractPreferenceFragment {
      * Creates the category of [key] on [screen]. Returns null for an unknown key.
      */
     @Nullable
-    private static ConditionalPreferenceCategory newCategory(
+    protected PreferenceGroup newCategory(
             Context context, PreferenceScreen screen, String key) {
         switch (key) {
             case "ads": return new AdsPreferenceCategory(context, screen);
@@ -131,7 +136,7 @@ public class RedditPreferenceFragment extends AbstractPreferenceFragment {
         // The category only attaches to a screen while its settings are used,
         // which also tells the visibility of the row.
         PreferenceScreen probe = getPreferenceManager().createPreferenceScreen(context);
-        ConditionalPreferenceCategory category = newCategory(context, probe, key);
+        PreferenceGroup category = newCategory(context, probe, key);
         if (category == null || probe.getPreferenceCount() == 0) return;
 
         CharSequence title = str(titleKey);
@@ -174,7 +179,7 @@ public class RedditPreferenceFragment extends AbstractPreferenceFragment {
         // A category screen never opens another screen.
         if (fragmentManager.getBackStackEntryCount() > 0) return;
 
-        RedditPreferenceFragment fragment = new RedditPreferenceFragment();
+        RedditPreferenceFragment fragment = createCategoryFragment();
         Bundle arguments = new Bundle();
         arguments.putString(EXTRA_CATEGORY, key);
         arguments.putCharSequence(EXTRA_CATEGORY_TITLE, title);
@@ -200,11 +205,11 @@ public class RedditPreferenceFragment extends AbstractPreferenceFragment {
         Context context = getContext();
         if (context == null || !isAdded()) return null;
         searchScreen = getPreferenceManager().createPreferenceScreen(context);
-        for (String[] screen : SCREENS) {
+        for (String[] screen : screens()) {
             PreferenceScreen categoryScreen = getPreferenceManager().createPreferenceScreen(context);
             categoryScreen.setKey(screen[0]);
             categoryScreen.setTitle(str(screen[1]));
-            ConditionalPreferenceCategory category = newCategory(context, categoryScreen, screen[0]);
+            PreferenceGroup category = newCategory(context, categoryScreen, screen[0]);
             if (category != null && categoryScreen.getPreferenceCount() > 0) {
                 // The category screen supplies the path; avoid repeating its title underneath.
                 category.setTitle(null);
@@ -218,7 +223,7 @@ public class RedditPreferenceFragment extends AbstractPreferenceFragment {
     public void openSearchResult(String categoryKey, @Nullable Preference preference) {
         FragmentManager manager = getFragmentManager();
         if (!isAdded() || manager == null || manager.isStateSaved()) return;
-        for (String[] screen : SCREENS) {
+        for (String[] screen : screens()) {
             if (!screen[0].equals(categoryKey)) continue;
             PreferenceGroup category = (PreferenceGroup) getPreferenceScreenForSearch().findPreference(categoryKey);
             int position = preference == null ? -1 : findIdentityPosition(category, preference, new int[]{0});

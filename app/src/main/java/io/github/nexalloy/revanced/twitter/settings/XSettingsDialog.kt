@@ -1,196 +1,160 @@
+@file:Suppress("DEPRECATION")
+
 package io.github.nexalloy.revanced.twitter.settings
 
-import app.morphe.extension.shared.Utils
 import android.app.Activity
-import android.app.AlertDialog
-import android.app.Dialog
-import android.content.res.Configuration
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
-import android.view.View
-import android.view.WindowManager
-import android.widget.*
+import android.content.Context
+import android.preference.Preference
+import android.preference.PreferenceCategory
+import android.preference.PreferenceGroup
+import android.preference.PreferenceScreen
+import android.preference.SwitchPreference
+import android.widget.EditText
+import android.widget.Toast
+import app.morphe.extension.reddit.settings.RedditActivityHook
+import app.morphe.extension.reddit.settings.preference.RedditPreferenceFragment
+import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment
+import app.morphe.extension.shared.ui.CustomDialog
+import app.morphe.extension.youtube.settings.preference.NavigationButtonsOrderPreference
 import io.github.nexalloy.R
 import io.github.nexalloy.revanced.twitter.custom.*
 import io.github.nexalloy.revanced.twitter.links.X_SHARE_DOMAIN
 import io.github.nexalloy.revanced.twitter.links.validDomain
-import java.lang.ref.WeakReference
-
-private var active = WeakReference<Dialog>(null)
 
 internal fun showXSettings(activity: Activity) {
-    if (activity.isFinishing || activity.isDestroyed || active.get()?.isShowing == true) return
-    val config = activity.resources.configuration
-    val zh = config.locales[0].language == "zh"
-    fun text(cn: String, en: String) = if (zh) cn else en
-    val dark = config.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-    val theme = if (dark) android.R.style.Theme_DeviceDefault_NoActionBar else android.R.style.Theme_DeviceDefault_Light_NoActionBar
-    val dialog = Dialog(activity, theme)
-    val context = dialog.context
-    val prefs = activity.getSharedPreferences(X_PREFS, 0)
-    val bg = if (dark) Color.BLACK else Color.WHITE
-    val fg = if (dark) Color.WHITE else Color.BLACK
-    fun dp(size: Int) = (size * context.resources.displayMetrics.density).toInt()
-    val root = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
-        fitsSystemWindows = true
-        setBackgroundColor(bg)
-    }
-    root.addView(Toolbar(context).apply {
-        setTitle(R.string.morphe_settings_title)
-        setTitleTextColor(fg)
-        navigationIcon = context.getDrawable(R.drawable.morphe_settings_toolbar_arrow_left)?.mutate()?.apply { setTint(fg) }
-        setNavigationContentDescription(android.R.string.cancel)
-        setNavigationOnClickListener { dialog.dismiss() }
-        elevation = dp(2).toFloat()
-        setBackgroundColor(bg)
-    }, -1, dp(56))
-    val body = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-    root.addView(ScrollView(context).apply { addView(body) }, -1, -1)
-    fun label(value: String, size: Int) = TextView(context).apply {
-        text = value
-        textSize = size.toFloat()
-        if (size >= 16) setTextColor(fg)
-    }
-    fun heading(value: String) {
-        body.addView(label(value, 14).apply {
-            setPadding(dp(20), dp(22), dp(20), dp(6))
-            setTextColor(if (dark) 0xff80caff.toInt() else 0xff0068a5.toInt())
-        })
-    }
-    val restart = Button(context).apply {
-        text = text("重启 X", "Restart X")
-        visibility = View.GONE
-        setOnClickListener { Utils.restartApp(activity) }
-    }
-    val titles = TAB_NAMES.zip(if (zh) listOf("首页", "探索", "Grok", "通知", "私信", "社群", "空间")
-        else listOf("Home", "Explore", "Grok", "Notifications", "Messages", "Communities", "Spaces")).toMap()
-    fun option(key: String, title: String, hint: String, help: String) {
-        fun read() = prefs.getString(key, "").orEmpty()
-        fun describe(value: String) = when {
-            value.isBlank() -> help
-            key == X_TABS -> labels(value).joinToString("  ·  ") { titles[it] ?: it }
-            else -> value
-        }
-        val summary = label(describe(read()), 14)
-        fun save(value: String) {
-            if (value == read()) return
-            prefs.edit().putString(key, value).apply()
-            summary.text = describe(value)
-            restart.visibility = View.VISIBLE
-        }
-        body.addView(LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(14), dp(20), dp(14))
-            addView(label(title, 17))
-            addView(summary)
-            val attr = android.util.TypedValue()
-            context.theme.resolveAttribute(android.R.attr.selectableItemBackground, attr, true)
-            setBackgroundResource(attr.resourceId)
-            setOnClickListener {
-                if (key == X_TABS) {
-                    editTabs(context, title, titles, labels(read()), zh, ::save)
-                    return@setOnClickListener
-                }
-                val input = EditText(context).apply {
-                    setSingleLine()
-                    this.hint = hint
-                    setText(read())
-                    selectAll()
-                }
-                val edit = AlertDialog.Builder(context).setTitle(title).setMessage(help)
-                    .setView(FrameLayout(context).apply {
-                        setPadding(dp(20), 0, dp(20), 0)
-                        addView(input)
-                    }).setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(android.R.string.ok, null).show()
-                edit.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                    val value = input.text.toString().trim()
-                    if (key == X_SHARE_DOMAIN && value.isNotEmpty() && !validDomain(value)) {
-                        input.error = help
-                    } else {
-                        save(value)
-                        edit.dismiss()
-                    }
-                }
-            }
-        })
-    }
-    heading(text("布局", "Layout"))
-    option(X_TABS, text("底部导航栏顺序", "Visible tabs and order"), "",
-        text("选择要显示的标签并调整顺序。默认跟随 X。", "Select and reorder tabs. Defaults to X’s layout."))
-    option(X_DRAWER, text("隐藏侧边栏项目", "Hidden sidebar items"), text("书签, 列表", "Bookmarks, Lists"),
-        text("输入侧边栏显示的完整名称，用逗号分隔。", "Enter exact sidebar titles separated by commas."))
-    heading(text("分享", "Sharing"))
-    option(X_SHARE_DOMAIN, text("分享域名", "Sharing domain"), "fxtwitter.com",
-        text("只输入域名，例如 fxtwitter.com。", "Enter a hostname such as fxtwitter.com."))
-    body.addView(label(text("清空可恢复默认值。请在 NexAlloy 开启对应补丁，重启 X 生效。",
-        "Clear a value to reset it. Enable the corresponding patches in NexAlloy and restart X to apply changes."), 14)
-        .apply { setPadding(dp(20), dp(24), dp(20), dp(24)) })
-    body.addView(restart)
-    dialog.setContentView(root)
-    dialog.window?.apply {
-        setBackgroundDrawable(ColorDrawable(bg))
-        clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        setWindowAnimations(0)
-        statusBarColor = bg
-        navigationBarColor = bg
-        if (!dark) decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-    }
-    dialog.show()
-    dialog.window?.setLayout(-1, -1)
-    active = WeakReference(dialog)
+    RedditActivityHook.showSettingsDialog(activity, XSettingsDialog())
 }
 
-private fun editTabs(
-    context: android.content.Context, title: String, titles: Map<String, String>,
-    saved: List<String>, zh: Boolean, save: (String) -> Unit,
-) {
-    val order = (saved + TAB_NAMES).filter { it in titles }.distinct().toMutableList()
-    val visible = saved.ifEmpty { TAB_NAMES }.toMutableSet().apply { add("HOME") }
-    val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-    val size = (48 * context.resources.displayMetrics.density).toInt()
-    val edit = AlertDialog.Builder(context).setTitle(title)
-        .setMessage(if (zh) "仅显示当前账号可用的标签，首页始终保留。" else "Only tabs available to your account appear. Home stays visible.")
-        .setView(ScrollView(context).apply { addView(list) })
-        .setNeutralButton(if (zh) "恢复默认" else "Reset") { _, _ -> save("") }
-        .setNegativeButton(android.R.string.cancel, null)
-        .setPositiveButton(android.R.string.ok) { _, _ -> save(order.filter(visible::contains).joinToString(",")) }
-        .show()
-    fun refresh() {
-        edit.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = validTabOrder(order.filter(visible::contains))
-        list.removeAllViews()
-        order.forEachIndexed { index, tab ->
-            val row = LinearLayout(context).apply {
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                setPaddingRelative(size / 3, 0, size / 4, 0)
+class XSettingsDialog : RedditActivityHook.MorpheSettingsDialog() {
+    override fun createSettingsFragment() = XPreferences()
+}
+
+class XPreferences : RedditPreferenceFragment() {
+    override fun createCategoryFragment() = XPreferences()
+
+    override fun screens() = arrayOf(
+        arrayOf("navigationBar", "morphe_screen_navigation_bar_title", "morphe_settings_screen_08_swipe_controls"),
+        arrayOf("sidebar", "morphe_screen_sidebar_title", "morphe_settings_screen_00_about"),
+        arrayOf("sharing", "morphe_share_link_domain_title", "morphe_settings_screen_11_misc"),
+    )
+
+    private fun read(key: String) = preferenceManager.sharedPreferences.getString(key, "").orEmpty()
+
+    private fun save(key: String, value: String) {
+        if (read(key) == value) return
+        preferenceManager.sharedPreferences.edit().putString(key, value).apply()
+        AbstractPreferenceFragment.setRestartNeeded()
+    }
+
+    override fun newCategory(context: Context, screen: PreferenceScreen, key: String): PreferenceGroup {
+        val group = PreferenceCategory(context)
+        screen.addPreference(group)
+        when (key) {
+            "navigationBar" -> navigation(group)
+            "sidebar" -> sidebar(group)
+            "sharing" -> sharing(group)
+        }
+        return group
+    }
+
+    private fun sidebar(group: PreferenceGroup) {
+        val hidden = labels(read(X_DRAWER)).toMutableSet()
+        val titles = drawerTitles.toList().ifEmpty {
+            // Settings can open before the drawer has ever been composed.
+            listOf("drawer_profile_title", "drawer_subscription_title", "drawer_calls_title",
+                "drawer_communities_title", "drawer_history_title", "drawer_lists",
+                "creator_studio_drawer_menu_title").mapNotNull {
+                val id = resources.getIdentifier(it, "string", "com.twitter.android")
+                if (id != 0) getString(id) else null
             }
-            row.addView(CheckBox(context).apply {
-                text = titles[tab]
-                isChecked = tab in visible
-                isEnabled = tab != "HOME"
-                setOnCheckedChangeListener { _, checked ->
-                    if (checked) visible.add(tab) else visible.remove(tab)
-                    edit.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = visible.size >= 2
+        }
+        for (title in (titles + hidden).distinctBy { it.uppercase() }) {
+            val id = title.uppercase()
+            if (!hideDrawerTitle(title, setOf(id))) continue
+            group.addPreference(SwitchPreference(group.context).apply {
+                key = "x_hide_$id"
+                isPersistent = false
+                this.title = getString(R.string.x_hide_item, title)
+                isChecked = id in hidden
+                setOnPreferenceChangeListener { _, value ->
+                    if (value == true) hidden.add(id) else hidden.remove(id)
+                    save(X_DRAWER, hidden.joinToString("\n"))
+                    true
                 }
-            }, LinearLayout.LayoutParams(0, size, 1f))
-            for (offset in listOf(-1, 1)) {
-                row.addView(Button(context, null, android.R.attr.borderlessButtonStyle).apply {
-                    text = if (offset < 0) "↑" else "↓"
-                    textSize = 22f
-                    setPadding(0, 0, 0, 0)
-                    contentDescription = titles.getValue(tab) + if (offset < 0) {
-                        if (zh) "上移" else " move up"
-                    } else if (zh) "下移" else " move down"
-                    isEnabled = index + offset in order.indices
-                    setOnClickListener {
-                        java.util.Collections.swap(order, index, index + offset)
-                        refresh()
-                    }
-                }, size, size)
-            }
-            list.addView(row)
+            })
         }
     }
-    refresh()
+
+    private fun navigation(group: PreferenceGroup) {
+        val tabs = availableTabs.ifEmpty { TAB_NAMES }
+        val names = TAB_NAMES.zip(listOf("Home", "Explore", "Grok", "Notifications", "Messages", "Communities", "Spaces")).toMap()
+        val saved = labels(read(X_TABS))
+        val order = (saved + tabs).distinct().filter { it in tabs }.toMutableList()
+        val visible = (if (saved.isEmpty()) tabs else saved.filter { it in tabs }).toMutableSet()
+        visible.add("HOME")
+        fun persist() = save(X_TABS, order.filter(visible::contains).joinToString(","))
+        val sort = Preference(group.context).apply {
+            key = "x_sort_tabs"
+            setTitle(R.string.morphe_navigation_buttons_order_title)
+            setOnPreferenceClickListener {
+                NavigationButtonsOrderPreference.showOrderDialog(context, title,
+                    order.associateWith { names[it] ?: it }, visible.toList(), { updated ->
+                        order.clear()
+                        order.addAll(updated)
+                        persist()
+                    }, {
+                        order.clear()
+                        order.addAll(tabs)
+                        persist()
+                    })
+                true
+            }
+        }
+        group.addPreference(sort)
+        for (id in tabs.filterNot { it == "HOME" }) {
+            group.addPreference(SwitchPreference(group.context).apply {
+                key = "x_hide_tab_$id"
+                isPersistent = false
+                title = getString(R.string.x_hide_item, names[id] ?: id)
+                isChecked = id !in visible
+                setOnPreferenceChangeListener { _, checked ->
+                    if (checked == true && visible.size <= 2) {
+                        Toast.makeText(context, R.string.x_min_tabs, Toast.LENGTH_SHORT).show()
+                        false
+                    } else {
+                        if (checked == true) visible.remove(id) else visible.add(id)
+                        persist()
+                        true
+                    }
+                }
+            })
+        }
+    }
+
+    private fun sharing(group: PreferenceGroup) {
+        group.addPreference(Preference(group.context).apply {
+            key = X_SHARE_DOMAIN
+            isPersistent = false
+            setTitle(R.string.morphe_share_link_custom_domain_title)
+            fun update(value: String) {
+                save(X_SHARE_DOMAIN, value)
+                summary = value.ifBlank { "x.com" }
+            }
+            summary = read(X_SHARE_DOMAIN).ifBlank { "x.com" }
+            setOnPreferenceClickListener {
+                val input = EditText(context).apply {
+                    setSingleLine()
+                    hint = "fxtwitter.com"
+                    setText(read(X_SHARE_DOMAIN))
+                    selectAll()
+                }
+                CustomDialog.create(context, title, null, input, null, {
+                    val value = input.text.toString().trim()
+                    if (value.isEmpty() || validDomain(value)) update(value)
+                    else Toast.makeText(context, R.string.x_invalid_domain, Toast.LENGTH_SHORT).show()
+                }, {}, getString(R.string.morphe_settings_reset), { update("") }, true).first.show()
+                true
+            }
+        })
+    }
 }

@@ -1,0 +1,5 @@
+<resources>
+    <string name="x_hide_item">Hide %1$s</string>
+    <string name="x_min_tabs">Keep at least one tab besides Home</string>
+    <string name="x_invalid_domain">Enter a hostname like fxtwitter.com</string>
+</resources>

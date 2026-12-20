@@ -2,6 +2,8 @@ package io.github.nexalloy.revanced.twitter.settings
 
 import android.content.Context
 import app.morphe.extension.shared.Utils
+import app.morphe.extension.reddit.settings.preference.RedditSettingsStyle
+import de.robv.android.xposed.XC_MethodReplacement
 import io.github.nexalloy.*
 import io.github.nexalloy.revanced.twitter.links.X_SHARE_DOMAIN
 import java.lang.reflect.Modifier
@@ -28,6 +30,8 @@ internal fun ClassLoader.xUnit(): Any {
 // Reuse NewX's native Compose row bindings. Both entries show the same in-process dialog.
 internal val XSettings = patch(name = "<X Morphe settings>") {
     dependsOn(ExtensionResourceHook)
+    RedditSettingsStyle::class.java.getDeclaredMethod("isModernStyle")
+        .hookMethod(XC_MethodReplacement.returnConstant(true))
     xOption(X_SHARE_DOMAIN)
     val item = SettingsItemConstructor.constructor
     val icon = ::SettingsIconConstructor.constructor.newInstance(R.drawable.morphe_settings_icon_reddit)

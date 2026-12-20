@@ -83,13 +83,42 @@ public class NavigationButtonsOrderPreference extends Preference {
             }
         }
 
+        Map<String, String> labels = new LinkedHashMap<>();
+        for (String id : order) {
+            labels.put(id, switch (id) {
+                case NavigationBarPatch.SEARCH_PIVOT_IDENTIFIER -> str("menu_search");
+                case NavigationBarPatch.SETTINGS_PIVOT_IDENTIFIER,
+                     NavigationBarPatch.SETTING_BUTTON_ENUM_NAME -> str("menu_settings");
+                case NavigationBarPatch.WATCH_LATER_PIVOT_IDENTIFIER -> str("morphe_watch_later_navigation_label");
+                case HistoryNavigation.PIVOT_IDENTIFIER -> str("morphe_series_tracker_ui_series");
+                default -> discoveredButtons.get(id);
+            });
+        }
+        showOrderDialog(context, getTitle(), labels, shownButtons, names -> {
+            String newOrder = String.join(",", names);
+            if (!newOrder.equals(setting.get())) {
+                setting.save(newOrder);
+                AbstractPreferenceFragment.setRestartNeeded();
+            }
+        }, () -> {
+            if (!setting.isSetToDefault()) {
+                setting.resetToDefault();
+                AbstractPreferenceFragment.setRestartNeeded();
+            }
+        });
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    public static void showOrderDialog(Context context, CharSequence title, Map<String, String> labels,
+                                       List<String> shownButtons, java.util.function.Consumer<List<String>> save,
+                                       Runnable reset) {
         final int foregroundColor = ThemeUtils.getAppForegroundColor();
         LinearLayout rows = new LinearLayout(context);
         rows.setOrientation(LinearLayout.VERTICAL);
         // Finger position of the drag, moved by the height of each row the dragged row passes.
         final float[] dragStartY = new float[1];
 
-        for (String id : order) {
+        for (String id : labels.keySet()) {
             LinearLayout row = new LinearLayout(context);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
@@ -98,14 +127,7 @@ public class NavigationButtonsOrderPreference extends Preference {
             TextView label = new TextView(context);
             // The buttons added by Morphe are labeled in the current language,
             // the buttons of the app with the label of the server.
-            label.setText(switch (id) {
-                case NavigationBarPatch.SEARCH_PIVOT_IDENTIFIER -> str("menu_search");
-                case NavigationBarPatch.SETTINGS_PIVOT_IDENTIFIER,
-                     NavigationBarPatch.SETTING_BUTTON_ENUM_NAME -> str("menu_settings");
-                case NavigationBarPatch.WATCH_LATER_PIVOT_IDENTIFIER -> str("morphe_watch_later_navigation_label");
-                case HistoryNavigation.PIVOT_IDENTIFIER -> str("morphe_series_tracker_ui_series");
-                default -> discoveredButtons.get(id);
-            });
+            label.setText(labels.get(id));
             label.setTextColor(foregroundColor);
             label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
             // Buttons that are not shown.
@@ -163,7 +185,7 @@ public class NavigationButtonsOrderPreference extends Preference {
 
         Pair<Dialog, LinearLayout> dialogPair = CustomDialog.create(
                 context,
-                getTitle(),
+                title,
                 null,
                 null,
                 null,
@@ -172,21 +194,11 @@ public class NavigationButtonsOrderPreference extends Preference {
                     for (int i = 0, count = rows.getChildCount(); i < count; i++) {
                         names.add((String) rows.getChildAt(i).getTag());
                     }
-                    String newOrder = String.join(",", names);
-                    if (!newOrder.equals(setting.get())) {
-                        setting.save(newOrder);
-                        // The buttons are ordered when the bar is created.
-                        AbstractPreferenceFragment.setRestartNeeded();
-                    }
+                    save.accept(names);
                 },
                 () -> {},
                 str("morphe_settings_reset"),
-                () -> {
-                    if (!setting.isSetToDefault()) {
-                        setting.resetToDefault();
-                        AbstractPreferenceFragment.setRestartNeeded();
-                    }
-                },
+                reset,
                 true
         );
 

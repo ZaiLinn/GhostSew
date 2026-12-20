@@ -59,8 +59,6 @@ public class RedditActivityHook {
     private static final Drawable MORPHE_ICON = MorpheSettingsIconVectorDrawable.getIcon();
     private static final String MORPHE_LABEL = "Morphe";
     private static final String EXTRA_INITIAL_URL = "com.reddit.extra.initial_url";
-    private static final String PRIVACY_POLICY_URI = Objects.requireNonNull(
-            ResourceUtils.getString("privacy_policy_uri"));
 
     /**
      * Keys of the Compose settings rows. The privacy policy row is copied as the Morphe settings row.
@@ -325,7 +323,7 @@ public class RedditActivityHook {
      * 2026.25.0 - 2026.29.0
      */
     public static boolean openMorpheSettings(Activity activity, Uri uri) {
-        if (uri != null && PRIVACY_POLICY_URI.equals(uri.toString())) {
+        if (uri != null && uri.toString().equals(ResourceUtils.getString("privacy_policy_uri"))) {
             showSettingsDialog(activity);
             return true;
         }
@@ -477,6 +475,10 @@ public class RedditActivityHook {
      * Shows the Morphe settings on top of the current screen.
      */
     public static void showSettingsDialog(Activity activity) {
+        showSettingsDialog(activity, new MorpheSettingsDialog());
+    }
+
+    public static void showSettingsDialog(Activity activity, MorpheSettingsDialog dialog) {
         try {
             if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
                 Logger.printDebug(() -> "No activity to show the settings");
@@ -493,7 +495,7 @@ public class RedditActivityHook {
                 return;
             }
 
-            new MorpheSettingsDialog().show(fragmentManager, MORPHE_SETTINGS_DIALOG_TAG);
+            dialog.show(fragmentManager, MORPHE_SETTINGS_DIALOG_TAG);
         } catch (Exception ex) {
             Logger.printException(() -> "showSettingsDialog failure", ex);
         }
@@ -540,6 +542,10 @@ public class RedditActivityHook {
     }
 
     public static class MorpheSettingsDialog extends DialogFragment {
+        protected RedditPreferenceFragment createSettingsFragment() {
+            return new RedditPreferenceFragment();
+        }
+
         @Override
         public void onStart() {
             super.onStart();
@@ -646,7 +652,7 @@ public class RedditActivityHook {
             linearLayout.addView(fragmentContainer, new LinearLayout.LayoutParams(-1, 0, 1));
 
             getChildFragmentManager().beginTransaction()
-                    .replace(fragmentId, new RedditPreferenceFragment(),
+                    .replace(fragmentId, createSettingsFragment(),
                             RedditPreferenceFragment.MAIN_SCREEN_TAG)
                     .commit();
 
