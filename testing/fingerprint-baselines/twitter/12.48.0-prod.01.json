@@ -58,6 +58,9 @@
     "io.github.nexalloy.revanced.twitter.downloads.XPhotoDispatch": [
       "Lcom/x/media/n3;->invoke(Ljava/lang/Object;)Ljava/lang/Object;"
     ],
+    "io.github.nexalloy.revanced.twitter.downloads.XPhotoHandler": [
+      "Lcom/x/media/n3;->b:Lcom/x/media/k2;"
+    ],
     "io.github.nexalloy.revanced.twitter.downloads.XPhotoSave": [
       "Lcom/x/media/q0;->toString()Ljava/lang/String;"
     ],
@@ -76,8 +79,20 @@
     "io.github.nexalloy.revanced.twitter.downloads.XProgressMedia": [
       "Lcom/x/video/tab/t7;->c:Lcom/x/models/media/s3;"
     ],
+    "io.github.nexalloy.revanced.twitter.downloads.XSheetDispatch": [
+      "Lcom/x/login/subtasks/locationpermissionprompt/e;->invoke(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XSheetHandler": [
+      "Lcom/x/login/subtasks/locationpermissionprompt/e;->b:Lkotlin/jvm/functions/Function1;"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XSheetIcon": [
+      "Lcom/x/ui/common/sheets/a;->b:Lcom/x/icons/b;"
+    ],
     "io.github.nexalloy.revanced.twitter.downloads.XSheetItem": [
       "Lcom/x/ui/common/sheets/a;-><init>(Ljava/lang/Object;Lcom/x/icons/b;Lcom/x/models/jd;Lcom/x/models/jd;ZLcom/x/ui/common/sheets/b;I)V"
+    ],
+    "io.github.nexalloy.revanced.twitter.downloads.XSheetKey": [
+      "Lcom/x/ui/common/sheets/a;->a:Ljava/lang/Object;"
     ],
     "io.github.nexalloy.revanced.twitter.downloads.XSheetRows": [
       "Lcom/x/ui/common/sheets/g;->b(Lkotlinx/collections/immutable/c;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V"

@@ -2,6 +2,7 @@ package io.github.nexalloy.revanced.twitter
 
 import io.github.nexalloy.revanced.twitter.custom.*
 import io.github.nexalloy.revanced.twitter.settings.XSettings
+import io.github.nexalloy.revanced.twitter.downloads.XBatchSave
 import io.github.nexalloy.revanced.twitter.downloads.XDownloadMedia
 import io.github.nexalloy.revanced.twitter.links.XCleanShares
 import io.github.nexalloy.revanced.twitter.links.XCustomShareDomain
@@ -30,6 +31,7 @@ val XPatches = arrayOf(
     XOriginalImages,
     XHighQuality,
     XDownloadMedia,
+    XBatchSave,
     XCleanShares,
     XCustomShareDomain,
     XOpenExpandedLinks,

@@ -13,7 +13,7 @@ import java.lang.reflect.Method
 import java.net.URI
 import java.util.concurrent.atomic.AtomicInteger
 
-private class HostMediaSource(
+internal class HostMediaSource(
     val video: Class<*>, val gif: Class<*>,
     private val videoVariants: Method, private val gifVariants: Method,
     private val url: Field, private val bitrate: Field, private val mime: Field,
@@ -37,6 +37,10 @@ private class HostMediaSource(
     }
 }
 
+internal fun io.github.nexalloy.PatchExecutor.mediaSource() = HostMediaSource(XVideoMediaFingerprint.declaredClass, XGifMediaFingerprint.declaredClass,
+        XVideoVariantsFingerprint.method, XGifVariantsFingerprint.method,
+        ::xVariantUrl.field, ::xVariantBitrate.field, ::xVariantMime.field)
+
 /** Both native gallery Save and immersive player Download use the same source selector. */
 val XDownloadMedia = patch(
     name = "Download videos and GIFs",
@@ -44,9 +48,7 @@ val XDownloadMedia = patch(
 ) {
     // Resolve all required bindings before installing a hook, so failed discovery
     // cannot expose a new menu item without a working download handler.
-    val source = HostMediaSource(XVideoMediaFingerprint.declaredClass, XGifMediaFingerprint.declaredClass,
-        XVideoVariantsFingerprint.method, XGifVariantsFingerprint.method,
-        ::xVariantUrl.field, ::xVariantBitrate.field, ::xVariantMime.field)
+    val source = mediaSource()
     val gallerySave = XGallerySaveFingerprint.method.requireHookable().requireSignature(null, returns = Void.TYPE)
     val playerAction = XVideoActionDispatcherFingerprint.method.requireHookable()
         .requireSignature(null, returns = Void.TYPE, static = false)
@@ -77,7 +79,7 @@ val XDownloadMedia = patch(
             Utils.showToastShort("No downloadable MP4 for this media")
             return true
         }
-        downloads.enqueue(uri, null, source.gif.isInstance(value))
+        downloads.enqueue(listOf(uri))
         return true
     }
 

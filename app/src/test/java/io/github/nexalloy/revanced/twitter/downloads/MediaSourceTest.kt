@@ -56,4 +56,21 @@ class MediaSourceTest {
         assertContentEquals(bytes, output.toByteArray())
     }
 
+
+    @Test fun mixedGalleryContinuesAfterFailureAndDeduplicates() {
+        val image = photoCdnUri("https://pbs.twimg.com/media/id?format=jpg&name=orig")!!
+        val video = videoCdnUri("https://video.twimg.com/file.mp4")!!
+        val result = gallerySources(listOf(image, null, "bad", video, image)) {
+            it as java.net.URI
+        }
+        assertEquals(listOf(image, video), result)
+    }
+
+    @Test fun imagesRequireSupportedResponseTypes() {
+        assertEquals("jpg", imageExtension("image/jpeg; charset=binary"))
+        assertEquals("webp", imageExtension("IMAGE/WEBP"))
+        assertNull(imageExtension("text/html"))
+        assertNull(imageExtension("application/octet-stream"))
+        assertNull(imageExtension(null))
+    }
 }

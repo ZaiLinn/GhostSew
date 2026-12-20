@@ -1,0 +1,4 @@
+<resources>
+    <string name="x_batch_save">Save all media</string>
+    <string name="x_batch_save_zh" translatable="false">批量保存</string>
+</resources>

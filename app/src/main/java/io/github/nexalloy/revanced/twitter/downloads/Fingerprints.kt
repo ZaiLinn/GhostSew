@@ -168,3 +168,32 @@ internal val xPhotoSheetFactory = findMethodDirect {
     }.invokes.distinctBy { it.descriptor }.single { it.paramTypeNames == listOf("java.lang.Iterable") &&
         it.returnTypeName.startsWith("kotlinx.collections.immutable.") }
 }
+
+internal val xSheetKey = findFieldDirect {
+    XSheetItem.run().declaredClass!!.fields.single { it.typeName == "java.lang.Object" }
+}
+
+internal val xSheetIcon = findFieldDirect {
+    val item = XSheetItem.run()
+    item.declaredClass!!.fields.single { it.typeName == item.paramTypeNames[1] }
+}
+
+internal val xPhotoHandler = findFieldDirect {
+    val gallery = XGalleryControllerFingerprint.run().declaredClass!!
+    val types = gallery.interfaces.map { it.name } + gallery.name
+    xPhotoDispatch().declaredClass!!.fields.single { it.typeName in types }
+}
+
+internal val xSheetDispatch = findMethodDirect {
+    val action = XPhotoAction.run().declaredClass!!.fields.single { it.typeName.startsWith("com.x.media.") }
+    xSheetKey().readers.distinctBy { it.descriptor }.single { method ->
+        method.name == "invoke" && method.paramTypeNames.size == 1 &&
+            method.instructions.any { it.classRef?.name == action.typeName }
+    }
+}
+
+internal val xSheetHandler = findFieldDirect {
+    xSheetDispatch().declaredClass!!.fields.single {
+        it.typeName == "kotlin.jvm.functions.Function1" || it.typeName == "java.lang.Object"
+    }
+}

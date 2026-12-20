@@ -50,3 +50,15 @@ internal fun photoCdnUri(value: String?): URI? = runCatching {
             photoPath.matches(it.rawPath)
     }
 }.getOrNull()
+
+internal fun imageExtension(mime: String?) = when (mime?.substringBefore(';')?.trim()?.lowercase()) {
+    "image/jpeg" -> "jpg"
+    "image/png" -> "png"
+    "image/webp" -> "webp"
+    "image/gif" -> "gif"
+    "image/avif" -> "avif"
+    else -> null
+}
+
+internal fun gallerySources(items: List<*>, resolve: (Any) -> URI?): List<URI> =
+    items.filterNotNull().mapNotNull { runCatching { resolve(it) }.getOrNull() }.distinct()
