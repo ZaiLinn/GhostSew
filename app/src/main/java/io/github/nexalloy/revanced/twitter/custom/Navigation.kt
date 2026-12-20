@@ -25,4 +25,8 @@ internal fun hideDrawerTitle(title: String, hidden: Set<String>): Boolean {
 
 internal val TAB_NAMES = listOf("HOME", "EXPLORE", "GROK", "NOTIFICATIONS", "DM", "COMMUNITIES", "SPACES")
 
+/** Union of tabs seen so far, in X's canonical tab order with unknown tabs last. */
+internal fun mergeTabs(known: List<String>, seen: List<String>): List<String> =
+    (known + seen).distinct().sortedBy { TAB_NAMES.indexOf(it).let { i -> if (i < 0) Int.MAX_VALUE else i } }
+
 internal fun validTabOrder(order: List<String>) = order.all { it in TAB_NAMES } && order.any { it != "HOME" }

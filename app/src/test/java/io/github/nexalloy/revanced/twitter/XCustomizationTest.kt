@@ -27,6 +27,14 @@ class XCustomizationTest {
         assertSame(original, visibleTabs(original, null, labels("HOME,COMMUNITIES,SPACES")))
     }
 
+    @Test fun hiddenTabsStayAvailableAfterAFilteredRebuild() {
+        val full = mergeTabs(emptyList(), listOf("HOME", "EXPLORE", "GROK", "NOTIFICATIONS", "DM"))
+        // X rebuilt the landing screen from the map this module already filtered.
+        val afterRebuild = mergeTabs(full, listOf("HOME", "DM", "EXPLORE"))
+        assertEquals(listOf("HOME", "EXPLORE", "GROK", "NOTIFICATIONS", "DM"), afterRebuild)
+        assertEquals(listOf("HOME", "DM", "NEW_TAB"), mergeTabs(listOf("DM", "NEW_TAB"), listOf("HOME")))
+    }
+
     @Test fun localizedTitles() {
         val hidden = labels("书签，Premium, settings and privacy, 设置, Morphe").toSet()
         assertTrue(hideDrawerTitle("书签", hidden))

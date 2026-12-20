@@ -18,7 +18,9 @@ val XBottomNavigation = patch(
             val tabs = param.args[3] as? LinkedHashMap<*, *> ?: return@before
             val keys = tabs.keys.toList()
             if (keys.isNotEmpty() && keys.all { it is Enum<*> }) {
-                availableTabs = keys.map { (it as Enum<*>).name }
+                // X can rebuild the landing screen from an already filtered map, so never forget
+                // a tab seen earlier: settings must still offer hidden tabs to bring them back.
+                availableTabs = mergeTabs(availableTabs, keys.map { (it as Enum<*>).name })
             }
             val visible = visibleTabs(keys, null, order)
             if (visible !== keys) param.args[3] = visible.associateWithTo(LinkedHashMap()) { tabs[it] }
