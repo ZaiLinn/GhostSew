@@ -40,6 +40,18 @@ public final class RedditSearchViewController extends BaseSearchViewController {
         return parent;
     }
 
+    // The parent reads SharedYouTubeSettings, which registers YouTube-only
+    // settings in this process and collides with Reddit's link and quality keys.
+    @Override
+    protected boolean useWideSearchBar() {
+        return true;
+    }
+
+    @Override
+    protected boolean showLanguageAndAboutButtons() {
+        return true;
+    }
+
     @Override
     protected void openSearch() {
         titleBeforeSearch = toolbar.getTitle();
