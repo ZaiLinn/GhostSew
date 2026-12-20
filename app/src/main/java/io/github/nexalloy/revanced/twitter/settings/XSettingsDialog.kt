@@ -38,6 +38,14 @@ class XPreferences : RedditPreferenceFragment() {
         arrayOf("sharing", "morphe_share_link_domain_title", "morphe_settings_screen_11_misc"),
     )
 
+    override fun addScreenRows(root: PreferenceScreen) {
+        val layout = PreferenceCategory(root.context).apply { setTitle(R.string.morphe_screen_layout_title) }
+        val sharing = PreferenceCategory(root.context).apply { setTitle(R.string.x_sharing) }
+        root.addPreference(layout)
+        root.addPreference(sharing)
+        for (spec in screens()) addScreenRow(if (spec[0] == "sharing") sharing else layout, spec)
+    }
+
     private fun read(key: String) = preferenceManager.sharedPreferences.getString(key, "").orEmpty()
 
     private fun save(key: String, value: String) {
@@ -48,6 +56,11 @@ class XPreferences : RedditPreferenceFragment() {
 
     override fun newCategory(context: Context, screen: PreferenceScreen, key: String): PreferenceGroup {
         val group = PreferenceCategory(context)
+        group.setTitle(when (key) {
+            "navigationBar" -> R.string.x_navigation_buttons
+            "sidebar" -> R.string.x_sidebar_items
+            else -> R.string.x_shared_links
+        })
         screen.addPreference(group)
         when (key) {
             "navigationBar" -> navigation(group)

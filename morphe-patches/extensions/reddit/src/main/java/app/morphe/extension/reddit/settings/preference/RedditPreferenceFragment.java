@@ -93,9 +93,7 @@ public class RedditPreferenceFragment extends AbstractPreferenceFragment {
             // Second level: the preferences of one category.
             newCategory(context, preferenceScreen, category);
         } else {
-            for (String[] screen : screens()) {
-                addScreenRow(preferenceScreen, screen[0], screen[1], screen[2]);
-            }
+            addScreenRows(preferenceScreen);
         }
     }
 
@@ -130,7 +128,12 @@ public class RedditPreferenceFragment extends AbstractPreferenceFragment {
      * A category that is hidden by its patch set does not get a row, like the
      * category itself on the flat screen of the previous layout.
      */
-    private void addScreenRow(PreferenceScreen screen, String key, String titleKey, String iconKey) {
+    protected void addScreenRows(PreferenceScreen root) {
+        for (String[] screen : screens()) addScreenRow(root, screen);
+    }
+
+    protected void addScreenRow(PreferenceGroup screen, String[] spec) {
+        String key = spec[0], titleKey = spec[1], iconKey = spec[2];
         Context context = getContext();
 
         // The category only attaches to a screen while its settings are used,

@@ -2,4 +2,8 @@
     <string name="x_hide_item">Hide %1$s</string>
     <string name="x_min_tabs">Keep at least one tab besides Home</string>
     <string name="x_invalid_domain">Enter a hostname like fxtwitter.com</string>
+    <string name="x_sharing">Sharing</string>
+    <string name="x_navigation_buttons">Navigation buttons</string>
+    <string name="x_sidebar_items">Sidebar items</string>
+    <string name="x_shared_links">Shared links</string>
 </resources>
