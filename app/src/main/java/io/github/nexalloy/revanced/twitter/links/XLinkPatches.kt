@@ -3,6 +3,7 @@ package io.github.nexalloy.revanced.twitter.links
 import android.util.LruCache
 import io.github.nexalloy.Patch
 import io.github.nexalloy.hookMethod
+import io.github.nexalloy.revanced.twitter.settings.xOption
 import io.github.nexalloy.patch
 import io.github.nexalloy.scopedHook
 
@@ -13,12 +14,12 @@ val XCleanShares: Patch = patch(
 
 val XCustomShareDomain: Patch = patch(
     name = "Custom sharing domain",
-    description = "Uses the sharing domain set in Options for shared post links. Blank keeps the original domain.",
+    description = "Uses the sharing domain set in X’s Morphe settings for shared post links. Blank keeps the original domain.",
     use = false,
 ) { dependsOn(RewriteShares) }
 
 private val RewriteShares: Patch = patch {
-    val domain = if (isPatchEnabled(XCustomShareDomain)) getPatchString(X_SHARE_DOMAIN) else ""
+    val domain = if (isPatchEnabled(XCustomShareDomain)) xOption(X_SHARE_DOMAIN) else ""
     val links = ShareLinks(isPatchEnabled(XCleanShares), domain)
     val sheetUrl = ::xSheetUrl.field
     val factory = ::xIntentFactory.method

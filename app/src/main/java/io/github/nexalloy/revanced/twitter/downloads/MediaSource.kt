@@ -39,3 +39,14 @@ internal fun copyMedia(input: java.io.InputStream, output: java.io.OutputStream,
     }
     return written
 }
+
+private val photoPath = Regex("/media/[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9]+)?")
+
+internal fun photoCdnUri(value: String?): URI? = runCatching {
+    val uri = URI(value ?: return null)
+    uri.takeIf {
+        it.scheme.equals("https", true) && it.host.equals("pbs.twimg.com", true) &&
+            it.userInfo == null && it.fragment == null && (it.port == -1 || it.port == 443) &&
+            photoPath.matches(it.rawPath)
+    }
+}.getOrNull()

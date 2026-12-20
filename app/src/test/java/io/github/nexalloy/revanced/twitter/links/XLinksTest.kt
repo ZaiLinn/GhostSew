@@ -1,6 +1,5 @@
 package io.github.nexalloy.revanced.twitter.links
 
-import io.github.nexalloy.activity.TextSetting
 import io.github.nexalloy.activity.appExtraSettings
 import io.github.nexalloy.revanced.twitter.X_PACKAGE
 import org.junit.jupiter.api.Test
@@ -46,8 +45,7 @@ class XLinksTest {
     }
 
     @Test fun `sharing defaults retain official domain and enable cleaning only`() {
-        val field = appExtraSettings(X_PACKAGE).filterIsInstance<TextSetting>().single { it.key == X_SHARE_DOMAIN }
-        assertEquals("", field.defaultValue)
+        assertTrue(appExtraSettings(X_PACKAGE).isEmpty())
         assertTrue(XCleanShares.use)
         assertFalse(XCustomShareDomain.use)
         assertFalse(XOpenExpandedLinks.use)

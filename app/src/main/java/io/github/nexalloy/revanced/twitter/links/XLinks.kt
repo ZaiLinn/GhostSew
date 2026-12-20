@@ -13,8 +13,10 @@ private fun webUrl(raw: String): URI? = runCatching { URI(raw) }.getOrNull()?.ta
     it.scheme?.lowercase() in setOf("https", "http") && it.host != null && it.rawUserInfo == null
 }
 
+internal fun validDomain(domain: String) = domain.length <= 253 && hostPattern.matches(domain.lowercase())
+
 internal class ShareLinks(private val clean: Boolean, customDomain: String) {
-    private val domain = customDomain.trim().lowercase().takeIf { it.length <= 253 && hostPattern.matches(it) }
+    private val domain = customDomain.trim().lowercase().takeIf { validDomain(it) }
 
     fun rewrite(raw: String): String {
         val url = webUrl(raw) ?: return raw
