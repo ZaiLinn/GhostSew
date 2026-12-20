@@ -5,7 +5,6 @@ package io.github.nexalloy.revanced.twitter.settings
 import android.app.Activity
 import android.content.Context
 import android.preference.Preference
-import android.preference.PreferenceCategory
 import android.preference.PreferenceGroup
 import android.preference.PreferenceScreen
 import android.preference.SwitchPreference
@@ -14,8 +13,10 @@ import android.widget.Toast
 import app.morphe.extension.reddit.settings.RedditActivityHook
 import app.morphe.extension.reddit.settings.preference.RedditPreferenceFragment
 import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment
+import app.morphe.extension.shared.settings.preference.SettingsGroupCategory
 import app.morphe.extension.shared.ui.CustomDialog
 import app.morphe.extension.youtube.settings.preference.NavigationButtonsOrderPreference
+import app.morphe.extension.youtube.settings.preference.YouTubeSettingsGroupCategory
 import io.github.nexalloy.R
 import io.github.nexalloy.revanced.twitter.custom.*
 import io.github.nexalloy.revanced.twitter.links.X_SHARE_DOMAIN
@@ -33,14 +34,15 @@ class XPreferences : RedditPreferenceFragment() {
     override fun createCategoryFragment() = XPreferences()
 
     override fun screens() = arrayOf(
-        arrayOf("navigationBar", "morphe_screen_navigation_bar_title", "morphe_settings_screen_08_swipe_controls"),
-        arrayOf("sidebar", "morphe_screen_sidebar_title", "morphe_settings_screen_00_about"),
-        arrayOf("sharing", "morphe_share_link_domain_title", "morphe_settings_screen_11_misc"),
+        arrayOf("navigationBar", "morphe_screen_navigation_bar_title", "morphe_settings_screen_08_swipe_controls_bold"),
+        arrayOf("sidebar", "morphe_screen_sidebar_title", "morphe_settings_screen_00_about_bold"),
+        arrayOf("sharing", "morphe_share_link_domain_title", "morphe_settings_screen_11_misc_bold"),
     )
 
     override fun addScreenRows(root: PreferenceScreen) {
-        val layout = PreferenceCategory(root.context).apply { setTitle(R.string.morphe_screen_layout_title) }
-        val sharing = PreferenceCategory(root.context).apply { setTitle(R.string.x_sharing) }
+        // Same section look as the YouTube main screen: bold titles with a line between sections.
+        val layout = YouTubeSettingsGroupCategory(root.context).apply { setTitle(R.string.morphe_screen_layout_title) }
+        val sharing = YouTubeSettingsGroupCategory(root.context).apply { setTitle(R.string.x_sharing) }
         root.addPreference(layout)
         root.addPreference(sharing)
         for (spec in screens()) addScreenRow(if (spec[0] == "sharing") sharing else layout, spec)
@@ -55,7 +57,7 @@ class XPreferences : RedditPreferenceFragment() {
     }
 
     override fun newCategory(context: Context, screen: PreferenceScreen, key: String): PreferenceGroup {
-        val group = PreferenceCategory(context)
+        val group = SettingsGroupCategory(context)
         group.setTitle(when (key) {
             "navigationBar" -> R.string.x_navigation_buttons
             "sidebar" -> R.string.x_sidebar_items

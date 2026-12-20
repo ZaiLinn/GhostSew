@@ -32,6 +32,8 @@ internal val XSettings = patch(name = "<X Morphe settings>") {
     dependsOn(ExtensionResourceHook)
     RedditSettingsStyle::class.java.getDeclaredMethod("isModernStyle")
         .hookMethod(XC_MethodReplacement.returnConstant(true))
+    // Screen rows match the YouTube main screen, which has no trailing caret.
+    RedditSettingsStyle.hideScreenRowCarets = true
     xOption(X_SHARE_DOMAIN)
     val item = SettingsItemConstructor.constructor
     val icon = ::SettingsIconConstructor.constructor.newInstance(R.drawable.morphe_settings_icon_reddit)

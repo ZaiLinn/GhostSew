@@ -21,6 +21,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.TwoStatePreference;
 import android.util.TypedValue;
@@ -47,6 +48,7 @@ import app.morphe.extension.reddit.patches.CustomFontPatch;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.settings.preference.TitledPreferenceCategory;
 import app.morphe.extension.shared.theme.ThemeUtils;
 import app.morphe.extension.shared.ui.Dim;
 
@@ -82,6 +84,11 @@ public final class RedditSettingsStyle {
     public static boolean isModernStyle() {
         return false;
     }
+
+    /**
+     * Rows with an icon open a screen. Hosts with YouTube style screen rows show them without a caret.
+     */
+    public static volatile boolean hideScreenRowCarets;
 
     // region Colors and fonts.
 
@@ -647,6 +654,8 @@ public final class RedditSettingsStyle {
         TextView title = view.findViewById(android.R.id.title);
         if (title == null) return;
 
+        // Hosts that borrow this style can opt into YouTube style section titles, which style themselves.
+        if (item instanceof TitledPreferenceCategory) return;
         if (item instanceof PreferenceCategory) {
             styleSectionHeader(view, title, position == 0);
             return;
@@ -685,7 +694,8 @@ public final class RedditSettingsStyle {
         Switch toggle = findSwitch(view);
         if (toggle != null) {
             styleToggle(toggle);
-        } else if (!(item instanceof TwoStatePreference)) {
+        } else if (!(item instanceof TwoStatePreference)
+                && !(hideScreenRowCarets && item instanceof Preference row && row.getIcon() != null)) {
             addCaret(view);
         }
     }
