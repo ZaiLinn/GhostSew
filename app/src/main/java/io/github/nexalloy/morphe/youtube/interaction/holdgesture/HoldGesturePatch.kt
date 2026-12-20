@@ -9,6 +9,7 @@ import io.github.nexalloy.morphe.shared.misc.settings.preference.InputType
 import io.github.nexalloy.morphe.shared.misc.settings.preference.ListPreference
 import io.github.nexalloy.morphe.shared.misc.settings.preference.PreferenceCategory
 import io.github.nexalloy.morphe.shared.misc.settings.preference.PreferenceScreenPreference
+import io.github.nexalloy.morphe.shared.misc.settings.preference.PreferenceScreenPreference.Sorting
 import io.github.nexalloy.morphe.shared.misc.settings.preference.SwitchPreference
 import io.github.nexalloy.morphe.shared.misc.settings.preference.TextPreference
 import io.github.nexalloy.morphe.youtube.layout.sponsorblock.controlsOverlayFingerprint
@@ -36,58 +37,7 @@ val HoldGesturePatch = patch(
     name = "Hold gesture",
     description = "Adds a drag gesture to hold the video: change the speed, lock it, or run actions.",
 ) {
-    PreferenceScreen.PLAYER.addPreferences(
-        PreferenceScreenPreference(
-            key = "morphe_hold_gesture_screen",
-            preferences = setOf(
-                SwitchPreference(
-                    key = "morphe_hold_gesture",
-                    tag = HoldGestureSwitchPreference::class.java,
-                ),
-                SwitchPreference("morphe_hold_gesture_haptic_feedback"),
-                PreferenceCategory(
-                    key = "morphe_swipe_zone_label_speed",
-                    preferences = setOf(
-                        SwitchPreference("morphe_hold_gesture_speed_swipe"),
-                        ListPreference("morphe_hold_gesture_speed_step"),
-                        ListPreference("morphe_hold_gesture_speed_sensitivity"),
-                        TextPreference(
-                            "morphe_hold_gesture_speed_min",
-                            inputType = InputType.NUMBER_DECIMAL,
-                        ),
-                        TextPreference(
-                            "morphe_hold_gesture_speed_max",
-                            inputType = InputType.NUMBER_DECIMAL,
-                        ),
-                    ),
-                ),
-                PreferenceCategory(
-                    key = "morphe_hold_gesture_lock_title",
-                    preferences = setOf(
-                        SwitchPreference("morphe_hold_gesture_lock"),
-                        SwitchPreference("morphe_hold_gesture_lock_badge_always"),
-                        SwitchPreference("morphe_hold_gesture_unlock_on_video_change"),
-                    ),
-                ),
-                PreferenceCategory(
-                    key = "morphe_hold_gesture_launcher_title",
-                    preferences = setOf(
-                        SwitchPreference("morphe_hold_gesture_launcher"),
-                        ListPreference(
-                            key = "morphe_hold_gesture_launcher_slot_count",
-                            entriesKey = "morphe_hold_gesture_launcher_slot_count_entries",
-                            entryValuesKey = "morphe_hold_gesture_launcher_slot_count_entry_values",
-                        ),
-                        launcherSlotPreference(1),
-                        launcherSlotPreference(2),
-                        launcherSlotPreference(3),
-                        launcherSlotPreference(4),
-                        launcherSlotPreference(5),
-                    ),
-                ),
-            ),
-        ),
-    )
+    PreferenceScreen.PLAYER.addPreferences(holdGestureScreen())
 
     // Hand the tap-and-hold press over to the controller. When it accepts the gesture, the host
     // runnable's own 2x speed-up is skipped.
@@ -125,3 +75,60 @@ private fun launcherSlotPreference(slot: Int): ListPreference = ListPreference(
     entriesKey = "morphe_hold_gesture_launcher_action_entries",
     entryValuesKey = "morphe_hold_gesture_launcher_action_entry_values",
 )
+
+internal fun holdGestureScreen() =
+    PreferenceScreenPreference(
+        key = "morphe_hold_gesture_screen",
+        sorting = Sorting.UNSORTED,
+        preferences = setOf(
+            SwitchPreference(
+                key = "morphe_hold_gesture",
+                tag = HoldGestureSwitchPreference::class.java,
+            ),
+            SwitchPreference("morphe_hold_gesture_haptic_feedback"),
+            PreferenceCategory(
+                key = "morphe_hold_gesture_speed_category",
+                sorting = Sorting.UNSORTED,
+                titleKey = "morphe_swipe_zone_label_speed",
+                preferences = setOf(
+                    SwitchPreference("morphe_hold_gesture_speed_swipe"),
+                    ListPreference("morphe_hold_gesture_speed_step"),
+                    ListPreference("morphe_hold_gesture_speed_sensitivity"),
+                    TextPreference(
+                        "morphe_hold_gesture_speed_min",
+                        inputType = InputType.NUMBER_DECIMAL,
+                    ),
+                    TextPreference(
+                        "morphe_hold_gesture_speed_max",
+                        inputType = InputType.NUMBER_DECIMAL,
+                    ),
+                ),
+            ),
+            PreferenceCategory(
+                key = "morphe_hold_gesture_lock_category",
+                sorting = Sorting.UNSORTED,
+                preferences = setOf(
+                    SwitchPreference("morphe_hold_gesture_lock"),
+                    SwitchPreference("morphe_hold_gesture_lock_badge_always"),
+                    SwitchPreference("morphe_hold_gesture_unlock_on_video_change"),
+                ),
+            ),
+            PreferenceCategory(
+                key = "morphe_hold_gesture_launcher_category",
+                sorting = Sorting.UNSORTED,
+                preferences = setOf(
+                    SwitchPreference("morphe_hold_gesture_launcher"),
+                    ListPreference(
+                        key = "morphe_hold_gesture_launcher_slot_count",
+                        entriesKey = "morphe_hold_gesture_launcher_slot_count_entries",
+                        entryValuesKey = "morphe_hold_gesture_launcher_slot_count_entry_values",
+                    ),
+                    launcherSlotPreference(1),
+                    launcherSlotPreference(2),
+                    launcherSlotPreference(3),
+                    launcherSlotPreference(4),
+                    launcherSlotPreference(5),
+                ),
+            ),
+        ),
+    )

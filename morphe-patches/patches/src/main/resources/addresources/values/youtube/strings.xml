@@ -1181,6 +1181,8 @@ To fix this, turn on \'Spoof video streams\' and change the \'Default client\' t
     <string name="morphe_swipe_change_video_summary">Swipe in fullscreen mode to skip to the next or previous video</string>
 
     <!-- interaction.holdgesture.holdGesturePatch -->
+    <string name="morphe_hold_gesture_lock_category_title">Speed lock</string>
+    <string name="morphe_hold_gesture_launcher_category_title">Quick actions</string>
     <string name="morphe_hold_gesture_screen_title">Hold gesture</string>
     <string name="morphe_hold_gesture_screen_summary">Change and lock the playback speed, and run actions, by dragging after tapping and holding</string>
     <string name="morphe_hold_gesture_title">Enable hold gesture</string>

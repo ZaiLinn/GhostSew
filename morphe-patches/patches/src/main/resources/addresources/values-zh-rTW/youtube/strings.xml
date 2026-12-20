@@ -1086,6 +1086,8 @@ Second \"item\" text"</string>
   <string name="morphe_swipe_change_video_title">啟用滑動切換影片</string>
   <string name="morphe_swipe_change_video_summary">在全螢幕模式下滑動以跳到下一部或上一部影片</string>
   <!-- interaction.holdgesture.holdGesturePatch -->
+  <string name="morphe_hold_gesture_lock_category_title">速度鎖定</string>
+  <string name="morphe_hold_gesture_launcher_category_title">快捷操作</string>
   <string name="morphe_hold_gesture_screen_title">長按手勢</string>
   <string name="morphe_hold_gesture_screen_summary">透過長按後拖曳，可變更並鎖定播放速度，以及執行動作</string>
   <string name="morphe_hold_gesture_title">啟用長按手勢</string>
