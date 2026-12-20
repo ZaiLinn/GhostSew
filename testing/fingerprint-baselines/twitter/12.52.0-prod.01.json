@@ -58,6 +58,38 @@
     "io.github.nexalloy.revanced.twitter.downloads.XVideoVariantsFingerprint": [
       "Lcom/x/models/x4;->e()Lkotlinx/collections/immutable/d;"
     ],
+    "io.github.nexalloy.revanced.twitter.links.XCardNavigation": [
+      "Lcom/x/navigation/dg;->a(Ljava/lang/String;Lcom/x/models/ze;Z)Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.links.XIntentFactory": [
+      "Lcom/google/android/gms/internal/mlkit_vision_face/y8;->f(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;"
+    ],
+    "io.github.nexalloy.revanced.twitter.links.XOpenCard": [
+      "Lcom/x/urt/items/post/s6;->H(Lcom/x/urt/items/post/t5;Lcom/x/models/r1;Lcom/x/scribing/post/a;Lcom/x/urt/items/post/v6;Lkotlinx/coroutines/i0;Lcom/x/subscriptions/a;Lcom/x/cards/api/r;)V"
+    ],
+    "io.github.nexalloy.revanced.twitter.links.XPostUrls": [
+      "Lcom/x/navigation/ao;->t()Ljava/lang/String;",
+      "Lcom/x/navigation/vn;->t()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.links.XShareIntent": [
+      "Lcom/x/share/impl/x0;->c(Lcom/x/share/api/i;)Landroid/content/Intent;"
+    ],
+    "io.github.nexalloy.revanced.twitter.links.XShareSheet": [
+      "Lcom/x/dms/components/sharesheet/n;-><init>(Lcom/arkivanov/decompose/e;Lkotlin/coroutines/CoroutineContext;Lcom/x/dms/components/sharesheet/r;Lcom/x/dms/repository/le;Lcom/x/dms/q1;Lcom/x/dms/q1;Lcom/x/models/eh;Lkotlin/coroutines/CoroutineContext;Lkotlinx/coroutines/i0;Lcom/x/dms/components/sharesheet/m0;Lcom/x/dm/api/u5;Lcom/x/dms/l20;Lcom/x/dm/featureswitches/c;Lcom/x/dms/q1;Lcom/x/dms/q1;Lcom/x/share/impl/l;Ljava/lang/String;Lcom/x/dms/b6;Lcom/x/dms/ot;Lcom/x/scribing/z0;Lcom/x/dm/api/wc;Ljava/lang/String;Ljava/lang/String;Lcom/x/dms/fy;Lcom/x/dm/api/pa;Lcom/x/dms/e40;Lcom/x/dm/api/repo/u;Lcom/x/dms/repository/q5;Lcom/x/dms/repository/df;)V"
+    ],
+    "io.github.nexalloy.revanced.twitter.links.XShareSource": [
+      "Lcom/google/android/gms/internal/mlkit_vision_face/w8;->f(Ljava/lang/String;Lcom/x/share/impl/attribution/k;)Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.links.XSheetUrl": [
+      "Lcom/x/dms/components/sharesheet/n;->E:Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.links.XTextUrl": [
+      "Lcom/x/models/text/m1;->toString()Ljava/lang/String;"
+    ],
+    "io.github.nexalloy.revanced.twitter.links.XUrlConstructors": [
+      "Lcom/x/models/text/m1;-><init>(IIILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
+      "Lcom/x/models/text/m1;-><init>(ILjava/lang/String;ILjava/lang/String;Ljava/lang/String;)V"
+    ],
     "io.github.nexalloy.revanced.twitter.live.XBroadcastPillFingerprint": [
       "Lcom/x/spaces/ui/home/n;->h(Lcom/x/spaces/model/a;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V"
     ],

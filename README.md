@@ -395,7 +395,9 @@ The advanced quality menu uses the active player's menu for regular videos and S
 - Filter Han-language posts while keeping the opened conversation's root post. A separate search-results patch controls Top, Latest and Media searches.
 - Hide the Home Premium upgrade button, live/Spaces banner and live video carousel.
 - Save videos and GIF media through the native Save menu to `Movies/X` (GIF media is provided by X as MP4). Downloads write directly to MediaStore and do not require the system Download Manager.
-- Data filtering follows the XHideAds source; host methods resolve through NexAlloy fingerprints and share one set of hooks.
+- Strip share attribution parameters (`a`, `s`, `t`) from X post links. To use a different domain, enter a hostname such as `fxtwitter.com` in Sharing domain and enable Custom sharing domain.
+- Optionally skip t.co redirects for post text and cards when X supplies an expanded HTTP(S) URL. This can skip t.co warnings. Missing or invalid destinations keep the original link.
+- The timeline and link patches use local DexKit bindings, drawing on XHideAds and [NexAlloy NewX / Piko](https://github.com/NexAlloy/NexAlloy/tree/5c0136b9/app/src/main/java/io/github/nexalloy/morphe/newx).
 - X 12.48.0 adds two metadata fields to timeline modules. The filter preserves those fields when rebuilding a module after removing items.
 
 ### Pixiv

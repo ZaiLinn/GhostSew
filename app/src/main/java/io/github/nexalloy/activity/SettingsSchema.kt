@@ -15,6 +15,8 @@ import io.github.nexalloy.revanced.twitch.TWITCH_PREF_ANIMATION_LIMIT
 import io.github.nexalloy.revanced.twitch.TWITCH_PREF_EMOTE_SCALE
 import io.github.nexalloy.revanced.twitch.TWITCH_PREF_MAX_QUALITY
 import io.github.nexalloy.revanced.twitch.TWITCH_PREF_SPAM_KEYWORDS
+import io.github.nexalloy.revanced.twitter.X_PACKAGE
+import io.github.nexalloy.revanced.twitter.links.X_SHARE_DOMAIN
 
 internal sealed interface SettingItem {
     val key: String
@@ -69,6 +71,14 @@ internal fun AppPatchInfo.userPatches(): List<Patch> =
     patches.filter { it.isToggleable }
 
 internal fun appExtraSettings(packageName: String): List<SettingItem> = when (packageName) {
+    X_PACKAGE -> listOf(
+        TextSetting(
+            key = X_SHARE_DOMAIN,
+            title = "Sharing domain",
+            description = "Enter a hostname such as fxtwitter.com and enable Custom sharing domain. Leave blank to keep X links.",
+            hint = "fxtwitter.com",
+        ),
+    )
     TWITCH_PACKAGE -> EmoteProvider.entries.map { provider ->
         ChoiceSetting(
             key = provider.preferenceKey,

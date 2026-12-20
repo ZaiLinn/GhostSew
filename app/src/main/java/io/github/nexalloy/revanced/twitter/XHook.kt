@@ -1,6 +1,9 @@
 package io.github.nexalloy.revanced.twitter
 
 import io.github.nexalloy.revanced.twitter.downloads.XDownloadMedia
+import io.github.nexalloy.revanced.twitter.links.XCleanShares
+import io.github.nexalloy.revanced.twitter.links.XCustomShareDomain
+import io.github.nexalloy.revanced.twitter.links.XOpenExpandedLinks
 import io.github.nexalloy.revanced.twitter.live.XHideLiveVideoCarousel
 import io.github.nexalloy.revanced.twitter.timeline.XFilterChineseSearchPosts
 import io.github.nexalloy.revanced.twitter.timeline.XFilterChineseTimelinePosts
@@ -20,4 +23,7 @@ val XPatches = arrayOf(
     XHideUpgradeButton,
     XHideLiveVideoCarousel,
     XDownloadMedia,
+    XCleanShares,
+    XCustomShareDomain,
+    XOpenExpandedLinks,
 )
