@@ -104,6 +104,17 @@ class ReflectionNameAuditTest {
     /** Package prefixes that only ever come from the Android platform, never the app dex. */
     private val platformPrefixes = listOf("android.", "java.", "javax.", "dalvik.")
 
+    /** Statuses a host upgrade has to look at by hand; everything else resolved on this APK. */
+    private val reviewStatuses = setOf(
+        "unknown-owner", "dynamic-name", "runtime-class", "unresolved-parameter",
+        "query-empty", "ambiguous-constructor", "partial",
+    )
+
+    private companion object {
+        /** ACC_SYNTHETIC, which the unit-test classpath does not expose through Modifier. */
+        const val SYNTHETIC = 0x1000
+    }
+
     private fun selectedHosts(): List<Host> {
         val requested = System.getProperty("reflection.audit.apps").orEmpty()
             .split(',')
@@ -157,8 +168,8 @@ class ReflectionNameAuditTest {
                         .filter { it.extension == "kt" }.toList()
                 }.sortedBy { it.path }.associateWith { it.readText() }
                 val constants = ReflectionCalls.constants(files.values)
-                // Direct finders can also live in e.g. GalleryFingerprints.kt.
-                val facades = files.keys.filter { it.name.endsWith("Fingerprints.kt") }.groupBy(
+                // Direct finders can live in any file of the package, not only *Fingerprints.kt.
+                val facades = files.keys.groupBy(
                     { "io.github.nexalloy." + it.parentFile!!.relativeTo(sourceRoot.toFile()).invariantSeparatorsPath.replace('/', '.') },
                     { it.nameWithoutExtension + "Kt" },
                 )
@@ -179,12 +190,14 @@ class ReflectionNameAuditTest {
                             val scanner = ReflectionCalls(
                                 constants, audit::superclass, audit::fingerprint, context.versionName,
                                 instagram459 = { audit.instagram459 }, lookup = audit::lookup,
-                                hostStrings = audit.hostStrings, byArity = audit::constructor,
+                                hostStrings = audit.hostStrings, constructor = audit::constructor,
+                                dexMembers = audit::dexMembers,
                             )
                             scanner.scanAll(sources)
                             audit.details.forEach { line ->
                                 out.println(line)
-                                if (line.startsWith("unknown-owner ") || line.startsWith("dynamic-name ")) {
+                                val status = line.substringBefore(' ')
+                                if (status in reviewStatuses) {
                                     review.getOrPut(line) { sortedSetOf() }.add("${host.alias} ${context.versionName}")
                                 }
                             }
@@ -231,12 +244,13 @@ class ReflectionNameAuditTest {
                     val owner = if (direct) null else loader.loadClass(qualified)
                     val getter = if (!direct) null else {
                         val name = "get" + qualified.substringAfterLast('.').replaceFirstChar(Char::uppercaseChar)
-                        facades[pkg].orEmpty().flatMap { loader.loadClass("$pkg.$it").methods.toList() }
+                        facades[pkg].orEmpty().flatMap { facadeGetters(loader, "$pkg.$it") }
                             .singleOrNull { it.name == name && it.parameterCount == 0 &&
                             Function1::class.java.isAssignableFrom(it.returnType) } ?: return@getOrPut null
                     }
                     val annotations = getter?.annotations ?: requireNotNull(owner).annotations
-                    if (annotations.any { it is SkipTest || (it is TargetApp && it.app != app) }) return@getOrPut null
+                    if (annotations.any { it is SkipTest }) return@getOrPut ReflectionCalls.skipped
+                    if (annotations.any { it is TargetApp && it.app != app }) return@getOrPut ReflectionCalls.appExcluded
                     for (gate in annotations.filterIsInstance<RequireAppVersion>()) {
                         match(context.appVersion, gate.minVersion, gate.maxVersion)
                     }
@@ -252,7 +266,16 @@ class ReflectionNameAuditTest {
                     }
                     when (target) {
                         is ClassData -> AuditMember(target.name, target.name, descriptor = target.descriptor)
-                        is List<*> -> (target.single() as MethodData).asMember()
+                        is List<*> -> {
+                            val single = target.singleOrNull()
+                            if (single == null) {
+                                if (kind.contains("singleOrNull")) null
+                                else {
+                                    record("query-empty", "$qualified matched ${target.size} members")
+                                    null
+                                }
+                            } else (single as MethodData).asMember()
+                        }
                         is MethodData -> target.asMember()
                         is FieldData -> target.asMember()
                         else -> null
@@ -266,6 +289,52 @@ class ReflectionNameAuditTest {
                     null
                 }
             }
+
+        /** Every method of a `dexMethodList` query, so each loop iteration is verified on its own. */
+        fun dexMembers(qualified: String, direct: Boolean): List<AuditMember>? {
+            val loader = requireNotNull(javaClass.classLoader)
+            return try {
+                val pkg = qualified.substringBeforeLast('.')
+                val getter = if (!direct) null else {
+                    val name = "get" + qualified.substringAfterLast('.').replaceFirstChar(Char::uppercaseChar)
+                    facades[pkg].orEmpty().flatMap { facadeGetters(loader, "$pkg.$it") }
+                        .singleOrNull { it.name == name && it.parameterCount == 0 &&
+                        Function1::class.java.isAssignableFrom(it.returnType) } ?: return null
+                }
+                val annotations = getter?.annotations ?: loader.loadClass(qualified).annotations
+                if (annotations.any { it is SkipTest }) return listOf(ReflectionCalls.skipped)
+                if (annotations.any { it is TargetApp && it.app != app }) return listOf(ReflectionCalls.appExcluded)
+                for (gate in annotations.filterIsInstance<RequireAppVersion>()) {
+                    match(context.appVersion, gate.minVersion, gate.maxVersion)
+                }
+                val target = if (getter != null) {
+                    (getter.invoke(null) as? Function1<*, *>)?.let {
+                        @Suppress("UNCHECKED_CAST")
+                        (it as FindFunc).invoke(context.dexkit)
+                    }
+                } else {
+                    val owner = loader.loadClass(qualified)
+                    if (!Fingerprint::class.java.isAssignableFrom(owner)) return null
+                    val query = owner.kotlin.objectInstance as? Fingerprint ?: return null
+                    with(context.dexkit) { query.run() }
+                }
+                val members = (target as? List<*>)?.filterIsInstance<MethodData>()?.map { it.asMember() }
+                if (members.isNullOrEmpty()) {
+                    record("query-empty", "$qualified matched no method")
+                    null
+                } else {
+                    members.forEach { record("fingerprint", "$qualified -> ${it.descriptor}") }
+                    members
+                }
+            } catch (_: ClassNotFoundException) {
+                null
+            } catch (_: VersionConstraintFailedException) {
+                listOf(ReflectionCalls.excluded)
+            } catch (e: Exception) {
+                record("query-error", "$qualified: ${e.javaClass.simpleName}", true)
+                null
+            }
+        }
 
         // The host DEX stops at the SDK boundary. Follow original superclass names from
         // DexKit and consult only public methods of the SDK stub.
@@ -292,10 +361,28 @@ class ReflectionNameAuditTest {
             context.dexkit.findClass { matcher { className(owner) } }.firstOrNull()
         }
 
-        fun constructor(owner: String, count: Int): AuditMember? {
-            val candidates = findClass(owner)?.methods.orEmpty().filter { it.name == "<init>" && it.paramCount == count }
-            if (candidates.isEmpty()) record("mismatch", "No constructor on $owner with $count parameters", true)
-            return candidates.singleOrNull()?.asMember()
+        /** A Kotlin file without top-level declarations has no facade class at all. */
+        private fun facadeGetters(loader: ClassLoader, facade: String): List<java.lang.reflect.Method> =
+            runCatching { loader.loadClass(facade).methods.toList() }.getOrElse { emptyList() }
+
+        fun constructor(query: AuditConstructor): AuditMember? {
+            val cls = findClass(query.owner) ?: return null
+            val candidates = cls.methods.filter { method ->
+                method.name == "<init>" &&
+                    (query.count == null || method.paramCount == query.count) &&
+                    (!query.notSynthetic || method.modifiers and SYNTHETIC == 0) &&
+                    query.paramTypes.all { (index, type) -> method.paramTypeNames.getOrNull(index) == type }
+            }
+            if (candidates.size != 1) {
+                val site = "${query.owner} constructor ${query.selector} { ${query.describe()} }"
+                if (query.selector == "first" && candidates.isNotEmpty()) {
+                    record("ambiguous-constructor", "$site matched ${candidates.size} constructors")
+                } else {
+                    record("mismatch", "$site matched ${candidates.size} constructors", true)
+                }
+                return null
+            }
+            return candidates.single().asMember()
         }
 
         fun superclass(owner: String): String? = findClass(owner)?.superClass?.name
@@ -306,13 +393,25 @@ class ReflectionNameAuditTest {
             val name = call.name
             val owner = call.owner
             val isClass = call.kind in ReflectionCalls.loaders
-            if (owner == ReflectionCalls.excluded.owner || call.parameters?.contains(ReflectionCalls.excluded.owner) == true) {
-                record("version-excluded", site)
-                return ReflectionCalls.excluded
+            if (owner != null && owner in ReflectionCalls.sentinels) {
+                record(
+                    when (owner) {
+                        ReflectionCalls.excluded.owner -> "version-excluded"
+                        ReflectionCalls.appExcluded.owner -> "app-excluded"
+                        else -> "skip-test"
+                    },
+                    site,
+                )
+                return ReflectionCalls.sentinel(owner)
             }
             if (name == null || owner == null) {
-                record(if (name == null) "dynamic-name" else "unknown-owner", site)
+                record(call.reason ?: if (owner == null) "unknown-owner" else "dynamic-name", site)
                 return null
+            }
+            val gated = call.parameters?.firstOrNull { it != null && it in ReflectionCalls.sentinels }
+            if (gated != null) {
+                record(if (gated == ReflectionCalls.excluded.owner) "version-excluded" else "app-excluded", site)
+                return ReflectionCalls.sentinel(gated)
             }
             if (platformPrefixes.any(owner::startsWith) || owner.startsWith("app.morphe.") || owner.startsWith("io.github.nexalloy.")) {
                 record("external", "$site on $owner")

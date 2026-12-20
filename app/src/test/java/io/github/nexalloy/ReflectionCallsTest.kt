@@ -6,7 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ReflectionCallsTest {
-    private fun scan(source: String): List<AuditCall> {
+    private fun scan(source: String, loaders: Boolean = false): List<AuditCall> {
         val calls = mutableListOf<AuditCall>()
         ReflectionCalls(fingerprint = { id, _, direct ->
             when {
@@ -22,7 +22,7 @@ class ReflectionCallsTest {
                 else -> null
             }
         }.scan("Sample.kt", source.trimIndent())
-        return calls.filterNot { it.kind in ReflectionCalls.loaders }
+        return if (loaders) calls else calls.filterNot { it.kind in ReflectionCalls.loaders }
     }
 
     @Test fun followsFingerprintAndMemberTypes() {
@@ -179,17 +179,26 @@ class ReflectionCallsTest {
     }
 
     @Test fun neverGuessesFromConflictingOrUnknownArguments() {
-        for (second in listOf("other", "loader.loadClass(\"B\")")) {
-            val calls = scanFiles("""
-                package demo
-                private class Model(type: Class<*>) {
-                    val title = type.getMethod("title")
-                }
-                val a = Model(loader.loadClass("A"))
-                val b = Model($second)
-            """)
-            assertEquals(null, calls.single { it.name == "title" }.owner)
-        }
+        val unknown = scanFiles("""
+            package demo
+            private class Model(type: Class<*>) {
+                val title = type.getMethod("title")
+            }
+            val a = Model(loader.loadClass("A"))
+            val b = Model(other)
+        """)
+        assertEquals(null, unknown.single { it.name == "title" }.owner)
+
+        // Two agreed classes are two separate lookups, never one guessed owner.
+        val candidates = scanFiles("""
+            package demo
+            private class Model(type: Class<*>) {
+                val title = type.getMethod("title")
+            }
+            val a = Model(loader.loadClass("A"))
+            val b = Model(loader.loadClass("B"))
+        """)
+        assertEquals(listOf("A", "B"), candidates.filter { it.name == "title" }.map { it.owner })
     }
 
     @Test fun followsOnlyKnownBranchesAndHonorsEarlyReturn() {
@@ -238,10 +247,11 @@ class ReflectionCallsTest {
             val calls = mutableListOf<AuditCall>()
             ReflectionCalls(
                 fingerprint = { _, _, _ -> AuditMember("Renderer", "Renderer") },
-                byArity = { owner, count ->
-                    assertEquals("Renderer", owner)
-                    assertEquals(2, count)
-                    if (unique) AuditMember(owner, "void", listOf("State", "Optional")) else null
+                constructor = { query ->
+                    assertEquals("Renderer", query.owner)
+                    assertEquals("first", query.selector)
+                    assertEquals(2, query.count)
+                    if (unique) AuditMember(query.owner, "void", listOf("State", "Optional")) else null
                 },
             ) { calls += it; null }.scan("Sample.kt", """
                 val ctor: Constructor<*> = ::renderer.clazz
@@ -264,5 +274,161 @@ class ReflectionCallsTest {
             }
         """, modern = true)
         assertEquals("Fallback", calls.single().owner)
+    }
+
+    @Test fun selectsConstructorsBySupportedPredicatesOnly() {
+        val queries = mutableListOf<AuditConstructor>()
+        val calls = mutableListOf<AuditCall>()
+        ReflectionCalls(
+            fingerprint = { _, _, _ -> null },
+            constructor = { query ->
+                queries += query
+                AuditMember(query.owner, "void", listOf("demo.First", "demo.Last"))
+            },
+        ) { calls += it; null }.scan("Sample.kt", """
+            import android.view.View
+            val pager = classLoader.loadClass("demo.Pager").declaredConstructors.single { !it.isSynthetic }
+            val overlay = classLoader.loadClass("demo.Overlay").declaredConstructors.single {
+                it.parameterTypes.getOrNull(1) == View::class.java
+            }
+            val odd = classLoader.loadClass("demo.Odd").declaredConstructors.single {
+                it.parameterCount == 2 && !it.isSynthetic
+            }
+            val unsupported = classLoader.loadClass("demo.Other").declaredConstructors.single { it.name == "x" }
+            pager.parameterTypes.first().getMethod("run")
+            overlay.parameterTypes.last().getMethod("run")
+            odd.parameterTypes.single().getMethod("run")
+            unsupported.parameterTypes[0].getMethod("run")
+        """.trimIndent())
+        assertEquals(
+            listOf(
+                AuditConstructor("demo.Pager", "single", notSynthetic = true),
+                AuditConstructor("demo.Overlay", "single", paramTypes = mapOf(1 to "android.view.View")),
+                AuditConstructor("demo.Odd", "single", count = 2, notSynthetic = true),
+            ),
+            queries,
+        )
+        assertEquals(
+            listOf("demo.First", "demo.Last", null, null),
+            calls.filter { it.kind == "getMethod" }.map { it.owner },
+        )
+    }
+
+    @Test fun convertsTypeDescriptorsToClassNames() {
+        val calls = mutableListOf<AuditCall>()
+        ReflectionCalls(superclass = { "demo.Base" }) { calls += it; null }.scan("Sample.kt", """
+            const val TIME_BAR = "Ldemo/TimeBar;"
+            val timeBarClass = classLoader.loadClass(
+                TIME_BAR.removePrefix("L").removeSuffix(";").replace('/', '.')
+            )
+            timeBarClass.superclass!!.getMethod("onTouchEvent")
+        """.trimIndent())
+        assertEquals("demo.TimeBar", calls.first().name)
+        assertEquals("demo.Base", calls.last().owner)
+    }
+
+    @Test fun followsDexReferencesAndDexMethodLists() {
+        val calls = mutableListOf<AuditCall>()
+        ReflectionCalls(
+            fingerprint = { id, kind, _ ->
+                if (id == "demo.registration" && kind == "dexMethod") {
+                    AuditMember("demo.Host", "void", listOf("demo.Arg"))
+                } else null
+            },
+            dexMembers = { id, _ ->
+                if (id == "demo.layouts") {
+                    listOf(AuditMember("demo.Row1", "void"), AuditMember("demo.Row2", "void"))
+                } else null
+            },
+        ) { calls += it; null }.scan("Sample.kt", """
+            package demo
+            val registration: Method = ::registration.dexMethod.let { ref ->
+                classLoader.loadClass(ref.className)
+            }
+            for (layout in ::layouts.dexMethodList) {
+                classLoader.loadClass(layout.declaredClassName).getDeclaredMethod("bind")
+            }
+        """.trimIndent())
+        assertEquals(
+            listOf("demo.Host", "demo.Row1", "demo.Row2"),
+            calls.filter { it.kind == "loadClass" }.mapNotNull { it.name },
+        )
+        assertEquals(
+            listOf("demo.Row1", "demo.Row2"),
+            calls.filter { it.kind == "getDeclaredMethod" }.map { it.owner },
+        )
+    }
+
+    @Test fun traversesBoundListsAndInlineLists() {
+        val calls = mutableListOf<AuditCall>()
+        ReflectionCalls() { calls += it; null }.scan("Sample.kt", """
+            import android.graphics.Canvas
+            val canvases = listOf(
+                Canvas::class.java,
+                Class.forName("android.graphics.RecordingCanvas")
+            )
+            canvases.map { it.getMethod("isHardwareAccelerated") }
+            val bridge = classLoader.loadClass("demo.Bridge")
+            for (name in listOf("onFrame", "onEncodedPacket")) {
+                bridge.getDeclaredMethod(name)
+            }
+        """.trimIndent())
+        assertEquals(
+            listOf("android.graphics.Canvas", "android.graphics.RecordingCanvas"),
+            calls.filter { it.kind == "getMethod" }.map { it.owner },
+        )
+        assertEquals(
+            listOf("onFrame", "onEncodedPacket"),
+            calls.filter { it.kind == "getDeclaredMethod" }.map { it.name },
+        )
+    }
+
+    @Test fun unknownIterablesAndMixedItemsNeverResolve() {
+        val calls = mutableListOf<AuditCall>()
+        ReflectionCalls() { calls += it; null }.scan("Sample.kt", """
+            val item = loader.loadClass("Outer")
+            for (item in unknown) {
+                item.getMethod("shadowed")
+            }
+            val names = listOf("kept", dynamic)
+            for (name in names) {
+                target.getDeclaredMethod(name)
+            }
+        """.trimIndent())
+        val lookups = calls.filterNot { it.kind in ReflectionCalls.loaders }
+        assertEquals(listOf(null, null), lookups.map { it.owner })
+        assertEquals(listOf("shadowed", null), lookups.map { it.name })
+    }
+
+    @Test fun reportsGatedFingerprintsAndUnresolvedShapes() {
+        val calls = mutableListOf<AuditCall>()
+        ReflectionCalls(
+            fingerprint = { id, _, _ -> if (id == "demo.Row") ReflectionCalls.appExcluded else null },
+        ) { calls += it; null }.scan("Sample.kt", """
+            package demo
+            val row = Row.method
+            row.type.getMethod("contains")
+            fun helper(target: Any, name: String) = target.javaClass.getMethod(name)
+            fun field(type: Class<*>, name: String) = type.getDeclaredField(name)
+        """.trimIndent())
+        assertEquals(ReflectionCalls.appExcluded.owner, calls.first { it.name == "contains" }.owner)
+        assertEquals("runtime-class", calls.first { it.kind == "getMethod" && it.name == null }.reason)
+        assertEquals("unresolved-parameter", calls.first { it.kind == "getDeclaredField" }.reason)
+    }
+
+    @Test fun carriesAClassThroughSeveralHops() {
+        val calls = scanFiles("""
+            package demo
+            private class Screen(context: Class<*>) {
+                val screen = context.getMethod("getScreen")
+            }
+            private fun build(context: Class<*>): Screen {
+                return Screen(context)
+            }
+            fun hook() {
+                val screen = build(loader.loadClass("A"))
+            }
+        """)
+        assertEquals("A", calls.single { it.name == "getScreen" }.owner)
     }
 }
