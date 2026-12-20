@@ -74,6 +74,18 @@ class TriageApkTest(unittest.TestCase):
             self.assertEqual(["1.0", "2.0"], by_name["Feature A"].supported_versions)
             self.assertFalse(by_name["Feature B"].supports_target)
 
+    def test_reflection_report_must_be_fresh_complete_and_for_selected_apk(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "audit.txt"
+            problem = "mismatch Sample.kt:12 c.getMethod(load) on x.Player"
+            path.write_text("[old.apk]\nmissing-class Old.kt:10\n[new.apk]\n" + problem + "\n")
+            self.assertEqual(("", []), triage_apk.reflection_results(path, "new.apk", 0))
+            summary = "new.apk 2.0: {mismatch=1}"
+            path.write_text(path.read_text() + summary + "\n")
+            self.assertEqual((summary, [problem]), triage_apk.reflection_results(path, "new.apk", 0))
+            self.assertEqual(("", []), triage_apk.reflection_results(path, "other.apk", 0))
+            self.assertEqual(("", []), triage_apk.reflection_results(path, "new.apk", path.stat().st_mtime + 1))
+
     def test_extract_reflection_problems(self) -> None:
         log = (
             "org.opentest4j.AssertionFailedError: 2 hardcoded reflection name(s) no longer resolve:\n"

@@ -219,6 +219,7 @@ class TriageReport:
     slowest_queries: list[dict[str, object]] = field(default_factory=list)
     baseline_ok: bool | None = None
     reflection_ok: bool | None = None
+    reflection_summary: str = ""
     reflection_problems: list[str] = field(default_factory=list)
     unit_tests_ok: bool | None = None
     unit_test_summary: list[dict[str, object]] = field(default_factory=list)
@@ -514,6 +515,23 @@ def parse_junit_results(
     return summaries
 
 
+def reflection_results(path: Path, apk: str, started: float) -> tuple[str, list[str]]:
+    """Read only a completed section for this invocation and this exact archive."""
+    if not path.is_file() or path.stat().st_mtime < started:
+        return "", []
+    active = False
+    problems = []
+    for line in path.read_text().splitlines():
+        if line.startswith("["):
+            active = line == f"[{apk}]"
+        elif active:
+            if line.startswith(apk + " "):
+                return line, problems
+            if line.startswith(("mismatch ", "missing-class ", "query-error ")):
+                problems.append(line)
+    return "", []
+
+
 def extract_reflection_problems(output: str) -> list[str]:
     problems: list[str] = []
     capture = False
@@ -537,7 +555,7 @@ def tail_lines(stdout: str, stderr: str, limit: int = 10) -> list[str]:
 
 
 def run_gradle(args: list[str], repo_root: Path = REPO_ROOT, online: bool = False) -> CommandResult:
-    cmd = ["./gradlew"]
+    cmd = ["./gradlew", "--max-workers=2"]
     if not online:
         cmd.append("--offline")
     cmd.extend(args)
@@ -596,9 +614,10 @@ def format_report(report: TriageReport) -> str:
         lines.append("")
         status = "PASS" if report.reflection_ok else "FAIL"
         lines.append(f"-- Reflection audit ({status}) --")
-        if report.reflection_ok:
-            lines.append("  All literal class/member references resolved.")
-        else:
+        if report.reflection_summary:
+            lines.append(f"  {report.reflection_summary}")
+            lines.append("  Details in app/build/reports/reflection/audit.txt")
+        if not report.reflection_ok:
             for prob in report.reflection_problems or ["  Audit failed (see Gradle output)"]:
                 lines.append(f"  {prob}")
 
@@ -693,22 +712,29 @@ def main(argv: list[str] | None = None) -> int:
                 any_failed = True
 
         if spec.supports_reflection_audit and not args.skip_reflection:
+            started = time.time() - 1.0
             res = run_gradle(
                 [
                     ":app:testDebugUnitTest",
                     "--tests",
                     "io.github.nexalloy.ReflectionNameAuditTest",
                     f"-Pnexalloy.reflectionAuditApps={spec.alias}",
-                    f"-Pnexalloy.reflectionAuditApk={staged_apk.name}",
+                    f"-Pnexalloy.reflectionAuditApk={staged_apk.resolve()}",
                 ],
                 online=args.online,
             )
             combined = res.stdout + "\n" + res.stderr
-            report.reflection_ok = res.exit_code == 0
-            if not report.reflection_ok:
+            report.reflection_summary, report.reflection_problems = reflection_results(
+                REPORTS_DIR.parent / "reflection" / "audit.txt", staged_apk.name, started
+            )
+            report.reflection_ok = res.exit_code == 0 and bool(report.reflection_summary) and not report.reflection_problems
+            if res.exit_code == 0 and not report.reflection_summary:
+                report.reflection_problems = [f"No fresh, complete reflection report for {staged_apk.name}"]
+            elif not report.reflection_ok and not report.reflection_problems:
                 report.reflection_problems = extract_reflection_problems(combined) or tail_lines(
                     res.stdout, res.stderr
                 )
+            if not report.reflection_ok:
                 any_failed = True
 
         if spec.test_patterns and not args.skip_unit_tests:
