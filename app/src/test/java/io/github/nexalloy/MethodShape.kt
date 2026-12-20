@@ -343,19 +343,28 @@ object MethodShapeCollector {
 
     /**
      * Reads the method body and its direct callers while the bridge is open.
-     * Any failure degrades to [ShapeAvailability.UNAVAILABLE] with an unknown caller count.
+     * A failed caller lookup leaves the body usable, and vice versa.
      */
     fun extract(method: MethodData): MethodShape {
-        val flags = flagsOf(method)
+        val callers = try {
+            countDirectCallers(method.descriptor, method.callers.map { it.descriptor })
+        } catch (_: Exception) {
+            null
+        }
+        return readBody(method).copy(
+            directCallerCount = callers?.count,
+            selfRecursive = callers?.selfRecursive ?: false,
+        )
+    }
+
+    private fun readBody(method: MethodData): MethodShape {
+        var flags = MethodFlags()
         return try {
+            flags = flagsOf(method)
             val raw = method.instructions.map(::toShapeInstruction)
             val availability = availabilityOf(method, raw)
-            val callers = countDirectCallers(method.descriptor, method.callers.map { it.descriptor })
             if (availability != ShapeAvailability.AVAILABLE) {
-                return MethodShape.unavailable(availability, flags).copy(
-                    directCallerCount = callers.count,
-                    selfRecursive = callers.selfRecursive,
-                )
+                return MethodShape.unavailable(availability, flags)
             }
             val core = MethodShapeAnalyzer.analyze(raw, flags)
             MethodShape(
@@ -372,8 +381,8 @@ object MethodShapeCollector {
                 allocationCount = core.allocationCount,
                 gotoCount = core.gotoCount,
                 monitorCount = core.monitorCount,
-                directCallerCount = callers.count,
-                selfRecursive = callers.selfRecursive,
+                directCallerCount = null,
+                selfRecursive = false,
                 bodyKind = core.bodyKind,
                 constantKind = core.constantKind,
                 isConstructor = flags.isConstructor,
@@ -381,7 +390,7 @@ object MethodShapeCollector {
                 isBridge = flags.isBridge,
                 isSynthetic = flags.isSynthetic,
             )
-        } catch (_: Throwable) {
+        } catch (_: Exception) {
             MethodShape.unavailable(ShapeAvailability.UNAVAILABLE, flags)
         }
     }

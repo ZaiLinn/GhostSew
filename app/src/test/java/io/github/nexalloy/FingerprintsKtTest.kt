@@ -81,11 +81,7 @@ class FingerprintsKtTest(val apkPath: Path) {
             else -> emptyList()
         }
         for (method in methods) {
-            try {
-                apkReport.methodShape(method.descriptor) { MethodShapeCollector.extract(method) }
-            } catch (_: Throwable) {
-                // Recorded as unavailable by MethodShapeCollector; nothing to do here.
-            }
+            apkReport.methodShape(method.descriptor) { MethodShapeCollector.extract(method) }
         }
     }
 
