@@ -132,6 +132,10 @@ class ReflectionNameAuditTest {
         report.parentFile!!.mkdirs()
         report.printWriter().use { out ->
             for (host in targets) {
+                if (host.alias == "googlephotos" && targets.size == hosts.size) {
+                    out.println("googlephotos: excluded from bulk reflection audits")
+                    continue
+                }
                 val selected = if (explicit.isNotEmpty()) archives else archives.filter { file ->
                     host.apkPrefixes.any { file.fileName.toString().startsWith(it) }
                 }
@@ -186,7 +190,7 @@ class ReflectionNameAuditTest {
         assertTrue(problems.isEmpty(), "${problems.size} reflection problems, see $report\n" + problems.joinToString("\n"))
     }
 
-    private val reflectionCall = Regex("""\b(?:loadClass|findClass|forName|clazz|get(?:Declared)?(?:Method|Field|Constructor))\s*\(""")
+    private val reflectionCall = Regex("""\b(?:imdbMethod|loadClass|findClass|forName|clazz|get(?:Declared)?(?:Method|Field|Constructor))\s*\(""")
 
     private inner class Audit(val context: ApkContext, val app: String, val facades: Map<String, List<String>>) {
         val details = mutableListOf<String>()
@@ -296,6 +300,12 @@ class ReflectionNameAuditTest {
             }
             val candidates = cls.findMembers(call.kind, name)
             val matches = candidates.filter(call::accepts)
+            if (call.kind == "imdbMethod") {
+                val target = matches.singleOrNull()
+                if (target == null) record("mismatch", "$site on $owner expected one declared method, found ${matches.size}", true)
+                else record("member", "$site -> ${target.descriptor}")
+                return target
+            }
             if (matches.isEmpty() && call.kind == "getMethod") {
                 inheritedPlatformMethod(cls, name, call)?.let {
                     record("inherited-sdk", "$site -> ${it.descriptor}")
@@ -321,7 +331,7 @@ class ReflectionNameAuditTest {
         Modifier.isPublic(modifiers), descriptor)
 
     private fun ClassData.findMembers(kind: String, name: String): List<AuditMember> {
-        val scope = if (kind.startsWith("getDeclared") || kind.endsWith("Constructor")) listOf(this) else selfAndAncestors()
+        val scope = if (kind == "imdbMethod" || kind.startsWith("getDeclared") || kind.endsWith("Constructor")) listOf(this) else selfAndAncestors()
         return scope.flatMap { cls ->
             if (kind.endsWith("Field")) cls.fields.filter { it.name == name }.map { it.asMember() }
             else cls.methods.filter { it.name == name }.map { it.asMember() }

@@ -19,6 +19,7 @@ internal data class AuditCall(
     val optional: Boolean,
 ) {
     fun accepts(member: AuditMember): Boolean {
+        if (kind == "imdbMethod") return true
         if (!kind.startsWith("getDeclared") && !member.public) return false
         if (parameters == null) return true
         return parameters.size == member.parameters.size &&
@@ -131,6 +132,17 @@ internal class ReflectionCalls(
             val origin = "$path:${source.take(start).count { it == '\n' } + 1}"
             val args = arguments(source, code, end)?.drop(if (helper) 1 else 0)
             val constructor = kind.endsWith("Constructor")
+            if (kind == "imdbMethod") {
+                // The helper requires exactly one declared method by name, irrespective of arity.
+                if (code.substring(0, start).endsWith("fun PatchExecutor.")) continue
+                val cls = args?.getOrNull(0)?.let(::string)
+                val method = args?.getOrNull(1)?.let(::string)
+                val target = lookup(AuditCall(origin, cls.orEmpty(), cls, kind, method, null, false))
+                assignment.find(source.substring(0, start))?.let {
+                    scope.last()[it.groupValues[1]] = Binding(member = lazyOf(target))
+                }
+                continue
+            }
             val name = if (constructor) "<init>" else args?.firstOrNull()?.let(::string)
             val before = source.substring(maxOf(0, start - 1024), start).trimEnd()
             val classCall = kind in loaders
@@ -209,7 +221,7 @@ internal class ReflectionCalls(
         private val importName = Regex("""(?m)^import\s+([\w.]+)(?: +as +(\w+))?""")
         private val sharedConstant = Regex("""(?m)^(?:internal |public )?const val (\w+)\s*=\s*"([^"\n]+)" """.trim())
         private val constant = Regex("""\bconst val (\w+)\s*=\s*"([^"\n]+)" """.trim())
-        private val events = Regex("""[{}]|\b(?:val|var)\s+(\w+)[ \t]*=[ \t]*|\b(loadClass|forName|findClass|(?:IgxReflect|ThreadsReflect)\.clazz|getMethod|getField|getDeclaredMethod|getDeclaredField|getConstructor|getDeclaredConstructor)\s*\(""")
+        private val events = Regex("""[{}]|\b(?:val|var)\s+(\w+)[ \t]*=[ \t]*|\b(imdbMethod|loadClass|forName|findClass|(?:IgxReflect|ThreadsReflect)\.clazz|getMethod|getField|getDeclaredMethod|getDeclaredField|getConstructor|getDeclaredConstructor)\s*\(""")
         private val load = Regex("""(?:\w+\.)?(?:loadClass|forName|findClass)\s*\(([^()]*)\)""")
         private val classToken = Regex("""([\w.]+)::class\.java(?:PrimitiveType)?""")
         private val parameter = Regex("""parameterTypes\[(\d+)]""")

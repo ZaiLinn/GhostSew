@@ -116,4 +116,18 @@ class ReflectionCallsTest {
         assertEquals(null, calls.first().owner)
         assertEquals(null, calls.last().name)
     }
+
+    @Test fun checksImdbHelperCallsByNameWithoutAssumingZeroParameters() {
+        val call = scan("""
+            internal fun PatchExecutor.imdbMethod(className: String, methodName: String) = Unit
+            imdbMethod(
+                "demo.Player",
+                "play",
+            )
+        """).single()
+        assertEquals("demo.Player", call.owner)
+        assertEquals("play", call.name)
+        assertEquals(null, call.parameters)
+        assertTrue(call.accepts(AuditMember("demo.Player", "void", listOf("int"), public = false)))
+    }
 }
