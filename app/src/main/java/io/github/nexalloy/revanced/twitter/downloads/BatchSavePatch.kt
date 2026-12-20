@@ -87,13 +87,13 @@ val XBatchSave = patch(
                 val gallery = controller(param.args[1]) ?: return@runCatching
                 val current = items(gallery)?.takeIf { it.size in 2..8 } ?: return@runCatching
                 val index = original.indexOfFirst { save.isInstance(key.get(it)) }
-                if (index < 0 || original.any { key.get(it) is BatchSave }) return@runCatching
+                if (original.any { key.get(it) is BatchSave }) return@runCatching
                 val chinese = appContext.resources.configuration.locales[0].language == "zh"
                 val label = title.newInstance(if (chinese) R.string.x_batch_save_zh else R.string.x_batch_save)
                 // Match X's native Save icon and default optional sheet fields.
-                val extra = item.newInstance(BatchSave(current.toList()), icon.get(original[index]), label, null, false, null, 120)
+                val extra = item.newInstance(BatchSave(current.toList()), original.getOrNull(index)?.let(icon::get), label, null, false, null, 120)
                 val updated = ArrayList<Any?>(original)
-                updated.add(index + 1, extra)
+                updated.add(if (index >= 0) index + 1 else updated.size, extra)
                 param.args[0] = immutableList.invoke(null, updated)
             }.onFailure(::report)
         }
