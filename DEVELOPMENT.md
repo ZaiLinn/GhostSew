@@ -183,8 +183,12 @@ python3 tools/verify_device.py <app_alias_or_package> --warm-restart
 To run only the reflection audit for a single host (optionally pinned to a specific APK filename in `app/binaries/`):
 
 ```sh
-./gradlew --offline :app:testDebugUnitTest --tests io.github.nexalloy.ReflectionNameAuditTest -Pnexalloy.reflectionAuditApps=wikipedia -Pnexalloy.reflectionAuditApk=org.wikipedia_50625-r-2026-12-14.apk
+./gradlew --max-workers=2 --offline :app:testDebugUnitTest --tests io.github.nexalloy.ReflectionNameAuditTest -Pnexalloy.reflectionAuditApps=wikipedia -Pnexalloy.reflectionAuditApk=org.wikipedia_50625-r-2026-12-14.apk
 ```
+
+Omit `reflectionAuditApk` to check every staged version of the selected host. The default suite reports missing hosts. Explicit selections (including `all`) fail on missing APKs. The audit checks the package in the base manifest and follows simple Kotlin bindings, live DexKit results, field types and method returns. It checks public access and known parameter types for methods and constructors.
+
+Read `app/build/reports/reflection/audit.txt` for per-APK results and source lines. Start with `mismatch`, `missing-class` and `query-error`. Check `optional`, `partial`, `dynamic-name` and `unknown-owner` for features affected by the upgrade. SDK-inherited methods use the test SDK. Direct platform and module references are listed as external. The source scan cannot establish runtime branch reachability or check code in feature splits. A passing audit still needs focused device checks.
 
 Select one or more targets for the extended scan.
 

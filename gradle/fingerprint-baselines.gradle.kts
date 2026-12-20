@@ -40,6 +40,17 @@ tasks.withType<Test> {
     systemProperty("fingerprints.apps", providers.gradleProperty("nexalloy.fingerprintApps").orNull.orEmpty())
     systemProperty("reflection.audit.apps", providers.gradleProperty("nexalloy.reflectionAuditApps").orNull.orEmpty())
     systemProperty("reflection.audit.apk", providers.gradleProperty("nexalloy.reflectionAuditApk").orNull.orEmpty())
+    if (!skipApkTests && name == "testDebugUnitTest") {
+        // Source locations and constant bindings can change without changing compiled classes.
+        inputs.files(fileTree("src/main/java/io/github/nexalloy") { include("**/*.kt") })
+            .withPropertyName("reflectionSources").withPathSensitivity(PathSensitivity.RELATIVE)
+        outputs.file(layout.buildDirectory.file("reports/reflection/audit.txt"))
+        if (providers.gradleProperty("nexalloy.reflectionAuditApk").isPresent) {
+            // Triage may point outside the normal fixture directory and needs a fresh per-run report.
+            outputs.upToDateWhen { false }
+            outputs.doNotCacheIf("Explicit reflection APK") { true }
+        }
+    }
     if (skipApkTests) {
         if (apkDependentTestClasses.isEmpty()) {
             project.logger.warn(
