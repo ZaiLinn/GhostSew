@@ -1181,6 +1181,19 @@ private fun org.luckypray.dexkit.DexKitBridge.drawerClickFingerprint() =
 
 internal val drawerItemClick = findMethodDirect { drawerClickFingerprint().run() }
 
+// The presenter receives a click event, then resolves the item by adapter position.
+// Use the concrete event getter in the CTA branch, not the other drawer actions.
+internal val drawerClickPosition = findMethodDirect {
+    val instructions = drawerItemClick().instructions
+    val lookup = instructions.indexOfFirst {
+        it.methodRef?.descriptor == "Ljava/util/List;->get(I)Ljava/lang/Object;"
+    }
+    check(lookup >= 4 && instructions[lookup - 4].fieldRef?.descriptor == drawerBoundList().descriptor)
+    val getter = requireNotNull(instructions[lookup - 2].methodRef)
+    check(getter.paramTypes.isEmpty() && getter.returnType?.descriptor == "I")
+    getter
+}
+
 internal val drawerScreen = findFieldDirect {
     drawerClickFingerprint().instructionMatches[0].instruction.fieldRef!!
 }

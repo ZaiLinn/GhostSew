@@ -99,6 +99,9 @@ val RedditSettingsInSidebar = patch(
         Long::class.javaPrimitiveType,
     ).apply { isAccessible = true }
     val itemClick = ::drawerItemClick.method
+    val position = ::drawerClickPosition.method
+    val boundRows = ::drawerBoundList.field
+    check(itemClick.parameterTypes.single().isAssignableFrom(position.declaringClass))
     val screenField = ::drawerScreen.field.apply { isAccessible = true }
     val close = ::drawerClose.method.apply { isAccessible = true }
     val getActivity = ScreenGetActivityFingerprint.method.apply { isAccessible = true }
@@ -115,7 +118,10 @@ val RedditSettingsInSidebar = patch(
     }
     itemClick.hookMethod {
         before {
-            if (it.args[0] == null || it.args[0] !== settingsRow) return@before
+            val event = it.args[0] ?: return@before
+            if (!position.declaringClass.isInstance(event)) return@before
+            val rows = boundRows.get(it.thisObject) as? List<*> ?: return@before
+            if (!isSettingsClick(rows, position.invoke(event) as Int, settingsRow)) return@before
             val screen = screenField.get(it.thisObject)
             val activity = screen?.let { s -> getActivity.invoke(s) as? android.app.Activity }
             close.invoke(screen)
@@ -125,3 +131,6 @@ val RedditSettingsInSidebar = patch(
     }
     setExtensionIsPatchIncluded(SettingsInSidebarPatch::class.java)
 }
+
+internal fun isSettingsClick(rows: List<*>, position: Int, settingsRow: Any?): Boolean =
+    settingsRow != null && rows.getOrNull(position) === settingsRow

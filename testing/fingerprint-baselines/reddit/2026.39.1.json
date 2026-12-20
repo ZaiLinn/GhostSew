@@ -912,6 +912,9 @@
     "io.github.nexalloy.morphe.reddit.layout.hide.DrawerBoundList": [
       "Lcom/reddit/screens/drawer/community/c;->M0:Ljava/util/List;"
     ],
+    "io.github.nexalloy.morphe.reddit.layout.hide.DrawerClickPosition": [
+      "Lzwa;->a()I"
+    ],
     "io.github.nexalloy.morphe.reddit.layout.hide.DrawerClose": [
       "Lcom/reddit/screens/drawer/community/CommunityDrawerScreen;->e5()V"
     ],
