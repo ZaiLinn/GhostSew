@@ -75,6 +75,7 @@ python3 tools/check_music_preferences.py --app music --variant Release
 2. **Stable keys & identities**: Never casually rename patch `name` strings (they are `SharedPreferences` keys) or move/rename `FingerprintsKt` direct finders (their JVM owner + property name is the cache key). Bump `FINGERPRINT_CACHE_SCHEMA` in `morphe/FingerprintCacheKey.kt` when persisted query identities change.
 3. **Resilient bindings**: Prefer DexKit fingerprints (`Fingerprints.kt`), resource-name lookups (`resources.getIdentifier`, checking Redex split types such as `drawable.3`), and unique structural method/field signatures with explicit fallbacks over hardcoded obfuscated names or raw `0x7f...` IDs.
 4. **Fingerprint baselines**: Review `app/build/reports/fingerprints/baselines.txt`, `scanFingerprintBaselines.json`, and the git diff under `testing/fingerprint-baselines/` before committing baseline updates. Use `twitter` for X and `music` for YouTube Music.
+5. **Avoid hot-loop hooks**: Never hook per-sample, per-frame, or per-draw loops with reflection; hoist updates to buffer, flush, or state boundaries. When diagnosing video-only stutter with smooth audio, audit *all* hooks sharing `ExoPlayer:Playback` (including audio patches), not only video or decoder hooks.
 
 ## Routine Host Upgrades
 
