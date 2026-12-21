@@ -114,6 +114,24 @@ class TwitchEmotesTest {
             draggableWidth = 419, draggableLeft = 639, draggableTop = 1901,
             theatreIdentity = true, draggableIdentity = true,
         ))
+        assertFalse(isFullPortraitTheatre(
+            shown = true, portrait = true, hostWidth = 1080, theatreWidth = 1080,
+            draggableWidth = 1080, draggableLeft = 0, draggableTop = 0,
+            theatreIdentity = true, draggableIdentity = true,
+            theatreAlpha = 0f,
+        ))
+        assertFalse(isFullPortraitTheatre(
+            shown = true, portrait = true, hostWidth = 1080, theatreWidth = 1080,
+            draggableWidth = 1080, draggableLeft = 0, draggableTop = 0,
+            theatreIdentity = true, draggableIdentity = true,
+            hostHeight = 2376, theatreHeight = 2376, draggableHeight = 240,
+        ))
+        assertFalse(isFullPortraitTheatre(
+            shown = true, portrait = true, hostWidth = 1080, theatreWidth = 1080,
+            draggableWidth = 1080, draggableLeft = 0, draggableTop = 0,
+            theatreIdentity = true, draggableIdentity = true,
+            hostIdentity = false,
+        ))
     }
 
     @Test fun `keyboard handoff reserves exactly one panel in either direction`() {

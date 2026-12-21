@@ -161,8 +161,18 @@ internal fun isFullPortraitTheatre(
     draggableTop: Int,
     theatreIdentity: Boolean,
     draggableIdentity: Boolean,
-): Boolean = shown && portrait && hostWidth > 0 &&
-    theatreIdentity && draggableIdentity &&
+    hostIdentity: Boolean = true,
+    hostHeight: Int = hostWidth,
+    theatreHeight: Int = hostWidth,
+    draggableHeight: Int = hostWidth,
+    hostAlpha: Float = 1f,
+    theatreAlpha: Float = 1f,
+    draggableAlpha: Float = 1f,
+    inputAlpha: Float = 1f,
+): Boolean = shown && portrait && hostWidth > 0 && hostHeight > 0 &&
+    theatreHeight > 0 && draggableHeight >= hostHeight / 2 &&
+    hostIdentity && theatreIdentity && draggableIdentity &&
+    hostAlpha >= 1f && theatreAlpha >= 1f && draggableAlpha >= 1f && inputAlpha >= 1f &&
     draggableLeft == 0 && draggableTop == 0 &&
     draggableWidth == theatreWidth && theatreWidth == hostWidth
 
@@ -173,16 +183,27 @@ internal class PortraitTheatreBackdrop private constructor(
     private val input: EditText,
     private val views: TheatreViews,
     surfaceColor: Int,
-) : ViewTreeObserver.OnPreDrawListener {
+) : ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
     private val cover = ColorDrawable(surfaceColor)
     private var original: Drawable? = null
     private var applied = false
     private var detached = false
 
+    private fun restore() {
+        if (!applied) return
+        if (views.host.background === cover) views.host.background = original
+        original = null
+        applied = false
+    }
+
     private fun sync() {
         if (detached) return
+        if (!input.isAttachedToWindow || !views.host.isAttachedToWindow) {
+            restore()
+            return
+        }
         val full = isFullPortraitTheatre(
-            shown = input.isShown,
+            shown = input.isShown && views.host.isShown && views.theatre.isShown && views.draggable.isShown,
             portrait = views.host.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT,
             hostWidth = views.host.width,
             theatreWidth = views.theatre.width,
@@ -191,6 +212,14 @@ internal class PortraitTheatreBackdrop private constructor(
             draggableTop = views.draggable.top,
             theatreIdentity = views.theatre.matrix.isIdentity,
             draggableIdentity = views.draggable.matrix.isIdentity,
+            hostIdentity = views.host.matrix.isIdentity,
+            hostHeight = views.host.height,
+            theatreHeight = views.theatre.height,
+            draggableHeight = views.draggable.height,
+            hostAlpha = views.host.alpha,
+            theatreAlpha = views.theatre.alpha,
+            draggableAlpha = views.draggable.alpha,
+            inputAlpha = input.alpha,
         ) && views.host.parent === views.parent && views.theatre.parent === views.host &&
             views.draggable.parent === views.theatre
         if (full) {
@@ -199,10 +228,8 @@ internal class PortraitTheatreBackdrop private constructor(
                 views.host.background = cover
                 applied = true
             }
-        } else if (applied) {
-            if (views.host.background === cover) views.host.background = original
-            original = null
-            applied = false
+        } else {
+            restore()
         }
     }
 
@@ -211,14 +238,19 @@ internal class PortraitTheatreBackdrop private constructor(
         return true
     }
 
+    override fun onViewAttachedToWindow(v: View) {}
+
+    override fun onViewDetachedFromWindow(v: View) {
+        detach()
+    }
+
     fun detach() {
         if (detached) return
         detached = true
+        views.host.removeOnAttachStateChangeListener(this)
         val observer = views.host.viewTreeObserver
         if (observer.isAlive) observer.removeOnPreDrawListener(this)
-        if (applied && views.host.background === cover) views.host.background = original
-        original = null
-        applied = false
+        restore()
     }
 
     companion object {
@@ -226,6 +258,7 @@ internal class PortraitTheatreBackdrop private constructor(
             val views = findTheatreViews(input, requireLayout = false) ?: return null
             val surfaceColor = EmoteColors(Color.luminance(input.currentTextColor) > 0.5f).surface
             return PortraitTheatreBackdrop(input, views, surfaceColor).also {
+                views.host.addOnAttachStateChangeListener(it)
                 views.host.viewTreeObserver.addOnPreDrawListener(it)
                 it.sync()
             }
