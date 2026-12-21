@@ -7,7 +7,7 @@ import method_drift
 from method_drift import (
     HIGH, INFO, MEDIUM,
     analyze, analyze_host, compare_versions, evaluate, is_method_descriptor,
-    load_baseline, pair_targets, render_summary, select_reference,
+    load_baseline, pair_targets, render_summary, select_reference, signature_compatible,
 )
 
 DESC = "Lexample/Manager;->check()Z"
@@ -178,16 +178,22 @@ class BaselineSelectionTest(unittest.TestCase):
 
 
 class PairingTest(unittest.TestCase):
+    def test_renamed_with_identical_body_is_still_visible(self):
+        entry = host_entry({DESC: shape()}, {RENAMED: shape()}, new_checks={"example.Fingerprint": [RENAMED]})
+        self.assertEqual(["DESCRIPTOR_CHANGED"], entry["risks"][0]["reason_codes"])
+        self.assertEqual(1, entry["info"])
+
     def test_identical_descriptor_pairs(self):
-        pairs, ambiguous = pair_targets(
+        pairs, ambiguous, incompatible = pair_targets(
             {"example.A": [DESC]}, {"example.A": [DESC]},
         )
+        self.assertEqual([], incompatible)
         self.assertEqual(1, len(pairs))
         self.assertEqual("identical_descriptor", pairs[0]["pairing_method"])
         self.assertEqual([], ambiguous)
 
     def test_obfuscated_rename_pairs_when_both_sides_are_unique(self):
-        pairs, ambiguous = pair_targets({"example.A": [DESC]}, {"example.A": [RENAMED]})
+        pairs, ambiguous, incompatible = pair_targets({"example.A": [DESC]}, {"example.A": [RENAMED]})
         self.assertEqual(1, len(pairs))
         self.assertEqual((DESC, RENAMED), (pairs[0]["old_descriptor"], pairs[0]["new_descriptor"]))
         self.assertEqual("unique_remaining", pairs[0]["pairing_method"])
@@ -196,7 +202,7 @@ class PairingTest(unittest.TestCase):
     def test_multi_target_order_does_not_matter(self):
         old = {"example.A": [DESC, OTHER]}
         new = {"example.A": [OTHER, DESC]}
-        pairs, ambiguous = pair_targets(old, new)
+        pairs, ambiguous, incompatible = pair_targets(old, new)
         self.assertEqual(2, len(pairs))
         self.assertTrue(all(p["pairing_method"] == "identical_descriptor" for p in pairs))
         self.assertEqual([], ambiguous)
@@ -204,7 +210,7 @@ class PairingTest(unittest.TestCase):
     def test_multi_target_without_a_unique_correspondence_is_ambiguous(self):
         old = {"example.A": ["La;->a()V", "Lb;->b()V"]}
         new = {"example.A": ["Lc;->c()V", "Ld;->d()V"]}
-        pairs, ambiguous = pair_targets(old, new)
+        pairs, ambiguous, incompatible = pair_targets(old, new)
         self.assertEqual([], pairs)
         self.assertEqual(1, len(ambiguous))
         self.assertEqual("no_unique_correspondence", ambiguous[0]["reason"])
@@ -212,28 +218,62 @@ class PairingTest(unittest.TestCase):
     def test_partial_change_pairs_the_shared_target_only(self):
         old = {"example.A": [DESC, OTHER]}
         new = {"example.A": [DESC, "Lc;->c()V"]}
-        pairs, ambiguous = pair_targets(old, new)
+        pairs, ambiguous, incompatible = pair_targets(old, new)
         self.assertEqual([DESC], [p["old_descriptor"] for p in pairs])
         self.assertEqual(1, len(ambiguous))
 
     def test_target_type_change_is_not_compared(self):
-        pairs, ambiguous = pair_targets(
+        pairs, ambiguous, incompatible = pair_targets(
             {"example.A": ["Lexample/Manager;"]}, {"example.A": [DESC]},
         )
         self.assertEqual([], pairs)
         self.assertEqual("target_type_changed", ambiguous[0]["reason"])
 
     def test_skipped_entries_are_not_paired(self):
-        pairs, ambiguous = pair_targets(
+        pairs, ambiguous, incompatible = pair_targets(
             {"example.A": {"skip": "version"}}, {"example.A": [DESC]},
         )
         self.assertEqual([], pairs)
         self.assertEqual([], ambiguous)
 
+    def test_renamed_target_with_a_different_shape_is_not_compared(self):
+        pairs, ambiguous, incompatible = pair_targets(
+            {"example.A": ["La;->a()Z"]},
+            {"example.A": ["Lb;->b(I)Ljava/lang/Object;"]},
+        )
+        self.assertEqual([], pairs)
+        self.assertEqual([], ambiguous)
+        self.assertEqual(1, len(incompatible))
+        self.assertEqual("signature_changed", incompatible[0]["reason"])
+
     def test_is_method_descriptor(self):
         self.assertTrue(is_method_descriptor(DESC))
         self.assertFalse(is_method_descriptor("Lexample/Manager;"))
         self.assertFalse(is_method_descriptor("Lexample/Manager;->field:I"))
+
+
+class SignatureTest(unittest.TestCase):
+    def test_renamed_types_with_the_same_shape_are_compatible(self):
+        self.assertTrue(signature_compatible(
+            "LX/05ZB;->A04(LX/0Hpp;Lcom/instagram/common/session/UserSession;LX/06eQ;)LX/075A;",
+            "LX/05MQ;->A03(LX/0Yfm;Lcom/instagram/common/session/UserSession;LX/02xD;)LX/05t5;",
+        ))
+
+    def test_different_arity_is_not_compatible(self):
+        self.assertFalse(signature_compatible("La;->a()Z", "Lb;->b(I)Z"))
+
+    def test_different_return_kind_is_not_compatible(self):
+        self.assertFalse(signature_compatible("La;->a()Z", "Lb;->b()V"))
+        self.assertFalse(signature_compatible("La;->a()I", "Lb;->b()J"))
+
+    def test_arrays_keep_their_dimensions(self):
+        self.assertTrue(signature_compatible(
+            "La;->a([ILjava/lang/String;)Z", "Lb;->b([ILjava/lang/String;)Z",
+        ))
+        self.assertFalse(signature_compatible("La;->a([I)Z", "Lb;->b([[I)Z"))
+
+    def test_malformed_descriptor_is_not_compatible(self):
+        self.assertFalse(signature_compatible("La;->a(", "Lb;->b()V"))
 
 
 class CallerRuleTest(unittest.TestCase):
@@ -327,6 +367,17 @@ class BodyRuleTest(unittest.TestCase):
         self.assertEqual(HIGH, severity(old, new))
         self.assertIn("CONSTANT_FLIPPED", reason_codes(old, new))
 
+        integer = "La;->value()I"
+        checks = {"value": [integer]}
+        entry = host_entry({integer: old}, {integer: new}, checks, checks)
+        self.assertEqual((0, 1), (entry["high"], entry["info"]))
+
+    def test_missing_callers_and_unpaired_targets_are_counted_separately(self):
+        entry = host_entry({DESC: shape(directCallerCount=None)}, {DESC: shape(), OTHER: shape()},
+                           {"key": [DESC]}, {"key": [DESC, OTHER]})
+        self.assertEqual([OTHER], entry["unpaired_targets"])
+        self.assertEqual(1, entry["callers_not_comparable"])
+
     def test_conditional_branches_removed(self):
         old = shape()
         new = shape(conditionalBranchCount=0, opcodeHash="hash-new")
@@ -367,7 +418,7 @@ class BodyRuleTest(unittest.TestCase):
                     conditionalBranchCount=0, fieldReadCount=0, fieldWriteCount=0,
                     directCallerCount=None, bodyKind="NO_CODE")
         codes = reason_codes(old, new)
-        self.assertIn("BODY_LOST_CODE", codes)
+        self.assertEqual((), codes)
         self.assertNotIn("BODY_SHRANK", codes)
 
     def test_multiple_signals_merge_into_one_entry(self):
@@ -417,8 +468,9 @@ class HostAnalysisTest(unittest.TestCase):
                     invokeCount=0, conditionalBranchCount=0, fieldReadCount=0,
                     fieldWriteCount=0, directCallerCount=None)
         entry = host_entry({DESC: old}, {DESC: new})
-        self.assertEqual(1, entry["comparable_methods"])
-        self.assertEqual("MEDIUM", entry["risks"][0]["severity"])
+        self.assertEqual(0, entry["comparable_methods"])
+        self.assertEqual("body_unavailable", entry["not_comparable_details"][0]["reason"])
+        self.assertEqual([], entry["risks"])
 
     def test_missing_shape_on_one_side_is_not_comparable(self):
         entry = host_entry({DESC: shape()}, {})
@@ -485,6 +537,7 @@ class ReportTest(unittest.TestCase):
         text = render_summary(entry, limit=10)
         self.assertEqual(10, text.count("[MEDIUM]"))
         self.assertIn("5 more HIGH/MEDIUM risks", text)
+        self.assertEqual(15, method_drift.render_detail({"apks": [entry]}).count("[MEDIUM]"))
 
     def test_summary_without_a_reference_does_not_claim_safety(self):
         entry = host_entry({DESC: shape()}, {DESC: shape()},
@@ -550,6 +603,22 @@ class AnalyzeTest(unittest.TestCase):
                          self.root, self.snapshots())
         self.assertEqual("method_shape_version_mismatch", result["apks"][0]["reason"])
 
+    def test_all_unavailable_is_not_a_clean_comparison(self):
+        report = self.report({DESC: shape(availability="UNAVAILABLE")})
+        entry = analyze(report, self.root, self.snapshots())["apks"][0]
+        self.assertEqual("unavailable", entry["status"])
+
+    def test_corrupt_metrics_are_distinct_from_a_legacy_snapshot(self):
+        bad = {DESC: shape(invokeCount=-1)}
+        entry = analyze(self.report(bad), self.root, self.snapshots())["apks"][0]
+        self.assertEqual("invalid_method_metrics", entry["reason"])
+        path = self.root / "example/1.0.json"
+        data = dict(json.loads(path.read_text()), methodShapeVersion=1, methodShapes=bad)
+        path.write_text(json.dumps(data))
+        entry = analyze(self.report({DESC: shape()}), self.root, self.snapshots())["apks"][0]
+        self.assertEqual("reference_invalid_method_metrics", entry["reason"])
+        self.assertEqual("no_reference_data", entry["status"])
+
     def test_missing_snapshot_is_unavailable(self):
         result = analyze(self.report({DESC: shape()}), self.root, {})
         self.assertEqual("no_snapshot_for_apk", result["apks"][0]["reason"])
@@ -569,6 +638,12 @@ class AnalyzeTest(unittest.TestCase):
         entry = next(e for e in result["apks"] if e["current_version"] == "2.0")
         self.assertEqual("available", entry["status"])
         self.assertEqual("scan", entry["reference_source"])
+        for field, bad in (("sha256", "e" * 64), ("checks", {})):
+            original = snapshots["example", "1.0"]
+            snapshots["example", "1.0"] = dict(original, **{field: bad})
+            rejected = analyze(report, self.root, snapshots)["apks"][-1]
+            self.assertEqual("untrusted_reference_scan", rejected["reason"])
+            snapshots["example", "1.0"] = original
         self.assertEqual("1.0", entry["reference_version"])
 
 

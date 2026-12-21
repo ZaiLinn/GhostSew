@@ -73,7 +73,9 @@ def compare_versions(left, right):
         if xd:
             xi, yi = int(x), int(y)
         else:
-            xi, yi = x.lower(), y.lower()
+            if x.lower() != y.lower():
+                return None  # e.g. different release channels have no lexical ordering
+            continue
         if xi != yi:
             return -1 if xi < yi else 1
     if len(a) != len(b):
@@ -93,12 +95,19 @@ def load_baseline(path):
         return None, "not_an_object"
     if data.get("schema") != 1:
         return None, "unsupported_schema"
-    if not data.get("app") or not data.get("version"):
+    if not all(isinstance(data.get(k), str) and data[k] for k in ("app", "version")):
         return None, "missing_identity"
-    if not isinstance(data.get("checks"), dict):
+    if not isinstance(data.get("checks"), dict) or not data["checks"]:
         return None, "missing_checks"
     if not isinstance(data.get("sha256"), str) or not _SHA256.fullmatch(data["sha256"]):
         return None, "missing_sha256"
+    for key, targets in data["checks"].items():
+        if isinstance(targets, dict) and targets.get("skip") in (
+                "version", "target_app", "optional_empty", "skip_test"):
+            continue
+        if not key or not isinstance(targets, list) or not targets or not all(
+                isinstance(d, str) and d for d in targets):
+            return None, "invalid_checks"
     return data, None
 
 
@@ -126,6 +135,9 @@ def select_reference(app, current_version, root, explicit=None):
             result["skipped"].append(f"{path.name}: host_mismatch")
             continue
         version = data["version"]
+        if path.stem != re.sub(r"[^A-Za-z0-9._-]", "_", version):
+            result["skipped"].append(f"{path.name}: version_mismatch")
+            continue
         if version == current_version:
             # A version is never compared with itself.
             continue
@@ -135,7 +147,7 @@ def select_reference(app, current_version, root, explicit=None):
             continue
         if order > 0:
             older.append((version, path))
-        else:
+        elif order < 0:
             newer.append(version)
 
     result["downgrade"] = bool(newer) and not older
@@ -176,14 +188,33 @@ def is_method_descriptor(descriptor):
     return "->" in descriptor and "(" in descriptor
 
 
+# Class names may be obfuscated. Primitive types, array depth, and constructor
+# semantics are stable. Reject malformed descriptors instead of guessing.
+_TYPE = r"\[*(?:[ZBCSIJFD]|L[^;()]+;)"
+_METHOD = re.compile(rf"L[^;()]+;->([^()]+)\((({_TYPE})*)\)(V|{_TYPE})")
+
+
+def signature_compatible(old_descriptor, new_descriptor):
+    def signature(descriptor):
+        match = _METHOD.fullmatch(descriptor)
+        if not match:
+            return None
+        name, params, _, result = match.groups()
+        kind = name if name in ("<init>", "<clinit>") else "method"
+        return kind, re.sub(r"L[^;]+;", "L;", f"({params}){result}")
+
+    old = signature(old_descriptor)
+    return old is not None and old == signature(new_descriptor)
+
+
 def pair_targets(old_checks, new_checks):
     """Pair method targets of the same fingerprint key.
 
-    Identical descriptors pair first. A remaining target only pairs when exactly one
-    unmatched method is left on each side, which is the only case where a renamed
-    descriptor is unambiguous. Anything else is reported as ambiguous.
+    Identical descriptors pair first. A renamed descriptor only pairs when the fingerprint
+    resolved to a single method on both sides and both describe the same call shape.
+    Anything else is reported as ambiguous or as not comparable.
     """
-    pairs, ambiguous = [], []
+    pairs, ambiguous, incompatible = [], [], []
     for key in sorted(set(old_checks) & set(new_checks)):
         old_value, new_value = old_checks[key], new_checks[key]
         if not isinstance(old_value, list) or not isinstance(new_value, list):
@@ -212,14 +243,20 @@ def pair_targets(old_checks, new_checks):
         new_rest = [d for d in new_methods if d not in set(shared)]
         if old_rest and new_rest:
             if len(old_methods) == 1 and len(new_methods) == 1:
-                # The fingerprint resolved to a single method on both sides, so the
-                # renamed descriptor is the only correspondence there is.
-                pairs.append({
-                    "fingerprint_keys": [key],
-                    "old_descriptor": old_rest[0],
-                    "new_descriptor": new_rest[0],
-                    "pairing_method": "unique_remaining",
-                })
+                if signature_compatible(old_rest[0], new_rest[0]):
+                    pairs.append({
+                        "fingerprint_keys": [key],
+                        "old_descriptor": old_rest[0],
+                        "new_descriptor": new_rest[0],
+                        "pairing_method": "unique_remaining",
+                    })
+                else:
+                    incompatible.append({
+                        "fingerprint_keys": [key],
+                        "old_descriptor": old_rest[0],
+                        "new_descriptor": new_rest[0],
+                        "reason": "signature_changed",
+                    })
             else:
                 # A multi-target fingerprint with leftovers on both sides has no
                 # reliable correspondence. Guessing would invent a comparison.
@@ -229,7 +266,7 @@ def pair_targets(old_checks, new_checks):
                     "new_targets": new_rest,
                     "reason": "no_unique_correspondence",
                 })
-    return pairs, ambiguous
+    return pairs, ambiguous, incompatible
 
 
 # ---------------------------------------------------------------- risk rules
@@ -244,7 +281,7 @@ def business_ops(shape):
 
 
 def _int_or_none(value):
-    return value if isinstance(value, int) and not isinstance(value, bool) else None
+    return value if type(value) is int and value >= 0 else None
 
 
 def _degradation_eligible(shape):
@@ -275,17 +312,11 @@ def _info_reasons(old, new):
     return reasons
 
 
-def evaluate(old, new):
+def evaluate(old, new, *, boolean_return=True):
     """Return (severity, reason_codes) for one paired method, or None when unchanged."""
     old_available = old.get("availability") == "AVAILABLE"
     new_available = new.get("availability") == "AVAILABLE"
     if not old_available or not new_available:
-        # A method without code has no counters to compare. Losing or gaining the body is
-        # reported on its own, and two bodies that are both missing compare to nothing.
-        if old_available:
-            return MEDIUM, ["BODY_LOST_CODE"]
-        if new_available:
-            return INFO, ["BODY_GAINED_CODE"]
         return None
 
     reasons = []
@@ -316,7 +347,7 @@ def evaluate(old, new):
         add(HIGH, "BODY_BECAME_CONSTANT")
     if real_work and new_kind == "THROW_ONLY":
         add(HIGH, "BODY_BECAME_THROW_ONLY")
-    if old_kind == "CONSTANT_RETURN" and new_kind == "CONSTANT_RETURN":
+    if boolean_return and old_kind == "CONSTANT_RETURN" and new_kind == "CONSTANT_RETURN":
         if {old.get("constantKind"), new.get("constantKind")} == {"ZERO", "ONE"}:
             add(HIGH, "CONSTANT_FLIPPED")
 
@@ -332,7 +363,7 @@ def evaluate(old, new):
     if old_callers is not None and new_callers is not None:
         if new_callers == 0 and old_callers >= THRESHOLDS["medium_callers_min_old"]:
             degraded = (
-                new_kind in ("EMPTY_RETURN", "CONSTANT_RETURN", "THROW_ONLY", "SIMPLE_FORWARDER")
+                (old_kind != new_kind and new_kind in ("EMPTY_RETURN", "CONSTANT_RETURN", "THROW_ONLY", "SIMPLE_FORWARDER"))
                 or shrink_ratio >= THRESHOLDS["high_shrink_ratio"]
                 or branches_removed
                 or invokes_removed
@@ -460,23 +491,35 @@ def analyze_host(
         return entry
     if not old_shapes:
         entry["status"] = "no_reference_data"
-        entry["reason"] = "reference_has_no_method_shapes"
+        entry["reason"] = reference.get("reason") or "reference_has_no_method_shapes"
         return entry
 
-    pairs, ambiguous = pair_targets(old_checks, new_checks)
+    pairs, ambiguous, incompatible = pair_targets(old_checks, new_checks)
     entry["ambiguous"] = len(ambiguous)
     entry["ambiguous_details"] = ambiguous
+    entry["not_comparable"] = len(incompatible)
+    entry["not_comparable_details"] = [
+        {
+            "fingerprint_keys": sorted(item["fingerprint_keys"]),
+            "old_descriptor": item["old_descriptor"],
+            "new_descriptor": item["new_descriptor"],
+            "reason": item["reason"],
+        }
+        for item in incompatible
+    ]
 
     merged = {}
     for pair in pairs:
-        old_shape = old_shapes.get(pair["old_descriptor"])
-        new_shape = new_shapes.get(pair["new_descriptor"])
         key = (pair["old_descriptor"], pair["new_descriptor"])
         bucket = merged.setdefault(key, {"pair": pair, "keys": []})
         for fingerprint_key in pair["fingerprint_keys"]:
             if fingerprint_key not in bucket["keys"]:
                 bucket["keys"].append(fingerprint_key)
 
+    targets = {d for value in new_checks.values() if isinstance(value, list)
+               for d in value if is_method_descriptor(d)}
+    entry["unpaired_targets"] = sorted(targets - {new for _, new in merged})
+    entry["callers_not_comparable"] = 0
     for (old_descriptor, new_descriptor), bucket in merged.items():
         pair = bucket["pair"]
         old_shape = old_shapes.get(old_descriptor)
@@ -485,11 +528,7 @@ def analyze_host(
         if old_shape is None or new_shape is None:
             reason = "missing_shape"
         elif old_shape.get("availability") != "AVAILABLE" or new_shape.get("availability") != "AVAILABLE":
-            if old_shape.get("availability") == "AVAILABLE" or new_shape.get("availability") == "AVAILABLE":
-                # One side still has a body; evaluate reports the loss or gain itself.
-                reason = None
-            else:
-                reason = "no_body_on_either_side"
+            reason = "body_unavailable"
         if reason is not None:
             entry["not_comparable"] += 1
             entry["not_comparable_details"].append({
@@ -501,7 +540,12 @@ def analyze_host(
             continue
 
         entry["comparable_methods"] += 1
-        outcome = evaluate(old_shape, new_shape)
+        if any(_int_or_none(s.get("directCallerCount")) is None for s in (old_shape, new_shape)):
+            entry["callers_not_comparable"] += 1
+        outcome = evaluate(old_shape, new_shape, boolean_return=new_descriptor.endswith(")Z"))
+        if old_descriptor != new_descriptor:
+            level, codes = outcome or (INFO, [])
+            outcome = level, codes + ["DESCRIPTOR_CHANGED"]
         if outcome is None:
             entry["unchanged"] += 1
             continue
@@ -535,6 +579,25 @@ def analyze_host(
     return entry
 
 
+def shape_error(shapes):
+    if not isinstance(shapes, dict):
+        return "invalid_method_shapes"
+    available = False
+    for shape in shapes.values():
+        if not isinstance(shape, dict) or "availability" not in shape:
+            return "invalid_method_shape"
+        if shape["availability"] != "AVAILABLE":
+            continue
+        available = True
+        for key in ("instructionCount", "invokeCount", "conditionalBranchCount", "switchCount",
+                    "fieldReadCount", "fieldWriteCount", "returnCount", "throwCount"):
+            if _int_or_none(shape.get(key)) is None:
+                return "invalid_method_metrics"
+        if not shape["instructionCount"] or not shape.get("opcodeHash") or not shape.get("bodyKind"):
+            return "invalid_method_body"
+    return None if available else "no_available_bodies"
+
+
 def analyze(report, root, snapshots=None, explicit=None):
     """Build one drift entry per scanned APK.
 
@@ -547,10 +610,7 @@ def analyze(report, root, snapshots=None, explicit=None):
         key = (apk.get("app"), apk.get("versionName"))
         scanned[key] = apk
 
-    report_shape_version = report.get("method_shape_version")
-    version_mismatch = (
-        report_shape_version is not None and report_shape_version != METHOD_SHAPE_VERSION
-    )
+    version_mismatch = report.get("method_shape_version") != METHOD_SHAPE_VERSION
 
     entries = []
     for apk in report.get("apks", []):
@@ -570,7 +630,8 @@ def analyze(report, root, snapshots=None, explicit=None):
             })
             continue
         new_shapes = apk.get("methodShapes") or {}
-        if version_mismatch or not new_shapes:
+        error = shape_error(new_shapes)
+        if version_mismatch or error:
             entries.append({
                 "host": app,
                 "current_version": version,
@@ -578,7 +639,7 @@ def analyze(report, root, snapshots=None, explicit=None):
                 "status": "unavailable",
                 "reason": (
                     "method_shape_version_mismatch" if version_mismatch
-                    else "scan_has_no_method_shapes"
+                    else error if new_shapes else "scan_has_no_method_shapes"
                 ),
                 "method_shape_version": METHOD_SHAPE_VERSION,
                 "risks": [],
@@ -611,10 +672,16 @@ def analyze(report, root, snapshots=None, explicit=None):
                 reference_apk = scanned.get((app, reference["version"]))
                 if reference_apk is not None:
                     reference_snapshot = snapshots.get((app, reference["version"]))
-                    if reference_snapshot is not None:
-                        old_checks = reference_snapshot["checks"]
-                    old_shapes = reference_apk.get("methodShapes") or {}
-                    source = "scan"
+                    if (reference_snapshot and baseline
+                            and reference_snapshot["sha256"] == baseline["sha256"]
+                            and reference_snapshot["checks"] == baseline["checks"]):
+                        old_shapes = reference_apk.get("methodShapes") or {}
+                        source = "scan"
+                    else:
+                        reference["reason"] = "untrusted_reference_scan"
+        if old_shapes and (error := shape_error(old_shapes)):
+            reference["reason"] = "reference_" + error
+            old_shapes = None
         entries.append(analyze_host(
             app=app,
             current_version=version,
@@ -671,7 +738,17 @@ def render_summary(entry, limit=10):
     lines.append("")
     lines.append(f"Unique method targets: {entry['unique_method_targets']}")
     lines.append(f"Comparable methods: {entry['comparable_methods']}")
-    lines.append(f"Not comparable: {entry['not_comparable']}")
+    reasons: dict[str, int] = {}
+    for item in entry.get("not_comparable_details", []):
+        reasons[item["reason"]] = reasons.get(item["reason"], 0) + 1
+    if reasons:
+        breakdown = ", ".join(f"{name}={count}" for name, count in sorted(reasons.items()))
+        lines.append(f"Not comparable: {entry['not_comparable']} ({breakdown})")
+    else:
+        lines.append(f"Not comparable: {entry['not_comparable']}")
+    if "unpaired_targets" in entry:
+        lines.append(f"Unpaired current methods: {len(entry['unpaired_targets'])}")
+        lines.append(f"Caller comparisons unavailable: {entry['callers_not_comparable']}")
     lines.append(f"Ambiguous: {entry['ambiguous']}")
     lines.append(f"Body unavailable: {entry['body_unavailable']}")
     lines.append(f"Callers unavailable: {entry['callers_unavailable']}")
@@ -699,7 +776,7 @@ def render_detail(report):
     for entry in report.get("apks", []):
         lines.append(f"### {entry['host']} {entry['current_version']}")
         lines.append("")
-        lines.append(render_summary(entry, limit=len(entry.get("risks", []))).rstrip())
+        lines.append(render_summary(entry, limit=0).rstrip())
         lines.append("")
         if entry["status"] != "available":
             continue
@@ -740,7 +817,7 @@ def select_entry(report, host, version, sha256=None):
     for entry in report.get("apks", []):
         if entry.get("host") != host or entry.get("current_version") != version:
             continue
-        if sha256 is not None and entry.get("current_sha256") not in (None, sha256):
+        if sha256 is not None and entry.get("current_sha256") != sha256:
             continue
         return entry
     return None
