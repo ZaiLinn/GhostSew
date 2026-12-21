@@ -210,7 +210,7 @@ internal val TwitchHideLandscapeChannelInfo = patch(
     val tapLayerViews = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
     val overlayOrigHeights = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Int>())
     val parentToChild = java.util.Collections.synchronizedMap(
-        java.util.WeakHashMap<View, java.lang.ref.WeakReference<View>>(),
+        java.util.WeakHashMap<View, MutableSet<View>>(),
     )
     val landscapeHiddenTestIds = setOf(
         "theatre-fullbleed-metadata-band",
@@ -225,9 +225,9 @@ internal val TwitchHideLandscapeChannelInfo = patch(
         view.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
     fun isTarget(view: View): Boolean {
-        val matched = rnHiddenViews.containsKey(view) ||
+        if (!isLandscape(view)) return false
+        return rnHiddenViews.containsKey(view) ||
             (view.id > 0 && (view.id == belowId || view.id == metaId))
-        return matched && isLandscape(view)
     }
 
     fun applyState(view: View) {
@@ -264,7 +264,15 @@ internal val TwitchHideLandscapeChannelInfo = patch(
 
     fun trackParent(child: View) {
         val p = child.parent as? View ?: return
-        if (parentToChild.put(p, java.lang.ref.WeakReference(child)) == null) {
+        var newlyAdded = false
+        val children = synchronized(parentToChild) {
+            parentToChild.getOrPut(p) {
+                newlyAdded = true
+                java.util.Collections.newSetFromMap(java.util.WeakHashMap())
+            }
+        }
+        synchronized(children) { children.add(child) }
+        if (newlyAdded) {
             p.addOnLayoutChangeListener(parentLayoutListener)
         }
     }
@@ -334,10 +342,13 @@ internal val TwitchHideLandscapeChannelInfo = patch(
     }
 
     parentLayoutListener = View.OnLayoutChangeListener { parent, _, _, _, _, _, _, _, _ ->
-        val child = parentToChild[parent]?.get() ?: return@OnLayoutChangeListener
-        when {
-            overlayViews.containsKey(child) -> applyOverlayLayout(child, shiftChildren = true)
-            tapLayerViews.containsKey(child) -> applyOverlayLayout(child, shiftChildren = false)
+        val children = synchronized(parentToChild) { parentToChild[parent] } ?: return@OnLayoutChangeListener
+        val snapshot = synchronized(children) { children.toList() }
+        for (child in snapshot) {
+            when {
+                overlayViews.containsKey(child) -> applyOverlayLayout(child, shiftChildren = true)
+                tapLayerViews.containsKey(child) -> applyOverlayLayout(child, shiftChildren = false)
+            }
         }
     }
 
@@ -448,8 +459,9 @@ internal val TwitchHideLandscapeChannelInfo = patch(
 
     View::class.java.getDeclaredMethod("setVisibility", Int::class.javaPrimitiveType).hookMethod {
         before { param ->
+            if (param.args[0] == View.GONE) return@before
             val view = param.thisObject as View
-            if (param.args[0] != View.GONE && isTarget(view)) {
+            if (isTarget(view)) {
                 param.args[0] = View.GONE
             }
         }

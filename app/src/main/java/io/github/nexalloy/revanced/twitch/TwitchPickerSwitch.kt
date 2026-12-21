@@ -407,9 +407,11 @@ internal class NativeTrayHandoff private constructor(
 
     override fun onPreDraw(): Boolean {
         if (finished) return true
-        if (!input.isShown || !input.isAttachedToWindow || host.parent !== parent ||
-            parent.width != width || parent.height != parentHeight || !theatre.matrix.isIdentity ||
-            !draggable.matrix.isIdentity || draggable.width != theatre.width) {
+        if (!input.isShown || !input.isAttachedToWindow || !host.isShown || !theatre.isShown ||
+            !draggable.isShown || input.alpha < 1f || host.alpha < 1f || theatre.alpha < 1f ||
+            draggable.alpha < 1f || host.parent !== parent ||
+            parent.width != width || parent.height != parentHeight || !host.matrix.isIdentity ||
+            !theatre.matrix.isIdentity || !draggable.matrix.isIdentity || draggable.width != theatre.width) {
             finish()
             return true
         }
@@ -662,9 +664,11 @@ internal class PickerSurface(
 
     override fun onPreDraw(): Boolean {
         if (!attached) return true
-        if (!input.isShown || !input.isAttachedToWindow || host.parent !== parent ||
-            parent.width != width || parent.height != parentHeight || !theatre.matrix.isIdentity ||
-            !draggable.matrix.isIdentity || draggable.width != theatre.width) {
+        if (!input.isShown || !input.isAttachedToWindow || !host.isShown || !theatre.isShown ||
+            !draggable.isShown || input.alpha < 1f || host.alpha < 1f || theatre.alpha < 1f ||
+            draggable.alpha < 1f || host.parent !== parent ||
+            parent.width != width || parent.height != parentHeight || !host.matrix.isIdentity ||
+            !theatre.matrix.isIdentity || !draggable.matrix.isIdentity || draggable.width != theatre.width) {
             dismiss()
             return true
         }

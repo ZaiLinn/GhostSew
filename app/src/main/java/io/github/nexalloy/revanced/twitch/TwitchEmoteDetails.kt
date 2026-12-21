@@ -84,7 +84,8 @@ internal fun io.github.nexalloy.PatchExecutor.installEmoteDetails(emotes: Twitch
                     if (!tap || event.actionMasked != MotionEvent.ACTION_UP) return@before
                     tap = false
                     if (event.eventTime - event.downTime >= ViewConfiguration.getLongPressTimeout()) return@before
-                    val root = activity.window.decorView
+                    if (activity.isFinishing || activity.isDestroyed) return@before
+                    val root = activity.window?.decorView ?: return@before
                     val (emote, icon) = hit(root, event.x.toInt(), event.y.toInt()) ?: return@before
                     val preview = runCatching {
                         if (icon is TextView || icon.width !in 1..512 || icon.height !in 1..512) null

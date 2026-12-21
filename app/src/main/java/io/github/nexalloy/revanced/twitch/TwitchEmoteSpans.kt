@@ -304,6 +304,7 @@ internal fun installInlineEmotes(loader: ClassLoader, emotes: TwitchEmotes, thum
         private val row = WeakReference(target)
         private val bounds = Rect()
         private var visible = false
+        private var listenerRegistered = false
 
         override fun onPreDraw(): Boolean {
             val host = row.get() ?: return true
@@ -322,11 +323,19 @@ internal fun installInlineEmotes(loader: ClassLoader, emotes: TwitchEmotes, thum
         }
 
         override fun onViewAttachedToWindow(view: View) {
-            view.viewTreeObserver.addOnPreDrawListener(this)
+            if (listenerRegistered) return
+            val observer = view.viewTreeObserver
+            if (observer.isAlive) {
+                observer.addOnPreDrawListener(this)
+                listenerRegistered = true
+            }
         }
 
         override fun onViewDetachedFromWindow(view: View) {
-            view.viewTreeObserver.takeIf { it.isAlive }?.removeOnPreDrawListener(this)
+            if (listenerRegistered) {
+                view.viewTreeObserver.takeIf { it.isAlive }?.removeOnPreDrawListener(this)
+                listenerRegistered = false
+            }
             visible = false
             for (span in spans) span.pause()
         }
