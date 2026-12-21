@@ -8,6 +8,7 @@ import io.github.nexalloy.morphe.Opcode
 import io.github.nexalloy.morphe.findFieldDirect
 import io.github.nexalloy.morphe.findMethodDirect
 import io.github.nexalloy.morphe.fieldAccess
+import io.github.nexalloy.morphe.shared.misc.audio.AdaptiveSilenceThreshold
 import io.github.nexalloy.morphe.shared.misc.settings.preference.ListPreference
 import io.github.nexalloy.morphe.shared.misc.settings.preference.SwitchPreference
 import io.github.nexalloy.morphe.shared.misc.settings.preference.noTitleUnsortedPreferenceCategory
@@ -19,28 +20,6 @@ import org.luckypray.dexkit.result.FieldData
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 import java.nio.ByteBuffer
-import java.util.Collections
-import java.util.WeakHashMap
-
-internal class AdaptiveSilenceThreshold<K : Any> {
-    private val baseThresholds = Collections.synchronizedMap(WeakHashMap<K, Short>())
-
-    fun recordBase(key: K, value: Short) {
-        baseThresholds[key] = value
-    }
-
-    fun apply(
-        key: K,
-        current: () -> Short,
-        adapt: (Short) -> Short,
-        write: (Short) -> Unit,
-    ) {
-        val currentValue = current()
-        val base = baseThresholds[key] ?: currentValue.also { baseThresholds[key] = it }
-        val adapted = adapt(base)
-        if (adapted != currentValue) write(adapted)
-    }
-}
 
 /**
  * The field that stores the silence skipping flag read by

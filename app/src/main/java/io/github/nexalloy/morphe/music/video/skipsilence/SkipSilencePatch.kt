@@ -3,6 +3,7 @@ package io.github.nexalloy.morphe.music.video.skipsilence
 import app.morphe.extension.shared.patches.SkipSilencePatch
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.music.misc.settings.PreferenceScreen
+import io.github.nexalloy.morphe.shared.misc.audio.AdaptiveSilenceThreshold
 import io.github.nexalloy.morphe.shared.misc.settings.preference.ListPreference
 import io.github.nexalloy.morphe.shared.misc.settings.preference.SwitchPreference
 import io.github.nexalloy.morphe.shared.misc.settings.preference.noTitleUnsortedPreferenceCategory
@@ -40,6 +41,7 @@ val SkipSilence = patch(
 
     val enabledField = ::skipSilenceEnabledField.field
     val thresholdField = ::silenceThresholdLevelField.field
+    val adaptiveThreshold = AdaptiveSilenceThreshold<Any>()
 
     // Upstream transforms the flag where it is read (applyAudioProcessorPlaybackParameters)
     // and where it is stored (setSkipSilenceEnabled). At runtime the same is achieved by
@@ -69,12 +71,26 @@ val SkipSilence = patch(
             it.args[1] = SkipSilencePatch.silenceRetentionRatio(it.args[1] as Float)
             it.args[4] = SkipSilencePatch.silenceThresholdLevel(it.args[4] as Short)
         }
+        after {
+            if (it.hasThrowable()) return@after
+            val processor = it.thisObject ?: return@after
+            adaptiveThreshold.recordBase(processor, thresholdField.getShortOf(processor))
+        }
     }
 
-    // Called with each buffer of decoded audio, before silence is searched in it.
+    // Apply the adaptive threshold once per decoded audio buffer and on flush instead of
+    // hooking isNoise(B, B), which runs for every PCM sample on the ExoPlayer playback thread
+    // and adds heavy LSPosed reflection overhead.
     SilenceSkippingProcessorQueueInputFingerprint.hookMethod {
         before {
             SkipSilencePatch.updateSilenceThresholdLevel(it.args[0] as ByteBuffer)
+            val processor = it.thisObject ?: return@before
+            adaptiveThreshold.apply(
+                processor,
+                { thresholdField.getShortOf(processor) },
+                SkipSilencePatch::adaptiveSilenceThresholdLevel,
+                { value -> thresholdField.setShortOf(processor, value) },
+            )
         }
     }
 
@@ -82,16 +98,12 @@ val SkipSilence = patch(
     SilenceSkippingProcessorFlushFingerprint.hookMethod {
         before {
             SkipSilencePatch.resetSilenceThresholdLevel()
-        }
-    }
-
-    // Upstream transforms the threshold level where isNoise reads it.
-    // At runtime the same is achieved by adapting the stored field before isNoise runs.
-    SilenceSkippingProcessorIsNoiseFingerprint.hookMethod {
-        before {
-            thresholdField.setShortOf(
-                it.thisObject,
-                SkipSilencePatch.adaptiveSilenceThresholdLevel(thresholdField.getShortOf(it.thisObject))
+            val processor = it.thisObject ?: return@before
+            adaptiveThreshold.apply(
+                processor,
+                { thresholdField.getShortOf(processor) },
+                SkipSilencePatch::adaptiveSilenceThresholdLevel,
+                { value -> thresholdField.setShortOf(processor, value) },
             )
         }
     }

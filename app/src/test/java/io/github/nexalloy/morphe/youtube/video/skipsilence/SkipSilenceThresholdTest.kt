@@ -1,5 +1,6 @@
 package io.github.nexalloy.morphe.youtube.video.skipsilence
 
+import io.github.nexalloy.morphe.shared.misc.audio.AdaptiveSilenceThreshold
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
