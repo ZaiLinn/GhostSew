@@ -29,14 +29,14 @@ class ReflectionNameAuditTest {
      *   Bundles are named after the app rather than the package, so a host may need more than
      *   one prefix.
      */
-    private data class Host(
+    internal data class Host(
         val packageName: String,
         val alias: String,
         val sources: List<String>,
         val apkPrefixes: List<String>,
     )
 
-    private val hosts = listOf(
+    internal val hosts = listOf(
         Host(
             "com.google.android.youtube",
             "youtube",

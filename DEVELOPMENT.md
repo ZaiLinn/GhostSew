@@ -167,6 +167,9 @@ Host APKs are never committed (`app/binaries/.gitignore` ignores `*.apk`, root `
 ### Comparing host releases
 
 Store both base APKs under their package names with an underscore before the version (for example `jp.pxv.android_6.205.0.apk`, `org.wikipedia_50625-r-2026-12-14.apk`). Keep at most two active versions per host (current + previous transition release) in `supportedVersions` and `testing/fingerprint-baselines/<app>/`; `AppRegistryConsistencyTest` enforces this two-version sliding window along with registry/manifest/scope alignment.
+
+When adding or renaming a host, use the same package and alias in the reflection audit and `tools/triage_apk.py`. Include a `FingerprintTestReport.targets` entry exactly when triage enables baselines. A new target can start without a snapshot. Keep existing snapshot directories under their registered aliases. The APK-free JVM suite checks registration, duplicate entries and snapshot directory names. The Python tool suite compares triage to the Kotlin declarations and checks the source directories. Both run in CI.
+
 For a fast upgrade loop on a newly supplied `.apk` / `.apks` / `.apkm`, start with `tools/triage_apk.py`:
 
 ```sh

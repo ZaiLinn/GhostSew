@@ -40,6 +40,13 @@ tasks.withType<Test> {
     systemProperty("fingerprints.apps", providers.gradleProperty("nexalloy.fingerprintApps").orNull.orEmpty())
     systemProperty("reflection.audit.apps", providers.gradleProperty("nexalloy.reflectionAuditApps").orNull.orEmpty())
     systemProperty("reflection.audit.apk", providers.gradleProperty("nexalloy.reflectionAuditApk").orNull.orEmpty())
+    if (name == "testDebugUnitTest") {
+        // AppRegistryConsistencyTest also reads these files in the APK-free tier.
+        inputs.files("build.gradle.kts", "src/main/AndroidManifest.xml",
+            "src/main/resources/META-INF/xposed/scope.list",
+            rootProject.fileTree("testing/fingerprint-baselines") { include("*/*.json") },
+        ).withPropertyName("registryFiles").withPathSensitivity(PathSensitivity.RELATIVE)
+    }
     if (!skipApkTests && name == "testDebugUnitTest") {
         // Source locations and constant bindings can change without changing compiled classes.
         inputs.files(fileTree("src/main/java/io/github/nexalloy") { include("**/*.kt") })

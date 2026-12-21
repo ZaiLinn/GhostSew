@@ -43,7 +43,7 @@ object FingerprintTestReport {
     private val apks = linkedMapOf<String, Apk>()
     private var startedAt = Instant.now().toString()
 
-    private val targets = mapOf(
+    internal val targets = mapOf(
         "com.google.android.youtube" to "youtube", "com.google.android.apps.youtube.music" to "music",
         "com.reddit.frontpage" to "reddit", "com.twitter.android" to "twitter",
         "tv.twitch.android.app" to "twitch", "com.instagram.android" to "instagram",

@@ -8,14 +8,20 @@ import kotlin.test.assertTrue
 
 /**
  * APK-free guard keeping the app registry, manifest queries, Xposed scope, build stamps,
- * reflection audit coverage, and the 2-version sliding compatibility window aligned.
+ * reflection and fingerprint aliases, and the 2-version sliding compatibility window aligned.
  */
 class AppRegistryConsistencyTest {
     private val unregisteredSourceOnly = emptySet<String>()
     private val maxSlidingWindowVersions = 2
 
+    private fun unique(source: String, values: List<String>): Set<String> {
+        val duplicates = values.groupingBy { it }.eachCount().filterValues { it > 1 }
+        assertTrue(duplicates.isEmpty(), "$source contains duplicate entries: $duplicates")
+        return values.toSet()
+    }
+
     private val registeredPackages: Set<String>
-        get() = appPatchConfigurations.map { it.packageName }.toSet()
+        get() = unique("AppPatchInfo.kt", appPatchConfigurations.map { it.packageName })
 
     @Test
     fun manifestQueriesAndXposedScopeMatchAppRegistry() {
@@ -24,7 +30,7 @@ class AppRegistryConsistencyTest {
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifest)
         val queriesNodes = doc.getElementsByTagName("queries")
         assertEquals(1, queriesNodes.length, "Expected a single <queries> block in AndroidManifest.xml")
-        val queryPackages = buildSet {
+        val queryPackages = buildList {
             val children = queriesNodes.item(0).childNodes
             for (i in 0 until children.length) {
                 val node = children.item(i)
@@ -36,7 +42,7 @@ class AppRegistryConsistencyTest {
         }
         assertEquals(
             registeredPackages,
-            queryPackages,
+            unique("AndroidManifest.xml <queries>", queryPackages),
             "AndroidManifest.xml <queries> drifted from AppPatchInfo.kt",
         )
 
@@ -45,10 +51,9 @@ class AppRegistryConsistencyTest {
         val scopePackages = scopeFile.readLines()
             .map { it.trim() }
             .filter { it.isNotEmpty() && !it.startsWith("#") }
-            .toSet()
         assertEquals(
             registeredPackages,
-            scopePackages,
+            unique("scope.list", scopePackages),
             "META-INF/xposed/scope.list drifted from AppPatchInfo.kt",
         )
     }
@@ -62,26 +67,38 @@ class AppRegistryConsistencyTest {
         val stampedPackages = Regex(""""([a-z0-9._]+)"\s+to\s+listOf\(""")
             .findAll(stampBlock)
             .map { it.groupValues[1] }
-            .toSet()
+            .toList()
         assertEquals(
             registeredPackages + unregisteredSourceOnly,
-            stampedPackages,
+            unique("appPatchSourceDirs", stampedPackages),
             "appPatchSourceDirs in app/build.gradle.kts drifted from AppPatchInfo.kt",
         )
 
-        val auditSource = File("src/test/java/io/github/nexalloy/ReflectionNameAuditTest.kt").readText()
-        val auditHostsBlock = Regex("""private val hosts = listOf\((.*?)private val platformPrefixes""", RegexOption.DOT_MATCHES_ALL)
-            .find(auditSource)?.groupValues?.get(1)
-            ?: error("Could not locate hosts list in ReflectionNameAuditTest.kt")
-        val auditedPackages = Regex("""Host\(\s*"([a-z0-9._]+)"""")
-            .findAll(auditHostsBlock)
-            .map { it.groupValues[1] }
-            .toSet()
+        val hosts = ReflectionNameAuditTest().hosts
         assertEquals(
             registeredPackages + unregisteredSourceOnly,
-            auditedPackages,
+            unique("ReflectionNameAuditTest packages", hosts.map { it.packageName }),
             "ReflectionNameAuditTest.hosts drifted from AppPatchInfo.kt",
         )
+        unique("ReflectionNameAuditTest aliases", hosts.map { it.alias })
+    }
+
+    @Test
+    fun fingerprintTargetsAndSnapshotDirectoriesUseRegisteredAuditAliases() {
+        val audit = ReflectionNameAuditTest().hosts.associate { it.packageName to it.alias }
+        val targets = FingerprintTestReport.targets
+        targets.forEach { (pkg, alias) ->
+            assertTrue(pkg in registeredPackages, "Unregistered fingerprint target: $pkg")
+            assertEquals(audit[pkg], alias, "FingerprintTestReport alias mismatch for $pkg")
+        }
+        // Some hosts have no fingerprint queries, and a new target may have no snapshot yet.
+        val aliases = targets.values.toSet()
+        val root = File("../testing/fingerprint-baselines")
+        root.listFiles().orEmpty().filter { it.isDirectory }.forEach { dir ->
+            if (dir.listFiles().orEmpty().any { it.isFile && it.extension == "json" }) {
+                assertTrue(dir.name in aliases, "Unknown fingerprint baseline directory: ${dir.path}")
+            }
+        }
     }
 
     @Test

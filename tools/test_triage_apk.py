@@ -4,12 +4,40 @@ from dataclasses import asdict
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 import unittest
 import zipfile
 from unittest.mock import patch, Mock
 
 import triage_apk
+
+
+class HostRegistryTest(unittest.TestCase):
+    """Check the cross-language boundary without starting Gradle or opening APKs."""
+
+    def test_specs_match_audit_hosts_and_fingerprint_capabilities(self):
+        root = triage_apk.REPO_ROOT / "app/src/test/java/io/github/nexalloy"
+        audit = (root / "ReflectionNameAuditTest.kt").read_text()
+        report = (root / "FingerprintTestReport.kt").read_text()
+        # Compare lists before constructing maps so duplicate keys cannot disappear.
+        hosts = re.findall(r'(?m)^\s*Host\(\s*"([^"]+)"\s*,\s*"([^"]+)"', audit)
+        block = re.search(r'val targets\s*=\s*mapOf\((.*?)\n\s*\)', report, re.S)
+        self.assertIsNotNone(block, "Cannot locate FingerprintTestReport.targets")
+        targets = re.findall(r'"([^"]+)"\s+to\s+"([^"]+)"', re.sub(r'//.*', '', block[1]))
+        specs = triage_apk.APP_SPECS
+        self.assertCountEqual([(s.package_name, s.alias) for s in specs], hosts,
+                              "triage packages and aliases must match ReflectionNameAuditTest")
+        self.assertCountEqual([(s.package_name, s.alias) for s in specs if s.supports_baselines],
+                              targets, "supports_baselines must match FingerprintTestReport.targets")
+        for spec in specs:
+            with self.subTest(host=spec.package_name):
+                self.assertTrue(spec.supports_reflection_audit)
+                self.assertRegex(spec.alias, r'^[a-z0-9]+$')
+                self.assertNotEqual(spec.alias, "all")
+                self.assertTrue(spec.source_dirs)
+                for directory in spec.source_dirs:
+                    self.assertTrue((triage_apk.REPO_ROOT / directory).is_dir(), directory)
 
 
 class TriageApkTest(unittest.TestCase):
