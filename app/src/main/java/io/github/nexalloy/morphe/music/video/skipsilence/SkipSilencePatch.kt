@@ -28,7 +28,8 @@ private fun Field.setShortOf(instance: Any?, value: Short) {
 
 val SkipSilence = patch(
     name = "Skip silence",
-    description = "Adds an option to automatically skip silent pauses in audio playback."
+    description = "Adds an option to automatically skip silent pauses in audio playback.",
+    use = false,
 ) {
     // Upstream does not gate this patch by app version for YT Music:
     // the Media3 classes are compiled into the app and are not version specific.
