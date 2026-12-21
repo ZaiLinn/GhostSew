@@ -19,6 +19,28 @@ import org.luckypray.dexkit.result.FieldData
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 import java.nio.ByteBuffer
+import java.util.Collections
+import java.util.WeakHashMap
+
+internal class AdaptiveSilenceThreshold<K : Any> {
+    private val baseThresholds = Collections.synchronizedMap(WeakHashMap<K, Short>())
+
+    fun recordBase(key: K, value: Short) {
+        baseThresholds[key] = value
+    }
+
+    fun apply(
+        key: K,
+        current: () -> Short,
+        adapt: (Short) -> Short,
+        write: (Short) -> Unit,
+    ) {
+        val currentValue = current()
+        val base = baseThresholds[key] ?: currentValue.also { baseThresholds[key] = it }
+        val adapted = adapt(base)
+        if (adapted != currentValue) write(adapted)
+    }
+}
 
 /**
  * The field that stores the silence skipping flag read by
@@ -87,6 +109,7 @@ val SkipSilence = patch(
 
         val enabledField = ::skipSilenceEnabledField.field
         val thresholdField = ::silenceThresholdLevelField.field
+        val adaptiveThreshold = AdaptiveSilenceThreshold<Any>()
 
         // Upstream transforms the flag where it is read (applyAudioProcessorPlaybackParameters)
         // and where it is stored (setSkipSilenceEnabled). At runtime the same is achieved by
@@ -116,12 +139,26 @@ val SkipSilence = patch(
                 it.args[1] = SkipSilencePatch.silenceRetentionRatio(it.args[1] as Float)
                 it.args[4] = SkipSilencePatch.silenceThresholdLevel(it.args[4] as Short)
             }
+            after {
+                if (it.hasThrowable()) return@after
+                val processor = it.thisObject ?: return@after
+                adaptiveThreshold.recordBase(processor, thresholdField.getShortOf(processor))
+            }
         }
 
-        // Called with each buffer of decoded audio, before silence is searched in it.
+        // Apply the adaptive threshold once per decoded audio buffer and on flush instead of
+        // hooking isNoise(B, B), which runs for every PCM sample on the ExoPlayer playback thread
+        // and starves video frame release under LSPosed reflection overhead.
         SilenceSkippingProcessorQueueInputFingerprint.hookMethod {
             before {
                 SkipSilencePatch.updateSilenceThresholdLevel(it.args[0] as ByteBuffer)
+                val processor = it.thisObject ?: return@before
+                adaptiveThreshold.apply(
+                    processor,
+                    { thresholdField.getShortOf(processor) },
+                    SkipSilencePatch::adaptiveSilenceThresholdLevel,
+                    { value -> thresholdField.setShortOf(processor, value) },
+                )
             }
         }
 
@@ -129,16 +166,12 @@ val SkipSilence = patch(
         SilenceSkippingProcessorFlushFingerprint.hookMethod {
             before {
                 SkipSilencePatch.resetSilenceThresholdLevel()
-            }
-        }
-
-        // Upstream transforms the threshold level where isNoise reads it.
-        // At runtime the same is achieved by adapting the stored field before isNoise runs.
-        SilenceSkippingProcessorIsNoiseFingerprint.hookMethod {
-            before {
-                thresholdField.setShortOf(
-                    it.thisObject,
-                    SkipSilencePatch.adaptiveSilenceThresholdLevel(thresholdField.getShortOf(it.thisObject))
+                val processor = it.thisObject ?: return@before
+                adaptiveThreshold.apply(
+                    processor,
+                    { thresholdField.getShortOf(processor) },
+                    SkipSilencePatch::adaptiveSilenceThresholdLevel,
+                    { value -> thresholdField.setShortOf(processor, value) },
                 )
             }
         }
