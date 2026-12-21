@@ -361,7 +361,16 @@ object MethodShapeCollector {
         var flags = MethodFlags()
         return try {
             flags = flagsOf(method)
-            val raw = method.instructions.map(::toShapeInstruction)
+            // Operand inspection is only useful for the short, recognisable bodies.
+            val raw = try {
+                val code = method.instructions.filterNot { MethodShapeAnalyzer.isPayloadOrNop(it.opcode) }
+                if (code.size <= 3) code.map(::toShapeInstruction) else code.map { ShapeInstruction(it.opcode) }
+            } catch (failure: Exception) {
+                // DexKit can fail to resolve an operand while still exposing the opcode stream.
+                val codes = method.opCodes.filterNot(MethodShapeAnalyzer::isPayloadOrNop)
+                if (codes.size <= 3) throw failure
+                codes.map { ShapeInstruction(it) }
+            }
             val availability = availabilityOf(method, raw)
             if (availability != ShapeAvailability.AVAILABLE) {
                 return MethodShape.unavailable(availability, flags)
@@ -390,7 +399,8 @@ object MethodShapeCollector {
                 isBridge = flags.isBridge,
                 isSynthetic = flags.isSynthetic,
             )
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            System.err.println("Method shape unavailable for ${method.descriptor} (${failure.javaClass.simpleName})")
             MethodShape.unavailable(ShapeAvailability.UNAVAILABLE, flags)
         }
     }
