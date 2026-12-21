@@ -170,7 +170,7 @@ Store both base APKs under their package names with an underscore before the ver
 For a fast upgrade loop on a newly supplied `.apk` / `.apks` / `.apkm`, start with `tools/triage_apk.py`:
 
 ```sh
-# Stage base.apk, inspect supportedVersions gates, and run baselines + reflection audit + app tests
+# Stage base.apk, inspect supportedVersions gates, and run baselines, method drift, reflection audit and app tests
 python3 tools/triage_apk.py app/binaries/<App_Version.apks>
 
 # Compare broken classes, string anchors, or resource IDs between previous and new APKs
@@ -188,7 +188,7 @@ To run only the reflection audit for a single host (optionally pinned to a speci
 
 Omit `reflectionAuditApk` to check every staged version of the selected host. The default suite reports missing hosts. Explicit selections (including `all`) fail on missing APKs. Bulk reflection runs omit Google Photos. Select `googlephotos` individually to audit it. The audit checks the package in the base manifest and follows simple Kotlin bindings, live DexKit results, field types and method returns. It checks public access and known parameter types for methods and constructors. For top-level helpers and primary constructors, it follows a direct `Class<*>` argument when the observed callers agree. The report groups remaining dynamic references by source site and affected APK versions at the end.
 
-Read `app/build/reports/reflection/audit.txt` for per-APK results and source lines. Start with `mismatch`, `missing-class` and `query-error`. Check `optional`, `partial`, `dynamic-name` and `unknown-owner` for features affected by the upgrade. SDK-inherited methods use the test SDK. Direct platform and module references are listed as external. The source scan cannot establish runtime branch reachability or check code in feature splits. A passing audit still needs focused device checks.
+Read `app/build/reports/reflection/audit.txt` for per-APK results and source lines. Start with `mismatch`, `missing-class` and `query-error`. Check `optional`, `partial`, `dynamic-name` and `unknown-owner` for features affected by the upgrade. SDK-inherited methods use the test SDK. Direct platform and module references are listed as external. The source scan cannot establish runtime branch reachability or check code in feature splits. Reserve device checks for specific behavior that remains uncertain after review.
 
 Select one or more targets for the extended scan.
 
@@ -239,6 +239,19 @@ results before writing. Review new files as well as diffs. Commit only the revie
 JSON. Baselines describe static scans and do not certify UI behavior. The self-hosted
 CI job only checks snapshots. Run `python3 tools/test_fingerprint_baselines.py` to
 exercise the comparator without APKs.
+
+### Method drift during upgrades
+
+Run `python3 tools/triage_apk.py app/binaries/<new.apk>` once. For machine-readable output add `--json <path>` and read `method_drift`. The baseline task measures each matched method once per APK while its DexKit bridge is open. Regular unit tests and production Hooks incur no collection cost. `--skip-gradle` and `--skip-baselines` omit this analysis.
+
+Start with failed fingerprint and reflection checks. Then read the HIGH and MEDIUM summary. Under `app/build/reports/fingerprints/`, `method-drift.txt` and `method-drift.json` give the fingerprint keys, both descriptors, pairing basis, metrics and reasons. A new release can be compared before it has its own baseline. Same-version checks still enforce the APK digest and reviewed targets. Drift warnings never change their exit code.
+
+- For HIGH, inspect the old and new bodies and the Hook's assumptions first. Check for an empty body, a fixed result or lost branches alongside disappearing callers. For MEDIUM, check the affected feature and its tests for evidence of moved work or a bypassed entry point. Reproduce on device if the affected path depends on actual dispatch, user state, server flags or playback timing.
+- INFO includes ordinary renaming and small changes. A changed opcode hash alone only shows structural change. The digest ignores NOPs, payloads, operand indexes, registers and encoding widths. Equivalent opcode streams can still call different APIs or use different values.
+- Pair by stable fingerprint key and exact descriptor first. Compare renamed methods only for compatible single matches. Ambiguous multi-target groups stay unpaired. A zero caller count means no distinct external direct caller was visible in the base DEX. Self-recursion is separate. A null count means unknown. Reflection, virtual dispatch, JNI, callbacks and splits can all supply calls invisible here.
+- For `no_reference`, check for a reviewed older baseline of the same host. For `no_reference_data`, check the shape version and stage the reviewed older APK if the snapshot predates shapes. Its live scan must match the recorded SHA and checks. If ordering is unclear or the APK is older than the available snapshots, avoid drawing an upgrade conclusion. Missing data provides no assurance of safety.
+
+Review `baselines.txt` and `scanFingerprintBaselines.json` before the scoped update above. For a shape-only migration, compare every snapshot after excluding only `methodShapeVersion` and `methodShapes`. Preserve the identity, SHA, descriptors and skip reasons exactly. Keep the two-version limit. Change the independent shape version in Kotlin and Python together if normalization changes. For timing comparisons, pass `-Pnexalloy.methodShapes=false` to the same baseline check and compare scan timestamps separately from Gradle build time.
 
 ### Static Toggleability Gate
 

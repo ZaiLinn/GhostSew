@@ -78,10 +78,16 @@ python3 tools/check_music_preferences.py --app music --variant Release
 
 ## Routine Host Upgrades
 
-1. Keep the previous base APK for comparison. From the repository root, run the triage command in Quick Commands once with the supplied `.apk`, `.apks`, `.apkm` or `.xapk` path. The script stages the base APK in `app/binaries/`, checks version gates and runs the applicable fingerprint checks, reflection audit and host tests. Skip Google Photos verification.
+1. Keep the previous base APK for comparison. From the repository root, run the triage command in Quick Commands once with the supplied `.apk`, `.apks`, `.apkm` or `.xapk` path. The script stages the base APK in `app/binaries/`, checks version gates and runs the applicable fingerprint checks, cross-version method drift analysis, reflection audit and host tests. Skip Google Photos verification.
 2. Read the checklist and confirm the new package and version were actually tested. If the applicable checks passed and there are no new risks, report the offline result and stop. Unchanged review items alone do not require rerunning Gradle or testing on a device.
 3. For failures or new risks, inspect `app/build/reports/reflection/audit.txt` and `app/build/reports/fingerprints/baselines.txt` before rerunning checks. Use `tools/diff_apk_targets.py` with the old and new APKs and only the relevant class, string or resource selectors. Check existing host tests and distinguish a missing version baseline from a broken hook.
 4. Fix confirmed regressions, review any version gate or baseline changes and rerun the affected checks using the host alias in Quick Commands. Follow the release steps below for production changes. Use device verification only for affected behavior that remains uncertain offline.
+
+### Reviewing method drift
+
+- Resolve missing fingerprints or members first. Then inspect HIGH entries in `app/build/reports/fingerprints/method-drift.txt` against both target bodies and the Hook that uses them. Weigh MEDIUM against feature importance and existing host tests. INFO usually needs no individual review.
+- Missing reference data leaves risk unknown. A structural change alone cannot establish patch failure. Never automatically rewrite production Hooks or weaken rules to reach zero warnings. Without concrete evidence of a regression, routine upgrades need no extra device pass.
+- Keep this offline check small. Add a targeted regression test when a real false positive or missed regression warrants it. See [the upgrade guide](DEVELOPMENT.md#method-drift-during-upgrades).
 
 ## Reflection Audit Maintenance
 
