@@ -98,6 +98,7 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
     private var sections by mutableStateOf(emptyList<SettingSection>())
     private var settingsState by mutableStateOf<SettingsState?>(null)
     private var hasUnsavedRestart by mutableStateOf(false)
+    private var isRestarting by mutableStateOf(false)
     private var inScope by mutableStateOf(true)
     private var isInstalled by mutableStateOf(false)
     private var versionName by mutableStateOf<String?>(null)
@@ -131,6 +132,7 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
                     sections = sections,
                     state = settingsState,
                     hasChanges = hasUnsavedRestart,
+                    isRestarting = isRestarting,
                     onBack = { finish() },
                     onCopyDiagnostics = ::copyDiagnostics,
                     onClearDiagnostics = ::clearDiagnostics,
@@ -160,6 +162,7 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
                         writeChanges(disabled) { writeSettingsState(prefs, disabled) }
                     },
                     onOpenAppInfo = ::openAppInfo,
+                    onRestartApp = ::restartApp,
                     onLaunchApp = ::launchApp,
                 )
             }
@@ -180,6 +183,40 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
             it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startActivity(it)
         }
+    }
+
+    private fun restartApp() {
+        if (isRestarting) return
+        val pkg = appPatchInfo.packageName
+        if (!Regex("^[a-zA-Z0-9._]+$").matches(pkg)) {
+            openAppInfo()
+            return
+        }
+        isRestarting = true
+        Thread {
+            val stopped = runCatching {
+                val process = ProcessBuilder("su", "-c", "am force-stop $pkg")
+                    .redirectErrorStream(true)
+                    .start()
+                val finished = process.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)
+                if (!finished) {
+                    process.destroyForcibly()
+                    false
+                } else {
+                    process.exitValue() == 0
+                }
+            }.getOrDefault(false)
+            runOnUiThread {
+                isRestarting = false
+                if (stopped) {
+                    hasUnsavedRestart = false
+                    launchApp()
+                } else {
+                    Toast.makeText(this, R.string.settings_restart_failed, Toast.LENGTH_SHORT).show()
+                    openAppInfo()
+                }
+            }
+        }.start()
     }
 
     private fun openAppInfo() {
@@ -264,6 +301,7 @@ private fun AppPatchSettingsScreen(
     sections: List<SettingSection>,
     state: SettingsState?,
     hasChanges: Boolean,
+    isRestarting: Boolean,
     onBack: () -> Unit,
     onCopyDiagnostics: (PatchLoadDiagnostics) -> Unit,
     onClearDiagnostics: () -> Unit,
@@ -272,6 +310,7 @@ private fun AppPatchSettingsScreen(
     onResetDefaults: () -> Unit,
     onDisableAll: () -> Unit,
     onOpenAppInfo: () -> Unit,
+    onRestartApp: () -> Unit,
     onLaunchApp: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
@@ -454,8 +493,11 @@ private fun AppPatchSettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     ) {
-                        Button(onClick = onOpenAppInfo) {
-                            Text(stringResource(R.string.settings_app_info))
+                        Button(
+                            onClick = onRestartApp,
+                            enabled = !isRestarting,
+                        ) {
+                            Text(stringResource(R.string.settings_restart_app, appPatchInfo.appName))
                         }
                     }
                 }

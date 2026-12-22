@@ -25,6 +25,8 @@
     <string name="settings_reset_defaults">Reset to defaults</string>
     <string name="settings_disable_all">Disable all patches</string>
     <string name="settings_app_info">App Info</string>
+    <string name="settings_restart_app">Restart %1$s</string>
+    <string name="settings_restart_failed">Root access unavailable; opening App Info.</string>
     <string name="settings_launch_app">Launch %1$s</string>
     <string name="settings_waiting_service">Waiting for Xposed service…</string>
     <string name="settings_close">Close</string>
