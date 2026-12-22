@@ -433,20 +433,7 @@ internal val TwitchHideLandscapeChannelInfo = patch(
         }
     }
 
-    View::class.java.getDeclaredMethod("setTag", Any::class.java).hookMethod {
-        after { param -> if (!param.hasThrowable()) onTag(param.thisObject as View, param.args[0], isTestId = false) }
-    }
-    View::class.java.getDeclaredMethod("setTag", Int::class.javaPrimitiveType, Any::class.java).hookMethod {
-        after { param ->
-            if (!param.hasThrowable()) {
-                val key = param.args[0] as Int
-                if (reactTestIdKey == 0 || key == reactTestIdKey) {
-                    onTag(param.thisObject as View, param.args[1], isTestId = reactTestIdKey != 0)
-                }
-            }
-        }
-    }
-    runCatching {
+    val hasSetTestId = runCatching {
         classLoader.loadClass("com.facebook.react.uimanager.BaseViewManager")
             .getDeclaredMethod("setTestId", View::class.java, String::class.java).hookMethod {
                 after { param ->
@@ -455,12 +442,31 @@ internal val TwitchHideLandscapeChannelInfo = patch(
                     }
                 }
             }
+    }.isSuccess
+
+    // Avoid hooking View.setTag globally across the entire app when React Native's
+    // BaseViewManager.setTestId is available.
+    if (!hasSetTestId) {
+        View::class.java.getDeclaredMethod("setTag", Any::class.java).hookMethod {
+            after { param -> if (!param.hasThrowable()) onTag(param.thisObject as View, param.args[0], isTestId = false) }
+        }
+        View::class.java.getDeclaredMethod("setTag", Int::class.javaPrimitiveType, Any::class.java).hookMethod {
+            after { param ->
+                if (!param.hasThrowable()) {
+                    val key = param.args[0] as Int
+                    if (reactTestIdKey == 0 || key == reactTestIdKey) {
+                        onTag(param.thisObject as View, param.args[1], isTestId = reactTestIdKey != 0)
+                    }
+                }
+            }
+        }
     }
 
     View::class.java.getDeclaredMethod("setVisibility", Int::class.javaPrimitiveType).hookMethod {
         before { param ->
             if (param.args[0] == View.GONE) return@before
             val view = param.thisObject as View
+            if (rnHiddenViews.isEmpty() && view.id != belowId && view.id != metaId) return@before
             if (isTarget(view)) {
                 param.args[0] = View.GONE
             }

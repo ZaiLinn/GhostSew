@@ -299,15 +299,68 @@ internal fun installInlineEmotes(loader: ClassLoader, emotes: TwitchEmotes, thum
     }
     // Fabric can keep clipped rows attached while scrolling. Check once per
     // row before drawing, including translation-only scrolls and relayouts.
-    class RowPlayback(target: TextView, val spans: Array<ChatEmoteSpan>) :
-        View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
-        private val row = WeakReference(target)
+    // Share one OnPreDrawListener per root view across all mounted emote rows
+    // instead of registering a separate listener on every chat message row.
+    class RootPlaybackTracker(private val root: View) : ViewTreeObserver.OnPreDrawListener {
+        val rows = WeakHashMap<Any, (Rect) -> Unit>()
         private val bounds = Rect()
-        private var visible = false
-        private var listenerRegistered = false
+        private var listening = false
+
+        fun add(key: Any, update: (Rect) -> Unit) {
+            rows[key] = update
+            if (!listening) {
+                val observer = root.viewTreeObserver
+                if (observer.isAlive) {
+                    observer.addOnPreDrawListener(this)
+                    listening = true
+                }
+            }
+        }
+
+        fun remove(key: Any): Boolean {
+            rows.remove(key)
+            if (rows.isEmpty()) {
+                if (listening) {
+                    root.viewTreeObserver.takeIf { it.isAlive }?.removeOnPreDrawListener(this)
+                    listening = false
+                }
+                return true
+            }
+            return false
+        }
 
         override fun onPreDraw(): Boolean {
-            val host = row.get() ?: return true
+            if (rows.isEmpty()) {
+                if (listening) {
+                    root.viewTreeObserver.takeIf { it.isAlive }?.removeOnPreDrawListener(this)
+                    listening = false
+                }
+                return true
+            }
+            val snapshot = rows.values.toList()
+            for (update in snapshot) update(bounds)
+            return true
+        }
+    }
+
+    val trackers = WeakHashMap<View, RootPlaybackTracker>()
+    fun registerRow(root: View, key: Any, update: (Rect) -> Unit) {
+        trackers.getOrPut(root) { RootPlaybackTracker(root) }.add(key, update)
+    }
+    fun unregisterRow(root: View, key: Any) {
+        val tracker = trackers[root] ?: return
+        if (tracker.remove(key)) trackers.remove(root)
+    }
+
+    class RowPlayback(target: TextView, val spans: Array<ChatEmoteSpan>) :
+        View.OnAttachStateChangeListener {
+        private val row = WeakReference(target)
+        private var visible = false
+        private var registeredRoot: WeakReference<View>? = null
+        private val checkVisibility: (Rect) -> Unit = { bounds -> updateVisibility(bounds) }
+
+        private fun updateVisibility(bounds: Rect) {
+            val host = row.get() ?: return
             val showing = host.windowVisibility == View.VISIBLE && host.isShown &&
                 host.getLocalVisibleRect(bounds) && !bounds.isEmpty
             if (visible != showing) {
@@ -319,23 +372,19 @@ internal fun installInlineEmotes(loader: ClassLoader, emotes: TwitchEmotes, thum
                     for (span in spans) span.pause()
                 }
             }
-            return true
         }
 
         override fun onViewAttachedToWindow(view: View) {
-            if (listenerRegistered) return
-            val observer = view.viewTreeObserver
-            if (observer.isAlive) {
-                observer.addOnPreDrawListener(this)
-                listenerRegistered = true
-            }
+            val root = view.rootView ?: return
+            if (registeredRoot?.get() === root) return
+            registeredRoot?.get()?.let { unregisterRow(it, this) }
+            registeredRoot = WeakReference(root)
+            registerRow(root, this, checkVisibility)
         }
 
         override fun onViewDetachedFromWindow(view: View) {
-            if (listenerRegistered) {
-                view.viewTreeObserver.takeIf { it.isAlive }?.removeOnPreDrawListener(this)
-                listenerRegistered = false
-            }
+            registeredRoot?.get()?.let { unregisterRow(it, this) }
+            registeredRoot = null
             visible = false
             for (span in spans) span.pause()
         }
