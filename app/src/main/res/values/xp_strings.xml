@@ -23,7 +23,11 @@
     <string name="settings_search_patches">Search patches</string>
     <string name="settings_no_matching_patches">No matching patches</string>
     <string name="settings_reset_defaults">Reset to defaults</string>
+    <string name="settings_reset_defaults_confirm">Reset all %1$s patch settings to their default values?</string>
     <string name="settings_disable_all">Disable all patches</string>
+    <string name="settings_disable_all_confirm">Disable all patches for %1$s?</string>
+    <string name="settings_confirm">Confirm</string>
+    <string name="settings_cancel">Cancel</string>
     <string name="settings_app_info">App Info</string>
     <string name="settings_restart_app">Restart %1$s</string>
     <string name="settings_restart_failed">Root access unavailable; opening App Info.</string>

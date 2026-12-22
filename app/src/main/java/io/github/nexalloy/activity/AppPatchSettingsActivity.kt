@@ -41,7 +41,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,6 +54,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
@@ -97,6 +100,7 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
     private var installedPackage: PackageInfo? = null
     private var sections by mutableStateOf(emptyList<SettingSection>())
     private var settingsState by mutableStateOf<SettingsState?>(null)
+    private var initialSettingsState by mutableStateOf<SettingsState?>(null)
     private var hasUnsavedRestart by mutableStateOf(false)
     private var isRestarting by mutableStateOf(false)
     private var inScope by mutableStateOf(true)
@@ -172,7 +176,7 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
     private inline fun writeChanges(state: SettingsState, write: () -> Unit) {
         runCatching(write).onSuccess {
             settingsState = state
-            hasUnsavedRestart = true
+            hasUnsavedRestart = initialSettingsState?.let { state != it } ?: true
         }.onFailure {
             Toast.makeText(this, R.string.settings_write_failed, Toast.LENGTH_SHORT).show()
         }
@@ -207,8 +211,10 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
                 }
             }.getOrDefault(false)
             runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
                 isRestarting = false
                 if (stopped) {
+                    initialSettingsState = settingsState
                     hasUnsavedRestart = false
                     launchApp()
                 } else {
@@ -285,7 +291,11 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
             remotePrefs = prefs
             val available = appPatchInfo.availableSettings(installedPackage, prefs)
             sections = buildSettingsSections(available)
-            settingsState = prefs?.let { runCatching { readSettingsState(available, it) }.getOrNull() }
+            val loaded = prefs?.let { runCatching { readSettingsState(available, it) }.getOrNull() }
+            settingsState = loaded
+            if (!hasUnsavedRestart || initialSettingsState == null) {
+                initialSettingsState = loaded
+            }
         }
     }
 }
@@ -319,6 +329,7 @@ private fun AppPatchSettingsScreen(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var activeChoice by remember { mutableStateOf<ChoiceSetting?>(null) }
     var activeText by remember { mutableStateOf<TextSetting?>(null) }
+    var pendingBulkAction by remember { mutableStateOf<String?>(null) }
     val searchFocusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
 
@@ -437,7 +448,7 @@ private fun AppPatchSettingsScreen(
                                     enabled = state != null,
                                     onClick = {
                                         menuExpanded = false
-                                        onResetDefaults()
+                                        pendingBulkAction = "reset"
                                     },
                                 )
                                 DropdownMenuItem(
@@ -445,7 +456,7 @@ private fun AppPatchSettingsScreen(
                                     enabled = state != null,
                                     onClick = {
                                         menuExpanded = false
-                                        onDisableAll()
+                                        pendingBulkAction = "disable"
                                     },
                                 )
                                 if (isInstalled) {
@@ -497,6 +508,14 @@ private fun AppPatchSettingsScreen(
                             onClick = onRestartApp,
                             enabled = !isRestarting,
                         ) {
+                            if (isRestarting) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                )
+                                Spacer(Modifier.width(8.dp))
+                            }
                             Text(stringResource(R.string.settings_restart_app, appPatchInfo.appName))
                         }
                     }
@@ -576,13 +595,17 @@ private fun AppPatchSettingsScreen(
                     }
                 }
 
-                filteredSections.forEach { section ->
+                filteredSections.forEachIndexed { sectionIndex, section ->
                     item(key = "section_${section.titleRes}") {
                         Text(
                             text = stringResource(section.titleRes),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+                            modifier = Modifier.padding(
+                                start = 4.dp,
+                                top = if (sectionIndex > 0) 16.dp else 0.dp,
+                                bottom = 8.dp,
+                            ),
                         )
                     }
                     itemsIndexed(section.items, key = { _, item -> item.key }) { index, item ->
@@ -663,6 +686,43 @@ private fun AppPatchSettingsScreen(
                 activeText = null
             },
             onDismiss = { activeText = null },
+        )
+    }
+
+    pendingBulkAction?.let { action ->
+        val isReset = action == "reset"
+        AlertDialog(
+            onDismissRequest = { pendingBulkAction = null },
+            title = {
+                Text(
+                    stringResource(
+                        if (isReset) R.string.settings_reset_defaults else R.string.settings_disable_all
+                    )
+                )
+            },
+            text = {
+                Text(
+                    stringResource(
+                        if (isReset) R.string.settings_reset_defaults_confirm else R.string.settings_disable_all_confirm,
+                        appPatchInfo.appName,
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingBulkAction = null
+                        if (isReset) onResetDefaults() else onDisableAll()
+                    }
+                ) {
+                    Text(stringResource(R.string.settings_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingBulkAction = null }) {
+                    Text(stringResource(R.string.settings_cancel))
+                }
+            },
         )
     }
 }
