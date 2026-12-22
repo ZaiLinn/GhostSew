@@ -103,7 +103,7 @@ class MainHook : XposedModule() {
 
         inContext(param) { app ->
             if (isReVancedPatched(param)) {
-                Utils.showToastLong("NexAlloy module does not work with patched app")
+                Utils.showToastLong("GhostSew module does not work with patched app")
                 return@inContext
             }
             val patches = resolvedPatches ?: initHostEnvironment(app) ?: return@inContext

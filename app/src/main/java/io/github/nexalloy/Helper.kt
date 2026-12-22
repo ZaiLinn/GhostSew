@@ -278,7 +278,7 @@ private val resourceLoader by lazy @RequiresApi(Build.VERSION_CODES.R) {
 fun Context.addModuleAssets() {
     val moduleFile = File(modulePath)
     if (!moduleFile.exists()) {
-        Utils.showToastLong("NexAlloy has been updated")
+        Utils.showToastLong("GhostSew has been updated")
         Utils.restartApp(this)
     }
 

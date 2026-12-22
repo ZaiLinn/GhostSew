@@ -37,7 +37,7 @@ data class PatchLoadDiagnostics(
     fun toJson(): String = gson.toJson(this)
 
     fun toCopyableReport(): String = buildString {
-        appendLine("NexAlloy Diagnostics")
+        appendLine("GhostSew Diagnostics")
         appendLine("Package: $packageName")
         appendLine("Host version: $hostVersion")
         appendLine("Module version: $moduleVersion")

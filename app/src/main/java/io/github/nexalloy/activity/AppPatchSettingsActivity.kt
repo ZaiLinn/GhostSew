@@ -242,7 +242,7 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
     private fun copyDiagnostics(diagnostics: PatchLoadDiagnostics) {
         val clipboard = getSystemService(ClipboardManager::class.java) ?: return
         clipboard.setPrimaryClip(
-            ClipData.newPlainText("NexAlloy diagnostics", diagnostics.toCopyableReport()),
+            ClipData.newPlainText("GhostSew diagnostics", diagnostics.toCopyableReport()),
         )
         Toast.makeText(this, R.string.settings_diagnostics_copied, Toast.LENGTH_SHORT).show()
     }

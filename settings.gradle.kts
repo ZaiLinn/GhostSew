@@ -33,6 +33,6 @@ android {
     minSdk = 27
 }
 
-rootProject.name = "NexAlloy"
+rootProject.name = "GhostSew"
 include(":app")
 include(":stub")

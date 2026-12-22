@@ -255,7 +255,7 @@ class PatchExecutor(
                 try {
                     Toast.makeText(
                         appContext.applicationContext ?: appContext,
-                        "NexAlloy is initializing, please wait...",
+                        "GhostSew is initializing, please wait...",
                         Toast.LENGTH_LONG
                     ).show()
                 } catch (t: Throwable) {

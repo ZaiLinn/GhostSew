@@ -94,7 +94,7 @@ internal fun LastLoadDiagnosticsCard(
                         color = secondaryColor,
                     )
                     Text(
-                        text = "v${diagnostics.hostVersion} · NexAlloy v${diagnostics.moduleVersion} · $relativeTime",
+                        text = "v${diagnostics.hostVersion} · GhostSew v${diagnostics.moduleVersion} · $relativeTime",
                         style = MaterialTheme.typography.bodySmall,
                         color = secondaryColor,
                         maxLines = 1,
