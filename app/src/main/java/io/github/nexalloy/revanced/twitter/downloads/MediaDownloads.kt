@@ -42,8 +42,10 @@ internal class MediaDownloads(private val context: Context) {
                             false
                         }
                     }
-                    if (total == 1 && saved == 1) toast("已保存到 Movies/X", "Saved to Movies/X")
-                    else toast("已保存 $saved/$total 项", "Saved $saved/$total items")
+                    if (total == 1 && saved == 1) {
+                        val folder = if (queue.single().host.equals("pbs.twimg.com", true)) "Pictures/X" else "Movies/X"
+                        toast("已保存到 $folder", "Saved to $folder")
+                    } else toast("已保存 $saved/$total 项", "Saved $saved/$total items")
                 } finally {
                     synchronized(pending) { pending.removeAll(queue) }
                 }
