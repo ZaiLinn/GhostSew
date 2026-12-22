@@ -171,7 +171,7 @@ The advanced quality menu uses the active player's menu for regular videos and S
 - Download songs, albums, and playlists, with external downloader and export options
 - Play album songs
 - Audio/video switch with optional background search for matching versions and a Wi-Fi-only option.
-- Open Spotify, Apple Music, and Deezer track, album, and artist links in YouTube Music. Enable **Open other music player links**, then use **Share → Play on YouTube Music** or select the supported links in Android’s NexAlloy app settings.
+- Open Spotify, Apple Music, and Deezer track, album, and artist links in YouTube Music. Enable **Open other music player links**, then use **Share → Play on YouTube Music** or select the supported links in Android’s GhostSew app settings.
 
 **Integrations**
 - SponsorBlock
@@ -276,34 +276,34 @@ The advanced quality menu uses the active player's menu for regular videos and S
 - Download the active feed photo, carousel slide or video through the post menu (**Download media**).
 - Photo downloads refresh media information using the current Instagram session and select a higher-resolution signed candidate when available. The reported example was verified at **2048×1184**, compared with the previous 1080×624 preview. Downloads save to `Pictures/Instagram` or `Movies/Instagram` without the system Download Manager.
 - **Hide ads in feed and comments** is opt-in. It includes the basic block and also filters sponsored feed posts, ad pivots, Reels ad rows and comment ads. Paid partnership labels have a separate switch.
-- **Instagram: Hide Instagram Plus prompts** removes the Meta Plus subscription upsell prompts.
-- **Instagram: Hide suggested posts** filters suggested/shopping/survey units out of the feed parser (27 unit kinds in one switch).
-- **Instagram: Hide suggested stories** drops suggested-user stories from the stories tray.
-- **Instagram: Hide suggested accounts in DMs** removes account suggestions from the inbox and Messages search.
-- **Instagram: Hide New message button and suggestions** hides the button and suggestion rows in the new-message and group pickers.
-- **Instagram: Hide suggested accounts in Reels** removes follow suggestions between reels and from the empty Friends tab.
-- **Instagram: Hide suggested people on profiles** removes suggested accounts and the person-plus button on profiles, plus the Suggested tab in follow lists.
-- **Instagram: Hide the Explore grid** clears the grid on the Search tab while keeping search and its results available.
-- **Instagram: Explore without personalization** removes search and end-of-results recommendations ("You may also like").
-- **Instagram: Hide paid partnership Reels** filters reels flagged as paid partnership or boosted out of the Reels feed.
-- **Instagram: Remove the advertising ID** answers the ad-ID reader with a zeroed ID and limit-tracking enabled, and no-ops the framework measurement manager.
-- **Instagram: Download any story** adds a **Download** row to the story viewer menu and saves photos to `Pictures/Instagram` or videos to `Movies/Instagram`.
-- **Instagram: Download voice messages** adds a Save action for permanent voice messages and stores them as audio files.
-- **Instagram: Save profile picture** adds a **Save profile picture** row to the profile menu and saves the largest available picture to `Pictures/Instagram`.
-- **Instagram: Full resolution photos** makes photo downloads pick the highest-resolution signed candidate.
-- **Instagram: Zoom comment photos** opens comment photos in a fullscreen pinch-zoom viewer instead of the small overlay.
-- **Instagram: Keep HDR on photo uploads** and **Keep HDR on video uploads** stop Instagram from stripping HDR from your own uploads.
-- **Instagram: Upload stories at full quality** removes the compression ceiling for story uploads.
-- **Instagram: Ask for VP9 instead of AV1** reports no AV1 hardware decoding so the server sends VP9 video instead.
-- **Instagram: Record calls** adds a record button to the call screen and saves call audio as M4A in `Music/Instagram`.
-- **Instagram: Sanitize sharing links** strips click-tracking parameters from shared permalinks.
-- **Instagram: Open links externally** opens external links in the system browser instead of the in-app one.
-- **Instagram: Don't save recent searches** keeps accounts and tags you open from search out of the Recent list.
-- **Instagram: Keep photo locations** stops Instagram from stripping location metadata from your photos.
-- **Instagram: Hide reels you've seen** hides repeat recommendations in the Reels tab. **Don't send reel watch history** and **Don't send feed view history** suppress viewing reports.
-- **Instagram: Don't report screenshots** stops the screenshot listeners from reporting what you screenshot.
-- **Instagram: Skip the ad data reminder** dismisses the periodic "ad data" consent prompts without answering them.
-- **Instagram: Lock your messages** rewrites DM notifications to show only "New message" (notification content hiding; biometric chat locking is not available as a runtime hook).
+- **Hide Instagram Plus prompts** removes the Meta Plus subscription upsell prompts.
+- **Hide suggested posts** filters suggested/shopping/survey units out of the feed parser (27 unit kinds in one switch).
+- **Hide suggested stories** drops suggested-user stories from the stories tray.
+- **Hide suggested accounts in DMs** removes account suggestions from the inbox and Messages search.
+- **Hide New message button and suggestions** hides the button and suggestion rows in the new-message and group pickers.
+- **Hide suggested accounts in Reels** removes follow suggestions between reels and from the empty Friends tab.
+- **Hide suggested people on profiles** removes suggested accounts and the person-plus button on profiles, plus the Suggested tab in follow lists.
+- **Hide the Explore grid** clears the grid on the Search tab while keeping search and its results available.
+- **Explore without personalization** removes search and end-of-results recommendations ("You may also like").
+- **Hide paid partnership Reels** filters reels flagged as paid partnership or boosted out of the Reels feed.
+- **Remove the advertising ID** answers the ad-ID reader with a zeroed ID and limit-tracking enabled, and no-ops the framework measurement manager.
+- **Download any story** adds a **Download** row to the story viewer menu and saves photos to `Pictures/Instagram` or videos to `Movies/Instagram`.
+- **Download voice messages** adds a Save action for permanent voice messages and stores them as audio files.
+- **Save profile picture** adds a **Save profile picture** row to the profile menu and saves the largest available picture to `Pictures/Instagram`.
+- **Full resolution photos** makes photo downloads pick the highest-resolution signed candidate.
+- **Zoom comment photos** opens comment photos in a fullscreen pinch-zoom viewer instead of the small overlay.
+- **Keep HDR on photo uploads** and **Keep HDR on video uploads** stop Instagram from stripping HDR from your own uploads.
+- **Upload stories at full quality** removes the compression ceiling for story uploads.
+- **Ask for VP9 instead of AV1** reports no AV1 hardware decoding so the server sends VP9 video instead.
+- **Record calls** adds a record button to the call screen and saves call audio as M4A in `Music/Instagram`.
+- **Sanitize sharing links** strips click-tracking parameters from shared permalinks.
+- **Open links externally** opens external links in the system browser instead of the in-app one.
+- **Don't save recent searches** keeps accounts and tags you open from search out of the Recent list.
+- **Keep photo locations** stops Instagram from stripping location metadata from your photos.
+- **Hide reels you've seen** hides repeat recommendations in the Reels tab. **Don't send reel watch history** and **Don't send feed view history** suppress viewing reports.
+- **Don't report screenshots** stops the screenshot listeners from reporting what you screenshot.
+- **Skip the ad data reminder** dismisses the periodic "ad data" consent prompts without answering them.
+- **Lock your messages** rewrites DM notifications to show only "New message" (notification content hiding; biometric chat locking is not available as a runtime hook).
 - The Instagram bindings were checked offline on both listed versions. Device verification is pending. On 459 the ad data reminder patch covers the evergreen and UCF launchers. The older quick promotion callback is specific to 457.
 
 ### Twitch
@@ -331,7 +331,7 @@ The advanced quality menu uses the active player's menu for regular videos and S
 - **Hide ads** filters sponsored and Blaze posts, native ad placements, ad mediation items and sponsored timeline banners, removes nullable timeline interstitial slots, suppresses ad-free/Premium bottom prompts, and hides the TumblrMart/Premium toolbar icons.
 - Separate switches hide Tumblr TV, the ad-free banner, blog notification reminders, gift prompts, in-app update prompts, and the screenshot share sheet.
 - **Enable premium UI** displays the local Premium badge and settings entry as cosmetic changes.
-- Uses the existing NexAlloy patch toggles and model fingerprint resolution; pagination and unknown timeline items are preserved.
+- Uses the existing GhostSew patch toggles and model fingerprint resolution; pagination and unknown timeline items are preserved.
 
 ### Threads
 - Hide ads
@@ -390,7 +390,7 @@ The advanced quality menu uses the active player's menu for regular videos and S
 - **Disable tracking** limits advertising ID access and disables measurement.
 
 ### X (Twitter)
-- Enable individual patches in NexAlloy. Open **Morphe** from X’s sidebar or main settings list to configure them. Changes are stored in X’s own preferences and take effect after restarting X.
+- Enable individual patches in GhostSew. Open **Morphe** from X’s sidebar or main settings list to configure them. Changes are stored in X’s own preferences and take effect after restarting X.
 - Pick and reorder the bottom tabs available to your account. Home stays accessible. Open Sidebar and switch on the items to hide. The list uses the titles shown in X’s drawer.
 - Optionally request original post photos and prefer higher bitrates for adaptive playback. Both can increase data use.
 - With Batch save media enabled, long-press a photo in a multi-item gallery and tap **Save all media**. On X 12.52.0 the photo’s overflow menu also offers this action. This saves original photos to `Pictures/X` and the highest-bitrate available MP4 for videos and GIFs to `Movies/X`. The standalone video player keeps its single-item menu.
@@ -399,7 +399,7 @@ The advanced quality menu uses the active player's menu for regular videos and S
 - Filter Han-language posts while keeping the opened conversation's root post. A separate search-results patch controls Top, Latest and Media searches.
 - Hide the Home Premium upgrade button, live/Spaces banner and live video carousel.
 - Save videos and GIF media through the native Save menu to `Movies/X` (GIF media is provided by X as MP4). Downloads write directly to MediaStore and do not require the system Download Manager.
-- Strip share attribution parameters (`a`, `s`, `t`) from X post links. To use a different domain, enter a hostname such as `fxtwitter.com` in X’s Morphe settings and enable Custom sharing domain in NexAlloy.
+- Strip share attribution parameters (`a`, `s`, `t`) from X post links. To use a different domain, enter a hostname such as `fxtwitter.com` in X’s Morphe settings and enable Custom sharing domain in GhostSew.
 - Optionally skip t.co redirects for post text and cards when X supplies an expanded HTTP(S) URL. This can skip t.co warnings. Missing or invalid destinations keep the original link.
 - The timeline and link patches use local DexKit bindings, drawing on XHideAds and [NexAlloy NewX / Piko](https://github.com/NexAlloy/NexAlloy/tree/5c0136b9/app/src/main/java/io/github/nexalloy/morphe/newx).
 - X 12.48.0 adds two metadata fields to timeline modules. The filter preserves those fields when rebuilding a module after removing items.
@@ -409,7 +409,7 @@ The advanced quality menu uses the active player's menu for regular videos and S
 - **Unlock popular search sort** makes Popular, Male-oriented and Female-oriented selectable in the search sort menu. Pixiv still determines the order returned for the account.
 - **Unlock popular search** exposes the Popular tab for illustration and novel searches and makes it request `popular_desc`. Pixiv can return date-ordered results for free accounts, so the results can match Newest.
 - **Keep popular search trial** pins the 7-day popular-search trial countdown so a trial account keeps the trial version of the Popular tab instead of the paywall once the trial expires.
-- **Search ranking preview** is off by default. To show Pixiv's free popularity preview, enable it in NexAlloy's Pixiv settings, then force stop and reopen Pixiv. It automatically applies **Unlock popular search** and handles standard `popular_desc` requests for illustrations and novels. The preview returns about 30 works on a single page. Male-oriented and Female-oriented use separate sort values.
+- **Search ranking preview** is off by default. To show Pixiv's free popularity preview, enable it in GhostSew's Pixiv settings, then force stop and reopen Pixiv. It automatically applies **Unlock popular search** and handles standard `popular_desc` requests for illustrations and novels. The preview returns about 30 works on a single page. Male-oriented and Female-oriented use separate sort values.
 - **Download original artwork** adds a download button to the illustration/manga detail screen that saves the original-size image.
 - **Enhanced viewer with instant zoom** shows the standard-resolution artwork as an instant placeholder while the original loads, with zoom gestures.
 - **Novel text copy** re-enables long-press text selection in the novel body, caption and series text.
