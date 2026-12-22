@@ -4,5 +4,5 @@
     <string name="music_links_invalid">No Spotify, Apple Music or Deezer link found</string>
     <string name="music_links_searching">Searching YouTube Music</string>
     <string name="music_links_not_found">Could not open a match in YouTube Music</string>
-    <string name="music_links_disabled">Enable Open other music player links in NexAlloy’s YouTube Music patch settings</string>
+    <string name="music_links_disabled">Enable Open other music player links in GhostSew’s YouTube Music patch settings</string>
 </resources>

@@ -24,7 +24,7 @@ import triage_apk
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DIST_DIR = REPO_ROOT / "dist"
-APK_NAME_RE = re.compile(r"^NexAlloy-v(.+?)(-debug)?\.apk$")
+APK_NAME_RE = re.compile(r"^GhostSew-v(.+?)(-debug)?\.apk$")
 SENSITIVE_RE = re.compile(
     r"(?i)(authorization|cookie|x-wmf-uuid|visitor[-_]?id|access[-_]?token|session[-_]?id)\s*[:=]\s*[^\s,;\"']+"
 )

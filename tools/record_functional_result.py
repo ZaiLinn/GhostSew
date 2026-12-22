@@ -38,7 +38,7 @@ def main():
     args = parser.parse_args()
     adb = Adb(args.serial)
     package = APPS[cases[args.case]["app"]][0]
-    module_path = adb.shell("pm path io.github.zailinn.nexalloy").strip().splitlines()[0].removeprefix("package:")
+    module_path = adb.shell("pm path io.github.zailinn.ghostsew").strip().splitlines()[0].removeprefix("package:")
     module_hash = adb.shell("sha256sum " + shlex.quote(module_path)).split()[0]
     if not re.fullmatch(r"[a-fA-F0-9]{64}", module_hash):
         raise RuntimeError("Unable to identify installed module APK")

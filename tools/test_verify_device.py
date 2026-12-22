@@ -19,9 +19,9 @@ class VerifyDeviceTest(unittest.TestCase):
     def test_find_latest_apk_prefers_newest_release(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             dist = Path(tmp)
-            old = dist / "NexAlloy-v2.1.150.apk"
-            new = dist / "NexAlloy-v2.1.154.apk"
-            dbg = dist / "NexAlloy-v2.1.155-debug.apk"
+            old = dist / "GhostSew-v2.1.150.apk"
+            new = dist / "GhostSew-v2.1.154.apk"
+            dbg = dist / "GhostSew-v2.1.155-debug.apk"
             other = dist / "unrelated.apk"
             for idx, p in enumerate((old, new, dbg, other), start=1):
                 p.write_bytes(b"apk")

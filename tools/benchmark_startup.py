@@ -262,9 +262,9 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     report = {"schema": 1, "label": args.label, "mode": args.mode, "created_at": dt.datetime.now(dt.timezone.utc).isoformat(),
               "device": adb.shell("getprop ro.product.model").strip(), "user": adb.user,
-              "module_path": adb.shell("pm path io.github.zailinn.nexalloy").strip(), "samples": []}
+              "module_path": adb.shell("pm path io.github.zailinn.ghostsew").strip(), "samples": []}
     report["versions"] = {}
-    for package in [APPS[app][0] for app in args.apps] + ["io.github.zailinn.nexalloy"]:
+    for package in [APPS[app][0] for app in args.apps] + ["io.github.zailinn.ghostsew"]:
         info = adb.shell("dumpsys package " + package)
         version = re.search(r"versionName=([^\s]+)", info)
         report["versions"][package] = version[1] if version else None

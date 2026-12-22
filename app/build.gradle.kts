@@ -30,7 +30,7 @@ android {
     namespace = "io.github.nexalloy"
 
     defaultConfig {
-        applicationId = "io.github.zailinn.nexalloy"
+        applicationId = "io.github.zailinn.ghostsew"
         targetSdk = 37
         // Build number that shipped 2.1.0. versionName's minor component counts builds
         // since then, so this one constant drives both the name and the counter seed.

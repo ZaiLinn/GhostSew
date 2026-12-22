@@ -1,6 +1,6 @@
 # AGENTS.md
 
-NexAlloy is an LSPosed runtime module (`io.github.zailinn.nexalloy`, source namespace `io.github.nexalloy`). Registered hosts live in `app/src/main/java/io/github/nexalloy/AppPatchInfo.kt`. See [README.md](README.md) for features and [DEVELOPMENT.md](DEVELOPMENT.md) for the full developer guide.
+GhostSew (repo NexAlloy) is an LSPosed runtime module (`io.github.zailinn.ghostsew`, source namespace `io.github.nexalloy`). Registered hosts live in `app/src/main/java/io/github/nexalloy/AppPatchInfo.kt`. See [README.md](README.md) for features and [DEVELOPMENT.md](DEVELOPMENT.md) for the full developer guide.
 
 ## On-Demand Playbooks (Read Before Touching)
 
@@ -54,7 +54,7 @@ python3 tools/check_music_preferences.py --app music --variant Release
 
 - **SDK & Packaging**: minSdk 27, compileSdk 37, targetSdk 37; `arm64-v8a` and English resources only.
 - **Release builds**: Use `:app:assembleRelease` for both local iteration and final APKs. Keep R8 minification, obfuscation, and resource shrinking **disabled** (`isMinifyEnabled = false`, `isShrinkResources = false`). Keep `signing.properties` and `build-number.properties` private.
-- **APK archiving**: Each APK-producing run increments the build counter, writes directly to `dist/NexAlloy-v<version>.apk` (or `-debug.apk`), and keeps only the 5 newest NexAlloy APKs across variants (oldest pruned automatically).
+- **APK archiving**: Each APK-producing run increments the build counter, writes directly to `dist/GhostSew-v<version>.apk` (or `-debug.apk`), and keeps only the 5 newest GhostSew APKs across variants (oldest pruned automatically).
 - **Host fixtures (`app/binaries/`)**: This directory holds the base APK of **every registered host** (one per supported version, within the 2-version window), named `<packageName>_<versionName>.apk` (extract `base.apk` from `.apks`/`.apkm` via `tools/triage_apk.py` and delete redundant split bundles once staged). Tests and tools resolve host APKs from here by default; environment variables (`GMAIL_TEST_APK`, `MEDIUM_TEST_APK`, `TWITCH_EMOTE_FIXTURES`) only override the location. A host whose APK is missing here makes its tests skip, which fails `python3 tools/check_test_skips.py` — stage the APK instead of relaxing the check.
 - **Twitch emote fixtures (`testing/twitch-emotes/`)**: Captured 7TV / BTTV / FFZ response bodies (`<global endpoint domain>-<global|roomId>`) that `TwitchEmotesTest` parses with the production catalog; `TWITCH_EMOTE_FIXTURES` only overrides the directory. Refresh by re-downloading the endpoints listed in that folder's README.
 - **On-device install**: Always install an exact APK path (never wildcards), then run `adb shell am force-stop <target.package>` before relaunching so LSPosed loads the new APK.

@@ -8,9 +8,9 @@ import java.nio.file.LinkOption
 val registerApkArchive: (String, String, String, Provider<Directory>) -> Unit =
     { variantName, buildTypeName, versionName, apkDir ->
         val apkFileName = if (buildTypeName == "release") {
-            "NexAlloy-v$versionName.apk"
+            "GhostSew-v$versionName.apk"
         } else {
-            "NexAlloy-v$versionName-$buildTypeName.apk"
+            "GhostSew-v$versionName-$buildTypeName.apk"
         }
         val archiveTask = project.tasks.register<Copy>("archiveApk$variantName") {
             from(apkDir) {
@@ -20,7 +20,7 @@ val registerApkArchive: (String, String, String, Provider<Directory>) -> Unit =
             into(rootProject.layout.projectDirectory.dir("dist"))
             doLast {
                 // One retention limit across variants. Only prune our own top-level archives.
-                val archiveName = Regex("""NexAlloy-v\d+\.\d+\.\d+(?:-debug)?\.apk""")
+                val archiveName = Regex("""GhostSew-v\d+\.\d+\.\d+(?:-debug)?\.apk""")
                 val files = checkNotNull(destinationDir.listFiles()) { "Cannot list $destinationDir" }
                 files.filter {
                     archiveName.matches(it.name) && Files.isRegularFile(it.toPath(), LinkOption.NOFOLLOW_LINKS)
