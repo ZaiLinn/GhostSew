@@ -1,12 +1,12 @@
 <div align="center">
-  <h1>NexAlloy</h1>
+  <h1>GhostSew</h1>
   <img alt="License" src="https://img.shields.io/badge/License-GPL--3.0-blue.svg">
   <a href="https://github.com/LSPosed/LSPosed"><img alt="LSPosed" src="https://img.shields.io/badge/Requires-LSPosed-8700ff.svg"></a>
-  <a href="https://github.com/ZaiLinn/NexAlloy"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/ZaiLinn/NexAlloy"></a>
+  <a href="https://github.com/ZaiLinn/GhostSew"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/ZaiLinn/GhostSew"></a>
   <br>
 </div>
 
-ZaiLinn's personal fork of [NexAlloy](https://github.com/NexAlloy/NexAlloy) applies patches at runtime through LSPosed. The original apps stay installed. This independent project incorporates work from Morphe and ReVanced. Please report fork-specific issues here.
+GhostSew applies patches at runtime through LSPosed, originally based on [NexAlloy](https://github.com/NexAlloy/NexAlloy). The original apps stay installed. This independent project incorporates work from Morphe and ReVanced. Please report GhostSew-specific issues here.
 
 > [!NOTE]
 > This repository distributes source only. [Build a signed APK](#building) to install the module.
@@ -15,11 +15,11 @@ ZaiLinn's personal fork of [NexAlloy](https://github.com/NexAlloy/NexAlloy) appl
 
 You need a rooted ARM64 device running Android 8.1 (API 27) or later and an LSPosed-compatible framework supporting Xposed API 101. The module ships English resources.
 
-1. Install the signed NexAlloy APK and enable **NexAlloy** (`io.github.zailinn.nexalloy`) in LSPosed.
-2. Select the apps you use from the module's scope. Open NexAlloy, select an app and configure its patches.
-3. Force-stop and reopen each selected app after installing or updating the module. The first launch can take longer while NexAlloy locates hook targets. Later launches reuse cached results.
+1. Install the signed GhostSew APK and enable **GhostSew** (`io.github.zailinn.ghostsew`) in LSPosed.
+2. Select the apps you use from the module's scope. Open GhostSew, select an app and configure its patches.
+3. Force-stop and reopen each selected app after installing or updating the module. The first launch can take longer while GhostSew locates hook targets. Later launches reuse cached results.
 
-If a patch is missing, check the installed app version. NexAlloy filters version-specific patches in both settings and startup. When reporting a failure, include the module version, app version, affected patch and relevant LSPosed or `morphe` log lines. Redact account details.
+If a patch is missing, check the installed app version. GhostSew filters version-specific patches in both settings and startup. When reporting a failure, include the module version, app version, affected patch and relevant LSPosed or `morphe` log lines. Redact account details.
 
 ## Supported apps
 
@@ -446,10 +446,10 @@ Keep the keystore and passwords private. Use the same key for updates. Use Relea
 
 | Build | Command | Archived APK |
 | --- | --- | --- |
-| Release | `./gradlew :app:assembleRelease` | `dist/NexAlloy-v<version>.apk` |
-| Debug | `./gradlew :app:assembleDebug` | `dist/NexAlloy-v<version>-debug.apk` |
+| Release | `./gradlew :app:assembleRelease` | `dist/GhostSew-v<version>.apk` |
+| Debug | `./gradlew :app:assembleDebug` | `dist/GhostSew-v<version>-debug.apk` |
 
-Gradle keeps the five newest NexAlloy APKs in `dist/` across both builds and automatically deletes older ones by modification time. Move any APK you want to keep permanently outside `dist/`.
+Gradle keeps the five newest GhostSew APKs in `dist/` across both builds and automatically deletes older ones by modification time. Move any APK you want to keep permanently outside `dist/`.
 
 The local build counter in `build-number.properties` advances on APK-producing runs. Keep it across builds to preserve increasing version codes.
 
@@ -478,7 +478,7 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) and [AGENTS.md](AGENTS.md) for the project 
 
 ## ⭐ Credits
 
-[NexAlloy](https://github.com/NexAlloy/NexAlloy): the upstream project this fork continues (itself evolved from ReVancedXposed).  
+Special thanks to [NexAlloy](https://github.com/NexAlloy/NexAlloy) — the original project that GhostSew is based on (itself evolved from ReVancedXposed).  
 [DexKit](https://luckypray.org/DexKit/en/): a high-performance dex runtime parsing library.  
 [Morphe](https://morphe.software): Transform Your Android Apps  
 [ReVanced](https://revanced.app): Continuing the legacy of Vanced at [revanced.app](https://revanced.app)
