@@ -98,6 +98,20 @@ class TwitchEmotesTest {
         assertTrue(shorter.ready(680, 260))
     }
 
+    @Test fun `only unchanged landscape docks outside portrait bounds need recalculation`() {
+        for (left in listOf(797, 825, 879)) {
+            val dock = MiniDock(left, 685, 419, 235)
+            assertTrue(dock.needsRedock(1080, 2296, dock))
+            assertFalse(dock.needsRedock(2376, 1080, dock))
+            assertFalse(dock.needsRedock(2039, 1337, dock))
+            assertFalse(dock.needsRedock(1080, 2296, dock.copy(left = 639)))
+            assertFalse(dock.needsRedock(1080, 2296, dock.copy(top = 700)))
+            assertFalse(dock.needsRedock(1080, 2296, dock.copy(width = -1, height = -1)))
+        }
+        val inside = MiniDock(661, 685, 419, 235)
+        assertFalse(inside.needsRedock(1080, 2296, inside))
+    }
+
     @Test fun `tray reservations exclude minimized and rotating theatre layouts`() {
         // The status bar offset belongs to the container, not the draggable.
         assertTrue(isExpandedTheatre(1080, 1080, 1080, 0, 0))

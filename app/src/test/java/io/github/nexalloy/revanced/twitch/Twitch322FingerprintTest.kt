@@ -17,6 +17,11 @@ class Twitch322FingerprintTest {
             assertEquals("Lcom/twitchrn/player/TwitchVideoAdView;->setVastXml(Ljava/lang/String;)V", twitchVideoAdVast(bridge).descriptor)
             assertEquals("a300", twitchDeletedLine(bridge).declaredClassName)
             assertEquals("v76", twitchChatGroupConstructor(bridge).declaredClassName)
+            val minimize = bridge.getClassData(THEATRE_CONTAINER)!!.methods.single {
+                it.returnTypeName == "void" && it.paramTypeNames.size == 2 &&
+                    it.paramTypeNames[0] == THEATRE_SIZE && it.descriptor.endsWith(";)V")
+            }
+            assertTrue(minimize.descriptor.endsWith("(Ltv/twitch/android/util/Size;Lx6t;)V"))
             val inputMethods = bridge.findMethod { matcher { declaredClass(EMOTE_INPUT_VIEW) } }
             for (method in listOf("onAttachedToWindow()V", "handleUserEdit()V",
                 "applyEmoteSpans(Z)V", "onSelectionChanged(II)V",
