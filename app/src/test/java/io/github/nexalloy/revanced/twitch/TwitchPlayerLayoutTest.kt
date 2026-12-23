@@ -5,6 +5,35 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class TwitchPlayerLayoutTest {
+    @Test fun `rotation corrects the first eligible draw and coalesces layout events`() {
+        val checks = RotationChecks()
+        assertTrue(checks.enqueue())
+        assertFalse(checks.enqueue())
+        assertTrue(checks.begin())
+        checks.corrected()
+        assertFalse(checks.begin())
+        // A new Fabric commit can restore the strip, but retries are bounded.
+        repeat(2) {
+            assertTrue(checks.enqueue())
+            assertTrue(checks.begin())
+            checks.corrected()
+        }
+        assertFalse(checks.enqueue())
+    }
+
+    @Test fun `early portrait geometry does not exhaust corrections and detach cancels queued work`() {
+        val checks = RotationChecks()
+        repeat(5) {
+            assertTrue(checks.enqueue())
+            assertTrue(checks.begin())
+        }
+        assertTrue(checks.enqueue())
+        checks.close()
+        assertFalse(checks.begin())
+        assertFalse(checks.enqueue())
+    }
+
+
     @Test fun `detects a collapsed full width landscape viewport after rotation`() {
         assertTrue(collapsedLandscapeViewport(2376, 1080, 0, 0, 2376, 284))
         assertTrue(collapsedLandscapeViewport(1584, 720, 0, 0, 1584, 189))

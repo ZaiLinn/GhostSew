@@ -5,6 +5,7 @@ import android.os.Build
 import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.WindowInsets
 import android.widget.EditText
 import de.robv.android.xposed.XposedBridge
@@ -38,6 +39,32 @@ internal fun fitsLandscapeStrip(
     viewportWidth: Int, viewportHeight: Int, left: Int, top: Int, width: Int, height: Int,
 ): Boolean = width in 1..viewportWidth && top == 0 && height == viewportHeight &&
     abs(2 * left + width - viewportWidth) <= 1
+
+// Coalesce configuration, Fabric and Android layout notifications into one
+// check before drawing. A later Fabric commit can replace the first correction.
+internal class RotationChecks {
+    private var queued = false
+    private var remaining = 3
+
+    fun enqueue(): Boolean {
+        if (queued || remaining == 0) return false
+        queued = true
+        return true
+    }
+
+    fun begin(): Boolean {
+        if (!queued) return false
+        queued = false
+        return remaining > 0
+    }
+
+    fun corrected() { remaining-- }
+
+    fun close() {
+        queued = false
+        remaining = 0
+    }
+}
 
 internal val TwitchFixPlayerLayout = patch(
     "Fix shrunken portrait video",
@@ -128,32 +155,86 @@ internal val TwitchFixPlayerLayout = patch(
         }
     }
 
+    class Rotation(val theatre: ViewGroup, val root: View, val onClose: (Rotation) -> Unit) :
+        ViewTreeObserver.OnPreDrawListener, ViewTreeObserver.OnGlobalLayoutListener,
+        View.OnAttachStateChangeListener, Runnable {
+        private val observer = theatre.viewTreeObserver
+        private val checks = RotationChecks()
+        private var fitting = false
+        private var requestedRemeasure = false
+
+        fun start() {
+            theatre.addOnAttachStateChangeListener(this)
+            observer.addOnGlobalLayoutListener(this)
+            enqueue()
+            theatre.postDelayed(this, 1200) // Cleanup only. Never wait to fix a frame.
+        }
+
+        fun enqueue() {
+            if (!fitting && observer.isAlive && checks.enqueue()) observer.addOnPreDrawListener(this)
+        }
+
+        override fun onGlobalLayout() = enqueue()
+
+        override fun onPreDraw(): Boolean {
+            if (observer.isAlive) observer.removeOnPreDrawListener(this)
+            if (!checks.begin()) return true
+            if (!observer.isAlive || theatre.viewTreeObserver !== observer || theatre.rootView !== root ||
+                theatre.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) {
+                run()
+                return true
+            }
+            try {
+                val path = landscapePath(theatre) ?: return true
+                fitting = true
+                checks.corrected()
+                refitStrip(path, root.width, path.first().height, root.height)
+                // Let the native hierarchy reconcile its cached measurements on
+                // the next layout without holding the corrected frame back.
+                if (!requestedRemeasure) {
+                    requestedRemeasure = true
+                    path.asReversed().takeWhile { it.testId() != "theatre-video-zoom-clip" }
+                        .forEach { it.forceLayout() }
+                    theatre.requestLayout()
+                }
+            } catch (error: RuntimeException) {
+                run()
+                XposedBridge.log("GhostSew Twitch: landscape refit failed (${error.javaClass.simpleName})")
+            } finally {
+                fitting = false
+            }
+            return true
+        }
+
+        override fun onViewAttachedToWindow(v: View) = Unit
+        override fun onViewDetachedFromWindow(v: View) = run()
+
+        override fun run() {
+            checks.close()
+            theatre.removeCallbacks(this)
+            theatre.removeOnAttachStateChangeListener(this)
+            if (observer.isAlive) {
+                observer.removeOnGlobalLayoutListener(this)
+                observer.removeOnPreDrawListener(this)
+            }
+            onClose(this)
+        }
+    }
+
+    val rotations = mutableMapOf<View, Rotation>()
     if (draggableId != 0 && hostId != 0) {
         val container = classLoader.loadClass(THEATRE_CONTAINER)
         container.getDeclaredMethod("onConfigurationChanged", Configuration::class.java).hookMethod {
             after { param ->
                 val config = param.args[0] as Configuration
-                if (param.hasThrowable() || config.orientation != Configuration.ORIENTATION_LANDSCAPE) return@after
                 val theatre = param.thisObject as ViewGroup
-                theatre.postDelayed(first@{
-                    val path = landscapePath(theatre) ?: return@first
-                    val oldHeight = path.minOf { it.height }
-                    val root = theatre.rootView
-                    val w = root.width
-                    val h = root.height
-                    // Invalidate the native ancestors without marking Fabric children layout-requested.
-                    path.asReversed().takeWhile { it.testId() != "theatre-video-zoom-clip" }.forEach { it.forceLayout() }
-                    theatre.requestLayout()
-                    theatre.postDelayed(second@{
-                        if (theatre.rootView !== root || root.width != w || root.height != h ||
-                            landscapePath(theatre) != path || path.minOf { it.height } != oldHeight) return@second
-                        try {
-                            refitStrip(path, w, oldHeight, h)
-                        } catch (error: RuntimeException) {
-                            XposedBridge.log("GhostSew Twitch: landscape refit failed (${error.javaClass.simpleName})")
-                        }
-                    }, 350)
-                }, 450)
+                val root = theatre.rootView
+                rotations[root]?.run()
+                if (param.hasThrowable() || config.orientation != Configuration.ORIENTATION_LANDSCAPE ||
+                    !theatre.isAttachedToWindow) return@after
+                val rotation = Rotation(theatre, root) { if (rotations[root] === it) rotations.remove(root) }
+                rotations[root] = rotation
+                rotation.start()
             }
         }
     }
@@ -191,6 +272,15 @@ internal val TwitchFixPlayerLayout = patch(
     val args = arrayOf(Boolean::class.javaPrimitiveType, int, int, int, int)
     val layout = owner.getDeclaredMethod("onLayout", *args).requireSignature(*args, returns = Void.TYPE, static = false)
     layout.hookMethod {
-        after { param -> if (!param.hasThrowable()) schedule(param.thisObject as ViewGroup) }
+        after { param ->
+            if (param.hasThrowable()) return@after
+            val player = param.thisObject as ViewGroup
+            if (player.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                // Fabric may lay out IVS directly without a global layout pass.
+                if (rotations.isNotEmpty()) rotations[player.rootView]?.enqueue()
+            } else {
+                schedule(player)
+            }
+        }
     }
 }
