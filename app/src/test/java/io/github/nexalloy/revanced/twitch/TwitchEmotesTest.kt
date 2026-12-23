@@ -98,40 +98,16 @@ class TwitchEmotesTest {
         assertTrue(shorter.ready(680, 260))
     }
 
-    @Test fun `portrait theatre backdrop activates with status bar offset and releases on drag`() {
-        assertTrue(isFullPortraitTheatre(
-            shown = true, portrait = true, hostWidth = 1080, theatreWidth = 1080,
-            draggableWidth = 1080, draggableLeft = 0, draggableTop = 0,
-            theatreIdentity = true, draggableIdentity = true,
-        ))
-        assertFalse(isFullPortraitTheatre(
-            shown = true, portrait = true, hostWidth = 1080, theatreWidth = 1080,
-            draggableWidth = 1080, draggableLeft = 0, draggableTop = 0,
-            theatreIdentity = true, draggableIdentity = false,
-        ))
-        assertFalse(isFullPortraitTheatre(
-            shown = true, portrait = true, hostWidth = 1080, theatreWidth = 1080,
-            draggableWidth = 419, draggableLeft = 639, draggableTop = 1901,
-            theatreIdentity = true, draggableIdentity = true,
-        ))
-        assertFalse(isFullPortraitTheatre(
-            shown = true, portrait = true, hostWidth = 1080, theatreWidth = 1080,
-            draggableWidth = 1080, draggableLeft = 0, draggableTop = 0,
-            theatreIdentity = true, draggableIdentity = true,
-            theatreAlpha = 0f,
-        ))
-        assertFalse(isFullPortraitTheatre(
-            shown = true, portrait = true, hostWidth = 1080, theatreWidth = 1080,
-            draggableWidth = 1080, draggableLeft = 0, draggableTop = 0,
-            theatreIdentity = true, draggableIdentity = true,
-            hostHeight = 2376, theatreHeight = 2376, draggableHeight = 240,
-        ))
-        assertFalse(isFullPortraitTheatre(
-            shown = true, portrait = true, hostWidth = 1080, theatreWidth = 1080,
-            draggableWidth = 1080, draggableLeft = 0, draggableTop = 0,
-            theatreIdentity = true, draggableIdentity = true,
-            hostIdentity = false,
-        ))
+    @Test fun `tray reservations exclude minimized and rotating theatre layouts`() {
+        // The status bar offset belongs to the container, not the draggable.
+        assertTrue(isExpandedTheatre(1080, 1080, 1080, 0, 0))
+        assertTrue(isExpandedTheatre(2376, 2376, 2376, 0, 0))
+        assertFalse(isExpandedTheatre(1080, 2039, 2039, 0, 0))
+        assertFalse(isExpandedTheatre(1080, 1080, 1080, 0, 1))
+        assertFalse(isExpandedTheatre(1080, 1080, 419, 0, 0))
+        for (left in listOf(797, 825, 879)) {
+            assertFalse(isExpandedTheatre(1080, 1080, 419, left, 685))
+        }
     }
 
     @Test fun `keyboard handoff reserves exactly one panel in either direction`() {
