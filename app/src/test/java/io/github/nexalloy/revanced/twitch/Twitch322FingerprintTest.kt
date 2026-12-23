@@ -17,6 +17,9 @@ class Twitch322FingerprintTest {
             assertEquals("Lcom/twitchrn/player/TwitchVideoAdView;->setVastXml(Ljava/lang/String;)V", twitchVideoAdVast(bridge).descriptor)
             assertEquals("a300", twitchDeletedLine(bridge).declaredClassName)
             assertEquals("v76", twitchChatGroupConstructor(bridge).declaredClassName)
+            assertTrue(bridge.getClassData(THEATRE_FRAGMENT)!!.methods.any {
+                it.descriptor.endsWith("->onViewCreated(Landroid/view/View;Landroid/os/Bundle;)V")
+            })
             val theatre = bridge.getClassData(THEATRE_CONTAINER)!!
             assertTrue(theatre.methods.any {
                 it.descriptor.endsWith("->onConfigurationChanged(Landroid/content/res/Configuration;)V")

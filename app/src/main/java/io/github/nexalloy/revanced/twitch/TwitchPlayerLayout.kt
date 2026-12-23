@@ -1,12 +1,16 @@
 package io.github.nexalloy.revanced.twitch
 
+import android.app.Activity
+import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.os.Build
+import android.os.Bundle
 import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.WindowInsets
+import android.view.WindowManager.LayoutParams
 import android.widget.EditText
 import de.robv.android.xposed.XposedBridge
 import io.github.nexalloy.requireField
@@ -17,6 +21,50 @@ import io.github.nexalloy.patch
 import kotlin.math.abs
 
 internal const val IVS_VIEW = "com.twitchrn.player.TwitchIVSPlayerView"
+
+internal const val THEATRE_FRAGMENT = "tv.twitch.android.feature.discovery.feed.rn.theatre.TwitchRNTheatreFragment"
+
+// The system rotate transition scales the entire window, including the controls.
+// Only borrow the default animation while the full-size theatre owns the window.
+internal class TheatreAnimation {
+    private var borrowed = false
+
+    fun update(expanded: Boolean, current: Int): Int? {
+        if (borrowed && current != LayoutParams.ROTATION_ANIMATION_CROSSFADE) borrowed = false
+        if (expanded && current == LayoutParams.ROTATION_ANIMATION_ROTATE) {
+            borrowed = true
+            return LayoutParams.ROTATION_ANIMATION_CROSSFADE
+        }
+        if (!expanded && borrowed) {
+            borrowed = false
+            return LayoutParams.ROTATION_ANIMATION_ROTATE
+        }
+        return null
+    }
+}
+
+private fun bindTheatreAnimation(drag: View) {
+    val activity = generateSequence(drag.context) { (it as? ContextWrapper)?.baseContext }
+        .filterIsInstance<Activity>().firstOrNull() ?: return
+    if (activity.javaClass.name != VIEWER_LANDING) return
+    val state = TheatreAnimation()
+    fun sync(expanded: Boolean) {
+        val window = activity.window
+        val params = window.attributes
+        val next = state.update(expanded, params.rotationAnimation) ?: return
+        params.rotationAnimation = next
+        window.attributes = params
+    }
+    fun expanded() = drag.isAttachedToWindow && drag.isShown &&
+        drag.layoutParams.width == ViewGroup.LayoutParams.MATCH_PARENT &&
+        drag.layoutParams.height == ViewGroup.LayoutParams.MATCH_PARENT
+    drag.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> sync(expanded()) }
+    drag.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(v: View) = sync(expanded())
+        override fun onViewDetachedFromWindow(v: View) = sync(false)
+    })
+    sync(expanded())
+}
 
 // A fitted or cropped stream fills at least one axis. A stale corner frame
 // leaves both axes short by the same proportion, without any centering.
@@ -223,6 +271,13 @@ internal val TwitchFixPlayerLayout = patch(
 
     val rotations = mutableMapOf<View, Rotation>()
     if (draggableId != 0 && hostId != 0) {
+        classLoader.loadClass(THEATRE_FRAGMENT)
+            .getDeclaredMethod("onViewCreated", View::class.java, Bundle::class.java).hookMethod {
+                after { param ->
+                    if (param.hasThrowable()) return@after
+                    (param.args[0] as View).findViewById<View>(draggableId)?.let(::bindTheatreAnimation)
+                }
+            }
         val container = classLoader.loadClass(THEATRE_CONTAINER)
         container.getDeclaredMethod("onConfigurationChanged", Configuration::class.java).hookMethod {
             after { param ->

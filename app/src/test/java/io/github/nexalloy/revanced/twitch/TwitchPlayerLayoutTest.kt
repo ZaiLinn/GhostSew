@@ -1,10 +1,28 @@
 package io.github.nexalloy.revanced.twitch
 
+import android.view.WindowManager.LayoutParams
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class TwitchPlayerLayoutTest {
+    @Test fun `only expanded theatre borrows the default window animation`() {
+        val state = TheatreAnimation()
+        val rotate = LayoutParams.ROTATION_ANIMATION_ROTATE
+        val fade = LayoutParams.ROTATION_ANIMATION_CROSSFADE
+        assertNull(state.update(false, rotate))
+        assertEquals(fade, state.update(true, rotate))
+        assertNull(state.update(true, fade))
+        assertEquals(rotate, state.update(false, fade))
+        assertNull(state.update(false, fade))
+        assertNull(state.update(true, LayoutParams.ROTATION_ANIMATION_SEAMLESS))
+        assertEquals(fade, state.update(true, rotate))
+        assertNull(state.update(false, LayoutParams.ROTATION_ANIMATION_JUMPCUT))
+    }
+
+
     @Test fun `rotation corrects the first eligible draw and coalesces layout events`() {
         val checks = RotationChecks()
         assertTrue(checks.enqueue())
