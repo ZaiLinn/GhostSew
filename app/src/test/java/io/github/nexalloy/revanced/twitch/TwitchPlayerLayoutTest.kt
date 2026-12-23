@@ -5,6 +5,29 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class TwitchPlayerLayoutTest {
+    @Test fun `detects a collapsed full width landscape viewport after rotation`() {
+        assertTrue(collapsedLandscapeViewport(2376, 1080, 0, 0, 2376, 284))
+        assertTrue(collapsedLandscapeViewport(1584, 720, 0, 0, 1584, 189))
+        assertFalse(collapsedLandscapeViewport(2376, 1080, 0, 0, 2376, 1080))
+        assertFalse(collapsedLandscapeViewport(2376, 1080, 0, 0, 2376, 540))
+        assertFalse(collapsedLandscapeViewport(2376, 1080, 0, 0, 2376, 0))
+        assertFalse(collapsedLandscapeViewport(1080, 2376, 0, 0, 1080, 608))
+    }
+
+    @Test fun `accepts centered IVS only inside an already collapsed viewport`() {
+        assertTrue(fitsLandscapeStrip(2376, 284, 936, 0, 504, 284))
+        assertTrue(fitsLandscapeStrip(2376, 284, 0, 0, 2376, 284))
+        assertFalse(fitsLandscapeStrip(2376, 1080, 936, 0, 504, 284))
+        assertFalse(fitsLandscapeStrip(2376, 284, 0, 0, 504, 284))
+    }
+
+    @Test fun `ignores fitted textures side chat and mini players`() {
+        assertFalse(collapsedLandscapeViewport(2376, 1080, 936, 0, 504, 284))
+        assertFalse(collapsedLandscapeViewport(2376, 1080, 0, 0, 1600, 284))
+        assertFalse(collapsedLandscapeViewport(2376, 1080, 0, 398, 2376, 284))
+        assertFalse(collapsedLandscapeViewport(2376, 1080, 825, 685, 419, 235))
+    }
+
     @Test fun `recognizes a proportional corner frame at different densities`() {
         assertTrue(staleCornerFrame(1080, 608, 0f, 0f, 598, 336))
         assertTrue(staleCornerFrame(720, 405, 0f, 0f, 399, 224))

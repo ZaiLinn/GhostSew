@@ -1,9 +1,12 @@
 package io.github.nexalloy.revanced.twitch
 
 import android.content.res.Configuration
+import android.os.Build
 import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
+import android.widget.EditText
 import de.robv.android.xposed.XposedBridge
 import io.github.nexalloy.requireField
 import io.github.nexalloy.requireSignature
@@ -24,9 +27,21 @@ internal fun staleCornerFrame(w: Int, h: Int, x: Float, y: Float, childW: Int, c
     return sx in 0.4f..0.8f && sy in 0.4f..0.8f && abs(sx - sy) < 0.01f
 }
 
+// Test the full-width viewport, not the fitted texture inside it. A 16:9
+// stream in a collapsed 2376 x 284 viewport is correctly fitted at 504 x 284.
+internal fun collapsedLandscapeViewport(
+    windowWidth: Int, windowHeight: Int, left: Int, top: Int, width: Int, height: Int,
+): Boolean = windowWidth > windowHeight && windowHeight > 0 && left == 0 && top == 0 &&
+    width == windowWidth && height > 0 && height < windowHeight / 2
+
+internal fun fitsLandscapeStrip(
+    viewportWidth: Int, viewportHeight: Int, left: Int, top: Int, width: Int, height: Int,
+): Boolean = width in 1..viewportWidth && top == 0 && height == viewportHeight &&
+    abs(2 * left + width - viewportWidth) <= 1
+
 internal val TwitchFixPlayerLayout = patch(
     "Fix shrunken portrait video",
-    "Refit a live video stuck in the top-left corner of the portrait player.",
+    "Refit a shrunken portrait video or a landscape player stuck in a short strip after rotation.",
     use = true, prewarmDexKit = false, supportedVersions = setOf(TWITCH_322),
 ) {
     val tagKey = appContext.resources.getIdentifier("react_test_id", "id", TWITCH_PACKAGE)
@@ -53,6 +68,94 @@ internal val TwitchFixPlayerLayout = patch(
         if (!texture.isShown || !texture.atRest()) return null
         if (player.staleIn(layer)) return player
         return texture.takeIf { player.width == layer.width && player.height == layer.height && it.staleIn(player) }
+    }
+
+    // Configuration can arrive before the first landscape layout. Inspect only
+    // the expanded theatre, after rotation, even if IVS never gets another onLayout.
+    val draggableId = appContext.resources.getIdentifier("rn_theatre_draggable", "id", TWITCH_PACKAGE)
+    val hostId = appContext.resources.getIdentifier("fullscreen_layout", "id", TWITCH_PACKAGE)
+    fun findTagged(group: ViewGroup, id: String): ViewGroup? {
+        if (group.testId() == id) return group
+        for (i in 0 until group.childCount) {
+            val child = group.getChildAt(i) as? ViewGroup ?: continue
+            if (child.visibility == View.VISIBLE) findTagged(child, id)?.let { return it }
+        }
+        return null
+    }
+
+    fun landscapePath(theatre: ViewGroup): List<View>? {
+        if (!theatre.isAttachedToWindow || !theatre.isShown ||
+            theatre.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) return null
+        val root = theatre.rootView
+        val host = theatre.parent as? View ?: return null
+        if (host.id != hostId || root.width <= root.height || !host.atRest() ||
+            host.width != root.width || host.height != root.height) return null
+        val insets = root.rootWindowInsets ?: return null
+        if (Build.VERSION.SDK_INT >= 30 && insets.isVisible(WindowInsets.Type.ime())) return null
+        val drag = theatre.findViewById<ViewGroup>(draggableId) ?: return null
+        if (drag.parent !== theatre || drag.layoutParams.height != ViewGroup.LayoutParams.MATCH_PARENT ||
+            drag.layoutParams.width != ViewGroup.LayoutParams.MATCH_PARENT || drag.findFocus() is EditText) return null
+        val clip = findTagged(drag, "theatre-video-zoom-clip") ?: return null
+        if (!collapsedLandscapeViewport(root.width, root.height, clip.left, clip.top, clip.width, clip.height)) return null
+        val player = findTagged(clip, "video-player") ?: return null
+        if (!owner.isInstance(player) || carrying.get(player) != null || bridge.get(player) != null) return null
+        val path = generateSequence<View>(player) { it.parent as? View }.takeWhile { it !== host }.toList()
+        if (path.lastOrNull() !== theatre || path.any { !it.atRest() }) return null
+        if (!fitsLandscapeStrip(clip.width, clip.height, player.left, player.top, player.width, player.height)) return null
+        if (path.drop(1).any { it.left != 0 || it.top != 0 || it.width != root.width ||
+                (it.height != clip.height && it.height != root.height) }) return null
+        return path
+    }
+
+    // Only remeasure the collapsed branches leading to IVS and the controls.
+    // Leave the video texture, chat rows and unrelated siblings to their owners.
+    fun refitStrip(path: List<View>, width: Int, oldHeight: Int, height: Int) {
+        val theatre = path.last() as ViewGroup
+        val targets = path.asReversed().toMutableSet()
+        for (id in listOf("player-controls-overlay", "player-controls-tap-layer")) {
+            val control = findTagged(theatre, id) ?: continue
+            val branch = generateSequence<View>(control) { it.parent as? View }
+                .takeWhile { it !in targets }.toList()
+            if (branch.all { it.atRest() && it.left == 0 && it.top == 0 && it.width == width &&
+                    (it.height == oldHeight || it.height == height) }) targets.addAll(branch.asReversed())
+        }
+        for (view in targets) {
+            if (!view.isAttachedToWindow || view.height != oldHeight) continue
+            view.forceLayout()
+            view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+            view.layout(0, 0, width, height)
+        }
+    }
+
+    if (draggableId != 0 && hostId != 0) {
+        val container = classLoader.loadClass(THEATRE_CONTAINER)
+        container.getDeclaredMethod("onConfigurationChanged", Configuration::class.java).hookMethod {
+            after { param ->
+                val config = param.args[0] as Configuration
+                if (param.hasThrowable() || config.orientation != Configuration.ORIENTATION_LANDSCAPE) return@after
+                val theatre = param.thisObject as ViewGroup
+                theatre.postDelayed(first@{
+                    val path = landscapePath(theatre) ?: return@first
+                    val oldHeight = path.minOf { it.height }
+                    val root = theatre.rootView
+                    val w = root.width
+                    val h = root.height
+                    // Invalidate the native ancestors without marking Fabric children layout-requested.
+                    path.asReversed().takeWhile { it.testId() != "theatre-video-zoom-clip" }.forEach { it.forceLayout() }
+                    theatre.requestLayout()
+                    theatre.postDelayed(second@{
+                        if (theatre.rootView !== root || root.width != w || root.height != h ||
+                            landscapePath(theatre) != path || path.minOf { it.height } != oldHeight) return@second
+                        try {
+                            refitStrip(path, w, oldHeight, h)
+                        } catch (error: RuntimeException) {
+                            XposedBridge.log("GhostSew Twitch: landscape refit failed (${error.javaClass.simpleName})")
+                        }
+                    }, 350)
+                }, 450)
+            }
+        }
     }
 
     // Wait out RN transitions. Re-measure the IVS container, letting Twitch

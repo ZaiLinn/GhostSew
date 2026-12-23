@@ -17,7 +17,11 @@ class Twitch322FingerprintTest {
             assertEquals("Lcom/twitchrn/player/TwitchVideoAdView;->setVastXml(Ljava/lang/String;)V", twitchVideoAdVast(bridge).descriptor)
             assertEquals("a300", twitchDeletedLine(bridge).declaredClassName)
             assertEquals("v76", twitchChatGroupConstructor(bridge).declaredClassName)
-            val minimize = bridge.getClassData(THEATRE_CONTAINER)!!.methods.single {
+            val theatre = bridge.getClassData(THEATRE_CONTAINER)!!
+            assertTrue(theatre.methods.any {
+                it.descriptor.endsWith("->onConfigurationChanged(Landroid/content/res/Configuration;)V")
+            })
+            val minimize = theatre.methods.single {
                 it.returnTypeName == "void" && it.paramTypeNames.size == 2 &&
                     it.paramTypeNames[0] == THEATRE_SIZE && it.descriptor.endsWith(";)V")
             }
