@@ -52,13 +52,21 @@ class TwitchPlayerLayoutTest {
     }
 
 
+    @Test fun `rejects portrait aspect height on a wide landscape display`() {
+        assertTrue(staleLandscapeViewport(2376, 1080, 0, 0, 2376, 1337))
+        assertTrue(staleLandscapeViewport(2376, 1080, 0, 0, 2376, 1336))
+        assertFalse(staleLandscapeViewport(2376, 1080, 0, 0, 2376, 1202))
+        assertFalse(staleLandscapeViewport(2376, 1080, 0, -128, 2376, 1337))
+        assertFalse(staleLandscapeViewport(1920, 1080, 0, 0, 1920, 1080))
+    }
+
     @Test fun `detects a collapsed full width landscape viewport after rotation`() {
-        assertTrue(collapsedLandscapeViewport(2376, 1080, 0, 0, 2376, 284))
-        assertTrue(collapsedLandscapeViewport(1584, 720, 0, 0, 1584, 189))
-        assertFalse(collapsedLandscapeViewport(2376, 1080, 0, 0, 2376, 1080))
-        assertFalse(collapsedLandscapeViewport(2376, 1080, 0, 0, 2376, 540))
-        assertFalse(collapsedLandscapeViewport(2376, 1080, 0, 0, 2376, 0))
-        assertFalse(collapsedLandscapeViewport(1080, 2376, 0, 0, 1080, 608))
+        assertTrue(staleLandscapeViewport(2376, 1080, 0, 0, 2376, 284))
+        assertTrue(staleLandscapeViewport(1584, 720, 0, 0, 1584, 189))
+        assertFalse(staleLandscapeViewport(2376, 1080, 0, 0, 2376, 1080))
+        assertFalse(staleLandscapeViewport(2376, 1080, 0, 0, 2376, 540))
+        assertFalse(staleLandscapeViewport(2376, 1080, 0, 0, 2376, 0))
+        assertFalse(staleLandscapeViewport(1080, 2376, 0, 0, 1080, 608))
     }
 
     @Test fun `accepts centered IVS only inside an already collapsed viewport`() {
@@ -69,10 +77,10 @@ class TwitchPlayerLayoutTest {
     }
 
     @Test fun `ignores fitted textures side chat and mini players`() {
-        assertFalse(collapsedLandscapeViewport(2376, 1080, 936, 0, 504, 284))
-        assertFalse(collapsedLandscapeViewport(2376, 1080, 0, 0, 1600, 284))
-        assertFalse(collapsedLandscapeViewport(2376, 1080, 0, 398, 2376, 284))
-        assertFalse(collapsedLandscapeViewport(2376, 1080, 825, 685, 419, 235))
+        assertFalse(staleLandscapeViewport(2376, 1080, 936, 0, 504, 284))
+        assertFalse(staleLandscapeViewport(2376, 1080, 0, 0, 1600, 284))
+        assertFalse(staleLandscapeViewport(2376, 1080, 0, 398, 2376, 284))
+        assertFalse(staleLandscapeViewport(2376, 1080, 825, 685, 419, 235))
     }
 
     @Test fun `recognizes a proportional corner frame at different densities`() {

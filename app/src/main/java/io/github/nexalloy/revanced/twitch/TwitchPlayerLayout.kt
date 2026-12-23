@@ -1,5 +1,6 @@
 package io.github.nexalloy.revanced.twitch
 
+import android.animation.LayoutTransition
 import android.app.Activity
 import android.content.ContextWrapper
 import android.content.res.Configuration
@@ -78,10 +79,11 @@ internal fun staleCornerFrame(w: Int, h: Int, x: Float, y: Float, childW: Int, c
 
 // Test the full-width viewport, not the fitted texture inside it. A 16:9
 // stream in a collapsed 2376 x 284 viewport is correctly fitted at 504 x 284.
-internal fun collapsedLandscapeViewport(
+internal fun staleLandscapeViewport(
     windowWidth: Int, windowHeight: Int, left: Int, top: Int, width: Int, height: Int,
 ): Boolean = windowWidth > windowHeight && windowHeight > 0 && left == 0 && top == 0 &&
-    width == windowWidth && height > 0 && height < windowHeight / 2
+    width == windowWidth && height > 0 && (height < windowHeight / 2 ||
+        (height > windowHeight && abs(height - width * 9f / 16f) <= 1f))
 
 internal fun fitsLandscapeStrip(
     viewportWidth: Int, viewportHeight: Int, left: Int, top: Int, width: Int, height: Int,
@@ -171,7 +173,7 @@ internal val TwitchFixPlayerLayout = patch(
         if (drag.parent !== theatre || drag.layoutParams.height != ViewGroup.LayoutParams.MATCH_PARENT ||
             drag.layoutParams.width != ViewGroup.LayoutParams.MATCH_PARENT || drag.findFocus() is EditText) return null
         val clip = findTagged(drag, "theatre-video-zoom-clip") ?: return null
-        if (!collapsedLandscapeViewport(root.width, root.height, clip.left, clip.top, clip.width, clip.height)) return null
+        if (!staleLandscapeViewport(root.width, root.height, clip.left, clip.top, clip.width, clip.height)) return null
         val player = findTagged(clip, "video-player") ?: return null
         if (!owner.isInstance(player) || carrying.get(player) != null || bridge.get(player) != null) return null
         val path = generateSequence<View>(player) { it.parent as? View }.takeWhile { it !== host }.toList()
@@ -182,9 +184,9 @@ internal val TwitchFixPlayerLayout = patch(
         return path
     }
 
-    // Only remeasure the collapsed branches leading to IVS and the controls.
+    // Only remeasure the mis-sized branches leading to IVS and the controls.
     // Leave the video texture, chat rows and unrelated siblings to their owners.
-    fun refitStrip(path: List<View>, width: Int, oldHeight: Int, height: Int) {
+    fun refitViewport(path: List<View>, width: Int, oldHeight: Int, height: Int) {
         val theatre = path.last() as ViewGroup
         val targets = path.asReversed().toMutableSet()
         for (id in listOf("player-controls-overlay", "player-controls-tap-layer")) {
@@ -210,8 +212,24 @@ internal val TwitchFixPlayerLayout = patch(
         private val checks = RotationChecks()
         private var fitting = false
         private var requestedRemeasure = false
+        private var paused: LayoutTransition? = null
+
+        private fun resumeDockAnimation() {
+            paused?.enableTransitionType(LayoutTransition.CHANGING)
+            paused = null
+        }
 
         fun start() {
+            // Twitch animates the draggable between its portrait and landscape
+            // bounds. Fabric otherwise measures against intermediate heights.
+            val drag = theatre.findViewById<View>(draggableId)
+            val transition = theatre.layoutTransition
+            if (drag?.layoutParams?.width == ViewGroup.LayoutParams.MATCH_PARENT &&
+                drag.layoutParams.height == ViewGroup.LayoutParams.MATCH_PARENT &&
+                transition?.isTransitionTypeEnabled(LayoutTransition.CHANGING) == true) {
+                paused = transition
+                transition.disableTransitionType(LayoutTransition.CHANGING)
+            }
             theatre.addOnAttachStateChangeListener(this)
             observer.addOnGlobalLayoutListener(this)
             enqueue()
@@ -233,10 +251,13 @@ internal val TwitchFixPlayerLayout = patch(
                 return true
             }
             try {
+                if (root.width > root.height && theatre.width == root.width && theatre.height == root.height) {
+                    resumeDockAnimation()
+                }
                 val path = landscapePath(theatre) ?: return true
                 fitting = true
                 checks.corrected()
-                refitStrip(path, root.width, path.first().height, root.height)
+                refitViewport(path, root.width, path.first().height, root.height)
                 // Let the native hierarchy reconcile its cached measurements on
                 // the next layout without holding the corrected frame back.
                 if (!requestedRemeasure) {
@@ -258,6 +279,7 @@ internal val TwitchFixPlayerLayout = patch(
         override fun onViewDetachedFromWindow(v: View) = run()
 
         override fun run() {
+            resumeDockAnimation()
             checks.close()
             theatre.removeCallbacks(this)
             theatre.removeOnAttachStateChangeListener(this)
