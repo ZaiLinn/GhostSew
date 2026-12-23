@@ -385,7 +385,9 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) and [AGENTS.md](AGENTS.md).
 ## ⭐ Credits
 
 Special thanks to [NexAlloy](https://github.com/NexAlloy/NexAlloy) — the original project that GhostSew is based on (itself evolved from ReVancedXposed).  
-[DexKit](https://luckypray.org/DexKit/en/) · [Morphe](https://morphe.software) · [ReVanced](https://revanced.app)
+[DexKit](https://luckypray.org/DexKit/en/): a high-performance dex runtime parsing library.  
+[Morphe](https://morphe.software): Transform Your Android Apps  
+[ReVanced](https://revanced.app): Continuing the legacy of Vanced at [revanced.app](https://revanced.app)
 
 ## License
 
