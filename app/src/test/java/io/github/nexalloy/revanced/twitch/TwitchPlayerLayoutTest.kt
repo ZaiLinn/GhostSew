@@ -8,6 +8,19 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class TwitchPlayerLayoutTest {
+    private fun pauseOffsetBeforeDraw(w: Int, h: Int, width: Int, y: Int, top: Int, bottom: Int) =
+        controlOffsetBeforeDraw(w, h, width, y, top, bottom, true, false, 63f)
+
+    @Test fun `bottom row stays anchored across partial and full Fabric layouts`() {
+        for ((top, bottom) in listOf(-41 to 64, -23 to 46, 484 to 589, 964 to 1069, 1220 to 1325)) {
+            val offset = controlOffsetBeforeDraw(2376, 1080, 2376, 0, top, bottom, false, true, 63f)!!
+            assertEquals(1017f, (top + bottom) / 2f + offset)
+        }
+        assertEquals(529.5f, controlOffsetBeforeDraw(2376, 1080, 2376, 0, -42, 63, true, true, 63f))
+        assertNull(controlOffsetBeforeDraw(2376, 1080, 2376, 0, 11, 116, false, false, 63f))
+        assertNull(controlOffsetBeforeDraw(2376, 1080, 504, 0, 11, 116, false, true, 63f))
+    }
+
     @Test fun `first landscape draw centers pause across transient Fabric heights`() {
         for (top in listOf(1136, 616, -42, 488)) {
             val offset = pauseOffsetBeforeDraw(2376, 1080, 2376, 0, top, top + 105)!!

@@ -315,30 +315,49 @@ internal val TwitchHideLandscapeChannelInfo = patch(
             (child.width > 0 && child.width == child.height && (child.top < 0 || child.isClickable) &&
                 kotlin.math.abs(child.left + child.right - group.width) <= 1)
 
-    // Coalesce the mount/layout callbacks. A later sibling can reset translations
-    // or supply a stale height after the pause button has already been positioned.
-    val pendingCenter = java.util.WeakHashMap<ViewGroup, java.lang.ref.WeakReference<ViewTreeObserver>>()
-    fun centerBeforeDraw(group: ViewGroup) {
+    fun isBottomControl(id: String?) =
+        id?.startsWith("player-controls-bottom") == true || id?.startsWith("viewer-stats") == true ||
+            id == "player-controls-mute" || id == "player-controls-chat-mode" || id == "player-controls-rotate"
+
+    // Fabric can mount the bottom row after pause or reset all translations
+    // when one sibling reaches full height. Resolve both against the same frame.
+    val pendingControls = java.util.WeakHashMap<ViewGroup, java.lang.ref.WeakReference<ViewTreeObserver>>()
+    fun positionBeforeDraw(group: ViewGroup) {
         if (!group.isAttachedToWindow) return
         val observer = group.viewTreeObserver
-        if (!observer.isAlive || pendingCenter[group]?.get() === observer) return
-        pendingCenter[group] = java.lang.ref.WeakReference(observer)
+        if (!observer.isAlive || pendingControls[group]?.get() === observer) return
+        pendingControls[group] = java.lang.ref.WeakReference(observer)
         observer.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
                 if (observer.isAlive) observer.removeOnPreDrawListener(this)
-                if (pendingCenter[group]?.get() !== observer) return true
-                pendingCenter.remove(group)
+                if (pendingControls[group]?.get() !== observer) return true
+                pendingControls.remove(group)
                 if (!group.isAttachedToWindow || group.viewTreeObserver !== observer ||
                     !overlayViews.containsKey(group) || !isLandscape(group)) return true
                 val root = group.rootView
+                val edgeInset = 24f * group.resources.displayMetrics.density
+                // Flattened icons and labels can be untagged siblings of the
+                // button they belong to. Their row centers agree within rounding.
+                var rowCenter: Float? = null
                 for (i in 0 until group.childCount) {
                     val child = group.getChildAt(i)
-                    if (!isPlayPause(child, controlId(child), group)) continue
-                    val offset = pauseOffsetBeforeDraw(
+                    if (child.height > 0 && child.visibility == View.VISIBLE && isBottomControl(controlId(child))) {
+                        rowCenter = (child.top + child.bottom) * 0.5f
+                        break
+                    }
+                }
+                for (i in 0 until group.childCount) {
+                    val child = group.getChildAt(i)
+                    if (child.visibility != View.VISIBLE || rnHiddenViews.containsKey(child)) continue
+                    val id = controlId(child)
+                    val sameRow = id == null && rowCenter != null &&
+                        kotlin.math.abs((child.top + child.bottom) * 0.5f - rowCenter) <= 1f
+                    val offset = controlOffsetBeforeDraw(
                         root.width, root.height, group.width, group.top, child.top, child.bottom,
+                        isPlayPause(child, id, group), isBottomControl(id) || sameRow || (id == null && child.top < 0),
+                        edgeInset,
                     ) ?: continue
                     if (child.translationY != offset) child.translationY = offset
-                    break
                 }
                 return true
             }
@@ -351,7 +370,7 @@ internal val TwitchHideLandscapeChannelInfo = patch(
             if (shiftChildren) resetChildrenTranslation(view)
             return
         }
-        if (shiftChildren && view is ViewGroup) centerBeforeDraw(view)
+        if (shiftChildren && view is ViewGroup) positionBeforeDraw(view)
         val targetH = targetHeightFor(view)
         if (targetH <= 0) return
         val group = view as? ViewGroup
@@ -390,9 +409,7 @@ internal val TwitchHideLandscapeChannelInfo = patch(
                 val wantTy = landscapeControlOffset(
                     origH, targetH, child.top, child.bottom,
                     playPause = isPlayPause(child, id, group),
-                    bottomControl = id?.startsWith("player-controls-bottom") == true ||
-                        id?.startsWith("viewer-stats") == true || id == "player-controls-mute" ||
-                        id == "player-controls-chat-mode" || id == "player-controls-rotate",
+                    bottomControl = isBottomControl(id),
                     edgeInset = edgeInset,
                 )
                 if (child.translationY != wantTy) child.translationY = wantTy
@@ -432,13 +449,8 @@ internal val TwitchHideLandscapeChannelInfo = patch(
     }
 
     fun isOverlayControlTestId(testId: String): Boolean =
-        testId == "player-controls-play-pause" ||
-            testId.startsWith("player-controls-bottom") ||
-            testId.startsWith("viewer-stats") ||
-            testId == "player-controls-mute" ||
-            testId == "player-controls-mute-tooltip" ||
-            testId == "player-controls-chat-mode" ||
-            testId == "player-controls-rotate"
+        testId == "player-controls-play-pause" || testId == "player-controls-mute-tooltip" ||
+            isBottomControl(testId)
 
     fun onTag(view: View, value: Any?, isTestId: Boolean) {
         val testId = value as? String ?: return

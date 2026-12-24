@@ -98,13 +98,18 @@ internal fun fitsLandscapeStrip(
 
 // A rotation can publish the portrait or intermediate height before Fabric
 // finishes mounting the controls. Anchor to the expanded landscape window.
-internal fun pauseOffsetBeforeDraw(
+internal fun controlOffsetBeforeDraw(
     windowWidth: Int, windowHeight: Int, overlayWidth: Int, overlayTop: Int,
-    buttonTop: Int, buttonBottom: Int,
+    buttonTop: Int, buttonBottom: Int, playPause: Boolean, bottomControl: Boolean, edgeInset: Float,
 ): Float? {
     if (windowWidth <= windowHeight || windowHeight <= 0 || overlayWidth != windowWidth ||
         overlayTop != 0 || buttonBottom <= buttonTop) return null
-    return (windowHeight - buttonTop - buttonBottom) * 0.5f
+    val center = (buttonTop + buttonBottom) * 0.5f
+    return when {
+        playPause -> windowHeight * 0.5f - center
+        bottomControl -> windowHeight - edgeInset - center
+        else -> null
+    }
 }
 
 // Fabric can flatten both rows onto the same baseline when the metadata
