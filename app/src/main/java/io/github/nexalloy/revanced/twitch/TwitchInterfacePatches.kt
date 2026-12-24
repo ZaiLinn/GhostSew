@@ -241,7 +241,7 @@ internal val TwitchHideLandscapeChannelInfo = patch(
     fun targetHeightFor(view: View): Int {
         var cur = view.parent
         var maxH = 0
-        repeat(4) {
+        repeat(5) {
             val v = cur as? View ?: return@repeat
             if (v.height > maxH) maxH = v.height
             cur = v.parent
@@ -262,8 +262,7 @@ internal val TwitchHideLandscapeChannelInfo = patch(
     lateinit var overlayChildLayoutListener: View.OnLayoutChangeListener
     lateinit var overlayChildAttachListener: View.OnAttachStateChangeListener
 
-    fun trackParent(child: View) {
-        val p = child.parent as? View ?: return
+    fun trackParent(child: View, p: View) {
         var newlyAdded = false
         val children = synchronized(parentToChild) {
             parentToChild.getOrPut(p) {
@@ -282,6 +281,29 @@ internal val TwitchHideLandscapeChannelInfo = patch(
             child.addOnLayoutChangeListener(overlayChildLayoutListener)
             child.addOnAttachStateChangeListener(overlayChildAttachListener)
         }
+    }
+
+    // The tap layer and overlay share a compact wrapper. Its bounds also
+    // gate hit testing, even when React Native draws outside those bounds.
+    fun fitControlParents(view: View, targetH: Int) {
+        val parent = view.parent as? View ?: return
+        trackParent(view, parent)
+        val root = view.rootView
+        if (targetH == root.height && root.width > targetH && view.width == root.width &&
+            view.left == 0 && view.top == 0) {
+            val branch = generateSequence(parent) { it.parent as? View }.take(4)
+                .takeWhile { it.left == 0 && it.top == 0 && it.width == root.width && it.height in 1..targetH }
+                .toList()
+            val compact = branch.firstOrNull { it.javaClass.name == "com.twitchrn.player.TheatreCompactHiddenView" }
+            if (compact != null) {
+                for (ancestor in branch) {
+                    trackParent(view, ancestor)
+                    if (ancestor.height < targetH) ancestor.bottom = targetH
+                    if (ancestor === compact) break
+                }
+            }
+        }
+        if (parent.height != targetH) parent.bottom = parent.top + targetH
     }
 
     fun applyOverlayLayout(view: View, shiftChildren: Boolean) {
@@ -317,25 +339,25 @@ internal val TwitchHideLandscapeChannelInfo = patch(
 
         val wantBottom = view.top + targetH
         if (view.bottom != wantBottom) view.bottom = wantBottom
-        val parentView = view.parent as? View
-        if (parentView != null) {
-            trackParent(view)
-            val parentWantBottom = parentView.top + targetH
-            if (parentView.bottom != parentWantBottom) parentView.bottom = parentWantBottom
-        }
+        fitControlParents(view, targetH)
         if (shiftChildren && group != null) {
-            val midMin = origH * 0.30f
-            val bottomMin = origH * 0.60f
+            val edgeInset = 24f * view.resources.displayMetrics.density
             for (i in 0 until group.childCount) {
                 val child = group.getChildAt(i)
                 if (rnHiddenViews.containsKey(child)) continue
                 trackOverlayChild(child)
-                val centerY = (child.top + child.bottom) * 0.5f
-                val wantTy = when {
-                    child.top >= bottomMin -> delta.toFloat()
-                    centerY >= midMin && centerY < bottomMin -> delta * 0.5f
-                    else -> 0f
-                }
+                val id = (if (reactTestIdKey != 0) child.getTag(reactTestIdKey) else null) as? String
+                    ?: child.tag as? String
+                val wantTy = landscapeControlOffset(
+                    origH, targetH, child.top, child.bottom,
+                    playPause = id == "player-controls-play-pause" ||
+                        (child.top < 0 && child.width == child.height &&
+                            kotlin.math.abs(child.left + child.right - group.width) <= 1),
+                    bottomControl = id?.startsWith("player-controls-bottom") == true ||
+                        id?.startsWith("viewer-stats") == true || id == "player-controls-mute" ||
+                        id == "player-controls-chat-mode" || id == "player-controls-rotate",
+                    edgeInset = edgeInset,
+                )
                 if (child.translationY != wantTy) child.translationY = wantTy
             }
         }
@@ -345,6 +367,7 @@ internal val TwitchHideLandscapeChannelInfo = patch(
         val children = synchronized(parentToChild) { parentToChild[parent] } ?: return@OnLayoutChangeListener
         val snapshot = synchronized(children) { children.toList() }
         for (child in snapshot) {
+            if (generateSequence(child.parent) { it.parent }.take(4).none { it === parent }) continue
             when {
                 overlayViews.containsKey(child) -> applyOverlayLayout(child, shiftChildren = true)
                 tapLayerViews.containsKey(child) -> applyOverlayLayout(child, shiftChildren = false)
@@ -404,7 +427,7 @@ internal val TwitchHideLandscapeChannelInfo = patch(
                     }
                 }
             }
-            trackParent(view)
+            (view.parent as? View)?.let { trackParent(view, it) }
             applyOverlayLayout(view, shiftChildren = true)
             view.post { if (overlayViews.containsKey(view)) applyOverlayLayout(view, shiftChildren = true) }
         } else if (isTestId && overlayViews.remove(view) != null) {
@@ -416,7 +439,7 @@ internal val TwitchHideLandscapeChannelInfo = patch(
             if (tapLayerViews.put(view, true) == null) {
                 view.addOnLayoutChangeListener(layoutListener)
             }
-            trackParent(view)
+            (view.parent as? View)?.let { trackParent(view, it) }
             applyOverlayLayout(view, shiftChildren = false)
             view.post { if (tapLayerViews.containsKey(view)) applyOverlayLayout(view, shiftChildren = false) }
         } else if (isTestId && tapLayerViews.remove(view) != null) {

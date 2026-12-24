@@ -96,6 +96,25 @@ internal fun fitsLandscapeStrip(
 ): Boolean = width in 1..viewportWidth && top == 0 && height == viewportHeight &&
     abs(2 * left + width - viewportWidth) <= 1
 
+// Fabric can flatten both rows onto the same baseline when the metadata
+// band consumes the collapsed viewport. Negative tops then belong to the
+// bottom row except for the centered play button.
+internal fun landscapeControlOffset(
+    originalHeight: Int, targetHeight: Int, top: Int, bottom: Int,
+    playPause: Boolean, bottomControl: Boolean, edgeInset: Float,
+): Float {
+    val delta = targetHeight - originalHeight
+    val center = (top + bottom) * 0.5f
+    return when {
+        playPause -> targetHeight * 0.5f - center
+        originalHeight < 2 * edgeInset ->
+            if (top < 0 || bottomControl) targetHeight - edgeInset - center else 0f
+        bottomControl || top >= originalHeight * 0.60f -> delta.toFloat()
+        center >= originalHeight * 0.30f && center < originalHeight * 0.60f -> delta * 0.5f
+        else -> 0f
+    }
+}
+
 // Coalesce configuration, Fabric and Android layout notifications into one
 // check before drawing. A later Fabric commit can replace the first correction.
 internal class RotationChecks {

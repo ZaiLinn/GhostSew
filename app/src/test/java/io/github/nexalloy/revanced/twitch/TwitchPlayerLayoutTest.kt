@@ -8,6 +8,21 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class TwitchPlayerLayoutTest {
+    @Test fun `collapsed 32_2 controls separate the bottom row from play pause`() {
+        fun center(top: Int, bottom: Int, play: Boolean = false, lower: Boolean = false) =
+            (top + bottom) / 2f + landscapeControlOffset(21, 1080, top, bottom, play, lower, 63f)
+        assertEquals(540f, center(-42, 63, play = true))
+        assertEquals(1017f, center(-41, 64, lower = true))
+        assertEquals(1017f, center(-23, 46))
+        assertEquals(63.5f, center(11, 116))
+    }
+
+    @Test fun `ordinary metadata gap keeps original row spacing`() {
+        assertEquals(0f, landscapeControlOffset(600, 1080, 11, 116, false, false, 63f))
+        assertEquals(240f, landscapeControlOffset(600, 1080, 248, 352, true, false, 63f))
+        assertEquals(480f, landscapeControlOffset(600, 1080, 484, 589, false, true, 63f))
+    }
+
     @Test fun `only expanded theatre borrows the default window animation`() {
         val state = TheatreAnimation()
         val rotate = LayoutParams.ROTATION_ANIMATION_ROTATE
