@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 @Suppress("UNCHECKED_CAST")
 class SharedPrefCache internal constructor(val pref: SharedPreferences) : DexKitCacheBridge.Cache {
-    constructor(app: Application) : this(app.getSharedPreferences("xpmorphe", MODE_PRIVATE)!!)
+    constructor(app: Application, name: String = "xpmorphe") : this(app.getSharedPreferences(name, MODE_PRIVATE)!!)
 
     // Pool threads resolve fingerprints in parallel with the main-thread patch pass,
     // so the cache must be safe for concurrent reads and writes.

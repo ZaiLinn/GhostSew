@@ -143,7 +143,7 @@ abstract class IHook(val xposed: XposedInterface) : XposedInterface by xposed {
 
     @Volatile internal var warmTargets: WarmHookTargets? = null
 
-    fun DexClass.toClass() = getInstance(classLoader)
+    fun DexClass.toClass() = warmTargets?.clazz(typeName) ?: getInstance(classLoader)
     fun DexMethod.toMethod(): Method = warmTargets?.take(this) as? Method ?: resolveMethod(classLoader)
     fun DexMethod.toConstructor(): Constructor<*> = warmTargets?.take(this) as? Constructor<*> ?: resolveConstructor(classLoader)
 

@@ -63,11 +63,12 @@ class PatchExecutor(
     private val patchPreferences = xposed.getRemotePreferences(lpparam.packageName)
 
     private lateinit var patches: Array<Patch>
+    private var recordPrefetchPlans = false
     private val planRecorder = PatchPlanRecorder { name, plan ->
-        if (!DEBUG) {
+        if (!DEBUG && recordPrefetchPlans) {
             val key = FingerprintPrefetchPlan.PREFIX + name
-            FingerprintPrefetchPlan.merge(cache.getString(key, null), plan)?.let {
-                cache.putString(key, it)
+            FingerprintPrefetchPlan.merge(prefetchCache.getString(key, null), plan)?.let {
+                prefetchCache.putString(key, it)
             }
         }
     }
@@ -84,6 +85,12 @@ class PatchExecutor(
     // cache
     private val moduleRel = BuildConfig.COMMIT_HASH
     internal val cache by lazy { SharedPrefCache(appContext) }
+    @Volatile
+    private var prefetchCacheLoaded = false
+    private val prefetchCache by lazy {
+        prefetchCacheLoaded = true
+        SharedPrefCache(appContext, "xpmorphe_prefetch")
+    }
     private val queryCache by lazy { IncrementalQueryCache(cache) { readQueryStamps(modulePath) } }
     internal val installedVersionName: String? by lazy {
         runCatching { hostPackageInfo.versionName }.getOrNull()
@@ -159,11 +166,30 @@ class PatchExecutor(
     // thread while FingerprintQueryCache / CacheBridgeStore coalesce duplicate keys.
     private val prefetch = PrefetchWorker()
 
+    private fun migrateLegacyPrefetchPlans() {
+        val legacyKeys = cache.getAllKeys().filter { it.startsWith(FingerprintPrefetchPlan.PREFIX) }
+        if (legacyKeys.isEmpty()) return
+        for (key in legacyKeys) {
+            val legacyValue = cache.getString(key, null)
+            if (!legacyValue.isNullOrEmpty()) {
+                val merged = FingerprintPrefetchPlan.merge(
+                    prefetchCache.getString(key, null),
+                    legacyValue.splitToSequence('|').filterTo(LinkedHashSet()) { it.isNotEmpty() },
+                )
+                if (merged != null) {
+                    prefetchCache.putString(key, merged)
+                }
+            }
+            cache.remove(key)
+        }
+    }
+
     private fun startFingerprintPrefetch() {
         if (DEBUG || prefetch.stopped) return
+        migrateLegacyPrefetchPlans()
         val enabledNames = patches.map { it.name }.filter { it.isNotEmpty() }.distinct()
         val entries = FingerprintPrefetchPlan.select(lpparam.packageName, enabledNames) {
-            cache.getString(FingerprintPrefetchPlan.PREFIX + it, null)
+            prefetchCache.getString(FingerprintPrefetchPlan.PREFIX + it, null)
         }
         startupMetrics.planned = entries.size
         if (entries.isEmpty()) return
@@ -331,17 +357,18 @@ class PatchExecutor(
             prepared = true
             if (this.patches.none(Patch::prewarmDexKit)) return
             if (!coldStart) {
-                if (lpparam.packageName == "com.google.android.youtube") {
+                val keys = cache.getAllKeys().toList()
+                if (keys.size >= 20) {
                     val targets = WarmHookTargets(classLoader)
                     warmTargets = targets
                     val budget = PrefetchBudget(durationMs = 750)
-                    Thread({
-                        targets.prepare(cache.getAllKeys(), { warmTargets === targets && budget.hasTime() }) {
-                            cache.getString(it, null)
-                        }
-                    }, "NexAlloy-WarmTargets").apply {
-                        isDaemon = true
-                        start()
+                    val concurrency = if (keys.size >= 200) 2 else 1
+                    targets.prepareParallel(
+                        keys = keys,
+                        concurrency = concurrency,
+                        active = { warmTargets === targets && budget.hasTime() },
+                    ) {
+                        cache.getString(it, null)
                     }
                 }
                 return
@@ -477,7 +504,13 @@ class PatchExecutor(
                 val indexing = prewarm != null && !prewarm.isDone
                 try {
                     if (!indexing) dexkitBridge?.withBridge { queryStats = FingerprintQueryCache.shared.stats(it) }
-                    startupMetrics.saveMs = measureTimeMillis { queryCache.finish(dexkitBridge != null) }
+                    startupMetrics.saveMs = measureTimeMillis {
+                        if (!DEBUG && !coldStart && cache.getAllKeys().any { it.startsWith(FingerprintPrefetchPlan.PREFIX) }) {
+                            migrateLegacyPrefetchPlans()
+                        }
+                        queryCache.finish(dexkitBridge != null)
+                        if (prefetchCacheLoaded) prefetchCache.saveCache()
+                    }
                 } finally {
                     // Timeout or interruption may leave a native index running. Completion
                     // handles both a late return and a race with callback registration.
@@ -570,6 +603,7 @@ class PatchExecutor(
         val revision = identity(stamp?.let { "$it:${identity(null)}" })
         val engine = stamp?.let { identity(BuildConfig.QUERY_ENGINE_STAMP) }
         coldStart = queryCache.prepare(DEBUG, revision, engine)
+        recordPrefetchPlans = coldStart || cache.getAllKeys().any { it.startsWith(FingerprintPrefetchPlan.PREFIX) }
         startupMetrics.retained = queryCache.retained
         startupMetrics.invalidated = queryCache.invalidated
     }
@@ -820,13 +854,13 @@ class PatchExecutor(
 
     private inline fun getDexMethods(
         key: String, crossinline findFunc: DexKitBridge.() -> List<MethodData>
-    ): List<DexMethod> = fastCachedList(key, 'm', 'l') { raw -> raw.map { DexMethod(it) } }
+    ): List<DexMethod> = fastCachedList(key, 'm', 'l') { raw -> raw.map { warmTargets?.method(it) ?: DexMethod(it) } }
         ?: dexkit().getMethodsDirectOrEmpty(
             key, wrapFindList(key, findFunc) { it.descriptor })
 
     private inline fun getDexFields(
         key: String, crossinline findFunc: DexKitBridge.() -> List<FieldData>
-    ): List<DexField> = fastCachedList(key, 'f', 'l') { raw -> raw.map { DexField(it) } }
+    ): List<DexField> = fastCachedList(key, 'f', 'l') { raw -> raw.map { warmTargets?.field(it) ?: DexField(it) } }
         ?: dexkit().getFieldsDirect(
             key, wrapFindList(key, findFunc) { it.descriptor })
 
@@ -871,7 +905,7 @@ class PatchExecutor(
     }
 
     private fun recordFingerprintDemand(key: String, type: Char, result: Char) {
-        if (Thread.currentThread() !== patchThread) return
+        if (!recordPrefetchPlans || Thread.currentThread() !== patchThread) return
         when {
             key.startsWith("fingerprint:") ->
                 planRecorder.recordDemand(key.removePrefix("fingerprint:"))

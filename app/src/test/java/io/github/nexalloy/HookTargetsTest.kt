@@ -52,6 +52,27 @@ class HookTargetsTest {
         assertEquals(3, targets.used.get())
     }
 
+    @Test fun `warm targets resolve class descriptors and method or field lists`() {
+        val targets = WarmHookTargets(loader)
+        val owner = "L" + host.name.replace('.', '/') + ";"
+        val initDesc = "${owner}-><init>()V"
+        val countDesc = "${owner}->count:I"
+        val textDesc = "${owner}->text:Ljava/lang/String;"
+        val entries = linkedMapOf(
+            "dkcb::c:s:user:host" to owner,
+            "dkcb::m:l:user:methods" to "$descriptor|$initDesc",
+            "dkcb::f:l:user:fields" to "$countDesc|$textDesc",
+        )
+        targets.prepare(entries.keys, { true }, entries::get)
+        assertEquals(host, targets.clazz(host.name))
+        assertEquals(host, targets.clazz(host.name)) // immutable Class can be reused
+        assertEquals(read, targets.take(targets.method(descriptor)))
+        assertEquals(host.getDeclaredConstructor(), targets.take(targets.method(initDesc)))
+        assertEquals(Base::class.java.getDeclaredField("count"), targets.take(targets.field(countDesc)))
+        assertEquals(text, targets.take(targets.field(textDesc)))
+        assertEquals(6, targets.used.get())
+    }
+
     @Test fun `warm target cancellation leaves synchronous lookup available`() {
         val targets = WarmHookTargets(loader)
         targets.prepare(listOf("dkcb::m:l:user:list", "dkcb::m:s:user:read"), { false }) { fail() }
