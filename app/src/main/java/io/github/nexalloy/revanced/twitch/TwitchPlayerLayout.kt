@@ -96,6 +96,17 @@ internal fun fitsLandscapeStrip(
 ): Boolean = width in 1..viewportWidth && top == 0 && height == viewportHeight &&
     abs(2 * left + width - viewportWidth) <= 1
 
+// A rotation can publish the portrait or intermediate height before Fabric
+// finishes mounting the controls. Anchor to the expanded landscape window.
+internal fun pauseOffsetBeforeDraw(
+    windowWidth: Int, windowHeight: Int, overlayWidth: Int, overlayTop: Int,
+    buttonTop: Int, buttonBottom: Int,
+): Float? {
+    if (windowWidth <= windowHeight || windowHeight <= 0 || overlayWidth != windowWidth ||
+        overlayTop != 0 || buttonBottom <= buttonTop) return null
+    return (windowHeight - buttonTop - buttonBottom) * 0.5f
+}
+
 // Fabric can flatten both rows onto the same baseline when the metadata
 // band consumes the collapsed viewport. Negative tops then belong to the
 // bottom row except for the centered play button.

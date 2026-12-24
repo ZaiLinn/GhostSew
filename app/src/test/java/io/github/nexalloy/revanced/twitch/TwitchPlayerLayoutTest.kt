@@ -8,6 +8,17 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class TwitchPlayerLayoutTest {
+    @Test fun `first landscape draw centers pause across transient Fabric heights`() {
+        for (top in listOf(1136, 616, -42, 488)) {
+            val offset = pauseOffsetBeforeDraw(2376, 1080, 2376, 0, top, top + 105)!!
+            assertEquals(540f, top + 52.5f + offset)
+        }
+        assertNull(pauseOffsetBeforeDraw(1080, 2376, 1080, 0, 200, 305))
+        assertNull(pauseOffsetBeforeDraw(2376, 1080, 504, 0, 90, 195))
+        assertNull(pauseOffsetBeforeDraw(2376, 1080, 2376, 35, 90, 195))
+        assertNull(pauseOffsetBeforeDraw(2376, 1080, 2376, 0, 0, 0))
+    }
+
     @Test fun `collapsed 32_2 controls separate the bottom row from play pause`() {
         fun center(top: Int, bottom: Int, play: Boolean = false, lower: Boolean = false) =
             (top + bottom) / 2f + landscapeControlOffset(21, 1080, top, bottom, play, lower, 63f)

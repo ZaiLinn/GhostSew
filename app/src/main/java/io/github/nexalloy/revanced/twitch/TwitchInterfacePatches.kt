@@ -3,6 +3,7 @@ package io.github.nexalloy.revanced.twitch
 import io.github.nexalloy.patch
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.scopedHook
 
@@ -306,12 +307,51 @@ internal val TwitchHideLandscapeChannelInfo = patch(
         if (parent.height != targetH) parent.bottom = parent.top + targetH
     }
 
+    fun controlId(child: View) =
+        (if (reactTestIdKey != 0) child.getTag(reactTestIdKey) else null) as? String ?: child.tag as? String
+
+    fun isPlayPause(child: View, id: String?, group: ViewGroup) =
+        id == "player-controls-play-pause" ||
+            (child.width > 0 && child.width == child.height && (child.top < 0 || child.isClickable) &&
+                kotlin.math.abs(child.left + child.right - group.width) <= 1)
+
+    // Coalesce the mount/layout callbacks. A later sibling can reset translations
+    // or supply a stale height after the pause button has already been positioned.
+    val pendingCenter = java.util.WeakHashMap<ViewGroup, java.lang.ref.WeakReference<ViewTreeObserver>>()
+    fun centerBeforeDraw(group: ViewGroup) {
+        if (!group.isAttachedToWindow) return
+        val observer = group.viewTreeObserver
+        if (!observer.isAlive || pendingCenter[group]?.get() === observer) return
+        pendingCenter[group] = java.lang.ref.WeakReference(observer)
+        observer.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (observer.isAlive) observer.removeOnPreDrawListener(this)
+                if (pendingCenter[group]?.get() !== observer) return true
+                pendingCenter.remove(group)
+                if (!group.isAttachedToWindow || group.viewTreeObserver !== observer ||
+                    !overlayViews.containsKey(group) || !isLandscape(group)) return true
+                val root = group.rootView
+                for (i in 0 until group.childCount) {
+                    val child = group.getChildAt(i)
+                    if (!isPlayPause(child, controlId(child), group)) continue
+                    val offset = pauseOffsetBeforeDraw(
+                        root.width, root.height, group.width, group.top, child.top, child.bottom,
+                    ) ?: continue
+                    if (child.translationY != offset) child.translationY = offset
+                    break
+                }
+                return true
+            }
+        })
+    }
+
     fun applyOverlayLayout(view: View, shiftChildren: Boolean) {
         if (!isLandscape(view)) {
             overlayOrigHeights.remove(view)
             if (shiftChildren) resetChildrenTranslation(view)
             return
         }
+        if (shiftChildren && view is ViewGroup) centerBeforeDraw(view)
         val targetH = targetHeightFor(view)
         if (targetH <= 0) return
         val group = view as? ViewGroup
@@ -346,13 +386,10 @@ internal val TwitchHideLandscapeChannelInfo = patch(
                 val child = group.getChildAt(i)
                 if (rnHiddenViews.containsKey(child)) continue
                 trackOverlayChild(child)
-                val id = (if (reactTestIdKey != 0) child.getTag(reactTestIdKey) else null) as? String
-                    ?: child.tag as? String
+                val id = controlId(child)
                 val wantTy = landscapeControlOffset(
                     origH, targetH, child.top, child.bottom,
-                    playPause = id == "player-controls-play-pause" ||
-                        (child.top < 0 && child.width == child.height &&
-                            kotlin.math.abs(child.left + child.right - group.width) <= 1),
+                    playPause = isPlayPause(child, id, group),
                     bottomControl = id?.startsWith("player-controls-bottom") == true ||
                         id?.startsWith("viewer-stats") == true || id == "player-controls-mute" ||
                         id == "player-controls-chat-mode" || id == "player-controls-rotate",
