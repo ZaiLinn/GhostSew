@@ -28,10 +28,17 @@ internal class FingerprintQueryCache(private val capacity: Int = 1024) {
         val future = CompletableFuture<List<MethodData>>()
     }
 
+    private class MatchKey(val fingerprint: Fingerprint, val methodDescriptor: String) {
+        override fun equals(other: Any?) =
+            other is MatchKey && fingerprint === other.fingerprint && methodDescriptor == other.methodDescriptor
+        override fun hashCode() = 31 * System.identityHashCode(fingerprint) + methodDescriptor.hashCode()
+    }
+
     private class Queries(private val capacity: Int) :
         LinkedHashMap<Key, List<MethodData>>(16, 0.75f, true) {
         val inFlight = HashMap<Key, InFlight>()
         val batchCandidates = HashMap<Key, List<MethodData>>()
+        val matches = HashMap<MatchKey, Any>()
         var hits = 0L
         var misses = 0L
         var waitNs = 0L
@@ -148,6 +155,32 @@ internal class FingerprintQueryCache(private val capacity: Int = 1024) {
         }
     }
 
+    fun getOrMatch(
+        bridge: DexKitBridge,
+        fingerprint: Fingerprint,
+        methodDescriptor: String,
+        compute: () -> Match?,
+    ): Match? {
+        if (capacity == 0) return compute()
+        val queries = synchronized(bridges) {
+            bridges.keys.removeAll { !it.isValid }
+            if (!bridge.isValid) return compute()
+            bridges.getOrPut(bridge) { Queries(capacity) }
+        }
+        val key = MatchKey(fingerprint, methodDescriptor)
+        synchronized(queries) {
+            val cached = queries.matches[key]
+            if (cached != null) return if (cached === NULL_MATCH) null else cached as Match
+        }
+        val computed = compute()
+        synchronized(queries) {
+            if (queries.matches.size < capacity * 4) {
+                queries.matches[key] = computed ?: NULL_MATCH
+            }
+        }
+        return computed
+    }
+
     fun getBatchCandidates(bridge: DexKitBridge, fingerprint: Fingerprint): List<MethodData>? {
         val queries = synchronized(bridges) { bridges[bridge] } ?: return null
         return synchronized(queries) {
@@ -169,6 +202,7 @@ internal class FingerprintQueryCache(private val capacity: Int = 1024) {
     }
 
     companion object {
+        private val NULL_MATCH = Any()
         val shared = FingerprintQueryCache()
     }
 }

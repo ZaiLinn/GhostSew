@@ -177,18 +177,25 @@ class PatchExecutor(
             runCatching { loadPrefetchTarget(entry) }.getOrNull()
         }
         if (loaded.isEmpty()) return
-        preseedStringBatchCandidates(
-            loaded.mapNotNull { (it as? PrefetchTarget.FingerprintTarget)?.fingerprint }
-        )
+        val fingerprintTargets = loaded.filterIsInstance<PrefetchTarget.FingerprintTarget>()
+        val directFinderTargets = loaded.filterIsInstance<PrefetchTarget.DirectFinderTarget>()
+        preseedStringBatchCandidates(fingerprintTargets.map { it.fingerprint })
+        // Meet in the middle with the main thread (which walks patches front-to-back) and
+        // resolve Fingerprints before DirectFinders so workers do not pile up on shared
+        // parent-fingerprint futures.
+        val ordered = ArrayList<PrefetchTarget>(loaded.size).apply {
+            addAll(fingerprintTargets.asReversed())
+            addAll(directFinderTargets.asReversed())
+        }
         val workerCount = ((Runtime.getRuntime().availableProcessors() + 1) / 3)
-            .coerceIn(1, minOf(3, loaded.size))
+            .coerceIn(1, minOf(3, ordered.size))
         val queryBudget = PrefetchBudget()
         val cursor = java.util.concurrent.atomic.AtomicInteger(0)
         prefetch.start(concurrency = workerCount) {
             while (!prefetch.stopped && queryBudget.hasTime() && !Thread.currentThread().isInterrupted) {
                 val index = cursor.getAndIncrement()
-                if (index >= loaded.size) break
-                val target = loaded[index]
+                if (index >= ordered.size) break
+                val target = ordered[index]
                 if (cache.getString(cacheKeyOf(target.type, target.result, target.cacheKey), null) != null) continue
                 startupMetrics.started.incrementAndGet()
                 runCatching {

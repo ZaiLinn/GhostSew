@@ -1159,15 +1159,15 @@ open class Fingerprint private constructor(
     context(bridge: DexKitBridge)
     fun matchOrNull(
         method: MethodData
-    ): Match? {
+    ): Match? = FingerprintQueryCache.shared.getOrMatch(bridge, this, method.descriptor) {
         val instructions by lazy { method.instructions.toList() }
         val stringMatches = stringFilters?.map { filter ->
             val index = instructions.indexOfFirst { filter.matches(method, it) }
-            if (index < 0) return null
+            if (index < 0) return@getOrMatch null
             Match.StringMatch(filter.stringValue, index, instructions[index])
         }
-        val instructionMatches = filters?.let { matchFilters(method, instructions, it) ?: return null }
-        return Match(method, instructionMatches, stringMatches)
+        val instructionMatches = filters?.let { matchFilters(method, instructions, it) ?: return@getOrMatch null }
+        Match(method, instructionMatches, stringMatches)
     }
 
     context(bridge: DexKitBridge)
