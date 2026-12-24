@@ -75,11 +75,32 @@ internal val openVideosFullscreenHookPatch = patch(
         }
     }
 
-    val proxy = Proxy.newProxyInstance(
-        OpenVideosFullscreenHookPatch.FullscreenInterface::class.java.classLoader,
-        arrayOf(OpenVideosFullscreenHookPatch.FullscreenInterface::class.java),
-    ) { _, method, _ ->
-        val controller = latestController.get()?.get()
+    val proxy = createFullscreenInterfaceProxy(
+        controllerProvider = { latestController.get()?.get() },
+        enterMethod = enterMethod,
+        exitMethod = exitMethod,
+    )
+
+    OpenVideosFullscreenHookPatch.setFullscreenInterface(proxy)
+}
+
+internal fun createFullscreenInterfaceProxy(
+    controllerProvider: () -> Any?,
+    enterMethod: Method,
+    exitMethod: Method,
+): OpenVideosFullscreenHookPatch.FullscreenInterface = Proxy.newProxyInstance(
+    OpenVideosFullscreenHookPatch.FullscreenInterface::class.java.classLoader,
+    arrayOf(OpenVideosFullscreenHookPatch.FullscreenInterface::class.java),
+) { proxy, method, args ->
+    if (method.declaringClass == Any::class.java) {
+        when (method.name) {
+            "equals" -> proxy === args?.firstOrNull()
+            "hashCode" -> System.identityHashCode(proxy)
+            "toString" -> "FullscreenInterfaceProxy@${Integer.toHexString(System.identityHashCode(proxy))}"
+            else -> null
+        }
+    } else {
+        val controller = controllerProvider()
         if (controller != null) {
             runCatching {
                 when (method.name) {
@@ -89,10 +110,8 @@ internal val openVideosFullscreenHookPatch = patch(
             }
         }
         null
-    } as OpenVideosFullscreenHookPatch.FullscreenInterface
-
-    OpenVideosFullscreenHookPatch.setFullscreenInterface(proxy)
-}
+    }
+} as OpenVideosFullscreenHookPatch.FullscreenInterface
 
 val openVideosFullscreenPatch = patch(
     name = "Open videos fullscreen",

@@ -284,15 +284,33 @@ private class MusicQueueAccess(
      * listener interface provides here.
      */
     override fun patch_atvAddListener(lane: Any, listener: Any) {
-        val proxy = Proxy.newProxyInstance(
-            members.classLoader,
-            arrayOf(members.listenerInterface),
-        ) { _, _, _ ->
-            AutoSongVersionPatch.onQueueChanged()
-            null
-        }
+        val proxy = createQueueLaneListenerProxy(
+            classLoader = members.classLoader,
+            listenerInterface = members.listenerInterface,
+        )
         members.attachListenerMethod.invoke(lane, proxy)
     }
 
     override fun patch_atvLocal(): Boolean = members.modeMethod.invoke(storage) == members.localMode
+}
+
+internal fun createQueueLaneListenerProxy(
+    classLoader: ClassLoader?,
+    listenerInterface: Class<*>,
+    onQueueChanged: () -> Unit = AutoSongVersionPatch::onQueueChanged,
+): Any = Proxy.newProxyInstance(
+    classLoader,
+    arrayOf(listenerInterface),
+) { proxy, method, args ->
+    if (method.declaringClass == Any::class.java) {
+        when (method.name) {
+            "equals" -> proxy === args?.firstOrNull()
+            "hashCode" -> System.identityHashCode(proxy)
+            "toString" -> "MusicQueueLaneListenerProxy@${Integer.toHexString(System.identityHashCode(proxy))}"
+            else -> null
+        }
+    } else {
+        onQueueChanged()
+        null
+    }
 }

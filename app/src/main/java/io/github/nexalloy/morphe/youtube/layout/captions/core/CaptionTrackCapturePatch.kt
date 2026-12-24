@@ -163,20 +163,11 @@ internal class CaptionTrackHandlerProxy(
 
     override fun patch_fetchCaption(track: Any, callback: UploadedCaptionCallback) {
         val request = requestClass.getConstructor(trackClass).newInstance(unwrapped(track))
-        val nativeCallback = Proxy.newProxyInstance(
-            callbackInterface.classLoader,
-            arrayOf(callbackInterface)
-        ) { _, method, args ->
-            val params = method.parameterTypes
-            if (params.size == 2) {
-                if (params[1] == Exception::class.java) {
-                    callback.onError(args?.get(1) as? Exception)
-                } else {
-                    callback.onResult(CaptionTracksRuntime.wrapTimeline(args?.get(1)))
-                }
-            }
-            null
-        }
+        val nativeCallback = createNativeCaptionCallbackProxy(
+            callbackInterface = callbackInterface,
+            onResult = { result -> callback.onResult(CaptionTracksRuntime.wrapTimeline(result)) },
+            onError = callback::onError,
+        )
         loaderRequest(loaderField.get(host), request, nativeCallback)
     }
 
@@ -192,6 +183,34 @@ internal class CaptionTrackHandlerProxy(
     private fun unwrapped(track: Any): Any = (track as? CaptionTrackProxy)?.host ?: track
 
     override fun toString(): String = "CaptionTrackHandlerProxy($host)"
+}
+
+internal fun createNativeCaptionCallbackProxy(
+    callbackInterface: Class<*>,
+    onResult: (Any?) -> Unit,
+    onError: (Exception?) -> Unit,
+): Any = Proxy.newProxyInstance(
+    callbackInterface.classLoader,
+    arrayOf(callbackInterface),
+) { proxy, method, args ->
+    if (method.declaringClass == Any::class.java) {
+        when (method.name) {
+            "equals" -> proxy === args?.firstOrNull()
+            "hashCode" -> System.identityHashCode(proxy)
+            "toString" -> "NativeCaptionCallbackProxy@${Integer.toHexString(System.identityHashCode(proxy))}"
+            else -> null
+        }
+    } else {
+        val params = method.parameterTypes
+        if (params.size == 2) {
+            if (params[1] == Exception::class.java) {
+                onError(args?.getOrNull(1) as? Exception)
+            } else {
+                onResult(args?.getOrNull(1))
+            }
+        }
+        null
+    }
 }
 
 /**
