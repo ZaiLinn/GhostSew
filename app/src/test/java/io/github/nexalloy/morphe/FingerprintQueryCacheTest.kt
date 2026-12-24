@@ -106,4 +106,51 @@ class FingerprintQueryCacheTest {
         assertEquals(0, cache.stats(bridge).evictions)
         assertEquals(1, cache.stats(bridge).hits)
     }
+
+    @Test
+    fun `distinct fingerprints execute concurrently on the same bridge`() {
+        val cache = FingerprintQueryCache()
+        val firstFp = Fingerprint(name = "parallelFirst")
+        val secondFp = Fingerprint(name = "parallelSecond")
+        val bothInside = CountDownLatch(2)
+        val workers = Executors.newFixedThreadPool(2)
+        try {
+            val first = workers.submit {
+                cache.getOrQuery(bridge, firstFp) {
+                    bothInside.countDown()
+                    assertTrue(bothInside.await(5, TimeUnit.SECONDS), "Distinct fingerprints must not serialize")
+                    emptyList()
+                }
+            }
+            val second = workers.submit {
+                cache.getOrQuery(bridge, secondFp) {
+                    bothInside.countDown()
+                    assertTrue(bothInside.await(5, TimeUnit.SECONDS), "Distinct fingerprints must not serialize")
+                    emptyList()
+                }
+            }
+            first.get(5, TimeUnit.SECONDS)
+            second.get(5, TimeUnit.SECONDS)
+            assertEquals(2, cache.stats(bridge).misses)
+        } finally {
+            workers.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `thread demand observer captures nested fingerprint queries`() {
+        val cache = FingerprintQueryCache()
+        val parent = Fingerprint(name = "observedParent")
+        val child = Fingerprint(name = "observedChild")
+        val observed = mutableListOf<Fingerprint>()
+        cache.setThreadDemandObserver { observed += it }
+        try {
+            cache.getOrQuery(bridge, child) {
+                cache.getOrQuery(bridge, parent) { emptyList() }
+            }
+        } finally {
+            cache.setThreadDemandObserver(null)
+        }
+        assertEquals(listOf(child, parent), observed)
+    }
 }

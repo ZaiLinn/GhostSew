@@ -26,7 +26,7 @@ class FingerprintPrefetchPlanTest {
 
     @Test
     fun `speculative work is capped and unknown hosts do not prefetch`() {
-        val names = (0..600).map { "${root}youtube.Fingerprint$it" }
+        val names = (0..FingerprintPrefetchPlan.MAX_QUERIES + 100).map { "${root}youtube.Fingerprint$it" }
         val selected = FingerprintPrefetchPlan.select("com.google.android.youtube", listOf("patch", "later")) {
             assertEquals("patch", it, "Do not read plans after the cap is reached")
             names.joinToString("|")

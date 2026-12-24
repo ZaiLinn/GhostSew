@@ -42,4 +42,22 @@ class PrefetchWorkerTest {
             Thread.interrupted()
         }
     }
+
+    @Test
+    fun `multi-worker batch runs concurrently and stopAndJoin drains every worker`() {
+        val worker = PrefetchWorker()
+        val allRunning = CountDownLatch(3)
+        val interruptedCount = AtomicInteger()
+        worker.start(concurrency = 3) {
+            allRunning.countDown()
+            try {
+                CountDownLatch(1).await(5, TimeUnit.SECONDS)
+            } catch (_: InterruptedException) {
+                interruptedCount.incrementAndGet()
+            }
+        }
+        assertTrue(allRunning.await(5, TimeUnit.SECONDS))
+        worker.stopAndJoin()
+        assertEquals(3, interruptedCount.get())
+    }
 }

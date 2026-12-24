@@ -4,10 +4,15 @@ import org.luckypray.dexkit.DexKitBridge
 import org.luckypray.dexkit.result.MethodData
 import java.util.Collections
 import java.util.IdentityHashMap
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ExecutionException
 
 /**
  * Query results belong to a bridge, even when another bridge opens the same APK.
  * Fingerprint conditions must remain stable while that bridge is open.
+ *
+ * Different fingerprints execute concurrently on the same bridge while concurrent
+ * callers for the same fingerprint coalesce onto a single in-flight future.
  */
 internal class FingerprintQueryCache(private val capacity: Int = 1024) {
     init {
@@ -19,8 +24,13 @@ internal class FingerprintQueryCache(private val capacity: Int = 1024) {
         override fun hashCode() = System.identityHashCode(fingerprint)
     }
 
+    private class InFlight(val ownerThread: Thread) {
+        val future = CompletableFuture<List<MethodData>>()
+    }
+
     private class Queries(private val capacity: Int) :
         LinkedHashMap<Key, List<MethodData>>(16, 0.75f, true) {
+        val inFlight = HashMap<Key, InFlight>()
         var hits = 0L
         var misses = 0L
         var waitNs = 0L
@@ -33,12 +43,18 @@ internal class FingerprintQueryCache(private val capacity: Int = 1024) {
     data class Stats(val hits: Long, val misses: Long, val waitNs: Long, val queryNs: Long, val evictions: Long)
 
     private val bridges = IdentityHashMap<DexKitBridge, Queries>()
+    private val demandObserver = ThreadLocal<((Fingerprint) -> Unit)?>()
+
+    fun setThreadDemandObserver(observer: ((Fingerprint) -> Unit)?) {
+        if (observer == null) demandObserver.remove() else demandObserver.set(observer)
+    }
 
     fun getOrQuery(
         bridge: DexKitBridge,
         fingerprint: Fingerprint,
         query: () -> List<MethodData>,
     ): List<MethodData> {
+        demandObserver.get()?.invoke(fingerprint)
         if (capacity == 0) return query()
 
         val queries = synchronized(bridges) {
@@ -48,21 +64,72 @@ internal class FingerprintQueryCache(private val capacity: Int = 1024) {
             bridges.getOrPut(bridge) { Queries(capacity) }
         }
 
-        // Reentrant for parent fingerprints; different bridges query independently.
-        val waiting = System.nanoTime()
-        return synchronized(queries) {
-            queries.waitNs += System.nanoTime() - waiting
+        val key = Key(fingerprint)
+        var existingFlight: InFlight? = null
+        var myFlight: InFlight? = null
+
+        val lockWaitStart = System.nanoTime()
+        synchronized(queries) {
+            queries.waitNs += System.nanoTime() - lockWaitStart
             check(bridge.isValid) { "DexKitBridge is closed" }
-            val key = Key(fingerprint)
-            queries[key]?.also { queries.hits++ } ?: run {
-                queries.misses++
-                val started = System.nanoTime()
-                try {
-                    Collections.unmodifiableList(ArrayList(query())).also { queries[key] = it }
-                } finally {
-                    queries.queryNs += System.nanoTime() - started
-                }
+            queries[key]?.let { cached ->
+                queries.hits++
+                return cached
             }
+            val pending = queries.inFlight[key]
+            if (pending != null) {
+                check(pending.ownerThread !== Thread.currentThread()) {
+                    "Cyclic fingerprint query detected: ${fingerprint.javaClass.name}"
+                }
+                existingFlight = pending
+            } else {
+                queries.misses++
+                myFlight = InFlight(Thread.currentThread()).also { queries.inFlight[key] = it }
+            }
+        }
+
+        val flightToAwait = existingFlight
+        if (flightToAwait != null) {
+            val waiting = System.nanoTime()
+            return try {
+                val result = try {
+                    flightToAwait.future.get()
+                } catch (e: ExecutionException) {
+                    throw e.cause ?: e
+                }
+                synchronized(queries) {
+                    queries.waitNs += System.nanoTime() - waiting
+                    queries.hits++
+                }
+                result
+            } catch (t: Throwable) {
+                synchronized(queries) {
+                    queries.waitNs += System.nanoTime() - waiting
+                }
+                throw t
+            }
+        }
+
+        val ownedFlight = checkNotNull(myFlight)
+        val started = System.nanoTime()
+        try {
+            val result = Collections.unmodifiableList(ArrayList(query()))
+            val elapsed = System.nanoTime() - started
+            synchronized(queries) {
+                queries.queryNs += elapsed
+                queries[key] = result
+                queries.inFlight.remove(key, ownedFlight)
+            }
+            ownedFlight.future.complete(result)
+            return result
+        } catch (t: Throwable) {
+            val elapsed = System.nanoTime() - started
+            synchronized(queries) {
+                queries.queryNs += elapsed
+                queries.inFlight.remove(key, ownedFlight)
+            }
+            ownedFlight.future.completeExceptionally(t)
+            throw t
         }
     }
 

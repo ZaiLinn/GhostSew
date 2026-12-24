@@ -47,9 +47,13 @@ class MainHook : XposedModule() {
 
         fun initHostEnvironment(app: Application): Array<Patch>? {
             this.app = app
+            val resourceIdCache = java.util.concurrent.ConcurrentHashMap<String, Int>()
             resourceMappings = object : ResourceFinder {
                 override operator fun get(type: String, name: String): Int {
-                    val id = app.resources.getIdentifier(name, type, param.packageName)
+                    val key = "$type/$name"
+                    val id = resourceIdCache[key] ?: app.resources
+                        .getIdentifier(name, type, param.packageName)
+                        .also { resolved -> resourceIdCache.putIfAbsent(key, resolved) }
                     if (id == 0) throw Exception("Could not find resource type: $type name: $name")
                     return id
                 }

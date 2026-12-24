@@ -23,6 +23,7 @@ import io.github.nexalloy.common.SkippedCapabilitySummary
 import io.github.nexalloy.common.sanitizeDiagnosticMessage
 import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.FingerprintQueryCache
+import io.github.nexalloy.morphe.FingerprintRegistry
 import io.github.nexalloy.morphe.cacheKey
 import io.github.nexalloy.morphe.persistentKey
 import io.github.nexalloy.morphe.fingerprintCacheIdentity
@@ -109,8 +110,8 @@ class PatchExecutor(
             .also { dexkitBridge = it }
     }
 
-    // QueryCache currently serializes each bridge. One speculative worker limits
-    // contention while the patch thread executes required work in order.
+    // Concurrent prefetch pool runs independent queries in parallel with the main patch
+    // thread while FingerprintQueryCache coalesces duplicate keys.
     private val prefetch = PrefetchWorker()
 
     private fun startFingerprintPrefetch() {
@@ -121,28 +122,43 @@ class PatchExecutor(
         }
         startupMetrics.planned = names.size
         if (names.isEmpty()) return
-        val budget = PrefetchBudget()
+        val loadBudget = PrefetchBudget(durationMs = 2_000L)
         // Initialize only learned dependencies, on the ColdIndex thread. Workers cannot
         // hold initialization locks needed by patches. Stale names are optional misses.
         // Class initialization can be arbitrarily expensive, so the budget is checked
         // before every load, not only before the loop.
         val loaded = names.mapNotNull { name ->
-            if (prefetch.stopped || !budget.hasTime()) return@mapNotNull null
+            if (prefetch.stopped || !loadBudget.hasTime()) return@mapNotNull null
             runCatching {
                 val type = Class.forName(name, true, javaClass.classLoader)
                 type.getDeclaredField("INSTANCE").apply { isAccessible = true }.get(null) as Fingerprint
             }.getOrNull()
         }
-        if (loaded.isEmpty() || !budget.hasTime()) return
-        prefetch.start {
-            for (fingerprint in loaded) {
-                if (prefetch.stopped || !budget.hasTime() || Thread.currentThread().isInterrupted) break
+        if (loaded.isEmpty()) return
+        val workerCount = (Runtime.getRuntime().availableProcessors() - 2)
+            .coerceIn(1, minOf(4, loaded.size))
+        if (workerCount > 1) {
+            // Avoid nested per-query thread-pool fan-out and big.LITTLE tail latency when
+            // multiple JVM threads are already executing distinct DexKit queries in parallel.
+            runCatching {
+                dexkit().withBridge { it.setThreadNum(1) }
+            }.onFailure { XposedBridge.log(it) }
+        }
+        val queryBudget = PrefetchBudget()
+        val cursor = java.util.concurrent.atomic.AtomicInteger(0)
+        prefetch.start(concurrency = workerCount) {
+            while (!prefetch.stopped && queryBudget.hasTime() && !Thread.currentThread().isInterrupted) {
+                val index = cursor.getAndIncrement()
+                if (index >= loaded.size) break
+                val fingerprint = loaded[index]
+                val key = fingerprint.cacheKey
+                if (cache.getString(cacheKeyOf('m', 's', key), null) != null) continue
                 startupMetrics.started.incrementAndGet()
                 runCatching {
-                    getDexMethod(fingerprint.cacheKey) {
+                    getDexMethod(key) {
                         fingerprint.run()
                     }
-                    startupMetrics.completed.add(fingerprint.cacheKey)
+                    startupMetrics.completed.add(key)
                 }
             }
         }
@@ -320,7 +336,16 @@ class PatchExecutor(
                 XposedBridge.log("${lpparam.applicationInfo.packageName} version: ${getAppVersion()}")
 
                 val cpuStart = android.os.SystemClock.currentThreadTimeMillis()
-                startupMetrics.patchesMs = measureTimeMillis { executePatches() }
+                FingerprintQueryCache.shared.setThreadDemandObserver { fp ->
+                    if (FingerprintRegistry.isRegistered(fp)) {
+                        planRecorder.recordDemand(fp.javaClass.name)
+                    }
+                }
+                try {
+                    startupMetrics.patchesMs = measureTimeMillis { executePatches() }
+                } finally {
+                    FingerprintQueryCache.shared.setThreadDemandObserver(null)
+                }
                 startupMetrics.patchCpuMs = android.os.SystemClock.currentThreadTimeMillis() - cpuStart
             } finally {
                 // A speculative class load can finish independently. Never join it on the main thread.
@@ -630,9 +655,9 @@ class PatchExecutor(
     ): DexKitBridge.() -> T? {
         return {
             try {
-                funcFunc().also { Logger.printInfo { "$key Matches: ${serializer(it)}" } }
+                funcFunc().also { Logger.printDebug { "$key Matches: ${serializer(it)}" } }
             } catch (e: Exception) {
-                Logger.printInfo({ "Fingerprint $key Not Found" }, e)
+                Logger.printDebug { "Fingerprint $key Not Found: ${e.message}" }
                 null
             }
         }
@@ -646,10 +671,10 @@ class PatchExecutor(
         return {
             try {
                 funcFunc().also {
-                    Logger.printInfo { "$key Matches: ${it.joinToString { serializer(it) }}" }
+                    Logger.printDebug { "$key Matches: ${it.joinToString { serializer(it) }}" }
                 }
             } catch (e: Exception) {
-                Logger.printInfo({ "Fingerprint $key Not Found" }, e)
+                Logger.printDebug { "Fingerprint $key Not Found: ${e.message}" }
                 emptyList()
             }
         }

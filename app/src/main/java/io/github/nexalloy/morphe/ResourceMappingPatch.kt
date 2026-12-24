@@ -69,10 +69,10 @@ class ResourceLiteralFilter(
 ) : OpcodesFilter(null as List<Opcode>?, location) {
 
     private val literalValue: Long? get() {
-        return if (exceptionIfResourceNotFound || hasResourceId(type, name)) {
+        return if (exceptionIfResourceNotFound) {
             getResourceId(type, name).toLong()
         } else {
-            null
+            runCatching { getResourceId(type, name).toLong() }.getOrNull()
         }
     }
 
@@ -85,11 +85,9 @@ class ResourceLiteralFilter(
             return false
         }
 
-        if (instruction.literal == null) return false
-
-        if (literalValue == null) return false
-
-        return instruction.literal == literalValue
+        val literal = instruction.literal ?: return false
+        val expected = literalValue ?: return false
+        return literal == expected
     }
 
     context(bridge: DexKitBridge, matcher: MethodMatcher)

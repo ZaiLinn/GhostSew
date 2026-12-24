@@ -3,8 +3,8 @@ package io.github.nexalloy.morphe
 /** Contains query identities only, never descriptors from a previous host/module APK. */
 internal object FingerprintPrefetchPlan {
     const val PREFIX = "prefetch-plan:v1:"
-    const val MAX_QUERIES = 128
-    const val BUDGET_MS = 1000L
+    const val MAX_QUERIES = 1024
+    const val BUDGET_MS = 15_000L
 
     // A warm hit skips the finder body, so it cannot disprove cold-only dependencies.
     // Plans use SharedPrefCache's pipe-separated list format. Compare the common
