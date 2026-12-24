@@ -8,6 +8,7 @@ Load the matching section of [docs/REGRESSION_PLAYBOOK.md](docs/REGRESSION_PLAYB
 - **Instagram / Facebook upgrades**: `Instagram and Facebook Version Upgrades`
 - **YouTube / YouTube Music hooks, flags, or preferences**: `YouTube and YouTube Music Regression Checks`
 - **Shared hook resolution or fingerprint cache (`HookTargets.kt`, `FingerprintCacheKey.kt`)**: `Shared Hook Resolution and Cache Regression Checks`
+- **Dynamic proxies (`Proxy.newProxyInstance`) or Compose action-bar hooks**: `Dynamic Proxy and Compose Hook Regression Checks`
 - **Live user bug / audio / PoToken investigations**: `Investigating a Reported Regression`
 - **Twitch 32.2.0 Hermes or Wikipedia 50625 notes**: `Host-Specific Notes`
 
