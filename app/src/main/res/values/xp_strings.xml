@@ -57,6 +57,9 @@
     <string name="settings_diagnostics_copied">Diagnostics copied</string>
     <string name="settings_diagnostics_crash_title">Last module crash</string>
     <string name="settings_diagnostics_crash_banner">Runtime crash: %1$s · %2$s</string>
+    <string name="settings_diagnostics_hook_errors_title">Runtime hook errors</string>
+    <string name="settings_diagnostics_hook_errors_banner">%1$d runtime hook error(s)</string>
     <string name="settings_app_crash_alert">Crash detected (%1$s) · tap for details</string>
     <string name="settings_app_patch_failures_alert">%1$d patch failure(s) · tap for details</string>
+    <string name="settings_app_hook_errors_alert">%1$d runtime hook error(s) · tap for details</string>
 </resources>

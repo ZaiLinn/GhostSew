@@ -8,12 +8,13 @@ import android.os.Bundle
 import io.github.nexalloy.common.PatchLoadDiagnostics
 import io.github.nexalloy.common.PatchLoadDiagnosticsStore
 import io.github.nexalloy.common.RuntimeCrashSummary
+import io.github.nexalloy.common.RuntimeHookErrorsPayload
 import io.github.nexalloy.configurationsByPackage
 
 /**
- * Write-only IPC endpoint that lets hooked host processes hand off sanitized last-load and
- * runtime crash summaries to the GhostSew module process. Rejects callers outside
- * [configurationsByPackage] and always keys the record by the OS-verified [getCallingPackage].
+ * Write-only IPC endpoint that lets hooked host processes hand off sanitized last-load,
+ * runtime crash, and runtime hook error summaries to the GhostSew module process. Rejects
+ * callers outside [configurationsByPackage] and always keys records by OS-verified [getCallingPackage].
  */
 class DiagnosticsProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
@@ -31,6 +32,11 @@ class DiagnosticsProvider : ContentProvider() {
             PatchLoadDiagnosticsStore.METHOD_RECORD_CRASH -> {
                 val parsed = RuntimeCrashSummary.fromJson(arg) ?: return null
                 PatchLoadDiagnosticsStore.writeCrash(ctx, parsed.copy(packageName = caller))
+                Bundle.EMPTY
+            }
+            PatchLoadDiagnosticsStore.METHOD_RECORD_HOOK_ERRORS -> {
+                val parsed = RuntimeHookErrorsPayload.fromJson(arg) ?: return null
+                PatchLoadDiagnosticsStore.writeHookErrors(ctx, parsed.copy(packageName = caller))
                 Bundle.EMPTY
             }
             else -> null

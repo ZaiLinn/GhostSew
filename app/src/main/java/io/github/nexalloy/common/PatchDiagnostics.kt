@@ -68,6 +68,61 @@ data class RuntimeCrashSummary(
     }
 }
 
+/** Sanitized summary of a non-fatal runtime exception thrown inside a hook callback. */
+data class RuntimeHookErrorSummary(
+    val exceptionType: String,
+    val message: String,
+    val frame: String,
+    val count: Int = 1,
+    val timestampMs: Long = System.currentTimeMillis(),
+) {
+    fun shortLabel(): String = exceptionType.substringAfterLast('.').ifBlank { exceptionType }
+}
+
+/** IPC envelope carrying deduplicated runtime hook errors from a hooked host process. */
+data class RuntimeHookErrorsPayload(
+    val packageName: String,
+    val hostVersion: String,
+    val moduleVersion: String,
+    val errors: List<RuntimeHookErrorSummary> = emptyList(),
+    val timestampMs: Long = System.currentTimeMillis(),
+) {
+    fun toJson(): String = gson.toJson(this)
+
+    companion object {
+        private val gson = Gson()
+        private const val MAX_JSON_LENGTH = 8192
+        internal const val MAX_ERRORS = 8
+
+        fun fromJson(raw: String?): RuntimeHookErrorsPayload? {
+            if (raw.isNullOrBlank() || raw.length > MAX_JSON_LENGTH) return null
+            return runCatching {
+                val parsed = gson.fromJson(raw, RuntimeHookErrorsPayload::class.java) ?: return null
+                val packageName: String? = parsed.packageName
+                val errors: List<RuntimeHookErrorSummary>? = parsed.errors
+                if (packageName.isNullOrBlank()) return null
+                val sanitizedErrors = errors.orEmpty().take(MAX_ERRORS).mapNotNull { entry ->
+                    val type = sanitizeDiagnosticMessage(entry.exceptionType, maxLength = 120)
+                    if (type.isBlank()) return@mapNotNull null
+                    RuntimeHookErrorSummary(
+                        exceptionType = type,
+                        message = sanitizeDiagnosticMessage(entry.message, maxLength = 160),
+                        frame = sanitizeDiagnosticMessage(entry.frame, maxLength = 180),
+                        count = entry.count.coerceAtLeast(1),
+                        timestampMs = entry.timestampMs,
+                    )
+                }
+                if (sanitizedErrors.isEmpty()) return null
+                parsed.copy(
+                    hostVersion = sanitizeDiagnosticMessage(parsed.hostVersion).ifBlank { "unknown" },
+                    moduleVersion = sanitizeDiagnosticMessage(parsed.moduleVersion).ifBlank { "unknown" },
+                    errors = sanitizedErrors,
+                )
+            }.getOrNull()
+        }
+    }
+}
+
 data class PatchLoadDiagnostics(
     val packageName: String,
     val hostVersion: String,
@@ -80,9 +135,10 @@ data class PatchLoadDiagnostics(
     val skippedCapabilities: List<SkippedCapabilitySummary> = emptyList(),
     val timestampMs: Long = System.currentTimeMillis(),
     val lastCrash: RuntimeCrashSummary? = null,
+    val runtimeErrors: List<RuntimeHookErrorSummary> = emptyList(),
 ) {
     val hasErrors: Boolean
-        get() = failedPatches.isNotEmpty() || lastCrash != null
+        get() = failedPatches.isNotEmpty() || lastCrash != null || runtimeErrors.isNotEmpty()
 
     fun toJson(): String = gson.toJson(this)
 
@@ -106,6 +162,17 @@ data class PatchLoadDiagnostics(
             )
             lastCrash.frames.forEach { frame ->
                 appendLine("    at $frame")
+            }
+        }
+        if (runtimeErrors.isNotEmpty()) {
+            appendLine("Runtime hook errors:")
+            runtimeErrors.forEach { err ->
+                val countSuffix = if (err.count > 1) " (×${err.count})" else ""
+                val detail = if (err.message.isNotBlank()) "${err.exceptionType}: ${err.message}" else err.exceptionType
+                appendLine("  - $detail$countSuffix")
+                if (err.frame.isNotBlank()) {
+                    appendLine("    at ${err.frame}")
+                }
             }
         }
         if (failedPatches.isNotEmpty()) {
@@ -143,6 +210,7 @@ data class PatchLoadDiagnostics(
                 val failed: List<PatchFailureSummary>? = parsed.failedPatches
                 val slowest: List<PatchTimingSummary>? = parsed.slowestPatches
                 val skipped: List<SkippedCapabilitySummary>? = parsed.skippedCapabilities
+                val runtimeErrors: List<RuntimeHookErrorSummary>? = parsed.runtimeErrors
                 if (packageName.isNullOrBlank()) return null
                 parsed.copy(
                     hostVersion = sanitizeDiagnosticMessage(parsed.hostVersion).ifBlank { "unknown" },
@@ -166,6 +234,17 @@ data class PatchLoadDiagnostics(
                             reason = sanitizeDiagnosticMessage(it.reason),
                         )
                     },
+                    runtimeErrors = runtimeErrors.orEmpty().take(RuntimeHookErrorsPayload.MAX_ERRORS).mapNotNull { entry ->
+                        val type = sanitizeDiagnosticMessage(entry.exceptionType, maxLength = 120)
+                        if (type.isBlank()) return@mapNotNull null
+                        RuntimeHookErrorSummary(
+                            exceptionType = type,
+                            message = sanitizeDiagnosticMessage(entry.message, maxLength = 160),
+                            frame = sanitizeDiagnosticMessage(entry.frame, maxLength = 180),
+                            count = entry.count.coerceAtLeast(1),
+                            timestampMs = entry.timestampMs,
+                        )
+                    },
                 )
             }.getOrNull()
         }
@@ -173,7 +252,7 @@ data class PatchLoadDiagnostics(
 }
 
 private val SENSITIVE_KV_REGEX = Regex(
-    """(?i)(authorization|cookie|x-wmf-uuid|visitor[-_]?id|access[-_]?token|session[-_]?id)\s*[:=]\s*[^\s,;"']+""",
+    """(?i)(authorization|cookie|x-wmf-uuid|visitor[-_]?id|access[-_]?token|session[-_]?id)\s*[:=]\s*(?:bearer\s+)?[^\s,;"']+""",
 )
 private val WHITESPACE_REGEX = Regex("""\s+""")
 
@@ -188,14 +267,19 @@ object PatchLoadDiagnosticsStore {
     internal const val PREFS_NAME = "nexalloy_diagnostics"
     internal const val METHOD_RECORD = "record_diagnostics"
     internal const val METHOD_RECORD_CRASH = "record_runtime_crash"
+    internal const val METHOD_RECORD_HOOK_ERRORS = "record_hook_errors"
     private const val CRASH_KEY_PREFIX = "crash:"
+    private const val HOOK_ERRORS_KEY_PREFIX = "hook_errors:"
     internal val AUTHORITY: String = "${BuildConfig.APPLICATION_ID}.diagnostics"
     internal val URI: Uri = Uri.parse("content://$AUTHORITY")
 
     fun write(context: Context, diagnostics: PatchLoadDiagnostics) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
-            .putString(diagnostics.packageName, diagnostics.copy(lastCrash = null).toJson())
+            .putString(
+                diagnostics.packageName,
+                diagnostics.copy(lastCrash = null, runtimeErrors = emptyList()).toJson(),
+            )
             .apply()
     }
 
@@ -203,6 +287,13 @@ object PatchLoadDiagnosticsStore {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(CRASH_KEY_PREFIX + crash.packageName, crash.toJson())
+            .apply()
+    }
+
+    fun writeHookErrors(context: Context, payload: RuntimeHookErrorsPayload) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(HOOK_ERRORS_KEY_PREFIX + payload.packageName, payload.toJson())
             .apply()
     }
 
@@ -216,8 +307,12 @@ object PatchLoadDiagnosticsStore {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val load = PatchLoadDiagnostics.fromJson(prefs.getString(packageName, null))
         val crash = RuntimeCrashSummary.fromJson(prefs.getString(CRASH_KEY_PREFIX + packageName, null))
+        val hookErrorsPayload = RuntimeHookErrorsPayload.fromJson(
+            prefs.getString(HOOK_ERRORS_KEY_PREFIX + packageName, null),
+        )
+        val hookErrors = hookErrorsPayload?.errors.orEmpty()
         return when {
-            load != null -> load.copy(lastCrash = crash)
+            load != null -> load.copy(lastCrash = crash, runtimeErrors = hookErrors)
             crash != null -> PatchLoadDiagnostics(
                 packageName = crash.packageName,
                 hostVersion = crash.hostVersion,
@@ -227,6 +322,17 @@ object PatchLoadDiagnosticsStore {
                 appliedCount = 0,
                 timestampMs = crash.timestampMs,
                 lastCrash = crash,
+                runtimeErrors = hookErrors,
+            )
+            hookErrorsPayload != null -> PatchLoadDiagnostics(
+                packageName = hookErrorsPayload.packageName,
+                hostVersion = hookErrorsPayload.hostVersion,
+                moduleVersion = hookErrorsPayload.moduleVersion,
+                coldStart = false,
+                totalMs = 0L,
+                appliedCount = 0,
+                timestampMs = hookErrorsPayload.timestampMs,
+                runtimeErrors = hookErrors,
             )
             else -> null
         }
@@ -237,6 +343,7 @@ object PatchLoadDiagnosticsStore {
             .edit()
             .remove(packageName)
             .remove(CRASH_KEY_PREFIX + packageName)
+            .remove(HOOK_ERRORS_KEY_PREFIX + packageName)
             .apply()
     }
 
@@ -249,6 +356,20 @@ object PatchLoadDiagnosticsStore {
                 resolver.call(URI, METHOD_RECORD, payload, null)
             }
         }, "NexAlloy-Diagnostics").apply {
+            isDaemon = true
+            start()
+        }
+    }
+
+    /** Push deduplicated non-fatal hook errors asynchronously without blocking the hooked call. */
+    fun recordHookErrorsFromHostAsync(hostContext: Context, payload: RuntimeHookErrorsPayload) {
+        val raw = payload.toJson()
+        val resolver = (hostContext.applicationContext ?: hostContext).contentResolver
+        Thread({
+            runCatching {
+                resolver.call(URI, METHOD_RECORD_HOOK_ERRORS, raw, null)
+            }
+        }, "NexAlloy-HookErrorDiagnostics").apply {
             isDaemon = true
             start()
         }
@@ -354,13 +475,92 @@ internal fun extractModuleCrashSummary(
 }
 
 /**
+ * Extracts a compact, sanitized [RuntimeHookErrorSummary] for an exception thrown inside a
+ * `hookMethod` or `scopedHook` callback.
+ */
+internal fun extractHookErrorSummary(
+    throwable: Throwable,
+    timestampMs: Long = System.currentTimeMillis(),
+): RuntimeHookErrorSummary {
+    val visited = Collections.newSetFromMap(IdentityHashMap<Throwable, Boolean>())
+    var root: Throwable = throwable
+    var depth = 0
+    while (root.cause != null && depth < MAX_CAUSE_DEPTH && visited.add(root)) {
+        root = root.cause!!
+        depth++
+    }
+    val moduleFrame = root.stackTrace.firstOrNull { isModuleStackFrame(it.className) }
+        ?: throwable.stackTrace.firstOrNull { isModuleStackFrame(it.className) }
+        ?: root.stackTrace.firstOrNull()
+    val message = root.message?.takeIf { it.isNotBlank() }
+        ?: throwable.message?.takeIf { it.isNotBlank() }
+        ?: ""
+    return RuntimeHookErrorSummary(
+        exceptionType = sanitizeDiagnosticMessage(root.javaClass.name, maxLength = 120),
+        message = sanitizeDiagnosticMessage(message, maxLength = 160),
+        frame = sanitizeDiagnosticMessage(moduleFrame?.toString(), maxLength = 180),
+        count = 1,
+        timestampMs = timestampMs,
+    )
+}
+
+/**
+ * In-process deduplicating buffer for non-fatal hook callback exceptions.
+ * Emits a snapshot at most once per unique `(exceptionType, frame)` signature, plus
+ * power-of-two count milestones (2, 10, 50) so noisy hot hooks never spam Binder IPC.
+ */
+internal class RuntimeHookErrorRecorder(
+    private val packageName: String,
+    private val hostVersion: String,
+    private val moduleVersion: String,
+    private val maxEntries: Int = RuntimeHookErrorsPayload.MAX_ERRORS,
+    private val onFlush: (RuntimeHookErrorsPayload) -> Unit,
+) {
+    private val entries = LinkedHashMap<String, RuntimeHookErrorSummary>()
+
+    fun record(throwable: Throwable, timestampMs: Long = System.currentTimeMillis()): Boolean {
+        val summary = extractHookErrorSummary(throwable, timestampMs)
+        val key = "${summary.exceptionType}|${summary.frame}"
+        val snapshot: RuntimeHookErrorsPayload? = synchronized(entries) {
+            val existing = entries[key]
+            val shouldFlush = if (existing != null) {
+                val updatedCount = existing.count + 1
+                entries[key] = existing.copy(count = updatedCount, timestampMs = timestampMs)
+                updatedCount == 2 || updatedCount == 10 || updatedCount == 50
+            } else {
+                if (entries.size >= maxEntries) return@synchronized null
+                entries[key] = summary
+                true
+            }
+            if (!shouldFlush) return@synchronized null
+            RuntimeHookErrorsPayload(
+                packageName = packageName,
+                hostVersion = hostVersion,
+                moduleVersion = moduleVersion,
+                errors = entries.values.toList(),
+                timestampMs = timestampMs,
+            )
+        }
+        if (snapshot != null) {
+            runCatching { onFlush(snapshot) }
+            return true
+        }
+        return false
+    }
+}
+
+/**
  * Installs a single process-wide [Thread.UncaughtExceptionHandler] wrapper inside hooked host
  * processes to capture GhostSew-attributable runtime crashes into [DiagnosticsProvider] before
- * forwarding to the host's original crash handler.
+ * forwarding to the host's original crash handler, and also tracks deduplicated non-fatal
+ * exceptions thrown from `hookMethod` / `scopedHook` callbacks.
  */
 object RuntimeCrashReporter {
     private val installed = AtomicBoolean(false)
     private val handling = AtomicBoolean(false)
+
+    @Volatile
+    private var hookErrorRecorder: RuntimeHookErrorRecorder? = null
 
     fun install(
         hostContext: Context,
@@ -370,6 +570,13 @@ object RuntimeCrashReporter {
     ) {
         if (!installed.compareAndSet(false, true)) return
         val appContext = hostContext.applicationContext ?: hostContext
+        hookErrorRecorder = RuntimeHookErrorRecorder(
+            packageName = packageName,
+            hostVersion = hostVersion,
+            moduleVersion = moduleVersion,
+        ) { payload ->
+            PatchLoadDiagnosticsStore.recordHookErrorsFromHostAsync(appContext, payload)
+        }
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             handleUncaught(
@@ -389,6 +596,12 @@ object RuntimeCrashReporter {
                 },
             )
         }
+    }
+
+    /** Records a non-fatal exception thrown by a `hookMethod` or `scopedHook` callback. */
+    fun reportHookError(throwable: Throwable) {
+        val recorder = hookErrorRecorder ?: return
+        runCatching { recorder.record(throwable) }
     }
 
     internal fun handleUncaught(

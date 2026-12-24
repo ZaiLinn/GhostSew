@@ -72,6 +72,7 @@ class PatchDiagnosticsTest {
         assertTrue(decoded.failedPatches.isEmpty())
         assertTrue(decoded.slowestPatches.isEmpty())
         assertTrue(decoded.skippedCapabilities.isEmpty())
+        assertTrue(decoded.runtimeErrors.isEmpty())
     }
 
     @Test
@@ -225,5 +226,120 @@ class PatchDiagnosticsTest {
         assertNull(RuntimeCrashSummary.fromJson("{}"))
         assertNull(RuntimeCrashSummary.fromJson("""{"packageName":"com.reddit.frontpage"}"""))
         assertNull(RuntimeCrashSummary.fromJson("x".repeat(9000)))
+    }
+
+    @Test
+    fun `extractHookErrorSummary unwraps cause prefers module frame and sanitizes tokens`() {
+        val root = IllegalStateException("Bad response Authorization: Bearer super-secret-token")
+        root.stackTrace = arrayOf(
+            StackTraceElement("java.util.Objects", "requireNonNull", "Objects.java", 233),
+            StackTraceElement(
+                "io.github.nexalloy.morphe.reddit.layout.CustomizePostLayoutPatch",
+                "afterInvoke",
+                "CustomizePostLayoutPatch.kt",
+                88,
+            ),
+        )
+        val wrapper = RuntimeException("outer wrapper", root)
+        wrapper.stackTrace = arrayOf(
+            StackTraceElement("de.robv.android.xposed.XC_MethodHook", "callAfterHookedMethod", "XC_MethodHook.java", 60),
+        )
+
+        val summary = extractHookErrorSummary(wrapper, timestampMs = 1797656400000L)
+        assertEquals("java.lang.IllegalStateException", summary.exceptionType)
+        assertEquals("IllegalStateException", summary.shortLabel())
+        assertTrue("Authorization=<redacted>" in summary.message)
+        assertFalse("super-secret-token" in summary.message)
+        assertTrue(summary.frame.contains("CustomizePostLayoutPatch.afterInvoke"))
+        assertEquals(1, summary.count)
+    }
+
+    @Test
+    fun `RuntimeHookErrorRecorder deduplicates throttles milestones caps entries and isolates flush failures`() {
+        val flushed = mutableListOf<RuntimeHookErrorsPayload>()
+        var failFlush = false
+        val recorder = RuntimeHookErrorRecorder(
+            packageName = "com.reddit.frontpage",
+            hostVersion = "2026.39.1",
+            moduleVersion = "2.1.210",
+            maxEntries = 2,
+        ) { payload ->
+            flushed += payload
+            if (failFlush) error("IPC unavailable")
+        }
+
+        fun makeError(type: String, line: Int): Throwable {
+            val ex = if (type == "npe") NullPointerException("boom $line") else IllegalStateException("boom $line")
+            ex.stackTrace = arrayOf(
+                StackTraceElement("io.github.nexalloy.TestPatch", "hook", "TestPatch.kt", line),
+            )
+            return ex
+        }
+
+        // Same signature hit 12 times: flushes only on 1, 2, 10.
+        repeat(12) { idx ->
+            val didFlush = recorder.record(makeError("npe", 42), timestampMs = 1000L + idx)
+            val expected = idx + 1 in setOf(1, 2, 10)
+            assertEquals(expected, didFlush, "flush mismatch at attempt ${idx + 1}")
+        }
+        assertEquals(3, flushed.size)
+        assertEquals(listOf(1, 2, 10), flushed.map { it.errors.single().count })
+
+        // Distinct error #2 flushes even if onFlush throws; error #3 is dropped once maxEntries=2 is reached.
+        failFlush = true
+        assertTrue(recorder.record(makeError("ise", 99), timestampMs = 2000L))
+        assertEquals(4, flushed.size)
+        assertEquals(2, flushed.last().errors.size)
+
+        assertFalse(recorder.record(makeError("ise", 100), timestampMs = 3000L))
+        assertEquals(4, flushed.size)
+    }
+
+    @Test
+    fun `RuntimeHookErrorsPayload round-trips sanitizes rejects invalid and renders in diagnostics report`() {
+        val payload = RuntimeHookErrorsPayload(
+            packageName = "com.reddit.frontpage",
+            hostVersion = "2026.39.1",
+            moduleVersion = "2.1.210",
+            errors = listOf(
+                RuntimeHookErrorSummary(
+                    exceptionType = "java.lang.ClassCastException",
+                    message = "Cast failed Cookie=secret-999",
+                    frame = "io.github.nexalloy.TestPatch.hook(TestPatch.kt:42)",
+                    count = 10,
+                    timestampMs = 1797656400000L,
+                ),
+            ),
+            timestampMs = 1797656400000L,
+        )
+
+        val decoded = RuntimeHookErrorsPayload.fromJson(payload.toJson())
+        assertNotNull(decoded)
+        assertEquals(1, decoded.errors.size)
+        val err = decoded.errors.single()
+        assertTrue("Cookie=<redacted>" in err.message)
+        assertFalse("secret-999" in err.message)
+        assertEquals(10, err.count)
+
+        assertNull(RuntimeHookErrorsPayload.fromJson(null))
+        assertNull(RuntimeHookErrorsPayload.fromJson(""))
+        assertNull(RuntimeHookErrorsPayload.fromJson("""{"packageName":"com.reddit.frontpage","errors":[]}"""))
+        assertNull(RuntimeHookErrorsPayload.fromJson("x".repeat(9000)))
+
+        val diagnostics = PatchLoadDiagnostics(
+            packageName = "com.reddit.frontpage",
+            hostVersion = "2026.39.1",
+            moduleVersion = "2.1.210",
+            coldStart = false,
+            totalMs = 14,
+            appliedCount = 40,
+            runtimeErrors = decoded.errors,
+        )
+        assertTrue(diagnostics.hasErrors)
+        val report = diagnostics.toCopyableReport()
+        assertTrue("Runtime hook errors:" in report)
+        assertTrue("java.lang.ClassCastException:" in report)
+        assertTrue("(×10)" in report)
+        assertTrue("at io.github.nexalloy.TestPatch.hook(TestPatch.kt:42)" in report)
     }
 }

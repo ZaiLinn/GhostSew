@@ -46,6 +46,7 @@ internal data class AppRowModel(
     val totalPatches: Int,
     val crashLabel: String? = null,
     val failedPatchCount: Int = 0,
+    val runtimeErrorCount: Int = 0,
 )
 
 @Composable
@@ -149,6 +150,10 @@ internal fun AppCard(
                     row.failedPatchCount > 0 -> stringResource(
                         R.string.settings_app_patch_failures_alert,
                         row.failedPatchCount,
+                    )
+                    row.runtimeErrorCount > 0 -> stringResource(
+                        R.string.settings_app_hook_errors_alert,
+                        row.runtimeErrorCount,
                     )
                     else -> null
                 }

@@ -276,6 +276,7 @@ private fun SettingsHomeScreen(
                 totalPatches = userPatches.size,
                 crashLabel = diagnostics?.lastCrash?.shortLabel(),
                 failedPatchCount = diagnostics?.failedPatches?.size ?: 0,
+                runtimeErrorCount = diagnostics?.runtimeErrors?.size ?: 0,
             )
         }
     }

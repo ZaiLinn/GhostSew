@@ -86,11 +86,21 @@ inline fun Member.hookMethodInternal(
 ) {
     XposedBridge.hookMethod(requireHookable(), object : XC_MethodHook(priority) {
         override fun beforeHookedMethod(param: MethodHookParam) {
-            before(param)
+            try {
+                before(param)
+            } catch (t: Throwable) {
+                io.github.nexalloy.common.RuntimeCrashReporter.reportHookError(t)
+                throw t
+            }
         }
 
         override fun afterHookedMethod(param: MethodHookParam) {
-            after(param)
+            try {
+                after(param)
+            } catch (t: Throwable) {
+                io.github.nexalloy.common.RuntimeCrashReporter.reportHookError(t)
+                throw t
+            }
         }
     })
 }
@@ -182,6 +192,7 @@ class ScopedInnerDispatcher<TParam : Any> {
             } catch (t: Throwable) {
                 // Keep the depth increment so dispatchAfter pairs with this call, and
                 // isolate the failure like Xposed does per hook: other entries still run.
+                io.github.nexalloy.common.RuntimeCrashReporter.reportHookError(t)
                 XposedBridge.log(t)
             }
         }
@@ -197,6 +208,7 @@ class ScopedInnerDispatcher<TParam : Any> {
             try {
                 entry.after?.invoke(outer, depth, param)
             } catch (t: Throwable) {
+                io.github.nexalloy.common.RuntimeCrashReporter.reportHookError(t)
                 XposedBridge.log(t)
             }
         }

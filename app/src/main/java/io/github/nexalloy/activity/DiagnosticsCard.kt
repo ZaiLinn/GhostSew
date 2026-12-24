@@ -39,7 +39,16 @@ internal fun LastLoadDiagnosticsCard(
     onClear: () -> Unit,
 ) {
     val hasErrors = diagnostics.hasErrors
-    var expanded by rememberSaveable { mutableStateOf(hasErrors) }
+    val crash = diagnostics.lastCrash
+    val latestHookErrorTimestamp = diagnostics.runtimeErrors.maxOfOrNull { it.timestampMs }
+    var expanded by rememberSaveable(
+        hasErrors,
+        crash?.timestampMs,
+        diagnostics.runtimeErrors.size,
+        latestHookErrorTimestamp,
+    ) {
+        mutableStateOf(hasErrors)
+    }
     val containerColor = if (hasErrors) {
         MaterialTheme.colorScheme.errorContainer
     } else {
@@ -58,7 +67,6 @@ internal fun LastLoadDiagnosticsCard(
     val relativeTime = remember(diagnostics.timestampMs) {
         DateUtils.getRelativeTimeSpanString(diagnostics.timestampMs).toString()
     }
-    val crash = diagnostics.lastCrash
     val crashRelativeTime = remember(crash?.timestampMs) {
         crash?.let { DateUtils.getRelativeTimeSpanString(it.timestampMs).toString() }
     }
@@ -93,6 +101,20 @@ internal fun LastLoadDiagnosticsCard(
                                 R.string.settings_diagnostics_crash_banner,
                                 crash.shortLabel(),
                                 crashRelativeTime,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = contentColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (diagnostics.runtimeErrors.isNotEmpty()) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(
+                                R.string.settings_diagnostics_hook_errors_banner,
+                                diagnostics.runtimeErrors.size,
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
@@ -165,6 +187,36 @@ internal fun LastLoadDiagnosticsCard(
                                 fontFamily = FontFamily.Monospace,
                                 color = contentColor,
                             )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                    }
+                    if (diagnostics.runtimeErrors.isNotEmpty()) {
+                        Text(
+                            text = stringResource(R.string.settings_diagnostics_hook_errors_title),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = contentColor,
+                        )
+                        diagnostics.runtimeErrors.forEach { error ->
+                            val countSuffix = if (error.count > 1) " (×${error.count})" else ""
+                            val headline = if (error.message.isNotBlank()) {
+                                "${error.shortLabel()}: ${error.message}$countSuffix"
+                            } else {
+                                "${error.shortLabel()}$countSuffix"
+                            }
+                            Text(
+                                text = "• $headline",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = contentColor,
+                            )
+                            if (error.frame.isNotBlank()) {
+                                Text(
+                                    text = "at ${error.frame}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = contentColor,
+                                )
+                            }
                         }
                         Spacer(Modifier.height(4.dp))
                     }
