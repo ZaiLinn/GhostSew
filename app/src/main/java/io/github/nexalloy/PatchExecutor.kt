@@ -135,15 +135,9 @@ class PatchExecutor(
             }.getOrNull()
         }
         if (loaded.isEmpty()) return
-        val workerCount = (Runtime.getRuntime().availableProcessors() - 2)
-            .coerceIn(1, minOf(4, loaded.size))
-        if (workerCount > 1) {
-            // Avoid nested per-query thread-pool fan-out and big.LITTLE tail latency when
-            // multiple JVM threads are already executing distinct DexKit queries in parallel.
-            runCatching {
-                dexkit().withBridge { it.setThreadNum(1) }
-            }.onFailure { XposedBridge.log(it) }
-        }
+        preseedStringBatchCandidates(loaded)
+        val workerCount = (Runtime.getRuntime().availableProcessors() / 4)
+            .coerceIn(1, minOf(2, loaded.size))
         val queryBudget = PrefetchBudget()
         val cursor = java.util.concurrent.atomic.AtomicInteger(0)
         prefetch.start(concurrency = workerCount) {
@@ -162,6 +156,54 @@ class PatchExecutor(
                 }
             }
         }
+    }
+
+    /**
+     * Scans string-bearing unscoped fingerprints in one native DexKit pass so each
+     * subsequent `findMethod` only inspects its pre-matched candidate methods instead
+     * of re-scanning every DEX file in the APK.
+     */
+    private fun preseedStringBatchCandidates(loaded: List<Fingerprint>) {
+        val targets = loaded.mapNotNull { fp ->
+            val filters = fp.batchStringFilters()
+            if (filters.isEmpty()) null else fp to filters
+        }
+        if (targets.size < 2) return
+        val batchMs = measureTimeMillis {
+            runCatching {
+                dexkit().withBridge { bridge ->
+                    val byName = LinkedHashMap<String, Fingerprint>(targets.size)
+                    val resolvedGroups = ArrayList<Pair<String, List<Pair<String, org.luckypray.dexkit.query.enums.StringMatchType>>>>(targets.size)
+                    for ((fp, filters) in targets) {
+                        if (prefetch.stopped) return@withBridge
+                        val resolved = runCatching {
+                            with(bridge) {
+                                filters.map { sf -> sf.stringValue to sf.comparison.value }
+                            }
+                        }.getOrNull()?.takeIf { it.isNotEmpty() } ?: continue
+                        val groupName = fp.javaClass.name
+                        byName[groupName] = fp
+                        resolvedGroups.add(groupName to resolved)
+                    }
+                    if (resolvedGroups.size < 2) return@withBridge
+                    val matches = bridge.batchFindMethodUsingStrings {
+                        for ((groupName, matchers) in resolvedGroups) {
+                            addSearchGroup(groupName) {
+                                for ((value, matchType) in matchers) {
+                                    add(value, matchType)
+                                }
+                            }
+                        }
+                    }
+                    val seeded = LinkedHashMap<Fingerprint, List<MethodData>>(resolvedGroups.size)
+                    for ((groupName, fp) in byName) {
+                        seeded[fp] = matches[groupName].orEmpty()
+                    }
+                    FingerprintQueryCache.shared.putBatchCandidates(bridge, seeded)
+                }
+            }.onFailure { XposedBridge.log(it) }
+        }
+        XposedBridge.log("NexAlloy string batch: ${targets.size} groups in ${batchMs}ms")
     }
 
     private fun closeDexKit() {

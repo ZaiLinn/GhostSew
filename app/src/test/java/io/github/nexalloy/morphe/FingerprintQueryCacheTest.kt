@@ -138,19 +138,34 @@ class FingerprintQueryCacheTest {
     }
 
     @Test
-    fun `thread demand observer captures nested fingerprint queries`() {
+    fun `thread demand observer captures nested fingerprint queries and anonymous fingerprints stay unregistered`() {
         val cache = FingerprintQueryCache()
         val parent = Fingerprint(name = "observedParent")
         val child = Fingerprint(name = "observedChild")
+        val anonymous = object : Fingerprint(name = "anonymousChild") {}
         val observed = mutableListOf<Fingerprint>()
-        cache.setThreadDemandObserver { observed += it }
+        cache.setThreadDemandObserver { fp ->
+            assertFalse(FingerprintRegistry.isRegistered(fp))
+            observed += fp
+        }
         try {
             cache.getOrQuery(bridge, child) {
-                cache.getOrQuery(bridge, parent) { emptyList() }
+                cache.getOrQuery(bridge, parent) {
+                    cache.getOrQuery(bridge, anonymous) { emptyList() }
+                }
             }
         } finally {
             cache.setThreadDemandObserver(null)
         }
-        assertEquals(listOf(child, parent), observed)
+        assertEquals(listOf(child, parent, anonymous), observed)
+    }
+
+    @Test
+    fun `batch candidates are stored per bridge and retrieved by fingerprint identity`() {
+        val cache = FingerprintQueryCache()
+        val fp = Fingerprint(name = "batched", strings = listOf("hello"))
+        assertEquals(null, cache.getBatchCandidates(bridge, fp))
+        cache.putBatchCandidates(bridge, mapOf(fp to emptyList()))
+        assertEquals(emptyList(), cache.getBatchCandidates(bridge, fp))
     }
 }

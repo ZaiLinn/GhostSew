@@ -131,7 +131,7 @@ internal object FingerprintRegistry {
     val all: Collection<Fingerprint> get() = instances.values
 
     fun isRegistered(fingerprint: Fingerprint): Boolean =
-        instances[fingerprint.cacheKey] === fingerprint
+        !fingerprint.javaClass.isAnonymousClass && instances[fingerprint.cacheKey] === fingerprint
 
     fun register(fingerprint: Fingerprint) {
         // Only singleton objects have a class name that uniquely identifies their query.
@@ -1093,20 +1093,45 @@ open class Fingerprint private constructor(
     private fun queryAll(): List<MethodData> =
         FingerprintQueryCache.shared.getOrQuery(dexkit, this) { queryAllUncached() }
 
+    internal fun batchStringFilters(): List<StringFilter> {
+        if (classFingerprint != null || declaredDefiningClass != null) return emptyList()
+        val direct = stringFilters.orEmpty()
+        val inline = filters?.filterIsInstance<StringFilter>().orEmpty()
+        if (direct.isEmpty() && inline.isEmpty()) return emptyList()
+        return ArrayList<StringFilter>(direct.size + inline.size).apply {
+            addAll(direct)
+            addAll(inline)
+        }
+    }
+
     context(dexkit: DexKitBridge)
     private fun queryAllUncached(): List<MethodData> {
         val values = evaluateValues(dexkit)
         val methodMatcher = buildMethodMatcher(values)
-        val results: List<MethodData> = if (classFingerprint != null) {
-            val classes = classFingerprint.queryAll().map { it.declaredClass!! }
+        val batchCandidates = FingerprintQueryCache.shared.getBatchCandidates(dexkit, this)
+        val results: List<MethodData> = when {
+            classFingerprint != null -> {
+                val classes = classFingerprint.queryAll().map { it.declaredClass!! }
 
-            dexkit.findMethod {
-                searchInClass(classes)
-                matcher(methodMatcher)
+                dexkit.findMethod {
+                    searchInClass(classes)
+                    matcher(methodMatcher)
+                }
             }
-        } else {
-            dexkit.findMethod {
-                matcher(methodMatcher)
+            batchCandidates != null -> {
+                if (batchCandidates.isEmpty()) {
+                    emptyList()
+                } else {
+                    dexkit.findMethod {
+                        searchInMethod(batchCandidates)
+                        matcher(methodMatcher)
+                    }
+                }
+            }
+            else -> {
+                dexkit.findMethod {
+                    matcher(methodMatcher)
+                }
             }
         }
 

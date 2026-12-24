@@ -31,6 +31,7 @@ internal class FingerprintQueryCache(private val capacity: Int = 1024) {
     private class Queries(private val capacity: Int) :
         LinkedHashMap<Key, List<MethodData>>(16, 0.75f, true) {
         val inFlight = HashMap<Key, InFlight>()
+        val batchCandidates = HashMap<Key, List<MethodData>>()
         var hits = 0L
         var misses = 0L
         var waitNs = 0L
@@ -130,6 +131,27 @@ internal class FingerprintQueryCache(private val capacity: Int = 1024) {
             }
             ownedFlight.future.completeExceptionally(t)
             throw t
+        }
+    }
+
+    fun putBatchCandidates(bridge: DexKitBridge, candidates: Map<Fingerprint, List<MethodData>>) {
+        if (candidates.isEmpty()) return
+        val queries = synchronized(bridges) {
+            bridges.keys.removeAll { !it.isValid }
+            if (!bridge.isValid) return
+            bridges.getOrPut(bridge) { Queries(capacity) }
+        }
+        synchronized(queries) {
+            for ((fp, methods) in candidates) {
+                queries.batchCandidates[Key(fp)] = methods
+            }
+        }
+    }
+
+    fun getBatchCandidates(bridge: DexKitBridge, fingerprint: Fingerprint): List<MethodData>? {
+        val queries = synchronized(bridges) { bridges[bridge] } ?: return null
+        return synchronized(queries) {
+            queries.batchCandidates[Key(fingerprint)]
         }
     }
 
