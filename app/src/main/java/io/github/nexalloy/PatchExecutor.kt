@@ -187,8 +187,20 @@ class PatchExecutor(
             addAll(fingerprintTargets.asReversed())
             addAll(directFinderTargets.asReversed())
         }
-        val workerCount = ((Runtime.getRuntime().availableProcessors() + 1) / 3)
-            .coerceIn(1, minOf(3, ordered.size))
+        val cpus = Runtime.getRuntime().availableProcessors()
+        val workerCount = (if (cpus >= 4) 2 else 1).coerceAtMost(ordered.size)
+        if (workerCount > 1) {
+            // Keep total active native worker threads aligned with core count (e.g. 2 concurrent
+            // queries x 4 threads = 8 on an 8-core SoC) to avoid L2/L3 thrashing and A520 tail waits
+            // while letting the remaining JVM thread overlap reflection and hooking.
+            val perQueryThreads = (cpus / 2).coerceIn(2, 4)
+            runCatching {
+                dexkit().withBridge { bridge ->
+                    bridge.setThreadNum(perQueryThreads)
+                    bridge.setMaxConcurrentQueries(2)
+                }
+            }.onFailure { XposedBridge.log(it) }
+        }
         val queryBudget = PrefetchBudget()
         val cursor = java.util.concurrent.atomic.AtomicInteger(0)
         prefetch.start(concurrency = workerCount) {
