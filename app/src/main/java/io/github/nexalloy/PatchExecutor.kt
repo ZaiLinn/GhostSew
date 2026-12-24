@@ -110,50 +110,111 @@ class PatchExecutor(
             .also { dexkitBridge = it }
     }
 
+    private sealed interface PrefetchTarget {
+        val cacheKey: String
+        val type: Char
+        val result: Char
+
+        class FingerprintTarget(val fingerprint: Fingerprint) : PrefetchTarget {
+            override val cacheKey: String = fingerprint.cacheKey
+            override val type: Char = 'm'
+            override val result: Char = 's'
+        }
+
+        class DirectFinderTarget(
+            override val cacheKey: String,
+            override val type: Char,
+            override val result: Char,
+            val finder: Any,
+        ) : PrefetchTarget
+    }
+
+    private fun loadPrefetchTarget(entry: String): PrefetchTarget? {
+        if (!entry.startsWith(FingerprintPrefetchPlan.FINDER_PREFIX)) {
+            val type = Class.forName(entry, true, javaClass.classLoader)
+            val fp = type.getDeclaredField("INSTANCE").apply { isAccessible = true }.get(null) as Fingerprint
+            return PrefetchTarget.FingerprintTarget(fp)
+        }
+        val parts = entry.split(':')
+        if (parts.size != 4) return null
+        val typeChar = parts[1].singleOrNull() ?: return null
+        val resultChar = parts[2].singleOrNull() ?: return null
+        val ownerAndProp = parts[3]
+        val sep = ownerAndProp.indexOf('#')
+        if (sep <= 0 || sep >= ownerAndProp.lastIndex) return null
+        val ownerClass = ownerAndProp.substring(0, sep)
+        val propName = ownerAndProp.substring(sep + 1)
+        val owner = Class.forName(ownerClass, true, javaClass.classLoader)
+        val field = owner.getDeclaredField(propName).apply { isAccessible = true }
+        val finder = field.get(null) ?: return null
+        return PrefetchTarget.DirectFinderTarget(
+            cacheKey = "${FingerprintPrefetchPlan.FINDER_PREFIX}$ownerAndProp",
+            type = typeChar,
+            result = resultChar,
+            finder = finder,
+        )
+    }
+
     // Concurrent prefetch pool runs independent queries in parallel with the main patch
-    // thread while FingerprintQueryCache coalesces duplicate keys.
+    // thread while FingerprintQueryCache / CacheBridgeStore coalesce duplicate keys.
     private val prefetch = PrefetchWorker()
 
     private fun startFingerprintPrefetch() {
         if (DEBUG || prefetch.stopped) return
         val enabledNames = patches.map { it.name }.filter { it.isNotEmpty() }.distinct()
-        val names = FingerprintPrefetchPlan.select(lpparam.packageName, enabledNames) {
+        val entries = FingerprintPrefetchPlan.select(lpparam.packageName, enabledNames) {
             cache.getString(FingerprintPrefetchPlan.PREFIX + it, null)
         }
-        startupMetrics.planned = names.size
-        if (names.isEmpty()) return
+        startupMetrics.planned = entries.size
+        if (entries.isEmpty()) return
         val loadBudget = PrefetchBudget(durationMs = 2_000L)
         // Initialize only learned dependencies, on the ColdIndex thread. Workers cannot
         // hold initialization locks needed by patches. Stale names are optional misses.
         // Class initialization can be arbitrarily expensive, so the budget is checked
         // before every load, not only before the loop.
-        val loaded = names.mapNotNull { name ->
+        val loaded = entries.mapNotNull { entry ->
             if (prefetch.stopped || !loadBudget.hasTime()) return@mapNotNull null
-            runCatching {
-                val type = Class.forName(name, true, javaClass.classLoader)
-                type.getDeclaredField("INSTANCE").apply { isAccessible = true }.get(null) as Fingerprint
-            }.getOrNull()
+            runCatching { loadPrefetchTarget(entry) }.getOrNull()
         }
         if (loaded.isEmpty()) return
-        preseedStringBatchCandidates(loaded)
-        val workerCount = (Runtime.getRuntime().availableProcessors() / 4)
-            .coerceIn(1, minOf(2, loaded.size))
+        preseedStringBatchCandidates(
+            loaded.mapNotNull { (it as? PrefetchTarget.FingerprintTarget)?.fingerprint }
+        )
+        val workerCount = ((Runtime.getRuntime().availableProcessors() + 1) / 3)
+            .coerceIn(1, minOf(3, loaded.size))
         val queryBudget = PrefetchBudget()
         val cursor = java.util.concurrent.atomic.AtomicInteger(0)
         prefetch.start(concurrency = workerCount) {
             while (!prefetch.stopped && queryBudget.hasTime() && !Thread.currentThread().isInterrupted) {
                 val index = cursor.getAndIncrement()
                 if (index >= loaded.size) break
-                val fingerprint = loaded[index]
-                val key = fingerprint.cacheKey
-                if (cache.getString(cacheKeyOf('m', 's', key), null) != null) continue
+                val target = loaded[index]
+                if (cache.getString(cacheKeyOf(target.type, target.result, target.cacheKey), null) != null) continue
                 startupMetrics.started.incrementAndGet()
                 runCatching {
-                    getDexMethod(key) {
-                        fingerprint.run()
-                    }
-                    startupMetrics.completed.add(key)
+                    executePrefetchTarget(target)
+                    startupMetrics.completed.add(target.cacheKey)
                 }
+            }
+        }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun executePrefetchTarget(target: PrefetchTarget) {
+        when (target) {
+            is PrefetchTarget.FingerprintTarget ->
+                getDexMethod(target.cacheKey) { target.fingerprint.run() }
+            is PrefetchTarget.DirectFinderTarget -> when {
+                target.type == 'm' && target.result == 's' ->
+                    getDexMethod(target.cacheKey, target.finder as FindMethodFunc)
+                target.type == 'm' && target.result == 'l' ->
+                    getDexMethods(target.cacheKey, target.finder as FindMethodListFunc)
+                target.type == 'f' && target.result == 's' ->
+                    getDexField(target.cacheKey, target.finder as FindFieldFunc)
+                target.type == 'f' && target.result == 'l' ->
+                    getDexFields(target.cacheKey, target.finder as FindFieldListFunc)
+                target.type == 'c' && target.result == 's' ->
+                    getDexClass(target.cacheKey, target.finder as FindClassFunc)
             }
         }
     }
@@ -637,9 +698,7 @@ class PatchExecutor(
         get() = dexField.toField()
 
     val KProperty0<FindFieldListFunc>.fieldList
-        get() = (fastCachedList(cacheKey, 'f', 'l') { raw -> raw.map { DexField(it) } }
-            ?: dexkit().getFieldsDirect(cacheKey, wrapFindList(cacheKey, this.get()) { it.descriptor }))
-            .map { it.toField() }
+        get() = getDexFields(cacheKey, this.get()).map { it.toField() }
 
     val KProperty0<FindFieldFunc>.declaredClass
         get() = classLoader.loadClass(dexField.declaredClassName)
@@ -746,6 +805,12 @@ class PatchExecutor(
         ?: dexkit().getMethodsDirectOrEmpty(
             key, wrapFindList(key, findFunc) { it.descriptor })
 
+    private inline fun getDexFields(
+        key: String, crossinline findFunc: DexKitBridge.() -> List<FieldData>
+    ): List<DexField> = fastCachedList(key, 'f', 'l') { raw -> raw.map { DexField(it) } }
+        ?: dexkit().getFieldsDirect(
+            key, wrapFindList(key, findFunc) { it.descriptor })
+
     // Mirrors DexKitCacheBridge's SharedPreferences key layout (CacheBridgeKeys) so
     // cache hits are served without creating the bridge. Any miss or value that fails
     // to parse falls back to the library, which re-checks the same cache before it
@@ -771,7 +836,7 @@ class PatchExecutor(
     private inline fun <T> fastCached(
         key: String, type: Char, result: Char, build: (String) -> T
     ): T? {
-        recordFingerprintDemand(key)
+        recordFingerprintDemand(key, type, result)
         val value = cache.getString(cacheKeyOf(type, result, key), null)?.let { runCatching { build(it) }.getOrNull() }
         recordCacheResult(key, value != null)
         return value
@@ -780,15 +845,19 @@ class PatchExecutor(
     private inline fun <T> fastCachedList(
         key: String, type: Char, result: Char, build: (List<String>) -> List<T>
     ): List<T>? {
-        recordFingerprintDemand(key)
+        recordFingerprintDemand(key, type, result)
         val value = cache.getStringList(cacheKeyOf(type, result, key), null)?.let { runCatching { build(it) }.getOrNull() }
         recordCacheResult(key, value != null)
         return value
     }
 
-    private fun recordFingerprintDemand(key: String) {
-        if (Thread.currentThread() === patchThread && key.startsWith("fingerprint:")) {
-            planRecorder.recordDemand(key.removePrefix("fingerprint:"))
+    private fun recordFingerprintDemand(key: String, type: Char, result: Char) {
+        if (Thread.currentThread() !== patchThread) return
+        when {
+            key.startsWith("fingerprint:") ->
+                planRecorder.recordDemand(key.removePrefix("fingerprint:"))
+            key.startsWith(FingerprintPrefetchPlan.FINDER_PREFIX) ->
+                planRecorder.recordDemand(FingerprintPrefetchPlan.formatDirectFinder(type, result, key))
         }
     }
 

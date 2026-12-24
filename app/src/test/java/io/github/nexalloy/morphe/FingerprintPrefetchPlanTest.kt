@@ -32,7 +32,7 @@ class FingerprintPrefetchPlanTest {
             names.joinToString("|")
         }
         assertEquals(names.take(FingerprintPrefetchPlan.MAX_QUERIES), selected)
-        assertTrue(FingerprintPrefetchPlan.select("com.instagram.android", listOf("patch")) {
+        assertTrue(FingerprintPrefetchPlan.select("com.example.unknown", listOf("patch")) {
             error("Unsupported hosts should not read plans")
         }.isEmpty())
     }
@@ -57,5 +57,23 @@ class FingerprintPrefetchPlanTest {
         assertNull(FingerprintPrefetchPlan.merge(cold, setOf("warm.Leaf")))
         assertEquals("$cold|new.Dependency",
             FingerprintPrefetchPlan.merge(cold, linkedSetOf("warm.Leaf", "new.Dependency")))
+    }
+
+    @Test
+    fun `direct finder entries are scoped by owner class and preserved across hosts`() {
+        val igFinder = FingerprintPrefetchPlan.formatDirectFinder(
+            'm', 's', "finder:io.github.nexalloy.revanced.instagram.ad.FingerprintsKt#adMethod"
+        )
+        val fbFinder = FingerprintPrefetchPlan.formatDirectFinder(
+            'm', 'l', "finder:io.github.nexalloy.revanced.facebook.ad.FingerprintsKt#feedRequests"
+        )
+        assertEquals(
+            "io.github.nexalloy.revanced.instagram.ad.FingerprintsKt",
+            FingerprintPrefetchPlan.ownerClassName(igFinder),
+        )
+        val selected = FingerprintPrefetchPlan.select("com.instagram.android", listOf("Hide ads")) {
+            listOf(igFinder, fbFinder, igFinder).joinToString("|")
+        }
+        assertEquals(listOf(igFinder), selected)
     }
 }

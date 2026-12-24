@@ -3,8 +3,20 @@ package io.github.nexalloy.morphe
 /** Contains query identities only, never descriptors from a previous host/module APK. */
 internal object FingerprintPrefetchPlan {
     const val PREFIX = "prefetch-plan:v1:"
-    const val MAX_QUERIES = 1024
+    const val FINDER_PREFIX = "finder:"
+    const val MAX_QUERIES = 1536
     const val BUDGET_MS = 15_000L
+
+    /** Extracts the JVM owner class name from either a Fingerprint class entry or a direct-finder entry. */
+    fun ownerClassName(entry: String): String =
+        if (entry.startsWith(FINDER_PREFIX)) {
+            entry.substringAfterLast(':').substringBefore('#')
+        } else {
+            entry
+        }
+
+    fun formatDirectFinder(type: Char, result: Char, finderKey: String): String =
+        "$FINDER_PREFIX$type:$result:${finderKey.removePrefix(FINDER_PREFIX)}"
 
     // A warm hit skips the finder body, so it cannot disprove cold-only dependencies.
     // Plans use SharedPrefCache's pipe-separated list format. Compare the common
@@ -28,7 +40,10 @@ internal object FingerprintPrefetchPlan {
         return enabledPatches.asSequence()
             .mapNotNull(readPlan)
             .flatMap { it.splitToSequence('|') }
-            .filter(scope::includes).distinct().take(MAX_QUERIES).toList()
+            .filter { scope.includes(ownerClassName(it)) }
+            .distinct()
+            .take(MAX_QUERIES)
+            .toList()
     }
 }
 
