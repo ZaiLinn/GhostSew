@@ -12,8 +12,82 @@ import io.github.nexalloy.morphe.setExtensionIsPatchIncluded
 import io.github.nexalloy.patch
 import io.github.nexalloy.scopedHook
 import java.lang.reflect.Member
+import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 import java.lang.reflect.Proxy
+
+internal const val MOVED_VOTE_EXTRA = "redditMovedVote"
+
+/**
+ * Creates a host-ClassLoader proxy implementing Compose's `Arrangement.Horizontal`.
+ *
+ * Compose's `RowMeasurePolicy` invokes both `arrange(...)` and the interface's default
+ * spacing method (`()F`, returning `0f`), as well as `Object` methods during recomposition.
+ */
+internal fun createRowArrangementProxy(
+    classLoader: ClassLoader,
+    arrangementInterface: Class<*>,
+    arrange: Method,
+    delegate: RowArrangement,
+): Any = createRowArrangementProxy(
+    classLoader = classLoader,
+    arrangementInterface = arrangementInterface,
+    arrange = arrange,
+    toStringValue = delegate.toString(),
+    onArrange = { totalSize, sizes, rightToLeft, outPositions ->
+        delegate.arrange(totalSize, sizes, rightToLeft, outPositions)
+    },
+)
+
+internal fun createRowArrangementProxy(
+    classLoader: ClassLoader,
+    arrangementInterface: Class<*>,
+    arrange: Method,
+    toStringValue: String,
+    onArrange: (totalSize: Int, sizes: IntArray, rightToLeft: Boolean, outPositions: IntArray) -> Unit,
+): Any = Proxy.newProxyInstance(classLoader, arrayOf(arrangementInterface)) { proxy, method, args ->
+    when {
+        method == arrange -> {
+            onArrange(
+                args[1] as Int,
+                args[2] as IntArray,
+                (args[3] as? Enum<*>)?.name == "Rtl",
+                args[4] as IntArray,
+            )
+            null
+        }
+
+        method.parameterCount == 0 && method.returnType == java.lang.Float.TYPE -> 0f
+        method.name == "equals" -> proxy === args?.firstOrNull()
+        method.name == "hashCode" -> System.identityHashCode(proxy)
+        method.name == "toString" -> toStringValue
+        else -> throw UnsupportedOperationException(method.toString())
+    }
+}
+
+/**
+ * Consumes saved moved vote-button args at most once per action-bar composition so
+ * subsequent button calls (Collapse All, Repost, Share, Mod) do not render duplicate votes.
+ */
+internal inline fun consumeMovedVoteArgs(
+    readExtra: () -> Any?,
+    clearExtra: () -> Unit,
+    hideVoteButtons: () -> Boolean,
+    composer: () -> Any?,
+    invokeVote: (Array<Any?>) -> Unit,
+): Boolean {
+    @Suppress("UNCHECKED_CAST")
+    val voteArgs = readExtra() as? Array<Any?> ?: return false
+    clearExtra()
+    if (!hideVoteButtons()) {
+        voteArgs[2] = null
+        voteArgs[3] = composer()
+        voteArgs[4] = 0
+        invokeVote(voteArgs)
+        return true
+    }
+    return false
+}
 
 val RedditCustomizePostLayout = patch(
     name = "Customize post layout",
@@ -30,31 +104,27 @@ val RedditCustomizePostLayout = patch(
     check(buttonsRow.parameterTypes[0].isAssignableFrom(arrangementInterface))
     check(commentRow.parameterTypes[0].isAssignableFrom(arrangementInterface))
 
-    fun arrangeRow(delegate: RowArrangement): Any =
-        Proxy.newProxyInstance(classLoader, arrayOf(arrangementInterface)) { proxy, method, args ->
-            when {
-                method == arrange -> {
-                    delegate.arrange(
-                        args[1] as Int, args[2] as IntArray, (args[3] as? Enum<*>)?.name == "Rtl",
-                        args[4] as IntArray,
-                    )
-                    null
-                }
-
-                method.name == "equals" -> proxy === args?.firstOrNull()
-                method.name == "hashCode" -> System.identityHashCode(proxy)
-                method.name == "toString" -> delegate.toString()
-                else -> throw UnsupportedOperationException(method.toString())
-            }
-        }
-
-    val buttonsArrangement by lazy { arrangeRow(FlipPostActionBarPatch.getButtonsRowArrangement(null) as RowArrangement) }
-    val commentArrangement by lazy { arrangeRow(FlipPostActionBarPatch.getCommentRowArrangement(null) as RowArrangement) }
+    val buttonsArrangement by lazy {
+        createRowArrangementProxy(
+            classLoader = classLoader,
+            arrangementInterface = arrangementInterface,
+            arrange = arrange,
+            delegate = FlipPostActionBarPatch.getButtonsRowArrangement(null) as RowArrangement,
+        )
+    }
+    val commentArrangement by lazy {
+        createRowArrangementProxy(
+            classLoader = classLoader,
+            arrangementInterface = arrangementInterface,
+            arrange = arrange,
+            delegate = FlipPostActionBarPatch.getCommentRowArrangement(null) as RowArrangement,
+        )
+    }
     val actionBarHooks = mutableListOf<Pair<Member, HookDsl<IScopedHookCallback>.() -> Unit>>(
         vote to {
             before {
                 if (innerDepth == 0 && FlipPostActionBarPatch.moveVoteButtons()) {
-                    outerParam.setObjectExtra("redditMovedVote", it.args.copyOf())
+                    outerParam.setObjectExtra(MOVED_VOTE_EXTRA, it.args.copyOf())
                     it.result = null
                 }
             }
@@ -62,12 +132,12 @@ val RedditCustomizePostLayout = patch(
         comment to {
             before {
                 if (innerDepth != 0) return@before
-                @Suppress("UNCHECKED_CAST")
-                val voteArgs = outerParam.getObjectExtra("redditMovedVote") as? Array<Any?> ?: return@before
-                if (!Settings.HIDE_POST_VOTE_BUTTONS.get()) {
-                    voteArgs[2] = null
-                    voteArgs[3] = it.args[6]
-                    voteArgs[4] = 0
+                consumeMovedVoteArgs(
+                    readExtra = { outerParam.getObjectExtra(MOVED_VOTE_EXTRA) },
+                    clearExtra = { outerParam.setObjectExtra(MOVED_VOTE_EXTRA, null) },
+                    hideVoteButtons = { Settings.HIDE_POST_VOTE_BUTTONS.get() },
+                    composer = { it.args[6] },
+                ) { voteArgs ->
                     vote.invoke(null, *voteArgs)
                 }
             }
