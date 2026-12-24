@@ -18,6 +18,7 @@ import io.github.nexalloy.morphe.reddit.misc.settings.SettingsHook
 import io.github.nexalloy.morphe.setExtensionIsPatchIncluded
 import io.github.nexalloy.patch
 import io.github.nexalloy.scopedHook
+import io.github.nexalloy.singletonOf
 import java.lang.ref.WeakReference
 import java.lang.reflect.Constructor
 import java.lang.reflect.Field
@@ -176,6 +177,35 @@ private object CollapseAllCommentsRuntime {
 }
 
 /**
+ * Creates a host-ClassLoader `kotlin.jvm.functions.Function0` proxy for the Collapse All button.
+ *
+ * Compose compares the action bar's `ActionBarAction` data class and click handler via
+ * `Intrinsics.areEqual` on every recomposition (for example, after tapping Upvote in a post).
+ * Handling `equals`, `hashCode`, and `toString` prevents `Proxy` from unboxing a `null` return
+ * value into primitive `boolean`/`int` and crashing with `NullPointerException`.
+ */
+internal fun createCollapseAllClickProxy(
+    classLoader: ClassLoader,
+    function0Class: Class<*>,
+    unitValue: Any?,
+    onClick: () -> Unit,
+): Any = Proxy.newProxyInstance(
+    classLoader,
+    arrayOf(function0Class),
+) { proxy, method, args ->
+    when (method.name) {
+        "invoke" -> {
+            onClick()
+            unitValue
+        }
+        "equals" -> proxy === args?.firstOrNull()
+        "hashCode" -> System.identityHashCode(proxy)
+        "toString" -> "NexAlloyCollapseAllCommentsClick"
+        else -> throw UnsupportedOperationException(method.toString())
+    }
+}
+
+/**
  * Port of Morphe's `Collapse all comments` patch (#5217).
  *
  * Uses reflection and host-ClassLoader Function0 proxy to avoid cross-ClassLoader casts
@@ -254,15 +284,13 @@ val RedditCollapseAllComments = patch(
         val iconSizeField = ::iconSizeField.field.apply { isAccessible = true }
 
         val hostFunction0 = classLoader.loadClass("kotlin.jvm.functions.Function0")
-        val collapseAllClickProxy = Proxy.newProxyInstance(
-            classLoader,
-            arrayOf(hostFunction0),
-        ) { _, method, _ ->
-            if (method.name == "invoke") {
-                CollapseAllCommentsRuntime.onCollapseAllClick()
-            }
-            null
-        }
+        val hostUnit = classLoader.loadClass("kotlin.Unit").singletonOf()
+        val collapseAllClickProxy = createCollapseAllClickProxy(
+            classLoader = classLoader,
+            function0Class = hostFunction0,
+            unitValue = hostUnit,
+            onClick = CollapseAllCommentsRuntime::onCollapseAllClick,
+        )
 
         val weightedRowCaller = ActionBarCommentButtonGroupFingerprint.method
         val callers = ::drawCommentButtonCallers.dexMethodList.map { it.toMethod() }

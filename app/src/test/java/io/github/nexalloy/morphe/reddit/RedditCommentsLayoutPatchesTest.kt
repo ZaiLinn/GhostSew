@@ -25,6 +25,7 @@ import io.github.nexalloy.morphe.reddit.layout.collapseall.actionBarWidthModifie
 import io.github.nexalloy.morphe.reddit.layout.collapseall.commentTreeGetLoadedStateMethod
 import io.github.nexalloy.morphe.reddit.layout.collapseall.commentTreeStateField
 import io.github.nexalloy.morphe.reddit.layout.collapseall.commentTreeVisibleIdsField
+import io.github.nexalloy.morphe.reddit.layout.collapseall.createCollapseAllClickProxy
 import io.github.nexalloy.morphe.reddit.layout.collapseall.drawCommentButtonCallees
 import io.github.nexalloy.morphe.reddit.layout.collapseall.drawCommentButtonCallers
 import io.github.nexalloy.morphe.reddit.layout.collapseall.emptyModifierField
@@ -133,6 +134,38 @@ class RedditCommentsLayoutPatchesTest {
     }
 
     @Test
+    fun `collapseAllClickProxy handles Object equality and hashCode for Compose recomposition`() {
+        var clicks = 0
+        val unitSentinel = Any()
+        val proxy = createCollapseAllClickProxy(
+            classLoader = Function0::class.java.classLoader!!,
+            function0Class = Function0::class.java,
+            unitValue = unitSentinel,
+            onClick = { clicks++ },
+        )
+        val otherProxy = createCollapseAllClickProxy(
+            classLoader = Function0::class.java.classLoader!!,
+            function0Class = Function0::class.java,
+            unitValue = unitSentinel,
+            onClick = {},
+        )
+
+        // Compose checks ActionBarAction.equals -> Intrinsics.areEqual(onClick, onClick)
+        // on every post action bar recomposition (e.g. tapping Upvote).
+        assertTrue(proxy == proxy)
+        assertTrue(kotlin.jvm.internal.Intrinsics.areEqual(proxy, proxy))
+        assertFalse(proxy == otherProxy)
+        assertFalse(proxy.equals(null))
+        assertEquals(System.identityHashCode(proxy), proxy.hashCode())
+        assertEquals("NexAlloyCollapseAllCommentsClick", proxy.toString())
+
+        @Suppress("UNCHECKED_CAST")
+        val result = (proxy as Function0<Any?>).invoke()
+        assertEquals(1, clicks)
+        assertTrue(result === unitSentinel)
+    }
+
+    @Test
     fun `community filters and always show hide fingerprints resolve on Reddit 2026_39_1`() {
         val apk = redditApk()
         assumeTrue(apk.isFile, "Reddit 2026.39.1 APK not present at ${apk.path}")
@@ -168,6 +201,12 @@ class RedditCommentsLayoutPatchesTest {
                 val callees = drawCommentButtonCallees()
                 assertTrue(callers.isNotEmpty(), "Expected at least one DrawCommentButton caller")
                 assertEquals(callers.size, callees.size)
+                val pairs = callers.zip(callees).map { (caller, callee) ->
+                    caller.name to callee.name
+                }
+                assertTrue(pairs.contains("d" to "c"), "Expected d -> c in $pairs")
+                assertTrue(pairs.contains("f" to "c"), "Expected f -> c in $pairs")
+                assertTrue(pairs.contains("p" to "b"), "Expected p -> b in $pairs")
 
                 assertNotNull(ActionBarCommentRowFingerprint.run())
                 assertNotNull(actionBarWidthModifierMethod())
