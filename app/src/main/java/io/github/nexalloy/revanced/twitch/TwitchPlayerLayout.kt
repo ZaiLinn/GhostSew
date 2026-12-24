@@ -85,6 +85,12 @@ internal fun staleLandscapeViewport(
     width == windowWidth && height > 0 && (height < windowHeight / 2 ||
         (height > windowHeight && abs(height - width * 9f / 16f) <= 1f))
 
+// During the last portrait Fabric commit the chat wrapper is taller than
+// both the window and IVS. It must not prevent fitting the video itself.
+internal fun oversizedLandscapePlayer(
+    windowWidth: Int, windowHeight: Int, left: Int, top: Int, width: Int, height: Int,
+) = height > windowHeight && staleLandscapeViewport(windowWidth, windowHeight, left, top, width, height)
+
 internal fun fitsLandscapeStrip(
     viewportWidth: Int, viewportHeight: Int, left: Int, top: Int, width: Int, height: Int,
 ): Boolean = width in 1..viewportWidth && top == 0 && height == viewportHeight &&
@@ -172,12 +178,20 @@ internal val TwitchFixPlayerLayout = patch(
         val drag = theatre.findViewById<ViewGroup>(draggableId) ?: return null
         if (drag.parent !== theatre || drag.layoutParams.height != ViewGroup.LayoutParams.MATCH_PARENT ||
             drag.layoutParams.width != ViewGroup.LayoutParams.MATCH_PARENT || drag.findFocus() is EditText) return null
+        val ivs = findTagged(drag, "video-player") ?: return null
+        if (!owner.isInstance(ivs)) return null
+        if (oversizedLandscapePlayer(root.width, root.height, ivs.left, ivs.top, ivs.width, ivs.height) &&
+            drag.width == root.width && drag.height == root.height && ivs.atRest() && drag.atRest()) {
+            // Only fit IVS here. The portrait chat wrapper and controls will be
+            // replaced by the incoming landscape commit.
+            return listOf(ivs)
+        }
         val clip = findTagged(drag, "theatre-video-zoom-clip") ?: return null
         if (!staleLandscapeViewport(root.width, root.height, clip.left, clip.top, clip.width, clip.height)) return null
-        val player = findTagged(clip, "video-player") ?: return null
-        if (!owner.isInstance(player) || carrying.get(player) != null || bridge.get(player) != null) return null
+        val player = ivs
+        if (carrying.get(player) != null || bridge.get(player) != null) return null
         val path = generateSequence<View>(player) { it.parent as? View }.takeWhile { it !== host }.toList()
-        if (path.lastOrNull() !== theatre || path.any { !it.atRest() }) return null
+        if (clip !in path || path.lastOrNull() !== theatre || path.any { !it.atRest() }) return null
         if (!fitsLandscapeStrip(clip.width, clip.height, player.left, player.top, player.width, player.height)) return null
         if (path.drop(1).any { it.left != 0 || it.top != 0 || it.width != root.width ||
                 (it.height != clip.height && it.height != root.height) }) return null
@@ -189,7 +203,7 @@ internal val TwitchFixPlayerLayout = patch(
     fun refitViewport(path: List<View>, width: Int, oldHeight: Int, height: Int) {
         val theatre = path.last() as ViewGroup
         val targets = path.asReversed().toMutableSet()
-        for (id in listOf("player-controls-overlay", "player-controls-tap-layer")) {
+        if (path.size > 1) for (id in listOf("player-controls-overlay", "player-controls-tap-layer")) {
             val control = findTagged(theatre, id) ?: continue
             val branch = generateSequence<View>(control) { it.parent as? View }
                 .takeWhile { it !in targets }.toList()
@@ -260,7 +274,7 @@ internal val TwitchFixPlayerLayout = patch(
                 refitViewport(path, root.width, path.first().height, root.height)
                 // Let the native hierarchy reconcile its cached measurements on
                 // the next layout without holding the corrected frame back.
-                if (!requestedRemeasure) {
+                if (path.size > 1 && !requestedRemeasure) {
                     requestedRemeasure = true
                     path.asReversed().takeWhile { it.testId() != "theatre-video-zoom-clip" }
                         .forEach { it.forceLayout() }

@@ -52,6 +52,13 @@ class TwitchPlayerLayoutTest {
     }
 
 
+    @Test fun `fit only the oversized IVS before the portrait chat wrapper is replaced`() {
+        assertTrue(oversizedLandscapePlayer(2376, 1080, 0, 0, 2376, 1337))
+        assertFalse(oversizedLandscapePlayer(2376, 1080, 0, 0, 2376, 1464))
+        assertFalse(oversizedLandscapePlayer(2376, 1080, 0, 0, 2376, 284))
+        assertFalse(oversizedLandscapePlayer(2376, 1080, 0, 0, 2376, 1080))
+    }
+
     @Test fun `rejects portrait aspect height on a wide landscape display`() {
         assertTrue(staleLandscapeViewport(2376, 1080, 0, 0, 2376, 1337))
         assertTrue(staleLandscapeViewport(2376, 1080, 0, 0, 2376, 1336))
