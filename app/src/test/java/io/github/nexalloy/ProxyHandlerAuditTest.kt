@@ -44,13 +44,12 @@ class ProxyHandlerAuditTest {
         assertEquals(
             emptyList(),
             violations,
-            "Proxy.newProxyInstance handlers missing Object equals/hashCode handling:\n" +
-                violations.joinToString("\n"),
+            buildFailureReport(violations),
         )
     }
 
     @Test
-    fun `scanner rejects handlers that omit equals or hashCode`() {
+    fun `scanner rejects handlers that omit equals, hashCode, or toString`() {
         val broken = """
             fun broken(loader: ClassLoader, iface: Class<*>) = Proxy.newProxyInstance(
                 loader,
@@ -61,11 +60,34 @@ class ProxyHandlerAuditTest {
                 }
                 null
             }
+
+            fun missingToString(loader: ClassLoader, iface: Class<*>) = Proxy.newProxyInstance(
+                loader,
+                arrayOf(iface),
+            ) { proxy, method, args ->
+                when (method.name) {
+                    "equals" -> proxy === args?.firstOrNull()
+                    "hashCode" -> System.identityHashCode(proxy)
+                    else -> null
+                }
+            }
         """.trimIndent()
 
         val result = auditProxyHandlers(broken, "Broken.kt")
-        assertEquals(1, result.checkedCount)
-        assertEquals(1, result.violations.size, "Expected broken proxy to be flagged: $result")
+        assertEquals(2, result.checkedCount)
+        assertEquals(2, result.violations.size, "Expected both broken proxies to be flagged: $result")
+        assertTrue(
+            result.violations[0].contains("missing: equals, hashCode, toString"),
+            "Expected exact missing methods in first violation: ${result.violations[0]}",
+        )
+        assertTrue(
+            result.violations[1].contains("missing: toString"),
+            "Expected exact missing toString in second violation: ${result.violations[1]}",
+        )
+        val report = buildFailureReport(result.violations)
+        assertTrue(report.contains("docs/REGRESSION_PLAYBOOK.md"))
+        assertTrue(report.contains("singletonOf()"))
+        assertTrue(report.contains("default methods"))
     }
 
     @Test
@@ -156,12 +178,31 @@ class ProxyHandlerAuditTest {
                 continue
             }
 
-            if (!handlesObjectMethods(handlerBody, source)) {
-                violations += "$label:$line: handler does not handle equals/hashCode or delegate unmatched calls"
+            val missing = missingObjectMethods(handlerBody, source)
+            if (missing.isNotEmpty()) {
+                violations += "$label:$line: handler missing: ${missing.joinToString(", ")} " +
+                    "(and does not delegate unmatched calls)"
             }
         }
 
         return AuditResult(checked, violations)
+    }
+
+    private fun buildFailureReport(violations: List<String>): String = buildString {
+        appendLine("Proxy.newProxyInstance handlers must handle all Object methods (equals, hashCode, toString) or delegate unmatched calls:")
+        for (violation in violations) {
+            appendLine("  - $violation")
+        }
+        appendLine()
+        appendLine("Recommended handler template:")
+        appendLine("  \"equals\" -> proxy === args?.firstOrNull()")
+        appendLine("  \"hashCode\" -> System.identityHashCode(proxy)")
+        appendLine("  \"toString\" -> \"<DescriptiveProxyName>\"")
+        appendLine()
+        appendLine("Checklist:")
+        appendLine("  1. Return host kotlin.Unit via classLoader.loadClass(\"kotlin.Unit\").singletonOf() for Function0/1/2<Unit>.")
+        appendLine("  2. Check proxied host interfaces for Kotlin default methods (e.g. Compose Arrangement.Horizontal ()F spacing).")
+        appendLine("  3. See docs/REGRESSION_PLAYBOOK.md (\"Dynamic Proxy and Compose Hook Regression Checks\").")
     }
 
     private fun extractHandlerBody(source: String, openParen: Int, closeParen: Int): String? {
@@ -211,18 +252,25 @@ class ProxyHandlerAuditTest {
         return null
     }
 
-    private fun handlesObjectMethods(handlerBody: String, source: String, depth: Int = 0): Boolean {
-        val hasExplicitEqualsAndHashCode =
-            handlerBody.contains("\"equals\"") && handlerBody.contains("\"hashCode\"")
-        if (hasExplicitEqualsAndHashCode) return true
-
+    private fun missingObjectMethods(handlerBody: String, source: String, depth: Int = 0): List<String> {
         // Delegating wrappers (e.g. `method.invoke(target, ...)` or `invokeHost(method, target, ...)`)
         // forward Object methods directly to the wrapped host object.
         if (Regex("""\b(?:method|emit)\.invoke\s*\(|\binvokeHost\s*\(\s*(?:method|emit)\b""")
                 .containsMatchIn(handlerBody)
         ) {
-            return true
+            return emptyList()
         }
+
+        val hasEquals = handlerBody.contains("\"equals\"")
+        val hasHashCode = handlerBody.contains("\"hashCode\"")
+        val hasToString = handlerBody.contains("\"toString\"") ||
+            Regex("""\belse\s*->\s*"""").containsMatchIn(handlerBody)
+        val missing = buildList {
+            if (!hasEquals) add("equals")
+            if (!hasHashCode) add("hashCode")
+            if (!hasToString) add("toString")
+        }
+        if (missing.isEmpty()) return emptyList()
 
         // Single-call forwarding lambda: `{ proxy, method, args -> handleCallback(proxy, method, args) }`
         if (depth == 0) {
@@ -232,12 +280,12 @@ class ProxyHandlerAuditTest {
                 ?.get(1)
             if (forwardedName != null) {
                 val helperBody = extractFunctionBody(source, forwardedName)
-                if (helperBody != null && handlesObjectMethods(helperBody, source, depth + 1)) {
-                    return true
+                if (helperBody != null) {
+                    return missingObjectMethods(helperBody, source, depth + 1)
                 }
             }
         }
-        return false
+        return missing
     }
 
     private fun extractFunctionBody(source: String, functionName: String): String? {
