@@ -91,4 +91,139 @@ class PatchDiagnosticsTest {
         assertEquals(40, sanitized.length)
         assertTrue(sanitized.endsWith("…"))
     }
+
+    @Test
+    fun `extractModuleCrashSummary captures module and proxy stack frames and sanitizes tokens`() {
+        val crash = NullPointerException("Attempt to unbox null with Cookie=secret-cookie-99")
+        crash.stackTrace = arrayOf(
+            StackTraceElement("java.lang.Boolean", "booleanValue", "Boolean.java", 10),
+            StackTraceElement("\$Proxy42", "equals", null, -1),
+            StackTraceElement("q10", "equals", "ActionBarAction.kt", 12),
+            StackTraceElement(
+                "io.github.nexalloy.morphe.reddit.layout.collapseall.CollapseAllCommentsPatchKt",
+                "invoke",
+                "CollapseAllCommentsPatch.kt",
+                319,
+            ),
+            StackTraceElement("android.os.Looper", "loop", "Looper.java", 288),
+        )
+
+        val summary = extractModuleCrashSummary(
+            throwable = crash,
+            packageName = "com.reddit.frontpage",
+            hostVersion = "2026.39.1",
+            moduleVersion = "2.1.208",
+            threadName = "main",
+            timestampMs = 1797656400000L,
+        )
+
+        assertNotNull(summary)
+        assertEquals("java.lang.NullPointerException", summary.exceptionType)
+        assertEquals("NullPointerException", summary.shortLabel())
+        assertTrue("Cookie=<redacted>" in summary.message)
+        assertFalse("secret-cookie-99" in summary.message)
+        assertEquals("main", summary.threadName)
+        assertTrue(summary.frames.any { it.contains("java.lang.Boolean.booleanValue") })
+        assertTrue(summary.frames.any { it.contains("CollapseAllCommentsPatchKt.invoke") })
+        assertFalse(summary.frames.any { it.contains("android.os.Looper") })
+
+        val roundTripped = RuntimeCrashSummary.fromJson(summary.toJson())
+        assertEquals(summary, roundTripped)
+
+        val report = PatchLoadDiagnostics(
+            packageName = "com.reddit.frontpage",
+            hostVersion = "2026.39.1",
+            moduleVersion = "2.1.208",
+            coldStart = false,
+            totalMs = 15,
+            appliedCount = 40,
+            lastCrash = roundTripped,
+        ).toCopyableReport()
+        assertTrue("Last module crash:" in report)
+        assertTrue("java.lang.NullPointerException:" in report)
+        assertTrue("at io.github.nexalloy.morphe.reddit.layout.collapseall.CollapseAllCommentsPatchKt.invoke" in report)
+    }
+
+    @Test
+    fun `extractModuleCrashSummary captures Morphe extension crashes and ignores host-only crashes`() {
+        val extensionCrash = IllegalStateException("extension failure")
+        extensionCrash.stackTrace = arrayOf(
+            StackTraceElement("app.morphe.extension.reddit.patches.CollapseAllCommentsPatch", "onClick", "CollapseAllCommentsPatch.java", 42),
+        )
+        assertNotNull(
+            extractModuleCrashSummary(
+                throwable = extensionCrash,
+                packageName = "com.reddit.frontpage",
+                hostVersion = "2026.39.1",
+                moduleVersion = "2.1.208",
+                threadName = "main",
+            ),
+        )
+
+        val hostOnlyCrash = RuntimeException("unrelated host bug")
+        hostOnlyCrash.stackTrace = arrayOf(
+            StackTraceElement("com.reddit.frontpage.HomeActivity", "onCreate", "HomeActivity.kt", 50),
+            StackTraceElement("android.app.Activity", "performCreate", "Activity.java", 8000),
+        )
+        assertNull(
+            extractModuleCrashSummary(
+                throwable = hostOnlyCrash,
+                packageName = "com.reddit.frontpage",
+                hostVersion = "2026.39.1",
+                moduleVersion = "2.1.208",
+                threadName = "main",
+            ),
+        )
+    }
+
+    @Test
+    fun `RuntimeCrashReporter records module crashes and always forwards to previous handler`() {
+        val recorded = mutableListOf<RuntimeCrashSummary>()
+        val forwarded = mutableListOf<Throwable>()
+        val previous = Thread.UncaughtExceptionHandler { _, ex -> forwarded += ex }
+
+        val moduleCrash = IllegalStateException("proxy boom")
+        moduleCrash.stackTrace = arrayOf(
+            StackTraceElement("io.github.nexalloy.morphe.reddit.TestPatch", "hook", "TestPatch.kt", 12),
+        )
+        RuntimeCrashReporter.handleUncaught(
+            thread = Thread.currentThread(),
+            throwable = moduleCrash,
+            packageName = "com.reddit.frontpage",
+            hostVersion = "2026.39.1",
+            moduleVersion = "2.1.208",
+            previous = previous,
+            record = {
+                recorded += it
+                error("simulate IPC failure")
+            },
+        )
+        assertEquals(1, recorded.size)
+        assertEquals(listOf<Throwable>(moduleCrash), forwarded)
+
+        val unrelatedCrash = IllegalArgumentException("host only")
+        unrelatedCrash.stackTrace = arrayOf(
+            StackTraceElement("com.reddit.frontpage.Main", "run", "Main.kt", 1),
+        )
+        RuntimeCrashReporter.handleUncaught(
+            thread = Thread.currentThread(),
+            throwable = unrelatedCrash,
+            packageName = "com.reddit.frontpage",
+            hostVersion = "2026.39.1",
+            moduleVersion = "2.1.208",
+            previous = previous,
+            record = { recorded += it },
+        )
+        assertEquals(1, recorded.size)
+        assertEquals(listOf<Throwable>(moduleCrash, unrelatedCrash), forwarded)
+    }
+
+    @Test
+    fun `RuntimeCrashSummary rejects malformed and oversized payloads`() {
+        assertNull(RuntimeCrashSummary.fromJson(null))
+        assertNull(RuntimeCrashSummary.fromJson(""))
+        assertNull(RuntimeCrashSummary.fromJson("{}"))
+        assertNull(RuntimeCrashSummary.fromJson("""{"packageName":"com.reddit.frontpage"}"""))
+        assertNull(RuntimeCrashSummary.fromJson("x".repeat(9000)))
+    }
 }

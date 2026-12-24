@@ -72,6 +72,7 @@ import io.github.nexalloy.AppPatchInfo
 import io.github.nexalloy.BuildConfig
 import io.github.nexalloy.R
 import io.github.nexalloy.appPatchConfigurations
+import io.github.nexalloy.common.PatchLoadDiagnosticsStore
 
 private enum class ModuleStatus {
     Checking,
@@ -260,6 +261,11 @@ private fun SettingsHomeScreen(
                     countActivePatches(available, readSettingsState(available, preferences))
                 }.getOrDefault(0)
             } ?: 0
+            val diagnostics = if (installed) {
+                runCatching { PatchLoadDiagnosticsStore.read(context, info.packageName) }.getOrNull()
+            } else {
+                null
+            }
             AppRowModel(
                 info = info,
                 installed = installed,
@@ -268,6 +274,8 @@ private fun SettingsHomeScreen(
                 icon = icon,
                 activePatches = active,
                 totalPatches = userPatches.size,
+                crashLabel = diagnostics?.lastCrash?.shortLabel(),
+                failedPatchCount = diagnostics?.failedPatches?.size ?: 0,
             )
         }
     }

@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,25 +38,29 @@ internal fun LastLoadDiagnosticsCard(
     onCopy: () -> Unit,
     onClear: () -> Unit,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(diagnostics.failedPatches.isNotEmpty()) }
-    val hasFailures = diagnostics.failedPatches.isNotEmpty()
-    val containerColor = if (hasFailures) {
+    val hasErrors = diagnostics.hasErrors
+    var expanded by rememberSaveable { mutableStateOf(hasErrors) }
+    val containerColor = if (hasErrors) {
         MaterialTheme.colorScheme.errorContainer
     } else {
         MaterialTheme.colorScheme.surfaceContainerLow
     }
-    val contentColor = if (hasFailures) {
+    val contentColor = if (hasErrors) {
         MaterialTheme.colorScheme.onErrorContainer
     } else {
         MaterialTheme.colorScheme.onSurface
     }
-    val secondaryColor = if (hasFailures) {
+    val secondaryColor = if (hasErrors) {
         MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f)
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
     val relativeTime = remember(diagnostics.timestampMs) {
         DateUtils.getRelativeTimeSpanString(diagnostics.timestampMs).toString()
+    }
+    val crash = diagnostics.lastCrash
+    val crashRelativeTime = remember(crash?.timestampMs) {
+        crash?.let { DateUtils.getRelativeTimeSpanString(it.timestampMs).toString() }
     }
     val modeLabel = if (diagnostics.coldStart) "cold" else "warm"
 
@@ -81,6 +86,21 @@ internal fun LastLoadDiagnosticsCard(
                         fontWeight = FontWeight.Medium,
                         color = contentColor,
                     )
+                    if (crash != null && crashRelativeTime != null) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(
+                                R.string.settings_diagnostics_crash_banner,
+                                crash.shortLabel(),
+                                crashRelativeTime,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = contentColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = stringResource(
@@ -116,6 +136,38 @@ internal fun LastLoadDiagnosticsCard(
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
+                    if (crash != null) {
+                        Text(
+                            text = stringResource(R.string.settings_diagnostics_crash_title),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = contentColor,
+                        )
+                        val headline = if (crash.message.isNotBlank()) {
+                            "${crash.exceptionType}: ${crash.message}"
+                        } else {
+                            crash.exceptionType
+                        }
+                        Text(
+                            text = headline,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = contentColor,
+                        )
+                        Text(
+                            text = "Thread: ${crash.threadName} · host v${crash.hostVersion} · GhostSew v${crash.moduleVersion}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = secondaryColor,
+                        )
+                        crash.frames.forEach { frame ->
+                            Text(
+                                text = "at $frame",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = contentColor,
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                    }
                     if (diagnostics.failedPatches.isNotEmpty()) {
                         diagnostics.failedPatches.forEach { failure ->
                             Text(

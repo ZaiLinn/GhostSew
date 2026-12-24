@@ -369,6 +369,14 @@ class PatchExecutor(
         val skipped = skippedCapabilities.entries.take(20).map { (key, reason) ->
             SkippedCapabilitySummary(patchName = key.first, feature = key.second, reason = reason)
         }
+        if (applied > 0 || failures.isNotEmpty()) {
+            io.github.nexalloy.common.RuntimeCrashReporter.install(
+                hostContext = appContext,
+                packageName = lpparam.packageName,
+                hostVersion = installedVersionName ?: "unknown",
+                moduleVersion = BuildConfig.VERSION_NAME,
+            )
+        }
         PatchLoadDiagnosticsStore.recordFromHostAsync(
             appContext,
             PatchLoadDiagnostics(

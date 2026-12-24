@@ -7,24 +7,34 @@ import android.net.Uri
 import android.os.Bundle
 import io.github.nexalloy.common.PatchLoadDiagnostics
 import io.github.nexalloy.common.PatchLoadDiagnosticsStore
+import io.github.nexalloy.common.RuntimeCrashSummary
 import io.github.nexalloy.configurationsByPackage
 
 /**
- * Write-only IPC endpoint that lets hooked host processes hand off a sanitized last-load
- * summary to the NexAlloy module process. Rejects callers outside [configurationsByPackage]
- * and always keys the record by the OS-verified [getCallingPackage].
+ * Write-only IPC endpoint that lets hooked host processes hand off sanitized last-load and
+ * runtime crash summaries to the GhostSew module process. Rejects callers outside
+ * [configurationsByPackage] and always keys the record by the OS-verified [getCallingPackage].
  */
 class DiagnosticsProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
-        if (method != PatchLoadDiagnosticsStore.METHOD_RECORD) return null
         val caller = callingPackage ?: return null
         if (caller !in configurationsByPackage) return null
         val ctx = context ?: return null
-        val parsed = PatchLoadDiagnostics.fromJson(arg) ?: return null
-        PatchLoadDiagnosticsStore.write(ctx, parsed.copy(packageName = caller))
-        return Bundle.EMPTY
+        return when (method) {
+            PatchLoadDiagnosticsStore.METHOD_RECORD -> {
+                val parsed = PatchLoadDiagnostics.fromJson(arg) ?: return null
+                PatchLoadDiagnosticsStore.write(ctx, parsed.copy(packageName = caller))
+                Bundle.EMPTY
+            }
+            PatchLoadDiagnosticsStore.METHOD_RECORD_CRASH -> {
+                val parsed = RuntimeCrashSummary.fromJson(arg) ?: return null
+                PatchLoadDiagnosticsStore.writeCrash(ctx, parsed.copy(packageName = caller))
+                Bundle.EMPTY
+            }
+            else -> null
+        }
     }
 
     override fun query(

@@ -44,6 +44,8 @@ internal data class AppRowModel(
     val icon: ImageBitmap?,
     val activePatches: Int,
     val totalPatches: Int,
+    val crashLabel: String? = null,
+    val failedPatchCount: Int = 0,
 )
 
 @Composable
@@ -142,6 +144,24 @@ internal fun AppCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                val alertText = when {
+                    row.crashLabel != null -> stringResource(R.string.settings_app_crash_alert, row.crashLabel)
+                    row.failedPatchCount > 0 -> stringResource(
+                        R.string.settings_app_patch_failures_alert,
+                        row.failedPatchCount,
+                    )
+                    else -> null
+                }
+                if (alertText != null) {
+                    Text(
+                        text = alertText,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.error,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
 
             Icon(
