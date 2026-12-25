@@ -30,6 +30,26 @@ import android.widget.TextView
 import io.github.nexalloy.hookMethod
 import kotlin.math.abs
 
+internal fun isOccludingTouchTarget(
+    clickable: Boolean,
+    viewAlpha: Float,
+    backgroundAlpha: Int,
+    isPickerSurface: Boolean,
+): Boolean = isPickerSurface || (clickable && viewAlpha >= 0.95f && backgroundAlpha == 255)
+
+private fun backgroundAlpha(view: View): Int {
+    val bg = view.background ?: return 0
+    return when (bg) {
+        is ColorDrawable -> Color.alpha(bg.color)
+        is GradientDrawable -> bg.color?.defaultColor?.let { minOf(Color.alpha(it), bg.alpha) } ?: 0
+        else -> {
+            @Suppress("DEPRECATION")
+            val opacity = bg.opacity
+            if (opacity == android.graphics.PixelFormat.OPAQUE) 255 else 0
+        }
+    }
+}
+
 internal fun io.github.nexalloy.PatchExecutor.installEmoteDetails(emotes: TwitchEmotes, thumbs: EmoteThumbnails) {
     val landing = classLoader.loadClass(VIEWER_LANDING)
     val source = ::twitchImageSourceGetter.method.apply { isAccessible = true }
@@ -54,7 +74,14 @@ internal fun io.github.nexalloy.PatchExecutor.installEmoteDetails(emotes: Twitch
         }
         if (view is ViewGroup) {
             for (i in view.childCount - 1 downTo 0) {
-                hit(view.getChildAt(i), x, y)?.let { return it }
+                val child = view.getChildAt(i)
+                if (child.visibility != View.VISIBLE || child.alpha == 0f ||
+                    !child.getGlobalVisibleRect(bounds) || !bounds.contains(x, y)
+                ) continue
+                hit(child, x, y)?.let { return it }
+                if (isOccludingTouchTarget(child.isClickable, child.alpha, backgroundAlpha(child), child.tag === PICKER_SURFACE_TAG)) {
+                    return null
+                }
             }
         }
         return null

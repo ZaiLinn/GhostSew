@@ -29,16 +29,17 @@ internal class InlineEmotes(private val resolve: (String, String) -> ChatEmote?)
         val codes = mutableMapOf<String, ChatEmote>()
         var pendingSource: String? = null
     }
-    private val messages = LinkedHashMap<Int, Message>(256, .75f, true)
-    @Volatile private var room: String? = null
+    private val rooms = LinkedHashMap<String, LinkedHashMap<Long, Message>>(4, 0.75f, true)
+
+    private fun bodyKey(trimmed: String): Long =
+        (trimmed.hashCode().toLong() shl 32) or (trimmed.length.toLong() and 0xffffffffL)
 
     private fun record(channel: String, body: String): Message {
-        if (room != channel) {
-            messages.clear()
-            room = channel
-        }
-        val key = body.trim().hashCode()
-        val entry = messages.getOrPut(key) { Message(emoteWords.findAll(body).map { it.value.hashCode() }.toList()) }
+        val messages = rooms.getOrPut(channel) { LinkedHashMap(256, 0.75f, true) }
+        if (rooms.size > 4) rooms.remove(rooms.keys.first())
+        val trimmed = body.trim()
+        val key = bodyKey(trimmed)
+        val entry = messages.getOrPut(key) { Message(emoteWords.findAll(trimmed).map { it.value.hashCode() }.toList()) }
         if (messages.size > 512) messages.remove(messages.keys.first())
         return entry
     }
@@ -53,7 +54,8 @@ internal class InlineEmotes(private val resolve: (String, String) -> ChatEmote?)
 
     fun match(channel: String?, text: String, attachments: Boolean = false,
               onPending: (String) -> Unit = {}, apply: (Int, Int, ChatEmote) -> Unit): Boolean {
-        if (channel == null || channel != room || text.length !in 1..2304) return false
+        if (channel == null || text.length !in 1..2304) return false
+        if (synchronized(this) { rooms[channel] == null }) return false
         val starts = mutableListOf(0)
         // The row may have a timestamp, badges, reply header and sender, or just the body.
         for (i in 0 until minOf(512, text.lastIndex)) {
@@ -73,16 +75,17 @@ internal class InlineEmotes(private val resolve: (String, String) -> ChatEmote?)
             }
             if (start >= end) continue
             val body = text.substring(start, end)
-            val exact = synchronized(this) { messages[body.trim().hashCode()] }
+            val key = bodyKey(body.trim())
+            val exact = synchronized(this) { rooms[channel]?.get(key) }
             if (exact == null && !attachments) continue
             val parts = emoteWords.findAll(body).toList()
             if (parts.isEmpty()) continue
             val match = synchronized(this) {
-                if (channel != room) return false
-                val entry = exact ?: messages.values.lastOrNull { candidate ->
-                    candidate.tokens.size == parts.size && parts.indices.all { i ->
+                val messages = rooms[channel] ?: return false
+                val entry = exact ?: messages.values.lastOrNull { msg ->
+                    msg.tokens.size == parts.size && parts.indices.all { i ->
                         val code = parts[i].value
-                        code == "0" || code == "\uFFFC" || code.hashCode() == candidate.tokens[i]
+                        code == "0" || code == "\uFFFC" || code.hashCode() == msg.tokens[i]
                     }
                 } ?: return@synchronized null
                 entry.pendingSource to entry.codes.toMap()
@@ -250,7 +253,7 @@ internal class ChatEmoteSpan(
     }
 }
 
-internal fun applyRuns(text: Spannable, runs: List<EmoteRun>, surface: EmoteSurface) {
+internal fun applyRuns(text: Spannable, runs: List<EmoteRun>, surface: EmoteSurface): Boolean {
     val existing = text.getSpans(0, text.length, ChatEmoteSpan::class.java)
     val keep = mutableSetOf<ChatEmoteSpan>()
     for (run in runs) {
@@ -258,15 +261,19 @@ internal fun applyRuns(text: Spannable, runs: List<EmoteRun>, surface: EmoteSurf
             it.surface == surface && it.layers == run.layers && it.overlayPrevious == run.overlayPrevious }
         if (span != null) keep.add(span)
     }
+    var changed = false
     for (span in existing) if (span !in keep) {
         span.release()
         text.removeSpan(span)
+        changed = true
     }
     for (run in runs) {
         if (text.getSpans(run.start, run.end, ReplacementSpan::class.java).isEmpty()) {
             text.setSpan(ChatEmoteSpan(run.layers, run.overlayPrevious, surface), run.start, run.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            changed = true
         }
     }
+    return changed
 }
 
 internal fun installInlineEmotes(loader: ClassLoader, emotes: TwitchEmotes, thumbs: EmoteThumbnails): (String) -> Unit {
@@ -290,12 +297,12 @@ internal fun installInlineEmotes(loader: ClassLoader, emotes: TwitchEmotes, thum
         if (text.length !in 1..2304 || emotes.inputRoom == null) return false
         val runs = mutableListOf<EmoteRun>()
         val attachments = text.nextSpanTransition(-1, text.length, ReplacementSpan::class.java) < text.length
-        val waiting = emotes.inline.match(emotes.inputRoom, text.toString(), attachments, onPending) { start, end, emote ->
+        emotes.inline.match(emotes.inputRoom, text.toString(), attachments, onPending) { start, end, emote ->
             val overlayNative = emote.zeroWidth && attachments && hasPrecedingNativeEmote(text, start)
             runs.appendEmote(text, start, end, emote, overlayPrevious = overlayNative)
         }
-        if (runs.isNotEmpty()) applyRuns(text, runs, EmoteSurface.CHAT)
-        return waiting
+        if (runs.isEmpty()) return false
+        return applyRuns(text, runs, EmoteSurface.CHAT)
     }
     // Fabric can keep clipped rows attached while scrolling. Check once per
     // row before drawing, including translation-only scrolls and relayouts.
@@ -304,26 +311,23 @@ internal fun installInlineEmotes(loader: ClassLoader, emotes: TwitchEmotes, thum
     class RootPlaybackTracker(private val root: View) : ViewTreeObserver.OnPreDrawListener {
         val rows = WeakHashMap<Any, (Rect) -> Unit>()
         private val bounds = Rect()
-        private var listening = false
+        private var observed: ViewTreeObserver? = null
 
         fun add(key: Any, update: (Rect) -> Unit) {
             rows[key] = update
-            if (!listening) {
-                val observer = root.viewTreeObserver
-                if (observer.isAlive) {
-                    observer.addOnPreDrawListener(this)
-                    listening = true
-                }
+            val observer = root.viewTreeObserver
+            if (observer.isAlive && observed !== observer) {
+                observed?.takeIf { it.isAlive }?.removeOnPreDrawListener(this)
+                observer.addOnPreDrawListener(this)
+                observed = observer
             }
         }
 
         fun remove(key: Any): Boolean {
             rows.remove(key)
             if (rows.isEmpty()) {
-                if (listening) {
-                    root.viewTreeObserver.takeIf { it.isAlive }?.removeOnPreDrawListener(this)
-                    listening = false
-                }
+                observed?.takeIf { it.isAlive }?.removeOnPreDrawListener(this)
+                observed = null
                 return true
             }
             return false
@@ -331,10 +335,8 @@ internal fun installInlineEmotes(loader: ClassLoader, emotes: TwitchEmotes, thum
 
         override fun onPreDraw(): Boolean {
             if (rows.isEmpty()) {
-                if (listening) {
-                    root.viewTreeObserver.takeIf { it.isAlive }?.removeOnPreDrawListener(this)
-                    listening = false
-                }
+                observed?.takeIf { it.isAlive }?.removeOnPreDrawListener(this)
+                observed = null
                 return true
             }
             val snapshot = rows.values.toList()

@@ -550,6 +550,36 @@ class TwitchEmotesTest {
         assertEquals(listOf(wave), matches)
     }
 
+    @Test fun `interleaved messages from previous room do not wipe active room inline emotes`() {
+        val room42Emote = seven.copy(id = "nx7_42", name = "Wave")
+        val room83Emote = bttv.copy(id = "nxb_83", name = "Pog")
+        val index = InlineEmotes { _, _ -> null }
+
+        index.register("42", "old Wave", room42Emote)
+        index.register("83", "new Pog", room83Emote)
+        index.register("42", "stray Wave", room42Emote)
+
+        val matched83 = mutableListOf<ChatEmote>()
+        index.match("83", "bob: new Pog") { _, _, e -> matched83.add(e) }
+        assertEquals(listOf(room83Emote), matched83)
+
+        val crossRoom = mutableListOf<ChatEmote>()
+        assertFalse(index.match("83", "bob: old Wave") { _, _, e -> crossRoom.add(e) })
+        assertFalse(index.match("83", "bob: stray Wave") { _, _, e -> crossRoom.add(e) })
+        assertTrue(crossRoom.isEmpty())
+    }
+
+    @Test fun `emote details hit-testing blocks click-through only on picker surface or opaque clickable views`() {
+        assertTrue(isOccludingTouchTarget(clickable = false, viewAlpha = 1f, backgroundAlpha = 0, isPickerSurface = true))
+        assertTrue(isOccludingTouchTarget(clickable = true, viewAlpha = 1f, backgroundAlpha = 255, isPickerSurface = true))
+        assertTrue(isOccludingTouchTarget(clickable = true, viewAlpha = 1f, backgroundAlpha = 255, isPickerSurface = false))
+        assertTrue(isOccludingTouchTarget(clickable = true, viewAlpha = 0.95f, backgroundAlpha = 255, isPickerSurface = false))
+        assertFalse(isOccludingTouchTarget(clickable = true, viewAlpha = 1f, backgroundAlpha = 0, isPickerSurface = false))
+        assertFalse(isOccludingTouchTarget(clickable = true, viewAlpha = 1f, backgroundAlpha = 180, isPickerSurface = false))
+        assertFalse(isOccludingTouchTarget(clickable = true, viewAlpha = 0.5f, backgroundAlpha = 255, isPickerSurface = false))
+        assertFalse(isOccludingTouchTarget(clickable = false, viewAlpha = 1f, backgroundAlpha = 255, isPickerSurface = false))
+    }
+
     @Test fun `BTTV uses measured dimensions and modifiers while preserving hash keys`() {
         val json = """[{"id":"b","code":"Wide","modifier":true,"animated":true}]"""
         val entry = EmoteProvider.BTTV.parse(json.reader(), true).getValue("Wide")

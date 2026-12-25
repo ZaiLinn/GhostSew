@@ -32,6 +32,12 @@ internal fun pickerInsertion(text: CharSequence, start: Int, end: Int, name: Str
 
 private class GridIcon(color: Int) : Drawable() {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+    fun setColor(color: Int) {
+        if (paint.color != color) {
+            paint.color = color
+            invalidateSelf()
+        }
+    }
     override fun draw(canvas: Canvas) {
         val unit = bounds.width() / 36f
         for (x in listOf(8, 19)) for (y in listOf(8, 19)) {
@@ -50,7 +56,14 @@ internal fun View.dp(value: Int) = (value * resources.displayMetrics.density + 0
 @SuppressLint("ClickableViewAccessibility")
 internal fun attachPickerButton(input: EditText, open: () -> Unit): Boolean {
     val icons = input.compoundDrawablesRelative
-    if (icons[2] != null) return icons[2] is GridIcon
+    val existing = icons[2]
+    if (existing != null) {
+        if (existing is GridIcon) {
+            existing.setColor(input.currentTextColor)
+            return true
+        }
+        return false
+    }
     val size = input.dp(36)
     val icon = GridIcon(input.currentTextColor).apply { setBounds(0, 0, size, size) }
     input.setCompoundDrawablesRelative(icons[0], icons[1], icon, icons[3])

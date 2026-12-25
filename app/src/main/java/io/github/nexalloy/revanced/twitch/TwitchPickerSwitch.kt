@@ -14,6 +14,8 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
 
+internal val PICKER_SURFACE_TAG = Any()
+
 // An outside gesture belongs to the panel present at DOWN. A tap that
 // opens or replaces a picker must never immediately dismiss the new one.
 internal class PickerGesture<T : Any> {
@@ -211,6 +213,12 @@ private class TwitchPickerSwitch(private val input: EditText) {
         return null
     }
 
+    fun hasLiveTray(root: View): Boolean {
+        if (trayTop() != null) return true
+        scan(root)
+        return trayTop() != null
+    }
+
     @Suppress("DEPRECATION")
     fun imeHeight(): Int {
         val root = input.rootView
@@ -317,13 +325,11 @@ internal class NativeTrayHandoff private constructor(
         val ime = native.imeHeight()
         rememberImeHeight(width, ime, 0)
         val now = SystemClock.uptimeMillis()
-        native.scan(theatre)
-        val trayPresent = native.trayTop() != null
         val nativeGap = (host.height - theatre.bottom).coerceAtLeast(0)
 
         if (toKeyboard) {
             if (waitingForTrayExit) {
-                if (trayPresent) {
+                if (native.hasLiveTray(theatre)) {
                     if (arrival.ready(ime, now)) {
                         finish()
                     }
@@ -358,7 +364,7 @@ internal class NativeTrayHandoff private constructor(
             relayoutCancels = 0
             return true
         } else {
-            if (trayPresent) {
+            if (native.hasLiveTray(theatre)) {
                 hideBackdrop()
                 val changed = applyMargin(0)
                 reserve.reset()
@@ -502,6 +508,7 @@ internal class PickerSurface(
             else -> preferred + inset
         }.coerceIn(1, maxOf(1, parentHeight - input.height * 2))
         reserve = MarginReserve(height, initial = 0, phase = MarginPhase.ACQUIRING)
+        body.tag = PICKER_SURFACE_TAG
         body.isClickable = true
         body.setPadding(0, 0, 0, inset)
         attached = true
@@ -575,8 +582,7 @@ internal class PickerSurface(
         val now = SystemClock.uptimeMillis()
         when (closingTo) {
             PickerTap.NATIVE -> {
-                native.scan(theatre)
-                if (native.trayTop() != null) {
+                if (native.hasLiveTray(theatre)) {
                     val relayout = applied != 0
                     dismiss()
                     return !(relayout && canCancel())
@@ -584,13 +590,15 @@ internal class PickerSurface(
             }
             PickerTap.EDITOR -> {
                 if (sharing) {
-                    native.scan(theatre)
-                    if (native.trayTop() == null) {
+                    if (!native.hasLiveTray(theatre)) {
                         if (arrival?.ready(ime, now) == true) {
                             dismiss()
                             return true
                         }
                         sharing = false
+                        if (unregister == null && Build.VERSION.SDK_INT >= 33) {
+                            unregister = runCatching { registerPickerBack(input, ::dismiss) }.getOrNull()
+                        }
                         val next = reserve.takeOver(host.height - theatre.bottom)
                         val changed = applyMargin(next)
                         if (!attached) return true
@@ -607,8 +615,7 @@ internal class PickerSurface(
             }
             else -> {
                 if (sharing) {
-                    native.scan(theatre)
-                    if (native.trayTop() == null) {
+                    if (!native.hasLiveTray(theatre)) {
                         dismiss()
                         return true
                     }

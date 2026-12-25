@@ -28,9 +28,6 @@ internal val TwitchThirdPartyEmotes = patch(
     // Fabric uses obfuscated text layout and update classes. Other versions can still
     // display the static provider image through the normal Twitch IRC image path.
     val refreshChat = if (installedVersionName == TWITCH_322) {
-        runCatching { installMiniPlayerRedock(classLoader) }.onFailure {
-            de.robv.android.xposed.XposedBridge.log("GhostSew Twitch: mini player redock unavailable")
-        }
         installInlineEmotes(classLoader, emotes, thumbs)
     } else null
     catalog.onUpdate = { room, provider ->
@@ -53,6 +50,7 @@ internal val TwitchThirdPartyEmotes = patch(
     // WebSocketModule's incoming text callback, before parsePrivmsgLine sees the IRC tags.
     incoming.hookMethod {
         before { param ->
+            if (param.getObjectExtra(TWITCH_DROPPED_FRAME_KEY) == true) return@before
             val frame = param.args[1] as? String ?: return@before
             param.args[1] = emotes.receive(frame)
         }

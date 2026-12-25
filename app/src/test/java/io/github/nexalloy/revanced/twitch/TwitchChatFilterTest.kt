@@ -54,4 +54,28 @@ class TwitchChatFilterTest {
         assertFalse(isSpamChatBody("hello chat!"))
         assertTrue(isSpamChatBody("!giveaway"))
     }
+
+    @Test fun `ircPrivmsgBody parses IRCv3 syntax with colons inside message body`() {
+        assertEquals("!drops :D", ircPrivmsgBody("@room-id=42 :a!a@a.tmi.twitch.tv PRIVMSG #test :!drops :D\r"))
+        assertEquals("!raffle :)", ircPrivmsgBody("@room-id=42 :a!a@a.tmi.twitch.tv PRIVMSG #test :!raffle :)\r"))
+        assertEquals("hello :!drops", ircPrivmsgBody("@room-id=42 :a!a@a.tmi.twitch.tv PRIVMSG #test :hello :!drops\r"))
+        assertEquals("hi :there", ircPrivmsgBody(":a!a@a PRIVMSG #ch :hi :there"))
+        assertEquals("hi :there", ircPrivmsgBody("PRIVMSG #ch :hi :there"))
+        assertEquals("", ircPrivmsgBody(":a!a@a PRIVMSG #ch :"))
+        assertNull(ircPrivmsgBody("@room-id=42 :tmi.twitch.tv ROOMSTATE #test"))
+        assertNull(ircPrivmsgBody(":tmi.twitch.tv NOTICE #ch :hello :world"))
+        assertNull(ircPrivmsgBody("PING :tmi.twitch.tv"))
+        assertNull(ircPrivmsgBody(""))
+    }
+
+    @Test fun `filterChatSpam handles colons inside spam and non-spam bodies`() {
+        val dropsEmote = "@room-id=42 :a!a@a.tmi.twitch.tv PRIVMSG #test :!drops :D\r\n"
+        val raffleEmote = "@room-id=42 :a!a@a.tmi.twitch.tv PRIVMSG #test :!raffle :)\r\n"
+        val nonSpamColon = "@room-id=42 :a!a@a.tmi.twitch.tv PRIVMSG #test :hello :!drops\r\n"
+
+        assertNull(filterChatSpam(dropsEmote))
+        assertNull(filterChatSpam(raffleEmote))
+        assertEquals(nonSpamColon, filterChatSpam(nonSpamColon))
+        assertEquals(nonSpamColon, filterChatSpam(dropsEmote + nonSpamColon + raffleEmote))
+    }
 }

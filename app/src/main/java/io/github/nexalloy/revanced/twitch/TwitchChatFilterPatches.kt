@@ -7,6 +7,8 @@ import io.github.nexalloy.requireSignature
 import io.github.nexalloy.patch
 import java.io.File
 
+internal const val TWITCH_DROPPED_FRAME_KEY = "nexalloyTwitchDroppedFrame"
+
 internal fun PatchExecutor.chatMessageTarget() = ::twitchWebSocketTextMessage.method.requireHookable()
     .requireSignature(null, String::class.java, returns = Void.TYPE)
 
@@ -31,16 +33,23 @@ internal fun ircCommand(line: String): String? {
 
 internal fun ircPrivmsgBody(line: String): String? {
     val trimmed = line.removeSuffix("\r")
-    if (ircCommand(trimmed) != "PRIVMSG") return null
+    if (trimmed.isEmpty()) return null
     var pos = 0
-    if (trimmed.startsWith('@')) {
+    if (trimmed[0] == '@') {
         pos = trimmed.indexOf(' ')
         if (pos < 0) return null
+        while (pos < trimmed.length && trimmed[pos] == ' ') pos++
     }
-    val sep = trimmed.indexOf(" :", pos + 1)
-    if (sep < 0) return null
-    val bodySep = trimmed.indexOf(" :", sep + 2)
-    return if (bodySep >= 0) trimmed.substring(bodySep + 2) else trimmed.substring(sep + 2)
+    if (pos < trimmed.length && trimmed[pos] == ':') {
+        pos = trimmed.indexOf(' ', pos)
+        if (pos < 0) return null
+        while (pos < trimmed.length && trimmed[pos] == ' ') pos++
+    }
+    if (pos >= trimmed.length) return null
+    val cmdEnd = trimmed.indexOf(' ', pos)
+    if (cmdEnd < 0 || trimmed.substring(pos, cmdEnd) != "PRIVMSG") return null
+    val bodySep = trimmed.indexOf(" :", cmdEnd)
+    return if (bodySep < 0) null else trimmed.substring(bodySep + 2)
 }
 
 internal fun filterDeletedChatFrames(frame: String, detailed: Boolean = false): String? {
@@ -124,9 +133,15 @@ internal val TwitchShowDeletedMessages = patch(
     installDeletedLines()
     incoming.hookMethod {
         before { param ->
+            if (param.getObjectExtra(TWITCH_DROPPED_FRAME_KEY) == true) return@before
             val frame = param.args[1] as? String ?: return@before
             val filtered = filterDeletedChatFrames(frame, twitchDetailedDeletes)
-            if (filtered == null) param.result = null else param.args[1] = filtered
+            if (filtered == null) {
+                param.setObjectExtra(TWITCH_DROPPED_FRAME_KEY, true)
+                param.result = null
+            } else {
+                param.args[1] = filtered
+            }
         }
     }
 }
@@ -138,6 +153,7 @@ internal val TwitchHideChatBadges = patch(
 ) {
     chatMessageTarget().hookMethod {
         before { param ->
+            if (param.getObjectExtra(TWITCH_DROPPED_FRAME_KEY) == true) return@before
             val frame = param.args[1] as? String ?: return@before
             param.args[1] = stripChatBadges(frame)
         }
@@ -160,9 +176,15 @@ internal val TwitchFilterChatSpam = patch(
     val customKeywords = (prefKeywords + fileKeywords).distinct()
     chatMessageTarget().hookMethod {
         before { param ->
+            if (param.getObjectExtra(TWITCH_DROPPED_FRAME_KEY) == true) return@before
             val frame = param.args[1] as? String ?: return@before
             val filtered = filterChatSpam(frame, customKeywords)
-            if (filtered == null) param.result = null else param.args[1] = filtered
+            if (filtered == null) {
+                param.setObjectExtra(TWITCH_DROPPED_FRAME_KEY, true)
+                param.result = null
+            } else {
+                param.args[1] = filtered
+            }
         }
     }
 }
