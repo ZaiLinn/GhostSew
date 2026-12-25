@@ -140,6 +140,9 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
                     onBack = { finish() },
                     onCopyDiagnostics = ::copyDiagnostics,
                     onClearDiagnostics = ::clearDiagnostics,
+                    onClearCrashDiagnostics = ::clearCrashDiagnostics,
+                    onClearRuntimeErrorDiagnostics = ::clearRuntimeErrorDiagnostics,
+                    onRefreshDiagnostics = ::refreshDiagnostics,
                     onTogglePatch = { key, checked ->
                         val prefs = remotePrefs ?: return@AppPatchSettingsScreen
                         val current = settingsState ?: return@AppPatchSettingsScreen
@@ -249,7 +252,17 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
 
     private fun clearDiagnostics() {
         runCatching { PatchLoadDiagnosticsStore.clear(this, appPatchInfo.packageName) }
-        lastDiagnostics = null
+        refreshDiagnostics()
+    }
+
+    private fun clearCrashDiagnostics() {
+        runCatching { PatchLoadDiagnosticsStore.clearCrash(this, appPatchInfo.packageName) }
+        refreshDiagnostics()
+    }
+
+    private fun clearRuntimeErrorDiagnostics() {
+        runCatching { PatchLoadDiagnosticsStore.clearHookErrors(this, appPatchInfo.packageName) }
+        refreshDiagnostics()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -263,6 +276,12 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
         refreshPackageInfo()
         refreshDiagnostics()
         SettingApplication.addServiceStateListener(this, true)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!::appPatchInfo.isInitialized) return
+        refreshDiagnostics()
     }
 
     private fun refreshPackageInfo() {
@@ -315,6 +334,9 @@ private fun AppPatchSettingsScreen(
     onBack: () -> Unit,
     onCopyDiagnostics: (PatchLoadDiagnostics) -> Unit,
     onClearDiagnostics: () -> Unit,
+    onClearCrashDiagnostics: () -> Unit,
+    onClearRuntimeErrorDiagnostics: () -> Unit,
+    onRefreshDiagnostics: () -> Unit,
     onTogglePatch: (String, Boolean) -> Unit,
     onSetString: (String, String) -> Unit,
     onResetDefaults: () -> Unit,
@@ -332,6 +354,9 @@ private fun AppPatchSettingsScreen(
     var pendingBulkAction by remember { mutableStateOf<String?>(null) }
     val searchFocusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
+    val patchFailureReasons = remember(lastDiagnostics) {
+        lastDiagnostics?.failedPatches.orEmpty().associate { it.patchName to it.error }
+    }
 
     BackHandler(enabled = searchOpen) {
         searchOpen = false
@@ -574,12 +599,20 @@ private fun AppPatchSettingsScreen(
                     }
                 }
 
-                if (lastDiagnostics != null && searchQuery.isBlank()) {
+                val showDiagnosticsCard = lastDiagnostics != null || (isInstalled && inScope)
+                if (showDiagnosticsCard) {
                     item(key = "last_diagnostics") {
                         LastLoadDiagnosticsCard(
                             diagnostics = lastDiagnostics,
-                            onCopy = { onCopyDiagnostics(lastDiagnostics) },
-                            onClear = onClearDiagnostics,
+                            searchQuery = searchQuery,
+                            canRestart = isInstalled,
+                            isRestarting = isRestarting,
+                            onRefresh = onRefreshDiagnostics,
+                            onCopy = onCopyDiagnostics,
+                            onClearCrash = onClearCrashDiagnostics,
+                            onClearRuntimeErrors = onClearRuntimeErrorDiagnostics,
+                            onClearAll = onClearDiagnostics,
+                            onRestartHost = onRestartApp,
                         )
                     }
                 }
@@ -628,6 +661,9 @@ private fun AppPatchSettingsScreen(
                                                 if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
                                             )
                                             onTogglePatch(item.key, checked)
+                                        },
+                                        failureText = patchFailureReasons[item.key]?.let { error ->
+                                            stringResource(R.string.settings_patch_inline_failure, error)
                                         },
                                     )
                                     is ChoiceSetting -> {

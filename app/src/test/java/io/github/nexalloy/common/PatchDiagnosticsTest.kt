@@ -54,7 +54,7 @@ class PatchDiagnosticsTest {
 
         val report = decoded.toCopyableReport()
         assertTrue("Package: org.wikipedia" in report)
-        assertTrue("Start mode: warm (19ms)" in report)
+        assertTrue("Index cache: hit (module init 19ms)" in report)
         assertTrue("Patches: 10 applied, 1 failed" in report)
         assertTrue("Block tracking: 7ms" in report)
         assertTrue("Unavailable on this host version:" in report)
@@ -341,5 +341,210 @@ class PatchDiagnosticsTest {
         assertTrue("java.lang.ClassCastException:" in report)
         assertTrue("(×10)" in report)
         assertTrue("at io.github.nexalloy.TestPatch.hook(TestPatch.kt:42)" in report)
+    }
+
+    @Test
+    fun `severity separates historical records from current load errors and warnings`() {
+        val base = PatchLoadDiagnostics(
+            packageName = "com.reddit.frontpage",
+            hostVersion = "2026.39.1",
+            moduleVersion = "2.1.220",
+            coldStart = true,
+            totalMs = 120,
+            appliedCount = 10,
+            timestampMs = 2100L,
+            loadStartedAtMs = 2000L,
+        )
+        assertTrue(base.hasLoadSnapshot)
+        assertEquals(DiagnosticSeverity.Healthy, base.severity)
+
+        val oldCrash = RuntimeCrashSummary(
+            packageName = base.packageName,
+            hostVersion = base.hostVersion,
+            moduleVersion = base.moduleVersion,
+            exceptionType = "java.lang.NullPointerException",
+            message = "old",
+            threadName = "main",
+            timestampMs = 1500L,
+        )
+        val oldError = RuntimeHookErrorSummary(
+            exceptionType = "java.lang.IllegalStateException",
+            message = "old hook",
+            frame = "io.github.nexalloy.Test.hook(Test.kt:1)",
+            count = 5,
+            timestampMs = 1600L,
+        )
+        val withHistory = base.copy(lastCrash = oldCrash, runtimeErrors = listOf(oldError))
+        assertNull(withHistory.currentCrash)
+        assertEquals(oldCrash, withHistory.historicalCrash)
+        assertTrue(withHistory.activeRuntimeErrors.isEmpty())
+        assertEquals(DiagnosticSeverity.Healthy, withHistory.severity)
+
+        val currentCrash = oldCrash.copy(timestampMs = 2050L)
+        assertEquals(DiagnosticSeverity.Error, base.copy(lastCrash = currentCrash).severity)
+        assertEquals(
+            DiagnosticSeverity.Warning,
+            base.copy(runtimeErrors = listOf(oldError.copy(timestampMs = 2020L))).severity,
+        )
+        assertEquals(
+            DiagnosticSeverity.Warning,
+            base.copy(
+                skippedCapabilities = listOf(
+                    SkippedCapabilitySummary("Patch", "feature", "NPE", SKIPPED_KIND_OPTIONAL_ERROR)
+                )
+            ).severity,
+        )
+        assertEquals(
+            DiagnosticSeverity.Healthy,
+            base.copy(
+                skippedCapabilities = listOf(SkippedCapabilitySummary("Patch", "feature", "missing"))
+            ).severity,
+        )
+    }
+
+    @Test
+    fun `fromJson defaults missing new fields and round trips extended diagnostics`() {
+        val legacy = """
+            {"packageName":"org.wikipedia","hostVersion":"50625","moduleVersion":"2.1.163",
+             "coldStart":true,"totalMs":12,"appliedCount":3,"timestampMs":1797656400000,
+             "skippedCapabilities":[{"patchName":"P","feature":"F","reason":"R"}]}
+        """.trimIndent()
+        val decodedLegacy = PatchLoadDiagnostics.fromJson(legacy)!!
+        assertTrue(decodedLegacy.hasLoadSnapshot)
+        assertTrue(decodedLegacy.skippedCapabilities.single().isExpectedUnavailable)
+        assertEquals(0, decodedLegacy.failedCount)
+        assertTrue(decodedLegacy.unsupportedPatches.isEmpty())
+        assertNull(decodedLegacy.performance)
+
+        val original = PatchLoadDiagnostics(
+            packageName = "org.wikipedia",
+            hostVersion = "50625",
+            moduleVersion = "2.2.0",
+            coldStart = false,
+            totalMs = 30,
+            appliedCount = 4,
+            loadSnapshotMissing = true,
+            failedTotal = 23,
+            unsupportedPatches = listOf(
+                UnsupportedPatchSummary("Gated patch", listOf("1.0", "2.0"), ""),
+            ),
+            performance = StartupBreakdownSummary(indexMs = 12, patchesMs = 20, cacheHits = 8, cacheMisses = 2),
+            skippedCapabilities = listOf(
+                SkippedCapabilitySummary("P", "opt", "boom", SKIPPED_KIND_OPTIONAL_ERROR),
+            ),
+        )
+        val decoded = PatchLoadDiagnostics.fromJson(original.toJson())!!
+        assertEquals(original, decoded)
+        assertFalse(decoded.hasLoadSnapshot)
+        assertEquals(23, decoded.failedCount)
+    }
+
+    @Test
+    fun `large failure payload above old 8k limit still parses with capped list and true count`() {
+        val failures = (1..25).map { idx ->
+            PatchFailureSummary(
+                patchName = "Patch $idx " + "n".repeat(100),
+                error = "e".repeat(300),
+            )
+        }
+        val original = PatchLoadDiagnostics(
+            packageName = "com.google.android.youtube",
+            hostVersion = "21.45.82",
+            moduleVersion = "2.2.0",
+            coldStart = true,
+            totalMs = 50,
+            appliedCount = 5,
+            failedPatches = failures,
+        )
+        val json = original.toJson()
+        assertTrue(json.length > 8192, "expected payload above legacy 8KB cap, was ${json.length}")
+        assertTrue(json.length < PatchLoadDiagnostics.MAX_JSON_LENGTH)
+
+        val decoded = PatchLoadDiagnostics.fromJson(json)!!
+        assertEquals(20, decoded.failedPatches.size)
+        assertEquals(25, decoded.failedTotal)
+        assertEquals(25, decoded.failedCount)
+        assertTrue("and 5 more" in decoded.toCopyableReport())
+    }
+
+    @Test
+    fun `write freshness guards reject out-of-order load and crash records`() {
+        val existingLoad = PatchLoadDiagnostics("p", "1", "1", false, 10, 5, timestampMs = 200L)
+        val staleLoad = existingLoad.copy(appliedCount = 2, timestampMs = 199L)
+        val equalLoad = existingLoad.copy(timestampMs = 200L)
+        val newerLoad = existingLoad.copy(timestampMs = 201L)
+        assertTrue(shouldWriteLoadRecord(null, staleLoad))
+        assertFalse(shouldWriteLoadRecord(existingLoad, staleLoad))
+        assertTrue(shouldWriteLoadRecord(existingLoad, equalLoad))
+        assertTrue(shouldWriteLoadRecord(existingLoad, newerLoad))
+
+        val existingCrash = RuntimeCrashSummary("p", "1", "1", "E", "m", "main", timestampMs = 300L)
+        assertFalse(shouldWriteCrash(existingCrash, existingCrash.copy(timestampMs = 299L)))
+        assertTrue(shouldWriteCrash(existingCrash, existingCrash.copy(timestampMs = 301L)))
+    }
+
+    @Test
+    fun `mergeHookErrors honors clear watermark and never regresses counts`() {
+        val errorA1 = RuntimeHookErrorSummary("E.A", "a1", "f1", count = 10, timestampMs = 1000L)
+        val errorB = RuntimeHookErrorSummary("E.B", "b", "f2", count = 2, timestampMs = 1500L)
+        val existing = RuntimeHookErrorsPayload("p", "1", "1", listOf(errorA1, errorB), timestampMs = 1500L)
+
+        val staleIncoming = RuntimeHookErrorsPayload(
+            "p", "1", "1",
+            listOf(errorA1.copy(count = 10, timestampMs = 1100L)),
+            timestampMs = 1100L,
+        )
+        val merged = mergeHookErrors(existing, staleIncoming, clearedAtMs = 1200L)!!
+        assertEquals(listOf("E.B"), merged.errors.map { it.exceptionType })
+
+        val outOfOrder = RuntimeHookErrorsPayload(
+            "p", "1", "1",
+            listOf(RuntimeHookErrorSummary("E.A", "a-new", "f1", count = 2, timestampMs = 1600L)),
+            timestampMs = 1600L,
+        )
+        val merged2 = mergeHookErrors(existing, outOfOrder, clearedAtMs = 0L)!!
+        val entryA = merged2.errors.first { it.frame == "f1" }
+        assertEquals(10, entryA.count)
+        assertEquals(1600L, entryA.timestampMs)
+
+        val allCleared = mergeHookErrors(existing, existing, clearedAtMs = 2000L)
+        assertNull(allCleared)
+    }
+
+    @Test
+    fun `synthetic runtime-only summary omits load semantics and report includes timestamps`() {
+        val synthetic = PatchLoadDiagnostics(
+            packageName = "p",
+            hostVersion = "1",
+            moduleVersion = "2",
+            coldStart = false,
+            totalMs = 0L,
+            appliedCount = 0,
+            timestampMs = 5000L,
+            loadSnapshotMissing = true,
+            runtimeErrors = listOf(
+                RuntimeHookErrorSummary("E", "m", "f", count = 4, timestampMs = 4900L),
+                RuntimeHookErrorSummary("E2", "m2", "f2", count = 3, timestampMs = 4950L),
+            ),
+        )
+        assertFalse(synthetic.hasLoadSnapshot)
+        assertEquals(7, synthetic.totalRuntimeErrorCount)
+        assertEquals(7, synthetic.activeRuntimeErrorCount)
+        val report = synthetic.toCopyableReport()
+        assertTrue("Load snapshot: unavailable (runtime record only)" in report)
+        assertTrue("Total: 7 occurrence(s) across 2 signature(s)" in report)
+        assertTrue("Last seen: 1970-01-01T" in report)
+    }
+
+    @Test
+    fun `sanitizer redacts standalone bearer tokens and refresh tokens`() {
+        val sanitized = sanitizeDiagnosticMessage(
+            "auth failed Bearer abcdef1234567890 token, refresh_token=my-secret-refresh-value",
+            maxLength = 200,
+        )
+        assertFalse("abcdef1234567890" in sanitized)
+        assertFalse("my-secret-refresh-value" in sanitized)
+        assertTrue("Bearer <redacted>" in sanitized)
+        assertTrue("refresh_token=<redacted>" in sanitized)
     }
 }

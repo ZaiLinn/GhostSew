@@ -5,6 +5,7 @@ import android.net.Uri
 import com.google.gson.Gson
 import de.robv.android.xposed.XposedBridge
 import io.github.nexalloy.BuildConfig
+import java.time.Instant
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -19,11 +20,36 @@ data class PatchTimingSummary(
     val durationMs: Long,
 )
 
-/** An optional capability the running host version does not have, so the patch skipped it. */
+internal const val SKIPPED_KIND_UNAVAILABLE = "unavailable"
+internal const val SKIPPED_KIND_OPTIONAL_ERROR = "optional_error"
+
+internal enum class DiagnosticSeverity { Healthy, Warning, Error }
+
+/** User-toggleable patch omitted from execution because it does not support the host version/branch. */
+data class UnsupportedPatchSummary(
+    val patchName: String,
+    val supportedVersions: List<String> = emptyList(),
+    val reason: String = "",
+)
+
 data class SkippedCapabilitySummary(
     val patchName: String,
     val feature: String,
     val reason: String,
+    val kind: String = SKIPPED_KIND_UNAVAILABLE,
+) {
+    val isExpectedUnavailable: Boolean get() = kind != SKIPPED_KIND_OPTIONAL_ERROR
+}
+
+/** Compact subset of StartupMetrics surfaced for diagnosing slow module initialization. */
+data class StartupBreakdownSummary(
+    val indexMs: Long = 0L,
+    val patchesMs: Long = 0L,
+    val cacheLoadMs: Long = 0L,
+    val drainMs: Long = 0L,
+    val saveMs: Long = 0L,
+    val cacheHits: Long = 0L,
+    val cacheMisses: Long = 0L,
 )
 
 /** Sanitized summary of an uncaught runtime crash whose stack implicates GhostSew or Morphe extension code. */
@@ -136,7 +162,47 @@ data class PatchLoadDiagnostics(
     val timestampMs: Long = System.currentTimeMillis(),
     val lastCrash: RuntimeCrashSummary? = null,
     val runtimeErrors: List<RuntimeHookErrorSummary> = emptyList(),
+    val loadStartedAtMs: Long? = null,
+    val loadSnapshotMissing: Boolean? = null,
+    val failedTotal: Int? = null,
+    val unsupportedPatches: List<UnsupportedPatchSummary> = emptyList(),
+    val performance: StartupBreakdownSummary? = null,
 ) {
+    /** False when only crash/hook-error records exist and no patch-load snapshot was recorded. */
+    val hasLoadSnapshot: Boolean get() = loadSnapshotMissing != true
+
+    private val sessionStartMs: Long get() = loadStartedAtMs ?: timestampMs
+
+    val failedCount: Int get() = (failedTotal ?: failedPatches.size).coerceAtLeast(failedPatches.size)
+
+    /** Crash recorded after the latest load began (or with no load snapshot to compare against). */
+    val currentCrash: RuntimeCrashSummary?
+        get() = lastCrash?.takeIf { !hasLoadSnapshot || it.timestampMs >= sessionStartMs }
+
+    /** Crash from before the latest load; kept for reference without marking the current run failed. */
+    val historicalCrash: RuntimeCrashSummary?
+        get() = lastCrash?.takeIf { hasLoadSnapshot && it.timestampMs < sessionStartMs }
+
+    val activeRuntimeErrors: List<RuntimeHookErrorSummary>
+        get() = runtimeErrors.filter { !hasLoadSnapshot || it.timestampMs >= sessionStartMs }
+
+    val activeRuntimeErrorCount: Int get() = activeRuntimeErrors.sumOf { it.count.coerceAtLeast(1) }
+    val totalRuntimeErrorCount: Int get() = runtimeErrors.sumOf { it.count.coerceAtLeast(1) }
+
+    val optionalCapabilityErrors: List<SkippedCapabilitySummary>
+        get() = skippedCapabilities.filterNot { it.isExpectedUnavailable }
+
+    val expectedUnavailableCapabilities: List<SkippedCapabilitySummary>
+        get() = skippedCapabilities.filter { it.isExpectedUnavailable }
+
+    /** Severity of the current state: old crashes from prior runs only surface as historical context. */
+    internal val severity: DiagnosticSeverity
+        get() = when {
+            failedPatches.isNotEmpty() || currentCrash != null -> DiagnosticSeverity.Error
+            activeRuntimeErrors.isNotEmpty() || optionalCapabilityErrors.isNotEmpty() -> DiagnosticSeverity.Warning
+            else -> DiagnosticSeverity.Healthy
+        }
+
     val hasErrors: Boolean
         get() = failedPatches.isNotEmpty() || lastCrash != null || runtimeErrors.isNotEmpty()
 
@@ -147,16 +213,27 @@ data class PatchLoadDiagnostics(
         appendLine("Package: $packageName")
         appendLine("Host version: $hostVersion")
         appendLine("Module version: $moduleVersion")
-        appendLine("Start mode: ${if (coldStart) "cold" else "warm"} (${totalMs}ms)")
-        appendLine("Patches: $appliedCount applied, ${failedPatches.size} failed")
+        if (hasLoadSnapshot) {
+            appendLine("Recorded: ${formatDiagnosticTimestamp(timestampMs)}")
+            appendLine(
+                "Index cache: ${if (coldStart) "rebuild" else "hit"} (module init ${totalMs}ms)"
+            )
+            appendLine("Patches: $appliedCount applied, $failedCount failed")
+        } else {
+            appendLine("Load snapshot: unavailable (runtime record only)")
+        }
         if (lastCrash != null) {
             appendLine("Last module crash:")
+            if (currentCrash == null) {
+                appendLine("  - Timing: before the latest load (historical)")
+            }
             val detail = if (lastCrash.message.isNotBlank()) {
                 "${lastCrash.exceptionType}: ${lastCrash.message}"
             } else {
                 lastCrash.exceptionType
             }
             appendLine("  - $detail")
+            appendLine("  - Crash time: ${formatDiagnosticTimestamp(lastCrash.timestampMs)}")
             appendLine(
                 "  - Thread: ${lastCrash.threadName} (host v${lastCrash.hostVersion}, GhostSew v${lastCrash.moduleVersion})"
             )
@@ -166,10 +243,12 @@ data class PatchLoadDiagnostics(
         }
         if (runtimeErrors.isNotEmpty()) {
             appendLine("Runtime hook errors:")
+            appendLine("  Total: $totalRuntimeErrorCount occurrence(s) across ${runtimeErrors.size} signature(s)")
             runtimeErrors.forEach { err ->
                 val countSuffix = if (err.count > 1) " (×${err.count})" else ""
                 val detail = if (err.message.isNotBlank()) "${err.exceptionType}: ${err.message}" else err.exceptionType
                 appendLine("  - $detail$countSuffix")
+                appendLine("    Last seen: ${formatDiagnosticTimestamp(err.timestampMs)}")
                 if (err.frame.isNotBlank()) {
                     appendLine("    at ${err.frame}")
                 }
@@ -178,28 +257,58 @@ data class PatchLoadDiagnostics(
         if (failedPatches.isNotEmpty()) {
             appendLine("Failures:")
             failedPatches.forEach { failure ->
-                appendLine("  - ${failure.patchName}: ${sanitizeDiagnosticMessage(failure.error)}")
+                appendLine("  - ${failure.patchName}: ${sanitizeDiagnosticMessage(failure.error, 160)}")
+            }
+            if (failedCount > failedPatches.size) {
+                appendLine("  - …and ${failedCount - failedPatches.size} more (see LSPosed logs)")
             }
         }
-        if (skippedCapabilities.isNotEmpty()) {
+        if (optionalCapabilityErrors.isNotEmpty()) {
+            appendLine("Optional capability errors (unexpected exceptions):")
+            optionalCapabilityErrors.forEach { skipped ->
+                appendLine(
+                    "  - ${skipped.patchName} › ${skipped.feature}: ${sanitizeDiagnosticMessage(skipped.reason, 160)}"
+                )
+            }
+        }
+        if (expectedUnavailableCapabilities.isNotEmpty()) {
             appendLine("Unavailable on this host version:")
-            skippedCapabilities.forEach { skipped ->
+            expectedUnavailableCapabilities.forEach { skipped ->
                 appendLine(
                     "  - ${skipped.patchName} › ${skipped.feature}: ${sanitizeDiagnosticMessage(skipped.reason)}"
                 )
             }
         }
+        if (unsupportedPatches.isNotEmpty()) {
+            appendLine("Omitted by host version gate:")
+            unsupportedPatches.forEach { unsupported ->
+                val detail = when {
+                    unsupported.reason.isNotBlank() -> unsupported.reason
+                    unsupported.supportedVersions.isNotEmpty() ->
+                        "supported: ${unsupported.supportedVersions.joinToString(", ")}"
+                    else -> "unsupported on host v$hostVersion"
+                }
+                appendLine("  - ${unsupported.patchName} ($detail)")
+            }
+        }
         if (slowestPatches.isNotEmpty()) {
-            appendLine("Slowest:")
+            appendLine("Slowest (self time):")
             slowestPatches.forEach { timing ->
                 appendLine("  - ${timing.patchName}: ${timing.durationMs}ms")
             }
+        }
+        performance?.let { perf ->
+            appendLine("Init breakdown:")
+            appendLine("  - patches: ${perf.patchesMs}ms, index: ${perf.indexMs}ms, cache load: ${perf.cacheLoadMs}ms")
+            appendLine("  - drain: ${perf.drainMs}ms, save: ${perf.saveMs}ms")
+            appendLine("  - query cache hits: ${perf.cacheHits}, misses: ${perf.cacheMisses}")
         }
     }.trimEnd()
 
     companion object {
         private val gson = Gson()
-        private const val MAX_JSON_LENGTH = 8192
+        internal const val MAX_JSON_LENGTH = 16384
+        internal const val MAX_FAILED_PATCHES = 20
 
         fun fromJson(raw: String?): PatchLoadDiagnostics? {
             if (raw.isNullOrBlank() || raw.length > MAX_JSON_LENGTH) return null
@@ -211,15 +320,23 @@ data class PatchLoadDiagnostics(
                 val slowest: List<PatchTimingSummary>? = parsed.slowestPatches
                 val skipped: List<SkippedCapabilitySummary>? = parsed.skippedCapabilities
                 val runtimeErrors: List<RuntimeHookErrorSummary>? = parsed.runtimeErrors
+                val unsupported: List<UnsupportedPatchSummary>? = parsed.unsupportedPatches
                 if (packageName.isNullOrBlank()) return null
+                val sanitizedFailed = failed.orEmpty().take(MAX_FAILED_PATCHES).map {
+                    PatchFailureSummary(
+                        patchName = sanitizeDiagnosticMessage(it.patchName),
+                        error = sanitizeDiagnosticMessage(it.error, maxLength = 160),
+                    )
+                }
                 parsed.copy(
                     hostVersion = sanitizeDiagnosticMessage(parsed.hostVersion).ifBlank { "unknown" },
                     moduleVersion = sanitizeDiagnosticMessage(parsed.moduleVersion).ifBlank { "unknown" },
-                    failedPatches = failed.orEmpty().take(20).map {
-                        PatchFailureSummary(
-                            patchName = sanitizeDiagnosticMessage(it.patchName),
-                            error = sanitizeDiagnosticMessage(it.error),
-                        )
+                    failedPatches = sanitizedFailed,
+                    failedTotal = when {
+                        parsed.failedTotal != null ->
+                            parsed.failedTotal.coerceAtLeast(sanitizedFailed.size)
+                        failed.orEmpty().size > MAX_FAILED_PATCHES -> failed.orEmpty().size
+                        else -> null
                     },
                     slowestPatches = slowest.orEmpty().take(5).map {
                         PatchTimingSummary(
@@ -231,9 +348,24 @@ data class PatchLoadDiagnostics(
                         SkippedCapabilitySummary(
                             patchName = sanitizeDiagnosticMessage(it.patchName),
                             feature = sanitizeDiagnosticMessage(it.feature),
-                            reason = sanitizeDiagnosticMessage(it.reason),
+                            reason = sanitizeDiagnosticMessage(it.reason, maxLength = 160),
+                            kind = if (it.kind == SKIPPED_KIND_OPTIONAL_ERROR) {
+                                SKIPPED_KIND_OPTIONAL_ERROR
+                            } else {
+                                SKIPPED_KIND_UNAVAILABLE
+                            },
                         )
                     },
+                    unsupportedPatches = unsupported.orEmpty().take(30).map { entry ->
+                        val versions: List<String>? = entry.supportedVersions
+                        UnsupportedPatchSummary(
+                            patchName = sanitizeDiagnosticMessage(entry.patchName),
+                            supportedVersions = versions.orEmpty().take(20).map { version ->
+                                sanitizeDiagnosticMessage(version, maxLength = 40)
+                            },
+                            reason = sanitizeDiagnosticMessage(entry.reason),
+                        )
+                    }.filter { it.patchName.isNotBlank() },
                     runtimeErrors = runtimeErrors.orEmpty().take(RuntimeHookErrorsPayload.MAX_ERRORS).mapNotNull { entry ->
                         val type = sanitizeDiagnosticMessage(entry.exceptionType, maxLength = 120)
                         if (type.isBlank()) return@mapNotNull null
@@ -245,6 +377,18 @@ data class PatchLoadDiagnostics(
                             timestampMs = entry.timestampMs,
                         )
                     },
+                    loadSnapshotMissing = if (parsed.loadSnapshotMissing == true) true else null,
+                    performance = parsed.performance?.let { perf ->
+                        StartupBreakdownSummary(
+                            indexMs = perf.indexMs.coerceAtLeast(0L),
+                            patchesMs = perf.patchesMs.coerceAtLeast(0L),
+                            cacheLoadMs = perf.cacheLoadMs.coerceAtLeast(0L),
+                            drainMs = perf.drainMs.coerceAtLeast(0L),
+                            saveMs = perf.saveMs.coerceAtLeast(0L),
+                            cacheHits = perf.cacheHits.coerceAtLeast(0L),
+                            cacheMisses = perf.cacheMisses.coerceAtLeast(0L),
+                        )
+                    },
                 )
             }.getOrNull()
         }
@@ -252,15 +396,65 @@ data class PatchLoadDiagnostics(
 }
 
 private val SENSITIVE_KV_REGEX = Regex(
-    """(?i)(authorization|cookie|x-wmf-uuid|visitor[-_]?id|access[-_]?token|session[-_]?id)\s*[:=]\s*(?:bearer\s+)?[^\s,;"']+""",
+    """(?i)(authorization|set-cookie|cookie|x-wmf-uuid|visitor[-_]?id|access[-_]?token|refresh[-_]?token|id[-_]?token|session[-_]?id|api[-_]?key)\s*[:=]\s*(?:bearer\s+)?[^\s,;"']+""",
 )
+private val BEARER_TOKEN_REGEX = Regex("""(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{8,}""")
 private val WHITESPACE_REGEX = Regex("""\s+""")
 
 internal fun sanitizeDiagnosticMessage(raw: String?, maxLength: Int = 120): String {
     if (raw.isNullOrBlank()) return ""
-    val redacted = SENSITIVE_KV_REGEX.replace(raw) { "${it.groupValues[1]}=<redacted>" }
+    val kvRedacted = SENSITIVE_KV_REGEX.replace(raw) { "${it.groupValues[1]}=<redacted>" }
+    val redacted = BEARER_TOKEN_REGEX.replace(kvRedacted, "Bearer <redacted>")
     val normalized = WHITESPACE_REGEX.replace(redacted, " ").trim()
     return if (normalized.length <= maxLength) normalized else normalized.take(maxLength - 1) + "…"
+}
+
+internal fun formatDiagnosticTimestamp(timestampMs: Long): String =
+    runCatching { Instant.ofEpochMilli(timestampMs).toString() }.getOrDefault(timestampMs.toString())
+
+internal fun shouldWriteLoadRecord(existing: PatchLoadDiagnostics?, incoming: PatchLoadDiagnostics): Boolean =
+    existing == null || incoming.timestampMs >= existing.timestampMs
+
+internal fun shouldWriteCrash(existing: RuntimeCrashSummary?, incoming: RuntimeCrashSummary): Boolean =
+    existing == null || incoming.timestampMs >= existing.timestampMs
+
+/**
+ * Merges a hook-error snapshot without resurrecting entries cleared at [clearedAtMs] or regressing
+ * occurrence counts when asynchronous IPC flushes arrive out of order. Returns null when nothing remains.
+ */
+internal fun mergeHookErrors(
+    existing: RuntimeHookErrorsPayload?,
+    incoming: RuntimeHookErrorsPayload,
+    clearedAtMs: Long,
+): RuntimeHookErrorsPayload? {
+    val merged = LinkedHashMap<String, RuntimeHookErrorSummary>()
+    val combined = (existing?.errors.orEmpty() + incoming.errors).filter { it.timestampMs > clearedAtMs }
+    for (entry in combined) {
+        val key = "${entry.exceptionType}|${entry.frame}"
+        val old = merged[key]
+        if (old == null) {
+            merged[key] = entry
+        } else {
+            val preferred = when {
+                entry.count > old.count -> entry
+                old.count > entry.count -> old
+                entry.timestampMs >= old.timestampMs -> entry
+                else -> old
+            }
+            merged[key] = preferred.copy(
+                timestampMs = maxOf(entry.timestampMs, old.timestampMs),
+            )
+        }
+    }
+    val errors = merged.values.toList().take(RuntimeHookErrorsPayload.MAX_ERRORS)
+    if (errors.isEmpty()) return null
+    return RuntimeHookErrorsPayload(
+        packageName = incoming.packageName,
+        hostVersion = incoming.hostVersion,
+        moduleVersion = incoming.moduleVersion,
+        errors = errors,
+        timestampMs = maxOf(incoming.timestampMs, existing?.timestampMs ?: 0L),
+    )
 }
 
 object PatchLoadDiagnosticsStore {
@@ -270,49 +464,71 @@ object PatchLoadDiagnosticsStore {
     internal const val METHOD_RECORD_HOOK_ERRORS = "record_hook_errors"
     private const val CRASH_KEY_PREFIX = "crash:"
     private const val HOOK_ERRORS_KEY_PREFIX = "hook_errors:"
+    private const val HOOK_ERRORS_CLEARED_AT_KEY_PREFIX = "hook_errors_cleared_at:"
+    private val storeLock = Any()
     internal val AUTHORITY: String = "${BuildConfig.APPLICATION_ID}.diagnostics"
     internal val URI: Uri = Uri.parse("content://$AUTHORITY")
 
     fun write(context: Context, diagnostics: PatchLoadDiagnostics) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(
-                diagnostics.packageName,
-                diagnostics.copy(lastCrash = null, runtimeErrors = emptyList()).toJson(),
-            )
-            .apply()
+        synchronized(storeLock) {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val existing = PatchLoadDiagnostics.fromJson(prefs.getString(diagnostics.packageName, null))
+            if (!shouldWriteLoadRecord(existing, diagnostics)) return
+            prefs.edit()
+                .putString(
+                    diagnostics.packageName,
+                    diagnostics.copy(lastCrash = null, runtimeErrors = emptyList()).toJson(),
+                )
+                .apply()
+        }
     }
 
     fun writeCrash(context: Context, crash: RuntimeCrashSummary) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(CRASH_KEY_PREFIX + crash.packageName, crash.toJson())
-            .apply()
+        synchronized(storeLock) {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val existing = RuntimeCrashSummary.fromJson(prefs.getString(CRASH_KEY_PREFIX + crash.packageName, null))
+            if (!shouldWriteCrash(existing, crash)) return
+            prefs.edit().putString(CRASH_KEY_PREFIX + crash.packageName, crash.toJson()).apply()
+        }
     }
 
     fun writeHookErrors(context: Context, payload: RuntimeHookErrorsPayload) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(HOOK_ERRORS_KEY_PREFIX + payload.packageName, payload.toJson())
-            .apply()
+        synchronized(storeLock) {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val clearedAt = prefs.getLong(HOOK_ERRORS_CLEARED_AT_KEY_PREFIX + payload.packageName, 0L)
+            val existing = RuntimeHookErrorsPayload.fromJson(
+                prefs.getString(HOOK_ERRORS_KEY_PREFIX + payload.packageName, null)
+            )
+            val merged = mergeHookErrors(existing, payload, clearedAt)
+            if (merged == null) {
+                prefs.edit().remove(HOOK_ERRORS_KEY_PREFIX + payload.packageName).apply()
+            } else {
+                prefs.edit().putString(HOOK_ERRORS_KEY_PREFIX + payload.packageName, merged.toJson()).apply()
+            }
+        }
     }
 
-    fun readCrash(context: Context, packageName: String): RuntimeCrashSummary? {
+    fun readCrash(context: Context, packageName: String): RuntimeCrashSummary? = synchronized(storeLock) {
         val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(CRASH_KEY_PREFIX + packageName, null)
-        return RuntimeCrashSummary.fromJson(raw)
+        RuntimeCrashSummary.fromJson(raw)
     }
 
-    fun read(context: Context, packageName: String): PatchLoadDiagnostics? {
+    fun read(context: Context, packageName: String): PatchLoadDiagnostics? = synchronized(storeLock) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val load = PatchLoadDiagnostics.fromJson(prefs.getString(packageName, null))
         val crash = RuntimeCrashSummary.fromJson(prefs.getString(CRASH_KEY_PREFIX + packageName, null))
+        val clearedAt = prefs.getLong(HOOK_ERRORS_CLEARED_AT_KEY_PREFIX + packageName, 0L)
         val hookErrorsPayload = RuntimeHookErrorsPayload.fromJson(
             prefs.getString(HOOK_ERRORS_KEY_PREFIX + packageName, null),
         )
-        val hookErrors = hookErrorsPayload?.errors.orEmpty()
-        return when {
-            load != null -> load.copy(lastCrash = crash, runtimeErrors = hookErrors)
+        val hookErrors = hookErrorsPayload?.errors.orEmpty().filter { it.timestampMs > clearedAt }
+        when {
+            load != null -> load.copy(
+                lastCrash = crash,
+                runtimeErrors = hookErrors,
+                loadSnapshotMissing = null,
+            )
             crash != null -> PatchLoadDiagnostics(
                 packageName = crash.packageName,
                 hostVersion = crash.hostVersion,
@@ -323,27 +539,45 @@ object PatchLoadDiagnosticsStore {
                 timestampMs = crash.timestampMs,
                 lastCrash = crash,
                 runtimeErrors = hookErrors,
+                loadSnapshotMissing = true,
             )
-            hookErrorsPayload != null -> PatchLoadDiagnostics(
-                packageName = hookErrorsPayload.packageName,
+            hookErrors.isNotEmpty() -> PatchLoadDiagnostics(
+                packageName = hookErrorsPayload!!.packageName,
                 hostVersion = hookErrorsPayload.hostVersion,
                 moduleVersion = hookErrorsPayload.moduleVersion,
                 coldStart = false,
                 totalMs = 0L,
                 appliedCount = 0,
-                timestampMs = hookErrorsPayload.timestampMs,
+                timestampMs = hookErrors.maxOf { it.timestampMs },
                 runtimeErrors = hookErrors,
+                loadSnapshotMissing = true,
             )
             else -> null
         }
     }
 
-    fun clear(context: Context, packageName: String) {
+    fun clearCrash(context: Context, packageName: String) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .remove(CRASH_KEY_PREFIX + packageName)
+            .apply()
+    }
+
+    fun clearHookErrors(context: Context, packageName: String, nowMs: Long = System.currentTimeMillis()) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .remove(HOOK_ERRORS_KEY_PREFIX + packageName)
+            .putLong(HOOK_ERRORS_CLEARED_AT_KEY_PREFIX + packageName, nowMs)
+            .apply()
+    }
+
+    fun clear(context: Context, packageName: String, nowMs: Long = System.currentTimeMillis()) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .remove(packageName)
             .remove(CRASH_KEY_PREFIX + packageName)
             .remove(HOOK_ERRORS_KEY_PREFIX + packageName)
+            .putLong(HOOK_ERRORS_CLEARED_AT_KEY_PREFIX + packageName, nowMs)
             .apply()
     }
 
@@ -507,7 +741,7 @@ internal fun extractHookErrorSummary(
 /**
  * In-process deduplicating buffer for non-fatal hook callback exceptions.
  * Emits a snapshot at most once per unique `(exceptionType, frame)` signature, plus
- * power-of-two count milestones (2, 10, 50) so noisy hot hooks never spam Binder IPC.
+ * count milestones (2, 10, 50) so noisy hot hooks never spam Binder IPC.
  */
 internal class RuntimeHookErrorRecorder(
     private val packageName: String,

@@ -19,7 +19,11 @@ import io.github.nexalloy.common.PatchFailureSummary
 import io.github.nexalloy.common.PatchLoadDiagnostics
 import io.github.nexalloy.common.PatchLoadDiagnosticsStore
 import io.github.nexalloy.common.PatchTimingSummary
+import io.github.nexalloy.common.SKIPPED_KIND_OPTIONAL_ERROR
+import io.github.nexalloy.common.SKIPPED_KIND_UNAVAILABLE
 import io.github.nexalloy.common.SkippedCapabilitySummary
+import io.github.nexalloy.common.StartupBreakdownSummary
+import io.github.nexalloy.common.UnsupportedPatchSummary
 import io.github.nexalloy.common.sanitizeDiagnosticMessage
 import io.github.nexalloy.morphe.Fingerprint
 import io.github.nexalloy.morphe.FingerprintQueryCache
@@ -435,10 +439,13 @@ class PatchExecutor(
     }
 
     private val failureReasons = linkedMapOf<String, String>()
-    private val skippedCapabilities = linkedMapOf<Pair<String, String>, String>()
+    private val skippedCapabilities = linkedMapOf<Pair<String, String>, SkippedCapabilitySummary>()
 
     fun applyPatches(patches: Array<Patch>) {
         patchThread = Thread.currentThread()
+        val loadStartedAtMs = System.currentTimeMillis()
+        val startedElapsedMs = android.os.SystemClock.uptimeMillis()
+        val unsupported = runCatching { collectUnsupportedPatches(patches) }.getOrDefault(emptyList())
         val t = measureTimeMillis {
             val prewarm = synchronized(prepareLock) {
                 if (!prepared) {
@@ -458,6 +465,11 @@ class PatchExecutor(
             if (this.patches.isEmpty()) {
                 XposedBridge.log(
                     "NexAlloy ${lpparam.packageName}: no patches enabled, skipping initialization"
+                )
+                recordLoadDiagnostics(
+                    totalMs = (android.os.SystemClock.uptimeMillis() - startedElapsedMs).coerceAtLeast(0L),
+                    loadStartedAtMs = loadStartedAtMs,
+                    unsupported = unsupported,
                 )
                 return
             }
@@ -530,12 +542,35 @@ class PatchExecutor(
         XposedBridge.log(
             "NexAlloy ${lpparam.packageName} ${if (coldStart) "cold" else "warm"} init: ${t}ms"
         )
-        recordLoadDiagnostics(t)
+        recordLoadDiagnostics(t, loadStartedAtMs, unsupported)
     }
 
-    private fun recordLoadDiagnostics(totalMs: Long) {
+    private fun collectUnsupportedPatches(resolvedCandidates: Array<Patch>): List<UnsupportedPatchSummary> {
+        val hostVersion = installedVersionName
+        val resolvedNames = resolvedCandidates.mapTo(HashSet()) { it.name }
+        val allUserPatches = (configurationsByPackage[lpparam.packageName]?.patches ?: resolvedCandidates)
+            .filter { it.isToggleable }
+            .distinctBy { it.name }
+        return allUserPatches.mapNotNull { candidate ->
+            val supportsVersion = candidate.supportsVersion(hostVersion)
+            val inBranch = candidate.name in resolvedNames
+            if (supportsVersion && inBranch) return@mapNotNull null
+            UnsupportedPatchSummary(
+                patchName = candidate.name,
+                supportedVersions = candidate.supportedVersions?.sorted().orEmpty(),
+                reason = if (!inBranch) "Not included in this host branch" else "",
+            )
+        }.take(30)
+    }
+
+    private fun recordLoadDiagnostics(
+        totalMs: Long,
+        loadStartedAtMs: Long,
+        unsupported: List<UnsupportedPatchSummary>,
+    ) {
         val applied = planRecorder.appliedPatches.count { it.isToggleable }
-        val failures = planRecorder.failedPatches.map { patch ->
+        val failedTotal = planRecorder.failedPatches.size
+        val failures = planRecorder.failedPatches.take(PatchLoadDiagnostics.MAX_FAILED_PATCHES).map { patch ->
             PatchFailureSummary(
                 patchName = patch.name.ifBlank { "<internal>" },
                 error = failureReasons[patch.name] ?: "Unknown error",
@@ -546,9 +581,9 @@ class PatchExecutor(
             .sortedByDescending { it.second }
             .take(3)
             .map { PatchTimingSummary(it.first, it.second) }
-        val skipped = skippedCapabilities.entries.take(20).map { (key, reason) ->
-            SkippedCapabilitySummary(patchName = key.first, feature = key.second, reason = reason)
-        }
+        val skipped = skippedCapabilities.values.toList()
+            .sortedByDescending { !it.isExpectedUnavailable }
+            .take(20)
         if (applied > 0 || failures.isNotEmpty()) {
             io.github.nexalloy.common.RuntimeCrashReporter.install(
                 hostContext = appContext,
@@ -569,6 +604,18 @@ class PatchExecutor(
                 failedPatches = failures,
                 slowestPatches = slowest,
                 skippedCapabilities = skipped,
+                loadStartedAtMs = loadStartedAtMs,
+                failedTotal = failedTotal,
+                unsupportedPatches = unsupported,
+                performance = StartupBreakdownSummary(
+                    indexMs = startupMetrics.indexMs,
+                    patchesMs = startupMetrics.patchesMs,
+                    cacheLoadMs = startupMetrics.cacheLoadMs,
+                    drainMs = startupMetrics.drainMs,
+                    saveMs = startupMetrics.saveMs,
+                    cacheHits = startupMetrics.cacheHits,
+                    cacheMisses = startupMetrics.cacheMisses,
+                ),
             ),
         )
     }
@@ -683,28 +730,37 @@ class PatchExecutor(
         true
     } catch (error: Throwable) {
         if (!CapabilityFailure.isUnavailable(error)) throw error
-        recordSkippedCapability(feature, error)
+        recordSkippedCapability(feature, error, expected = true)
         false
     }
 
     /**
      * Same as [installCapability], but no failure of [install] can fail the patch. For
      * capabilities that must never take down the features they support.
+     * Unexpected exceptions are tagged separately so diagnostics never label a defect
+     * as "unavailable on this host version".
      */
     fun installOptionalCapability(feature: String, install: () -> Unit): Boolean = try {
         install()
         true
     } catch (error: Throwable) {
-        recordSkippedCapability(feature, error)
+        val expected = CapabilityFailure.isUnavailable(error)
+        recordSkippedCapability(feature, error, expected = expected)
         false
     }
 
-    private fun recordSkippedCapability(feature: String, error: Throwable) {
+    private fun recordSkippedCapability(feature: String, error: Throwable, expected: Boolean = true) {
         val patchName = planRecorder.currentPatchName().ifBlank { "<internal>" }
-        val reason = sanitizeDiagnosticMessage(CapabilityFailure.reason(error))
-        skippedCapabilities[patchName to feature] = reason
+        val reason = sanitizeDiagnosticMessage(CapabilityFailure.reason(error), maxLength = 160)
+        skippedCapabilities[patchName to feature] = SkippedCapabilitySummary(
+            patchName = patchName,
+            feature = feature,
+            reason = reason,
+            kind = if (expected) SKIPPED_KIND_UNAVAILABLE else SKIPPED_KIND_OPTIONAL_ERROR,
+        )
+        val label = if (expected) "unavailable" else "optional error"
         XposedBridge.log(
-            "NexAlloy ${lpparam.packageName} $installedVersionName [$patchName] $feature unavailable: $reason"
+            "NexAlloy ${lpparam.packageName} $installedVersionName [$patchName] $feature $label: $reason"
         )
     }
 

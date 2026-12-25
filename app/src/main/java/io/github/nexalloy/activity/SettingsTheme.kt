@@ -15,6 +15,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -209,8 +210,60 @@ internal object NexIcons {
         }
     }
 
+    val Refresh: ImageVector by lazy {
+        icon("Refresh") {
+            moveTo(17.65f, 6.35f)
+            curveTo(16.2f, 4.9f, 14.21f, 4f, 12f, 4f)
+            curveToRelative(-4.42f, 0f, -7.99f, 3.58f, -7.99f, 8f)
+            reflectiveCurveToRelative(3.57f, 8f, 7.99f, 8f)
+            curveToRelative(3.73f, 0f, 6.84f, -2.55f, 7.73f, -6f)
+            horizontalLineToRelative(-2.08f)
+            curveToRelative(-0.82f, 2.33f, -3.04f, 4f, -5.65f, 4f)
+            curveToRelative(-3.31f, 0f, -6f, -2.69f, -6f, -6f)
+            reflectiveCurveToRelative(2.69f, -6f, 6f, -6f)
+            curveToRelative(1.66f, 0f, 3.14f, 0.69f, 4.22f, 1.78f)
+            lineTo(13f, 11f)
+            horizontalLineTo(20f)
+            verticalLineTo(4f)
+            lineTo(17.65f, 6.35f)
+            close()
+        }
+    }
+
+    val Warning: ImageVector by lazy {
+        icon("Warning", evenOdd = true) {
+            moveTo(12f, 2f)
+            lineTo(1f, 21f)
+            horizontalLineTo(23f)
+            close()
+            moveTo(11f, 10f)
+            verticalLineTo(15f)
+            horizontalLineTo(13f)
+            verticalLineTo(10f)
+            close()
+            moveTo(11f, 16.5f)
+            verticalLineTo(18.5f)
+            horizontalLineTo(13f)
+            verticalLineTo(16.5f)
+            close()
+        }
+    }
+
+    val Check: ImageVector by lazy {
+        icon("Check") {
+            moveTo(9f, 16.17f)
+            lineToRelative(-4.17f, -4.17f)
+            lineToRelative(-1.42f, 1.41f)
+            lineTo(9f, 19f)
+            lineTo(21f, 7f)
+            lineToRelative(-1.41f, -1.41f)
+            close()
+        }
+    }
+
     private fun icon(
         name: String,
+        evenOdd: Boolean = false,
         block: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit,
     ): ImageVector = ImageVector.Builder(
         name = name,
@@ -218,5 +271,9 @@ internal object NexIcons {
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
-    ).path(fill = SolidColor(Color.Black), pathBuilder = block).build()
+    ).path(
+        fill = SolidColor(Color.Black),
+        pathFillType = if (evenOdd) PathFillType.EvenOdd else PathFillType.NonZero,
+        pathBuilder = block,
+    ).build()
 }

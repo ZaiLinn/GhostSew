@@ -47,6 +47,7 @@ internal data class AppRowModel(
     val crashLabel: String? = null,
     val failedPatchCount: Int = 0,
     val runtimeErrorCount: Int = 0,
+    val historicalCrashLabel: String? = null,
 )
 
 @Composable
@@ -145,24 +146,38 @@ internal fun AppCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                val alertText = when {
-                    row.crashLabel != null -> stringResource(R.string.settings_app_crash_alert, row.crashLabel)
-                    row.failedPatchCount > 0 -> stringResource(
-                        R.string.settings_app_patch_failures_alert,
-                        row.failedPatchCount,
-                    )
-                    row.runtimeErrorCount > 0 -> stringResource(
-                        R.string.settings_app_hook_errors_alert,
-                        row.runtimeErrorCount,
-                    )
-                    else -> null
+                val activeAlerts = buildList {
+                    row.crashLabel?.let { add(stringResource(R.string.settings_app_crash_alert, it)) }
+                    if (row.failedPatchCount > 0) {
+                        add(stringResource(R.string.settings_app_patch_failures_alert, row.failedPatchCount))
+                    }
+                    if (row.runtimeErrorCount > 0) {
+                        add(stringResource(R.string.settings_app_hook_errors_alert, row.runtimeErrorCount))
+                    }
                 }
-                if (alertText != null) {
-                    Text(
-                        text = alertText,
+                when {
+                    activeAlerts.isNotEmpty() -> {
+                        val hasHardFailure = row.crashLabel != null || row.failedPatchCount > 0
+                        Text(
+                            text = activeAlerts.joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = if (hasHardFailure) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.tertiary
+                            },
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    row.historicalCrashLabel != null -> Text(
+                        text = stringResource(
+                            R.string.settings_app_historical_crash_alert,
+                            row.historicalCrashLabel,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.error,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -262,6 +277,7 @@ internal fun ToggleRow(
     item: PatchToggle,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    failureText: String? = null,
 ) {
     Row(
         modifier = Modifier
@@ -282,6 +298,14 @@ internal fun ToggleRow(
                     text = item.description,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (!failureText.isNullOrBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = failureText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
                 )
             }
         }

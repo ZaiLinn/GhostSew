@@ -274,9 +274,10 @@ private fun SettingsHomeScreen(
                 icon = icon,
                 activePatches = active,
                 totalPatches = userPatches.size,
-                crashLabel = diagnostics?.lastCrash?.shortLabel(),
-                failedPatchCount = diagnostics?.failedPatches?.size ?: 0,
-                runtimeErrorCount = diagnostics?.runtimeErrors?.size ?: 0,
+                crashLabel = diagnostics?.currentCrash?.shortLabel(),
+                failedPatchCount = diagnostics?.failedCount ?: 0,
+                runtimeErrorCount = diagnostics?.activeRuntimeErrorCount ?: 0,
+                historicalCrashLabel = diagnostics?.historicalCrash?.shortLabel(),
             )
         }
     }
