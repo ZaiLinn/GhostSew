@@ -1027,12 +1027,25 @@ internal val reelsFriendsTabPageMaker = findMethodDirect {
 // Both filters share 36 fetchers on 459. Registering an outer callback per fetcher
 // exceeds LSPosed's limit of 64 registrations on the same method.
 internal fun Method.hookReelsPages(fetchers: List<Method>, filter: (List<*>?, String?) -> List<*>?) {
-    val outer = this
-    IgAdScope.after(fetchers.distinct(), listOf(outer)) { inner ->
+    // The callback opens the scope and the page fetchers answer inside it with the list to filter;
+    // swapping the two registers every fetcher as an entry point, so nothing is ever filtered.
+    val scope = ReelsPageScope(callback = this, fetchers = fetchers)
+    IgAdScope.after(outers = scope.outers, inners = scope.inners) { inner ->
         val module = SeenReelsStore.moduleOf(outerParam.thisObject)
         val filtered = filter(inner.result as? List<*>, module)
         if (filtered != null) inner.result = filtered
     }
+}
+
+/**
+ * The two sides of a Reels page filter's scoped hook: [outers] is the viewer's network callback,
+ * the only call that opens the scope (and the only one that knows the viewer's module name);
+ * [inners] are the page fetchers it calls for a page and its fallback, the calls whose returned
+ * list is filtered.
+ */
+internal class ReelsPageScope(callback: Method, fetchers: List<Method>) {
+    val outers: List<Method> = listOf(callback)
+    val inners: List<Method> = fetchers.filterNot { it == callback }.distinct()
 }
 
 /**
