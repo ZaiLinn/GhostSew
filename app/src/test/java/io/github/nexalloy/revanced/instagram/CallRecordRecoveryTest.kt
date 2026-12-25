@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -99,6 +100,46 @@ class CallRecordRecoveryTest {
 
         assertEquals(Mp4Check.CORRUPT, CallRecordEngine.mp4Check(broken))
         assertEquals(Mp4Check.PLAYABLE, CallRecordEngine.mp4Check(leftover(folder, "call-2.m4a", finishedRecording())))
+    }
+
+    @Test
+    fun anEmptyMoovBoxOnItsOwnIsNotAFinishedFile() {
+        val folder = folder()
+        // A moov header with nothing in it, and no media at all.
+        assertEquals(
+            Mp4Check.CORRUPT,
+            CallRecordEngine.mp4Check(leftover(folder, "call-1.m4a", box("moov"))),
+        )
+        // An index over no media: nothing for a player to open.
+        assertEquals(
+            Mp4Check.CORRUPT,
+            CallRecordEngine.mp4Check(
+                leftover(folder, "call-2.m4a", box("ftyp", "M4A isom".toByteArray()) + box("moov", ByteArray(64))),
+            ),
+        )
+        // Media with no bytes in it.
+        assertEquals(
+            Mp4Check.CORRUPT,
+            CallRecordEngine.mp4Check(
+                leftover(
+                    folder,
+                    "call-3.m4a",
+                    box("ftyp", "M4A isom".toByteArray()) + box("mdat") + box("moov", ByteArray(64)),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun aHuge64BitSizeIsCorruptNotAPlayableFile() {
+        val folder = folder()
+        val ftyp = box("ftyp", "M4A isom".toByteArray())
+        // A `moov` claiming a 64-bit length: one far past the file, one negative.
+        val farPast = ByteBuffer.allocate(16).putInt(1).put("moov".toByteArray()).putLong(Long.MAX_VALUE).array()
+        val negative = ByteBuffer.allocate(16).putInt(1).put("moov".toByteArray()).putLong(-1L).array()
+
+        assertEquals(Mp4Check.CORRUPT, CallRecordEngine.mp4Check(leftover(folder, "call-1.m4a", ftyp + farPast)))
+        assertEquals(Mp4Check.CORRUPT, CallRecordEngine.mp4Check(leftover(folder, "call-2.m4a", ftyp + negative)))
     }
 
     @Test
@@ -206,5 +247,66 @@ class CallRecordRecoveryTest {
         assertEquals(0, CallRecordEngine.recoverLeftovers(folder) { true })
 
         assertFalse(orphan.exists())
+    }
+
+    @Test
+    fun aRefusedSecondClaimNeverReleasesTheFirst() {
+        val folder = folder()
+        val recording = leftover(folder, "call-1.m4a", finishedRecording())
+        val sidecar = File(folder, recording.name + CallRecordEngine.SCRATCH_LOCK_SUFFIX)
+
+        val unheld = anotherProcessCanLock(sidecar)
+        if (unheld == null) return // no python3 on this machine to check from outside the JVM
+        assertEquals(true, unheld, "an unheld sidecar is free")
+
+        val claim = assertNotNull(CallRecordEngine.lockForWriting(recording))
+        try {
+            assertNull(
+                CallRecordEngine.lockForWriting(recording),
+                "a repeated request in this process is refused before the sidecar is opened",
+            )
+            assertEquals(
+                false,
+                anotherProcessCanLock(sidecar),
+                "the first claim must survive the refused second request",
+            )
+        } finally {
+            claim.close()
+        }
+        assertEquals(true, anotherProcessCanLock(sidecar), "closing the claim releases it")
+    }
+
+    /**
+     * Whether a separate process can take an exclusive lock on [file] — the only way to see whether
+     * this JVM still holds one, since its own locks never conflict with itself. Null when there is
+     * no python3 to run the probe.
+     */
+    private fun anotherProcessCanLock(file: File): Boolean? {
+        val script = """
+            import fcntl, sys
+            with open(sys.argv[1], "a+") as handle:
+                try:
+                    fcntl.lockf(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except OSError:
+                    print("locked")
+                else:
+                    print("free")
+        """.trimIndent()
+        val python = listOf("/usr/bin/python3", "/opt/homebrew/bin/python3", "python3")
+            .firstOrNull { it == "python3" || File(it).canExecute() }
+        val output = runCatching {
+            ProcessBuilder(python ?: return null, "-c", script, file.absolutePath)
+                .redirectErrorStream(true)
+                .start()
+                .also { it.outputStream.close() }
+                .let { process ->
+                    process.inputStream.bufferedReader().readText().also { process.waitFor() }
+                }
+        }.getOrNull() ?: return null
+        return when {
+            output.contains("locked") -> false
+            output.contains("free") -> true
+            else -> null
+        }
     }
 }

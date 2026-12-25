@@ -493,6 +493,11 @@ internal object CallRecordEngine {
      * descriptor drops this process's POSIX locks on it — a lock on the recording would be gone
      * halfway through the publish, letting a second process publish it too.
      *
+     * Claims this process already holds are refused from [heldClaims] before the sidecar is opened
+     * at all: a second `FileLock` request here throws `OverlappingFileLockException`, and closing
+     * the descriptor that raised it releases the lock this process already held, which would let
+     * another process take it while the first still believes it has it.
+     *
      * Answers null when another process (or another thread here) holds the claim, which is how a
      * live recording is protected even when its bytes haven't changed for a while. A process that
      * dies releases the lock with it; the sidecar it leaves behind is reused, never mistaken for a
@@ -500,33 +505,51 @@ internal object CallRecordEngine {
      */
     internal fun lockForWriting(file: File): java.io.Closeable? {
         val sidecar = File(file.parentFile, file.name + SCRATCH_LOCK_SUFFIX)
+        val key = runCatching { sidecar.canonicalPath }.getOrDefault(sidecar.absolutePath)
+        if (!heldClaims.add(key)) return null
         val random = try {
             java.io.RandomAccessFile(sidecar, "rw")
         } catch (_: java.io.IOException) {
+            heldClaims.remove(key)
             return null
         }
         val lock = try {
             random.channel.tryLock()
         } catch (_: java.nio.channels.OverlappingFileLockException) {
-            // This process already holds it: a recording, or a recovery already at work.
-            runCatching { random.close() }
+            // A lock this registry didn't know about. Closing our descriptor would release theirs
+            // too, so it is parked for the life of the process instead.
+            parkedClaims.add(random)
+            heldClaims.remove(key)
             return null
         } catch (t: Throwable) {
             // A file system without locks. Publishing without a claim risks a duplicate, but
             // refusing outright would strand the recording on the phone forever.
             Logger.printInfo { "Record calls: this file system can't lock a scratch recording" }
             runCatching { random.close() }
+            heldClaims.remove(key)
             return java.io.Closeable { }
         }
         if (lock == null) {
             runCatching { random.close() }
+            heldClaims.remove(key)
             return null
         }
-        return ScratchLock(sidecar, random, lock)
+        return ScratchLock(key, sidecar, random, lock)
     }
+
+    /**
+     * The claims this process holds, by sidecar path. Checked before the sidecar is opened: a
+     * repeated request in this process must not open (and then close) a second descriptor for it.
+     */
+    private val heldClaims: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** Descriptors whose close would have released a lock this process doesn't own; never closed. */
+    private val parkedClaims: MutableList<java.io.RandomAccessFile> =
+        java.util.Collections.synchronizedList(ArrayList())
 
     /** One claim on a scratch recording; closing it lets the sidecar go with it. */
     private class ScratchLock(
+        private val key: String,
         private val sidecar: File,
         private val random: java.io.RandomAccessFile,
         private val lock: java.nio.channels.FileLock,
@@ -537,40 +560,50 @@ internal object CallRecordEngine {
             runCatching { sidecar.delete() }
             runCatching { lock.release() }
             runCatching { random.close() }
+            CallRecordEngine.heldClaims.remove(key)
         }
     }
 
     /**
      * What [file] holds for a player: the muxer finishes an MP4 by writing a top-level `moov` box,
-     * so a recording interrupted before that has none. The boxes are walked by their sizes, not
-     * searched for as bytes: an `mdat` payload can spell `moov` without being one. A file that
-     * can't be read answers [Mp4Check.UNREADABLE], which recovery keeps — a transient read error
-     * must never cost a recording.
+     * so a recording interrupted before that has none, and an index over no media or media with no
+     * index is not a file a player opens. The boxes are walked by their sizes, not searched for as
+     * bytes: an `mdat` payload can spell `moov` without being one, and a 64-bit size is compared
+     * against the bytes left so it can't overflow into looking valid. A file that can't be read
+     * answers [Mp4Check.UNREADABLE], which recovery keeps — a transient read error must never cost
+     * a recording.
      */
     internal fun mp4Check(file: File): Mp4Check {
         val length = file.length()
         try {
             java.io.RandomAccessFile(file, "r").use { input ->
                 var offset = 0L
+                var sawMedia = false
+                var sawIndex = false
                 while (offset + 8 <= length) {
                     input.seek(offset)
                     var size = input.readInt().toLong() and 0xFFFFFFFFL
                     val type = String(ByteArray(4).also { input.readFully(it) }, Charsets.US_ASCII)
                     var header = 8L
                     if (size == 1L) {
-                        if (offset + 16 > length) return Mp4Check.CORRUPT
+                        // 64-bit size after the type; without it the header is incomplete.
+                        if (length - offset < 16) return Mp4Check.CORRUPT
                         size = input.readLong()
                         header = 16
                     } else if (size == 0L) {
                         // A box that runs to the end of the file.
                         size = length - offset
                     }
-                    if (size < header || offset + size > length) return Mp4Check.CORRUPT
-                    // The moov box has to fit the file too, or the recording stopped mid-way.
-                    if (type == "moov") return Mp4Check.PLAYABLE
+                    // Compare against what's left rather than offset + size: a 64-bit size can
+                    // overflow the sum and look like it fits.
+                    if (size < header || size > length - offset) return Mp4Check.CORRUPT
+                    val holdsBytes = size > header
+                    if (type == "mdat" && holdsBytes) sawMedia = true
+                    if (type == "moov" && holdsBytes) sawIndex = true
                     offset += size
                 }
-                return Mp4Check.CORRUPT
+                // An index over no media, or media with no index, is not a recording a player opens.
+                return if (sawMedia && sawIndex) Mp4Check.PLAYABLE else Mp4Check.CORRUPT
             }
         } catch (_: java.io.IOException) {
             return Mp4Check.UNREADABLE
