@@ -245,13 +245,15 @@ internal object IgxMediaSaver {
 
     /**
      * A ContentResolver call that fails on the phone's side — a refused row, a full disk, a dead
-     * provider — read as a storage failure. A missing permission stays a [SecurityException] so it
-     * keeps its own message.
+     * provider, an output stream that can't be opened — read as a storage failure. A missing
+     * permission stays a [SecurityException] so it keeps its own message.
      */
-    private fun <T> storage(what: String, block: () -> T): T = try {
+    internal fun <T> storage(what: String, block: () -> T): T = try {
         block()
     } catch (e: SecurityException) {
         throw e
+    } catch (e: IOException) {
+        throw MediaStorageException(what, e)
     } catch (e: RuntimeException) {
         throw MediaStorageException(what, e)
     }

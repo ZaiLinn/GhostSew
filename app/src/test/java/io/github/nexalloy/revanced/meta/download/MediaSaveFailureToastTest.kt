@@ -1,8 +1,10 @@
 package io.github.nexalloy.revanced.meta.download
 
+import java.io.FileNotFoundException
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -45,5 +47,25 @@ class MediaSaveFailureToastTest {
         // Callers that keep the old `is IOException` handling must keep working.
         assertTrue(IOException::class.java.isAssignableFrom(MediaStorageException::class.java))
         assertTrue(IOException::class.java.isAssignableFrom(MediaSourceException::class.java))
+    }
+
+    @Test
+    fun aMediaStoreOpenFailureIsAStorageFailure() {
+        // openOutputStream declares IOException: it has to be caught here, or the outer wrapper
+        // reads it as a broken link.
+        val failure = assertFailsWith<MediaStorageException> {
+            IgxMediaSaver.storage("MediaStore output failed") {
+                throw FileNotFoundException("/storage/emulated/0/Music/Instagram/x.m4a")
+            }
+        }
+        assertEquals("MediaStore output failed", failure.message)
+
+        assertFailsWith<MediaStorageException> {
+            IgxMediaSaver.storage("MediaStore insert failed") { throw IllegalStateException("provider died") }
+        }
+        assertFailsWith<SecurityException> {
+            IgxMediaSaver.storage("MediaStore insert failed") { throw SecurityException("denied") }
+        }
+        assertEquals(42, IgxMediaSaver.storage("fine") { 42 })
     }
 }
