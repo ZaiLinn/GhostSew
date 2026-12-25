@@ -65,9 +65,7 @@ val InstagramHideExploreGrid = patch(
         ?.takeIf { parser?.returnType?.isAssignableFrom(it) == true }
     val pageFields = pageClass?.let(::explorePageFields)
     if (parser == null || pageClass == null || pageFields == null) {
-        Logger.printException {
-            "NexAlloy IG explore grid: Explore page parser or its page's fields not found, the grid stays"
-        }
+        igWarn("NexAlloy IG explore grid: Explore page parser or its page's fields not found, the grid stays")
     } else {
         val (sections, moreAvailable, autoLoadMore) = pageFields
         parser.hookMethod {
@@ -79,7 +77,7 @@ val InstagramHideExploreGrid = patch(
                     moreAvailable.setBoolean(page, false)
                     autoLoadMore.setBoolean(page, false)
                 } catch (e: Exception) {
-                    Logger.printException({ "NexAlloy IG explore grid: emptying an Explore page failed" }, e)
+                    igWarn("NexAlloy IG explore grid: emptying an Explore page failed", e)
                 }
             }
         }
@@ -91,15 +89,11 @@ val InstagramHideExploreGrid = patch(
     val site = ::exploreGridAdapterSite.memberOrNull as? java.lang.reflect.Method
     val adapterCtor = runCatching { ::exploreGridAdapterConstructor.constructor }.getOrNull()
     if (check == null || site == null || adapterCtor == null) {
-        Logger.printException {
-            "NexAlloy IG explore grid: load-more row not found, a + row would follow the empty grid"
-        }
+        igWarn("NexAlloy IG explore grid: load-more row not found, a + row would follow the empty grid")
     } else {
         val stateIndex = adapterCtor.parameterTypes.indexOfFirst { it == check.parameterTypes[0] }
         if (stateIndex < 0) {
-            Logger.printException {
-                "NexAlloy IG explore grid: the grid adapter takes no row state, the + row stays"
-            }
+            igWarn("NexAlloy IG explore grid: the grid adapter takes no row state, the + row stays")
         } else {
             // Only the Explore fragment's own builder notes its state, so the same adapter type
             // drawing another page (a location's among them) keeps its own load-more row.
@@ -260,11 +254,11 @@ val InstagramExploreWithoutPersonalization = patch(
     runCatching {
         val builder = ::exploreSuggestionBuilder.memberOrNull as? Method
         if (builder == null) {
-            Logger.printException { "NexAlloy IG explore: search screen builder not found, suggestions stay" }
+            igWarn("NexAlloy IG explore: search screen builder not found, suggestions stay")
         } else {
             val listIndex = builder.parameterTypes.indexOfFirst { it == List::class.java }
             if (listIndex < 0) {
-                Logger.printException { "NexAlloy IG explore: search screen builder takes no list, suggestions stay" }
+                igWarn("NexAlloy IG explore: search screen builder takes no list, suggestions stay")
             } else {
                 builder.hookMethod {
                     before { param ->
@@ -272,14 +266,14 @@ val InstagramExploreWithoutPersonalization = patch(
                             val kept = exploreFilterSuggestedItems(param.args[listIndex])
                             if (kept != null) param.args[listIndex] = kept
                         } catch (e: Exception) {
-                            Logger.printException({ "NexAlloy IG explore: filtering the search screen failed" }, e)
+                            igWarn("NexAlloy IG explore: filtering the search screen failed", e)
                         }
                     }
                 }
                 Logger.printInfo { "NexAlloy IG explore: hiding suggested accounts under the search bar" }
             }
         }
-    }.onFailure { Logger.printException { "NexAlloy IG explore: suggestions half not installed" } }
+    }.onFailure { igWarn("NexAlloy IG explore: suggestions half not installed") }
 
     // A build that still has the older screen's own section method (dropped before 457) can't have
     // just that block skipped by a runtime hook; say so instead of silently missing it.
@@ -297,7 +291,7 @@ val InstagramExploreWithoutPersonalization = patch(
 
     val check = ::exploreRecommendationCheck.memberOrNull as? Method
     if (check == null) {
-        Logger.printException { "NexAlloy IG explore: results recommendation check not found, results stay as they came" }
+        igWarn("NexAlloy IG explore: results recommendation check not found, results stay as they came")
         return@patch
     }
     check.isAccessible = true
@@ -326,7 +320,7 @@ val InstagramExploreWithoutPersonalization = patch(
                             val kept = ExploreRecommendations.filterUnits(param.args[listIndex])
                             if (kept != null) param.args[listIndex] = kept
                         } catch (e: Exception) {
-                            Logger.printException({ "NexAlloy IG explore: filtering results failed" }, e)
+                            igWarn("NexAlloy IG explore: filtering results failed", e)
                         }
                     }
                 }
@@ -334,20 +328,18 @@ val InstagramExploreWithoutPersonalization = patch(
             }
         }
         if (hooked == 0) {
-            Logger.printException { "NexAlloy IG explore: no results page builder found, You may also like stays" }
+            igWarn("NexAlloy IG explore: no results page builder found, You may also like stays")
         } else {
             Logger.printInfo { "NexAlloy IG explore: filtering $hooked results page builder(s)" }
         }
-    }.onFailure { Logger.printException { "NexAlloy IG explore: results builders half not installed" } }
+    }.onFailure { igWarn("NexAlloy IG explore: results builders half not installed") }
 
     // A results page holding the block reads as the last one, so no load more button follows it.
     runCatching {
         val more = ::exploreResultsPageMore.memberOrNull as? Method
         val unitsField = ::exploreResultsPageUnitsFields.fieldList.singleOrNull()
         if (more == null || unitsField == null) {
-            Logger.printException {
-                "NexAlloy IG explore: results page's more-pages answer not found, the load more button stays"
-            }
+            igWarn("NexAlloy IG explore: results page's more-pages answer not found, the load more button stays")
         } else {
             unitsField.isAccessible = true
             more.hookMethod {
@@ -361,13 +353,13 @@ val InstagramExploreWithoutPersonalization = patch(
                             }
                         }
                     } catch (e: Exception) {
-                        Logger.printException({ "NexAlloy IG explore: answering the results page failed" }, e)
+                        igWarn("NexAlloy IG explore: answering the results page failed", e)
                     }
                 }
             }
             Logger.printInfo { "NexAlloy IG explore: results pages holding the block now read as the last" }
         }
-    }.onFailure { Logger.printException { "NexAlloy IG explore: results page half not installed" } }
+    }.onFailure { igWarn("NexAlloy IG explore: results page half not installed") }
 }
 
 /**
@@ -499,7 +491,7 @@ private object ExploreRecommendations {
             header = constant
             true
         } catch (e: Exception) {
-            Logger.printException({ "NexAlloy IG explore: reading the results unit's kind failed" }, e)
+            igWarn("NexAlloy IG explore: reading the results unit's kind failed", e)
             false
         }
     }
@@ -619,9 +611,7 @@ val InstagramHideInboxSuggestions = patch(
     // 1. The section builder: an empty units list in, so Accounts to follow isn't built.
     val sectionBuilder = ::inboxSuggestionsSectionBuilder.memberOrNull
     if (sectionBuilder == null) {
-        Logger.printException {
-            "NexAlloy IG inbox suggestions: section builder not found, the Accounts to follow section stays"
-        }
+        igWarn("NexAlloy IG inbox suggestions: section builder not found, the Accounts to follow section stays")
     } else {
         sectionBuilder.hookMethod {
             before { param ->
@@ -632,7 +622,7 @@ val InstagramHideInboxSuggestions = patch(
                         param.args[0] = ArrayList<Any?>()
                     }
                 } catch (e: Exception) {
-                    Logger.printException({ "NexAlloy IG inbox suggestions: filtering the section failed" }, e)
+                    igWarn("NexAlloy IG inbox suggestions: filtering the section failed", e)
                 }
             }
         }
@@ -642,9 +632,7 @@ val InstagramHideInboxSuggestions = patch(
     // 2. The sort behind More suggestions: an empty accounts list in, so no suggestions sort out.
     val sort = ::inboxSearchSuggestionsSort.memberOrNull
     if (sort == null) {
-        Logger.printException {
-            "NexAlloy IG inbox suggestions: More suggestions sort not found, Messages search still suggests"
-        }
+        igWarn("NexAlloy IG inbox suggestions: More suggestions sort not found, Messages search still suggests")
     } else {
         // The sort (X.0NNu.A00 on 457, X.0OOB.A00 on 459) is shared with the recipient picker
         // and the Share Sheet's "More suggestions" sort. Restrict to calls made inside
@@ -656,13 +644,11 @@ val InstagramHideInboxSuggestions = patch(
                 val people = param.args[1] as? List<*> ?: return@before
                 if (people.isNotEmpty()) param.args[1] = ArrayList<Any?>()
             } catch (e: Exception) {
-                Logger.printException({ "NexAlloy IG inbox suggestions: filtering More suggestions failed" }, e)
+                igWarn("NexAlloy IG inbox suggestions: filtering More suggestions failed", e)
             }
         }
         if (scoped == 0) {
-            Logger.printException {
-                "NexAlloy IG inbox suggestions: Messages search entry not found, More suggestions left alone"
-            }
+            igWarn("NexAlloy IG inbox suggestions: Messages search entry not found, More suggestions left alone")
         } else {
             Logger.printInfo { "NexAlloy IG inbox suggestions: More suggestions in Messages search comes out empty" }
         }
@@ -759,14 +745,12 @@ val InstagramHideNewMessageButton = patch(
             .map { runCatching { it.toMember() }.getOrNull() }
             .filterIsInstance<Method>()
         if (binder == null || makers.isEmpty()) {
-            Logger.printException {
-                "NexAlloy IG new message: bar binder or action model maker not found, the button stays"
-            }
+            igWarn("NexAlloy IG new message: bar binder or action model maker not found, the button stays")
         } else if (makers.size > 1) {
-            Logger.printException {
+            igWarn(
                 "NexAlloy IG new message: ${makers.size} methods make the New message action, " +
                     "the button stays rather than the wrong one go"
-            }
+            )
         } else {
             val maker = makers[0]
             maker.hookMethod {
@@ -788,7 +772,7 @@ val InstagramHideNewMessageButton = patch(
                             button.visibility = View.VISIBLE
                         }
                     } catch (e: Exception) {
-                        Logger.printException({ "NexAlloy IG new message: restoring a reused button failed" }, e)
+                        igWarn("NexAlloy IG new message: restoring a reused button failed", e)
                     }
                 }
                 after { param ->
@@ -800,13 +784,13 @@ val InstagramHideNewMessageButton = patch(
                             newMessageHiddenButtons[button] = true
                         }
                     } catch (e: Exception) {
-                        Logger.printException({ "NexAlloy IG new message: hiding the button failed" }, e)
+                        igWarn("NexAlloy IG new message: hiding the button failed", e)
                     }
                 }
             }
             Logger.printInfo { "NexAlloy IG new message: leaving the button off the inbox top bar" }
         }
-    }.onFailure { Logger.printException { "NexAlloy IG new message: button half not installed" } }
+    }.onFailure { igWarn("NexAlloy IG new message: button half not installed") }
 
     // --- 2. The Suggested people on the New message and new group pickers ---
 
@@ -816,9 +800,7 @@ val InstagramHideNewMessageButton = patch(
         val results = ::newMessageRowsResults.memberOrNull as? Method
         val pickerInit = ::newMessagePickerInit.memberOrNull
         if (rowsMarker == null || suggested == null || results == null || pickerInit == null) {
-            Logger.printException {
-                "NexAlloy IG new message: recipient picker not found, the Suggested people stay"
-            }
+            igWarn("NexAlloy IG new message: recipient picker not found, the Suggested people stay")
         } else {
             val rowsClass = rowsMarker.declaringClass
             pickerInit.hookMethod {
@@ -836,7 +818,7 @@ val InstagramHideNewMessageButton = patch(
                             walker = walker.superclass
                         }
                     } catch (e: Exception) {
-                        Logger.printException({ "NexAlloy IG new message: marking the picker's rows failed" }, e)
+                        igWarn("NexAlloy IG new message: marking the picker's rows failed", e)
                     }
                 }
             }
@@ -858,7 +840,7 @@ val InstagramHideNewMessageButton = patch(
             }
             Logger.printInfo { "NexAlloy IG new message: leaving the Suggested people out of the pickers" }
         }
-    }.onFailure { Logger.printException { "NexAlloy IG new message: picker half not installed" } }
+    }.onFailure { igWarn("NexAlloy IG new message: picker half not installed") }
 }
 
 /** The models this hid, held weakly, so one the bar hands another action shows again. */
@@ -1067,9 +1049,7 @@ val InstagramHidePaidPartnershipReels = patch(
     val partnership = ::partnershipFlagGetter.memberOrNull as? Method
     val boosted = ::partnershipBoostGetter.memberOrNull as? Method
     if (partnership == null || boosted == null) {
-        Logger.printException {
-            "NexAlloy IG partnership reels: Media's paid partnership or boost getters not found, reels stay"
-        }
+        igWarn("NexAlloy IG partnership reels: Media's paid partnership or boost getters not found, reels stay")
         return@patch
     }
     partnership.isAccessible = true
@@ -1077,7 +1057,7 @@ val InstagramHidePaidPartnershipReels = patch(
     val mediaClass = runCatching {
         Class.forName(if (classLoader.isInstagram459) MEDIA_459 else PARTNERSHIP_MEDIA_CLASS, false, classLoader)
     }.getOrElse {
-        Logger.printException({ "NexAlloy IG partnership reels: no $PARTNERSHIP_MEDIA_CLASS, reels stay" }, it as? Exception)
+        igWarn("NexAlloy IG partnership reels: no $PARTNERSHIP_MEDIA_CLASS, reels stay", it as? Exception)
         return@patch
     }
     PartnershipReels.partnershipGetter = partnership
@@ -1088,12 +1068,12 @@ val InstagramHidePaidPartnershipReels = patch(
     // name, and the page fetchers it asks for the page and its fallback.
     val callback = ::partnershipPageCallback.memberOrNull as? Method
     if (callback == null) {
-        Logger.printException { "NexAlloy IG partnership reels: Reels page callback not found, pages not filtered" }
+        igWarn("NexAlloy IG partnership reels: Reels page callback not found, pages not filtered")
         return@patch
     }
     val pageInterface = callback.parameterTypes.singleOrNull()
     if (pageInterface == null || !pageInterface.isInterface) {
-        Logger.printException { "NexAlloy IG partnership reels: page callback takes no single interface, pages not filtered" }
+        igWarn("NexAlloy IG partnership reels: page callback takes no single interface, pages not filtered")
         return@patch
     }
     val fetchers = ::partnershipPageFetchers.dexMethodList
@@ -1101,7 +1081,7 @@ val InstagramHidePaidPartnershipReels = patch(
         .filterIsInstance<Method>()
         .filter { !Modifier.isAbstract(it.modifiers) && pageInterface.isAssignableFrom(it.declaringClass) }
     if (fetchers.isEmpty()) {
-        Logger.printException { "NexAlloy IG partnership reels: no page fetchers found, pages not filtered" }
+        igWarn("NexAlloy IG partnership reels: no page fetchers found, pages not filtered")
         return@patch
     }
 
@@ -1243,7 +1223,7 @@ private object PartnershipReels {
             }
             kept
         } catch (e: Exception) {
-            Logger.printException({ "NexAlloy IG partnership reels: reading a page failed" }, e)
+            igWarn("NexAlloy IG partnership reels: reading a page failed", e)
             null
         }
     }
@@ -1310,27 +1290,23 @@ val InstagramHidePlusPrompts = patch(
     runCatching {
         val check = ::adsPlusOfferCheck.memberOrNull as? Method
         if (check == null) {
-            Logger.printException {
-                "NexAlloy IG plus upsell: offer check not found, spots keep Instagram's answers"
-            }
+            igWarn("NexAlloy IG plus upsell: offer check not found, spots keep Instagram's answers")
         } else {
             check.hookMethod { after { param -> param.result = false } }
             Logger.printInfo { "NexAlloy IG plus upsell: every offer check now answers no" }
         }
-    }.onFailure { Logger.printException { "NexAlloy IG plus upsell: offer check half not installed" } }
+    }.onFailure { igWarn("NexAlloy IG plus upsell: offer check half not installed") }
 
     // --- 2. Meta's newer offer builder ---
     runCatching {
         val builder = ::adsPlusOfferBuilder.memberOrNull as? Method
         if (builder == null) {
-            Logger.printException {
-                "NexAlloy IG plus upsell: offer builder not found, Meta-path spots keep their cards"
-            }
+            igWarn("NexAlloy IG plus upsell: offer builder not found, Meta-path spots keep their cards")
         } else {
             builder.hookMethod { before { param -> param.result = null } }
             Logger.printInfo { "NexAlloy IG plus upsell: the offer builder now answers no offer" }
         }
-    }.onFailure { Logger.printException { "NexAlloy IG plus upsell: offer builder half not installed" } }
+    }.onFailure { igWarn("NexAlloy IG plus upsell: offer builder half not installed") }
 }
 
 /** What the offer check logs when it decides a spot, held by no other method of 457. */
@@ -1415,9 +1391,7 @@ val InstagramHideProfileSuggestions = patch(
         rowModelCtor.parameterCount != PROFILE_ROW_MODEL_PARAMETER_COUNT ||
         rowModelCtor.parameterTypes[PROFILE_ROW_MODEL_SHOW_FLAG_INDEX] != Boolean::class.javaPrimitiveType
     ) {
-        Logger.printException {
-            "NexAlloy IG profile suggestions: action row's model not found, its inline suggestions stay"
-        }
+        igWarn("NexAlloy IG profile suggestions: action row's model not found, its inline suggestions stay")
     } else {
         rowModelCtor.hookMethod {
             before { param -> param.args[PROFILE_ROW_MODEL_SHOW_FLAG_INDEX] = false }
@@ -1429,9 +1403,7 @@ val InstagramHideProfileSuggestions = patch(
     val binder = ::profileActionRowBinder.memberOrNull
     val buttonSetup = ::profileChainingButtonSetup.memberOrNull
     if (binder == null || buttonSetup == null) {
-        Logger.printException {
-            "NexAlloy IG profile suggestions: action row binder or button setup not found, the person-plus button stays"
-        }
+        igWarn("NexAlloy IG profile suggestions: action row binder or button setup not found, the person-plus button stays")
     } else {
         binder.hookMethod(scopedHook(buttonSetup) {
             after { inner ->
@@ -1448,9 +1420,7 @@ val InstagramHideProfileSuggestions = patch(
     }.getOrNull()
     val standaloneRow = enumClass?.let { profileStandaloneRowType(it, classLoader) }
     if (standaloneRow == null) {
-        Logger.printException {
-            "NexAlloy IG profile suggestions: header row types not found, the standalone suggestions row stays"
-        }
+        igWarn("NexAlloy IG profile suggestions: header row types not found, the standalone suggestions row stays")
     } else {
         val (rowTypeValue, collectorInterface) = standaloneRow
         val collectors = ::profileRowTypeCollectors.dexMethodList
@@ -1459,9 +1429,7 @@ val InstagramHideProfileSuggestions = patch(
             .filter { collectorInterface.isAssignableFrom(it.declaringClass) && it.declaringClass != collectorInterface }
         val headerBuild = ::profileHeaderRowTypeBuilder.memberOrNull as? java.lang.reflect.Method
         if (collectors.isEmpty() || headerBuild == null || Modifier.isAbstract(headerBuild.modifiers)) {
-            Logger.printException {
-                "NexAlloy IG profile suggestions: profile header row builder not found, the standalone suggestions row stays"
-            }
+            igWarn("NexAlloy IG profile suggestions: profile header row builder not found, the standalone suggestions row stays")
         } else {
             // The collector interface's AMP(int)/A9q(int) is shared by ~120 BinderGroups across
             // the app (viewType 6 belongs to notifications and shimmer rows too). Only filter
@@ -1486,9 +1454,7 @@ val InstagramHideProfileSuggestions = patch(
     )
     val answeredFalse = hookFollowListGates(onCreates)
     if (!answeredFalse) {
-        Logger.printException {
-            "NexAlloy IG profile suggestions: android.os.BaseBundle.getBoolean not found, the follow lists still suggest"
-        }
+        igWarn("NexAlloy IG profile suggestions: android.os.BaseBundle.getBoolean not found, the follow lists still suggest")
     }
 }
 

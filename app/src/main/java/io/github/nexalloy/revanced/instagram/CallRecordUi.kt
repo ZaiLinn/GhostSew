@@ -23,7 +23,6 @@ import kotlin.math.hypot
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.TextView
-import app.morphe.extension.shared.Logger
 import android.os.Handler
 import android.os.Looper
 import java.lang.ref.WeakReference
@@ -194,7 +193,7 @@ internal object CallRecordPill {
             CallRecordEngine.toggle(context)
             repaint()
         } catch (t: Throwable) {
-            Logger.printException({ "Record calls: record button failed" }, t)
+            igWarn("Record calls: record button failed", t)
         }
     }
 
@@ -270,7 +269,7 @@ internal class CallRecordWatcher : Application.ActivityLifecycleCallbacks {
         try {
             CallRecordPill.resumed(activity)
         } catch (t: Throwable) {
-            Logger.printException({ "Record calls: call screen failed" }, t)
+            igWarn("Record calls: call screen failed", t)
         }
     }
 
@@ -279,7 +278,7 @@ internal class CallRecordWatcher : Application.ActivityLifecycleCallbacks {
         try {
             CallRecordPill.paused(activity)
         } catch (t: Throwable) {
-            Logger.printException({ "Record calls: call screen failed" }, t)
+            igWarn("Record calls: call screen failed", t)
         }
     }
 
@@ -288,7 +287,7 @@ internal class CallRecordWatcher : Application.ActivityLifecycleCallbacks {
         try {
             CallRecordPill.destroyed(activity)
         } catch (t: Throwable) {
-            Logger.printException({ "Record calls: call screen failed" }, t)
+            igWarn("Record calls: call screen failed", t)
         }
     }
 

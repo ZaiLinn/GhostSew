@@ -116,13 +116,13 @@ private fun redirect(activity: Activity, intent: Intent?): Boolean {
         } catch (t: Throwable) {
             // ActivityNotFoundException (no browser) or SecurityException (target refused): leave
             // the link to Instagram and do not lose it.
-            Logger.printException({ "NexAlloy IG external browser: no browser took the link" }, t)
+            igWarn("NexAlloy IG external browser: no browser took the link", t)
             return false
         }
         activity.finish()
         true
     } catch (t: Throwable) {
-        Logger.printException({ "NexAlloy IG external browser: redirect failed" }, t)
+        igWarn("NexAlloy IG external browser: redirect failed", t)
         false
     }
 }
@@ -146,7 +146,7 @@ private fun isAdLink(activity: Activity, intent: Intent): Boolean {
         }
         false
     } catch (t: Throwable) {
-        Logger.printException({ "NexAlloy IG external browser: link context read failed" }, t)
+        igWarn("NexAlloy IG external browser: link context read failed", t)
         true
     }
 }

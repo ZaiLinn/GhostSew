@@ -25,10 +25,7 @@ val InstagramFullResolutionPhotos = patch(
 ) {
     val versionName = installedVersionName
     val bindings = runCatching { IgxFullResBindings.resolve(classLoader) }.getOrElse {
-        Logger.printException(
-            { "Full resolution photos: missing hook points on $versionName, installing nothing" },
-            it,
-        )
+        igWarn("Full resolution photos: missing hook points on $versionName, installing nothing", it,)
         return@patch
     }
 
@@ -43,7 +40,7 @@ val InstagramFullResolutionPhotos = patch(
                     chosen,
                 ) ?: chosen
             } catch (t: Throwable) {
-                Logger.printException({ "Full resolution photos: upgrade failed, keeping Instagram's size" }, t)
+                igWarn("Full resolution photos: upgrade failed, keeping Instagram's size", t)
             }
         }
     }
@@ -60,7 +57,7 @@ val InstagramFullResolutionPhotos = patch(
                 )
                 if (upgraded != null) param.result = upgraded
             } catch (t: Throwable) {
-                Logger.printException({ "Full resolution photos: upgrade failed, keeping Instagram's size" }, t)
+                igWarn("Full resolution photos: upgrade failed, keeping Instagram's size", t)
             }
         }
     }

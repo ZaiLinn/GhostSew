@@ -33,7 +33,7 @@ val InstagramSaveProfilePicture = patch(
 ) {
     val versionName = installedVersionName
     val bindings = runCatching { IgxProfilePictureBindings.resolve(classLoader) }.getOrElse { t ->
-        Logger.printException({ "Save profile picture: missing hook points on $versionName, installing nothing" }, t)
+        igWarn("Save profile picture: missing hook points on $versionName, installing nothing", t)
         return@patch
     }
 
@@ -46,7 +46,7 @@ val InstagramSaveProfilePicture = patch(
                     bindings.usersByFragment[param.thisObject] = user
                 }
             } catch (t: Throwable) {
-                Logger.printException({ "Save profile picture: could not remember the profile's account" }, t)
+                igWarn("Save profile picture: could not remember the profile's account", t)
             }
         }
     }
@@ -84,7 +84,7 @@ val InstagramSaveProfilePicture = patch(
                     IgxProfilePictureBindings.ROW_LABEL, android.R.drawable.ic_menu_save,
                 )
             } catch (t: Throwable) {
-                Logger.printException({ "Save profile picture: could not add the row" }, t)
+                igWarn("Save profile picture: could not add the row", t)
             }
         }
     }
@@ -222,7 +222,7 @@ internal fun igxSaveProfilePicture(context: android.content.Context, bindings: I
             doneToast = "已保存到 Pictures/Instagram" to "Saved to Pictures/Instagram",
         )
     } catch (t: Throwable) {
-        Logger.printException({ "Save profile picture: save failed" }, t)
+        igWarn("Save profile picture: save failed", t)
         IgxMediaSaver.toast(context, "保存失败，请重试", "Save failed. Please retry.")
     }
 }

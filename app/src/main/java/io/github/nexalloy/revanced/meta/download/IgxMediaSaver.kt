@@ -10,6 +10,7 @@ import android.provider.MediaStore
 import app.morphe.extension.shared.Logger
 import app.morphe.extension.shared.Utils
 import de.robv.android.xposed.XposedBridge
+import io.github.nexalloy.revanced.instagram.igWarn
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -119,8 +120,9 @@ internal object IgxMediaSaver {
                         toast(appContext, doneToast.first, doneToast.second)
                     }
                 } catch (t: Throwable) {
-                    Logger.printException({ "NexAlloy IG: media save failed for ${target.kind.label}" }, t)
-                    toast(appContext, "保存失败，请重试", "Save failed. Please retry.")
+                    igWarn("NexAlloy IG: media save failed for ${target.kind.label}", t)
+                    val (chinese, english) = saveFailureToast(t)
+                    toast(appContext, chinese, english)
                 } finally {
                     synchronized(pending) { pending.remove(target.uri) }
                 }
@@ -380,6 +382,12 @@ internal object IgxMediaSaver {
             throw IOException("Incomplete media response (expected=$expectedLength, actual=$written)")
         }
         return written
+    }
+
+    internal fun saveFailureToast(error: Throwable): Pair<String, String> = when (error) {
+        is SecurityException -> "保存失败：存储权限不足" to "Save failed: storage permission denied"
+        is IOException -> "保存失败：链接失效或网络异常" to "Save failed: link expired or network error"
+        else -> "保存失败，请重试" to "Save failed. Please retry."
     }
 
     fun toast(context: Context, chinese: String, english: String) {

@@ -51,7 +51,7 @@ val InstagramUploadStoriesAtFullQuality = patch(
 ) {
     val bindings = runCatching { IgxMediaBindings.resolveStoryUpload(classLoader) }
         .getOrElse {
-            Logger.printException({ "Upload stories at full quality: missing bindings, installing nothing" }, it)
+            igWarn("Upload stories at full quality: missing bindings, installing nothing", it)
             return@patch
     }
 
@@ -63,7 +63,7 @@ val InstagramUploadStoriesAtFullQuality = patch(
                     param.result = true
                 }
             } catch (t: Throwable) {
-                Logger.printException({ "Upload stories at full quality: check hook failed" }, t)
+                igWarn("Upload stories at full quality: check hook failed", t)
             }
         }
     }
@@ -74,7 +74,7 @@ val InstagramUploadStoriesAtFullQuality = patch(
             try {
                 bindings.raiseStoryBitrate(param.thisObject, param.args[0], STORY_UPLOAD_BITRATE_FLOOR)
             } catch (t: Throwable) {
-                Logger.printException({ "Upload stories at full quality: bitrate hook failed" }, t)
+                igWarn("Upload stories at full quality: bitrate hook failed", t)
             }
         }
     }

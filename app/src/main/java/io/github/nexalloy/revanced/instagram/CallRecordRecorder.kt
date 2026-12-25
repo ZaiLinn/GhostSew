@@ -128,7 +128,7 @@ internal object CallRecordEngine {
                 }
             }
         } catch (t: Throwable) {
-            Logger.printException({ "Record calls: crash mark check failed" }, t)
+            igWarn("Record calls: crash mark check failed", t)
         }
     }
 
@@ -142,7 +142,7 @@ internal object CallRecordEngine {
                 if (mark.exists()) mark.delete()
             }
         } catch (t: Throwable) {
-            Logger.printException({ "Record calls: start mark failed" }, t)
+            igWarn("Record calls: start mark failed", t)
         }
     }
 
@@ -574,7 +574,7 @@ internal class CallRecordTrack(val id: String, sinks: CallRecordSinkBindings) {
     internal fun failed(failure: Throwable) {
         if (reportedFailure) return
         reportedFailure = true
-        Logger.printException({ "Record calls: couldn't read a call frame" }, failure)
+        igWarn("Record calls: couldn't read a call frame", failure)
     }
 }
 
@@ -629,7 +629,7 @@ internal class CallRecordRecording(
             handler.postDelayed(mixing, CallRecordEngine.MIX_MS)
             handler.postDelayed(looking, CallRecordEngine.LOOK_MS)
         } catch (t: Throwable) {
-            Logger.printException({ "Record calls: couldn't start recording" }, t)
+            igWarn("Record calls: couldn't start recording", t)
             CallRecordEngine.toast(app, "无法开始录制本次通话", "Couldn't start recording this call")
             close(false)
         }
@@ -649,7 +649,7 @@ internal class CallRecordRecording(
             tracks.add(newTrack)
         } catch (t: Throwable) {
             track?.closed = true
-            Logger.printException({ "Record calls: the engine refused a sink for ${if (person.self) "you" else "a person on the call"}" }, t)
+            igWarn("Record calls: the engine refused a sink for ${if (person.self) "you" else "a person on the call"}", t)
         }
     }
 
@@ -663,7 +663,7 @@ internal class CallRecordRecording(
             try {
                 mixDue()
             } catch (t: Throwable) {
-                Logger.printException({ "Record calls: the mix stopped" }, t)
+                igWarn("Record calls: the mix stopped", t)
                 close(true)
                 return
             }
@@ -723,7 +723,7 @@ internal class CallRecordRecording(
             try {
                 sinks.remove.invoke(api, track.id, CallRecordEngine.DEFAULT_STREAM, track.sink)
             } catch (t: Throwable) {
-                Logger.printException({ "Record calls: couldn't take a sink off" }, t)
+                igWarn("Record calls: couldn't take a sink off", t)
             }
         }
         try {
@@ -744,7 +744,7 @@ internal class CallRecordRecording(
             }
             CallRecordEngine.toast(app, "已保存通话录音到 Music/Instagram", "Saved the call recording to Music/Instagram")
         } catch (t: Throwable) {
-            Logger.printException({ "Record calls: couldn't finish the recording" }, t)
+            igWarn("Record calls: couldn't finish the recording", t)
             if (save) CallRecordEngine.toast(app, "无法保存通话录音，录音文件已保留", "Couldn't save the call recording; the recording was kept")
         } finally {
             encoder?.abandon()
@@ -870,7 +870,7 @@ internal class CallRecordEncoder(file: File) {
                 drain(true)
             }
         } catch (t: IllegalStateException) {
-            Logger.printException({ "Record calls: the encoder didn't finish" }, t)
+            igWarn("Record calls: the encoder didn't finish", t)
         }
         stopCodec()
         var finished = false
@@ -880,7 +880,7 @@ internal class CallRecordEncoder(file: File) {
                 finished = true
             }
         } catch (t: IllegalStateException) {
-            Logger.printException({ "Record calls: the file didn't finish" }, t)
+            igWarn("Record calls: the file didn't finish", t)
         } finally {
             muxer.release()
         }

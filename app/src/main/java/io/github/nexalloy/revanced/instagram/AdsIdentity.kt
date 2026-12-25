@@ -47,7 +47,7 @@ val InstagramRemoveAdvertisingId = patch(
         val idField = fields.firstOrNull { it.type == String::class.java }
         val limitField = fields.firstOrNull { it.type == Boolean::class.javaPrimitiveType }
         if (reader == null || idField == null || limitField == null) {
-            Logger.printException { "NexAlloy IG remove ad id: reader or its fields not found, the id is read as before" }
+            igWarn("NexAlloy IG remove ad id: reader or its fields not found, the id is read as before")
             return@runCatching
         }
         idField.isAccessible = true
@@ -59,12 +59,12 @@ val InstagramRemoveAdvertisingId = patch(
                     idField.set(info, AD_ID_ZEROS)
                     limitField.setBoolean(info, true)
                 } catch (e: Exception) {
-                    Logger.printException({ "NexAlloy IG remove ad id: rewriting the id failed" }, e)
+                    igWarn("NexAlloy IG remove ad id: rewriting the id failed", e)
                 }
             }
         }
         Logger.printInfo { "NexAlloy IG remove ad id: the reader answers zeros with limit tracking on" }
-    }.onFailure { Logger.printException { "NexAlloy IG remove ad id: reader half not installed" } }
+    }.onFailure { igWarn("NexAlloy IG remove ad id: reader half not installed") }
 
     // 1b. The second ad-id chain: GMS's AdvertisingIdClient.A00() returns AdvertisingIdClient$Info,
     // and Instagram's background fetcher (X.0kj4.A00 on 457, called from X.0zlP.run) invokes it
@@ -75,7 +75,7 @@ val InstagramRemoveAdvertisingId = patch(
             .mapNotNull { runCatching { it.toMethod() }.getOrNull() }
             .filter { !java.lang.reflect.Modifier.isAbstract(it.modifiers) }
         if (infoMethods.isEmpty()) {
-            Logger.printException { "NexAlloy IG remove ad id: second ad-id chain methods not found" }
+            igWarn("NexAlloy IG remove ad id: second ad-id chain methods not found")
         } else {
             for (m in infoMethods) m.isAccessible = true
             for (m in infoMethods) {
@@ -85,7 +85,7 @@ val InstagramRemoveAdvertisingId = patch(
                             val info = param.result ?: return@after
                             rewriteGmsAdInfo(info)
                         } catch (e: Exception) {
-                            Logger.printException({ "NexAlloy IG remove ad id: rewriting GMS Info failed" }, e)
+                            igWarn("NexAlloy IG remove ad id: rewriting GMS Info failed", e)
                         }
                     }
                 }
@@ -93,7 +93,7 @@ val InstagramRemoveAdvertisingId = patch(
             Logger.printInfo { "NexAlloy IG remove ad id: hooked ${infoMethods.size} direct GMS ad-id method(s)" }
         }
     }.onFailure { t ->
-        Logger.printException({ "NexAlloy IG remove ad id: second ad-id chain not installed" }, t)
+        igWarn("NexAlloy IG remove ad id: second ad-id chain not installed", t)
     }
 
     // 2. Android's own attribution: registrations never run. The framework class only exists from
@@ -293,21 +293,21 @@ val InstagramSkipAdDataReminder = patch(
             Logger.printInfo { "Skip the ad data reminder: quick promotion route held" }
         }
     }.onFailure { t ->
-        Logger.printException({ "Skip the ad data reminder: quick promotion route not found, skipping it" }, t)
+        igWarn("Skip the ad data reminder: quick promotion route not found, skipping it", t)
     }
     runCatching {
         ::dataReminderEvergreenLaunch.hookMethod { before { it.result = null } }
         held++
         Logger.printInfo { "Skip the ad data reminder: evergreen route held" }
     }.onFailure { t ->
-        Logger.printException({ "Skip the ad data reminder: evergreen route not found, skipping it" }, t)
+        igWarn("Skip the ad data reminder: evergreen route not found, skipping it", t)
     }
     runCatching {
         ::dataReminderTriggerFlow.hookMethod { before { it.result = null } }
         held++
         Logger.printInfo { "Skip the ad data reminder: trigger route held" }
     }.onFailure { t ->
-        Logger.printException({ "Skip the ad data reminder: trigger route not found, skipping it" }, t)
+        igWarn("Skip the ad data reminder: trigger route not found, skipping it", t)
     }
     if (held > 0) {
         Logger.printInfo { "Skip the ad data reminder installed ($held routes held)" }

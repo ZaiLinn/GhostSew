@@ -74,19 +74,19 @@ val InstagramLockMessages = patch(
                         Logger.printInfo { "Lock your messages: held a message notification" }
                     }
                 } catch (t: Throwable) {
-                    Logger.printException({ "Lock your messages: masking failed, holding notification" }, t)
+                    igWarn("Lock your messages: masking failed, holding notification", t)
                     param.result = null
                 }
             }
         }
         Logger.printInfo { "Lock your messages: notification masking installed" }
     }.onFailure { t ->
-        Logger.printException({ "Lock your messages: notification poster not found, skipping that half" }, t)
+        igWarn("Lock your messages: notification poster not found, skipping that half", t)
     }
     runCatching {
         val typeField = ::messageLockBannerTypeField.fieldList.firstOrNull()
         if (typeField == null) {
-            Logger.printException { "Lock your messages: banner type field not found, in-app banner left alone" }
+            igWarn("Lock your messages: banner type field not found, in-app banner left alone")
             return@runCatching
         }
         typeField.isAccessible = true
@@ -103,7 +103,7 @@ val InstagramLockMessages = patch(
         }
         Logger.printInfo { "Lock your messages: DM-only in-app banner hold installed" }
     }.onFailure { t ->
-        Logger.printException({ "Lock your messages: in-app banner not found, skipping that half" }, t)
+        igWarn("Lock your messages: in-app banner not found, skipping that half", t)
     }
 }
 

@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
-import app.morphe.extension.shared.Logger
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
@@ -117,7 +116,7 @@ internal object SeenReelsStore {
                 scheduleSave()
             }
         } catch (t: Throwable) {
-            Logger.printException({ "NexAlloy IG seen reels: keeping the reel failed" }, t)
+            igWarn("NexAlloy IG seen reels: keeping the reel failed", t)
         }
     }
 
@@ -275,7 +274,7 @@ internal object SeenReelsStore {
                     write()
                 }
             } catch (t: Throwable) {
-                Logger.printException({ "NexAlloy IG seen reels: save failed" }, t)
+                igWarn("NexAlloy IG seen reels: save failed", t)
             }
         }, SAVE_DELAY_MS)
     }

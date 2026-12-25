@@ -636,12 +636,10 @@ class PatchExecutor(
     }
 
     private fun finalizePatching() {
-        val failedPatches = planRecorder.failedPatches
-        val success = failedPatches.isEmpty()
-        if (!success) {
-            XposedBridge.log("${lpparam.applicationInfo.packageName} version: ${getAppVersion()}")
-            Utils.showToastLong("Error while apply following patches:\n${failedPatches.joinToString { it.name }}")
-        }
+        val failedNames = planRecorder.failedPatches.map { it.name }
+        if (failedNames.isEmpty()) return
+        XposedBridge.log("${lpparam.applicationInfo.packageName} version: ${getAppVersion()}")
+        Utils.showToastLong(formatPatchFailureToast(failedNames, failureReasons))
     }
 
     private fun logDebugInfo() {
@@ -924,4 +922,15 @@ class PatchExecutor(
             if (startupMetrics.missKeys.size < 8) startupMetrics.missKeys.add(key)
         }
     }
+}
+
+internal fun formatPatchFailureToast(failedNames: List<String>, reasons: Map<String, String>): String {
+    val base = "Error while apply following patches:\n${failedNames.joinToString { it }}"
+    val firstName = failedNames.firstOrNull() ?: return base
+    val reason = reasons[firstName]
+        .orEmpty()
+        .replace(Regex("\\s+"), " ")
+        .trim()
+        .take(100)
+    return if (reason.isEmpty()) base else "$base\n$firstName: $reason"
 }

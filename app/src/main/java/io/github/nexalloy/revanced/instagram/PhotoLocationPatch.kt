@@ -6,7 +6,6 @@ package io.github.nexalloy.revanced.instagram
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
-import app.morphe.extension.shared.Logger
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.AccessFlags
 import io.github.nexalloy.morphe.accessFlags
@@ -42,13 +41,13 @@ val InstagramKeepPhotoLocations = patch(
     // permission exists. Handing the caller its own Uri back skips the ask, and MediaStore then
     // serves the file with the location redacted.
     runCatching { installMediaStoreHook() }.onFailure { t ->
-        Logger.printException({ "NexAlloy IG photo locations: MediaStore original-ask hook skipped" }, t)
+        igWarn("NexAlloy IG photo locations: MediaStore original-ask hook skipped", t)
     }
 
     // (b) The gallery item's own place reader: null is its answer for a file with no place.
     val galleryItemReader = ::photoLocationGalleryItemReader.memberOrNull
     if (galleryItemReader == null) {
-        Logger.printException { "NexAlloy IG photo locations: gallery item place reader not found" }
+        igWarn("NexAlloy IG photo locations: gallery item place reader not found")
     } else {
         galleryItemReader.hookMethod { before { param -> param.result = null } }
     }
@@ -56,7 +55,7 @@ val InstagramKeepPhotoLocations = patch(
     // (c) The EXIF place reader: null is the reader's answer for tags with no place.
     val exifReader = ::photoLocationExifPlaceReader.memberOrNull
     if (exifReader == null) {
-        Logger.printException { "NexAlloy IG photo locations: EXIF place reader not found" }
+        igWarn("NexAlloy IG photo locations: EXIF place reader not found")
     } else {
         exifReader.hookMethod { before { param -> param.result = null } }
     }

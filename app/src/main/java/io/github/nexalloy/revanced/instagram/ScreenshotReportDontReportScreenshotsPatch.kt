@@ -44,14 +44,14 @@ val InstagramDontReportScreenshots = patch(
         held++
         Logger.printInfo { "Don't report screenshots: media detector held" }
     }.onFailure { t ->
-        Logger.printException({ "Don't report screenshots: media detector not found, skipping that half" }, t)
+        igWarn("Don't report screenshots: media detector not found, skipping that half", t)
     }
     runCatching {
         ::screenshotReportFolderReport.hookMethod { before { it.result = null } }
         held++
         Logger.printInfo { "Don't report screenshots: folder detector held" }
     }.onFailure { t ->
-        Logger.printException({ "Don't report screenshots: folder report not found, skipping that half" }, t)
+        igWarn("Don't report screenshots: folder report not found, skipping that half", t)
     }
     if (held > 0) {
         Logger.printInfo { "Don't report screenshots installed ($held/2 detectors held)" }

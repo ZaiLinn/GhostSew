@@ -52,9 +52,7 @@ val InstagramAskForVp9 = patch(
 ) {
     val reportedCheck = ::videoCodecDecoderCapabilityReport.memberOrNull
     if (reportedCheck == null) {
-        Logger.printException {
-            "Ask for VP9: the decoder capability check not found, installing nothing"
-        }
+        igWarn("Ask for VP9: the decoder capability check not found, installing nothing")
         return@patch
     }
     val utilClass = reportedCheck.declaringClass
@@ -72,9 +70,7 @@ val InstagramAskForVp9 = patch(
     }.singleOrNull()?.apply { isAccessible = true }
     val checks = listOfNotNull(mimeCheck, profileCheck)
     if (checks.isEmpty()) {
-        Logger.printException {
-            "Ask for VP9: no hardware decoder checks found, installing nothing"
-        }
+        igWarn("Ask for VP9: no hardware decoder checks found, installing nothing")
         return@patch
     }
 
@@ -92,7 +88,7 @@ val InstagramAskForVp9 = patch(
                         }
                     }
                 } catch (t: Throwable) {
-                    Logger.printException({ "Ask for VP9: answering no failed, keeping Instagram's answer" }, t)
+                    igWarn("Ask for VP9: answering no failed, keeping Instagram's answer", t)
                 }
             }
         }

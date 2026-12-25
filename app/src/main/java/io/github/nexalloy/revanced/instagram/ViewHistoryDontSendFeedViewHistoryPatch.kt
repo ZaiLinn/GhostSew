@@ -53,7 +53,7 @@ val InstagramDontSendFeedViewHistory = patch(
         }
         Logger.printInfo { "Don't send feed view history installed" }
     }.onFailure { t ->
-        Logger.printException({ "Don't send feed view history: incompatible Instagram build, skipping" }, t)
+        igWarn("Don't send feed view history: incompatible Instagram build, skipping", t)
     }
 }
 

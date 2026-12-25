@@ -56,14 +56,14 @@ internal object PhotoHdrColorFlag {
                             }
                             providerField.set(settings, proxy)
                         } catch (t: Throwable) {
-                            Logger.printException({ "Keep HDR on photo uploads: color flag hook failed" }, t)
+                            igWarn("Keep HDR on photo uploads: color flag hook failed", t)
                         }
                     }
                 }
             }
             true
         }.getOrElse {
-            Logger.printException({ "Keep HDR on photo uploads: color gain-map flag not hooked" }, it)
+            igWarn("Keep HDR on photo uploads: color gain-map flag not hooked", it)
             false
         }
     }
@@ -99,7 +99,9 @@ val InstagramKeepHdrOnPhotoUploads = patch(
     val gate = runCatching {
         IgxMediaBindings.resolvePhotoHdrGate(classLoader)
     }.getOrElse {
-        Logger.printException({ "Keep HDR on photo uploads: no ${IgMediaClassTable.photoHdrGate(installedVersionName == INSTAGRAM_459)}.${IgMediaClassTable.PHOTO_HDR_GATE_METHOD}, installing nothing" }, it)
+        igWarn(
+            "Keep HDR on photo uploads: no ${IgMediaClassTable.photoHdrGate(installedVersionName == INSTAGRAM_459)}.${IgMediaClassTable.PHOTO_HDR_GATE_METHOD}, installing nothing", it
+        )
         return@patch
     }
 
@@ -110,7 +112,7 @@ val InstagramKeepHdrOnPhotoUploads = patch(
                     param.result = true
                 }
             } catch (t: Throwable) {
-                Logger.printException({ "Keep HDR on photo uploads: gate hook failed" }, t)
+                igWarn("Keep HDR on photo uploads: gate hook failed", t)
             }
         }
     }
@@ -118,10 +120,10 @@ val InstagramKeepHdrOnPhotoUploads = patch(
     // The renderer's flag for gain maps in color.
     val colorFlagHooked = PhotoHdrColorFlag.install(classLoader)
     if (!colorFlagHooked) {
-        Logger.printException {
+        igWarn(
             "Keep HDR on photo uploads: the color gain-map flag could not be found; " +
                 "photos still keep a one-channel gain map"
-        }
+        )
     }
 
     Logger.printInfo { "Keep HDR on photo uploads installed (Instagram $installedVersionName)" }

@@ -56,9 +56,7 @@ val InstagramDownloadVoiceMessages = patch(
 ) {
     val versionName = installedVersionName
     val reads = runCatching { IgxVoiceReads.resolve(classLoader) }.getOrElse { t ->
-        Logger.printException(
-            { "Download voice messages: missing hook points on $versionName, installing nothing" }, t,
-        )
+        igWarn("Download voice messages: missing hook points on $versionName, installing nothing", t,)
         return@patch
     }
 
@@ -70,9 +68,7 @@ val InstagramDownloadVoiceMessages = patch(
         .filterIsInstance<Method>()
         .filter { !Modifier.isAbstract(it.modifiers) }
     if (canSave.isEmpty()) {
-        Logger.printException {
-            "Download voice messages: no message-kind save capability found, Save won't be offered"
-        }
+        igWarn("Download voice messages: no message-kind save capability found, Save won't be offered")
     } else {
         canSave.forEach { capability ->
             capability.hookMethod {
@@ -84,7 +80,7 @@ val InstagramDownloadVoiceMessages = patch(
                         if (!reads.isPermanent(message) || !IgxMediaSaver.isAllowedMediaUrl(address)) return@after
                         param.result = true
                     } catch (t: Throwable) {
-                        Logger.printException({ "Download voice messages: offering Save failed" }, t)
+                        igWarn("Download voice messages: offering Save failed", t)
                     }
                 }
             }
@@ -97,16 +93,12 @@ val InstagramDownloadVoiceMessages = patch(
     // 2. The saver's entry, taken before Instagram's own save can throw on a voice message.
     val entry = ::voiceMessageSaverEntry.memberOrNull as? Method
     if (entry == null) {
-        Logger.printException {
-            "Download voice messages: the chat's media saver entry not found, taps on Save pass through"
-        }
+        igWarn("Download voice messages: the chat's media saver entry not found, taps on Save pass through")
         return@patch
     }
     val request = voiceMessageRequestHolder(entry, reads.messageClass)
     if (request == null) {
-        Logger.printException {
-            "Download voice messages: the saver's request holding the message not found, taps on Save pass through"
-        }
+        igWarn("Download voice messages: the saver's request holding the message not found, taps on Save pass through")
         return@patch
     }
     val (requestIndex, requestField) = request
@@ -133,7 +125,7 @@ val InstagramDownloadVoiceMessages = patch(
                     }
                 }
             } catch (t: Throwable) {
-                Logger.printException({ "Download voice messages: taking the save tap failed" }, t)
+                igWarn("Download voice messages: taking the save tap failed", t)
             } finally {
                 // Instagram's saver only knows photos and videos, so a voice message is always
                 // taken here — kept and saved, or taken and let go without a word.

@@ -37,7 +37,9 @@ val InstagramKeepHdrOnVideoUploads = patch(
     val candidateInit = runCatching {
         IgxMediaBindings.resolveVideoHdrCandidate(classLoader)
     }.getOrElse {
-        Logger.printException({ "Keep HDR on video uploads: no ${IgMediaClassTable.videoHdrCandidate(installedVersionName == INSTAGRAM_459)} 6-arg constructor, installing nothing" }, it)
+        igWarn(
+            "Keep HDR on video uploads: no ${IgMediaClassTable.videoHdrCandidate(installedVersionName == INSTAGRAM_459)} 6-arg constructor, installing nothing", it
+        )
         return@patch
     }
 
@@ -61,9 +63,7 @@ val InstagramKeepHdrOnVideoUploads = patch(
         }
     }
     if (searchesHooked == 0) {
-        Logger.printException {
-            "Keep HDR on video uploads: no expected encoder search on Instagram $installedVersionName, installing nothing"
-        }
+        igWarn("Keep HDR on video uploads: no expected encoder search on Instagram $installedVersionName, installing nothing")
         return@patch
     }
 
@@ -80,7 +80,7 @@ val InstagramKeepHdrOnVideoUploads = patch(
                     param.args[5] = true
                 }
             } catch (t: Throwable) {
-                Logger.printException({ "Keep HDR on video uploads: candidate mark failed" }, t)
+                igWarn("Keep HDR on video uploads: candidate mark failed", t)
             }
         }
     }

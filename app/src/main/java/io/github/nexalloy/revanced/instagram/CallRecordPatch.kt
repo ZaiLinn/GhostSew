@@ -47,12 +47,12 @@ val InstagramCallRecorder = patch(
 ) {
     val audioApiClass = runCatching { Class.forName(AUDIO_API_PROXY, false, classLoader) }
         .getOrElse {
-            Logger.printException({ "Record calls: no $AUDIO_API_PROXY, installing nothing" }, it)
+            igWarn("Record calls: no $AUDIO_API_PROXY, installing nothing", it)
             return@patch
         }
     val callModelClass = runCatching { Class.forName(CALL_MODEL, false, classLoader) }
         .getOrElse {
-            Logger.printException({ "Record calls: no $CALL_MODEL, installing nothing" }, it)
+            igWarn("Record calls: no $CALL_MODEL, installing nothing", it)
             return@patch
         }
 
@@ -60,7 +60,7 @@ val InstagramCallRecorder = patch(
         CallRecordSinkBindings.resolve(classLoader, audioApiClass)
     }.getOrElse {
         XposedBridge.log("NexAlloy Instagram: recording sink binding failed: ${it.stackTraceToString()}")
-        Logger.printException({ "Record calls: sink binding check failed, installing nothing" }, it)
+        igWarn("Record calls: sink binding check failed, installing nothing", it)
         return@patch
     }
 
@@ -73,7 +73,7 @@ val InstagramCallRecorder = patch(
             }
         }
     }.onFailure {
-        Logger.printException({ "Record calls: audio API hook failed" }, it)
+        igWarn("Record calls: audio API hook failed", it)
         return@patch
     }
 
@@ -86,7 +86,7 @@ val InstagramCallRecorder = patch(
             }
         }
     }.onFailure {
-        Logger.printException({ "Record calls: call model hook failed" }, it)
+        igWarn("Record calls: call model hook failed", it)
         return@patch
     }
 
@@ -96,7 +96,7 @@ val InstagramCallRecorder = patch(
         CallRecordEngine.checkCrashMark(appContext)
         appContext.registerActivityLifecycleCallbacks(CallRecordWatcher())
     }.onFailure {
-        Logger.printException({ "Record calls: call screen watcher failed" }, it)
+        igWarn("Record calls: call screen watcher failed", it)
     }
 
     Logger.printInfo { "Record calls installed (Instagram $installedVersionName)" }

@@ -2,7 +2,6 @@
 // (runtime-hook port: the injected keep() early return becomes before-hooks that skip the methods).
 package io.github.nexalloy.revanced.instagram
 
-import app.morphe.extension.shared.Logger
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.findMethodDirect
 import io.github.nexalloy.morphe.strings
@@ -30,7 +29,7 @@ val InstagramDontSaveRecentSearches = patch(
     // The endpoint search tells about each result you open, which keeps Recent on Instagram's side.
     val register = ::recentSearchRegisterClick.memberOrNull
     if (register == null) {
-        Logger.printException { "NexAlloy IG recent searches: register click endpoint not found, server-side Recent still grows" }
+        igWarn("NexAlloy IG recent searches: register click endpoint not found, server-side Recent still grows")
     } else {
         // A void method skipped before its first instruction: the original never runs.
         register.hookMethod { before { param -> param.result = null } }
@@ -39,7 +38,7 @@ val InstagramDontSaveRecentSearches = patch(
     // The recent searches cache's add, which puts the new entry at the top of its list.
     val add = ::recentSearchCacheAdd.memberOrNull
     if (add == null) {
-        Logger.printException { "NexAlloy IG recent searches: recent cache add not found, the Recent list still grows" }
+        igWarn("NexAlloy IG recent searches: recent cache add not found, the Recent list still grows")
     } else {
         add.hookMethod { before { param -> param.result = null } }
     }

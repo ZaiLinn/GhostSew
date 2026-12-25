@@ -38,7 +38,7 @@ val InstagramDownloadStory = patch(
 ) {
     val versionName = installedVersionName
     val bindings = runCatching { IgxStoryBindings.resolve(classLoader) }.getOrElse { t ->
-        Logger.printException({ "Download any story: missing hook points on $versionName, installing nothing" }, t)
+        igWarn("Download any story: missing hook points on $versionName, installing nothing", t)
         return@patch
     }
 
@@ -50,7 +50,7 @@ val InstagramDownloadStory = patch(
                     val labels = param.result as? Array<CharSequence> ?: return@after
                     param.result = igxAppendDownloadRow(labels)
                 } catch (t: Throwable) {
-                    Logger.printException({ "Download any story: could not append the Download row" }, t)
+                    igWarn("Download any story: could not append the Download row", t)
                 }
             }
         }
@@ -66,7 +66,7 @@ val InstagramDownloadStory = patch(
                         labels.add(IgxStoryBindings.DOWNLOAD_LABEL)
                     }
                 } catch (t: Throwable) {
-                    Logger.printException({ "Download any story: could not append the Download row" }, t)
+                    igWarn("Download any story: could not append the Download row", t)
                 }
             }
         }
@@ -91,7 +91,7 @@ val InstagramDownloadStory = patch(
                     }
                     param.result = null
                 } catch (t: Throwable) {
-                    Logger.printException({ "Download any story: save failed, passing the tap on" }, t)
+                    igWarn("Download any story: save failed, passing the tap on", t)
                 }
             }
         }

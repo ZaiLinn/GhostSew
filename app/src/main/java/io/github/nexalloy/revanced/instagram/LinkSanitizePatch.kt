@@ -8,7 +8,6 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.content.IntentSender
 import android.os.Message
-import app.morphe.extension.shared.Logger
 import de.robv.android.xposed.XposedHelpers
 import io.github.nexalloy.PatchExecutor
 import io.github.nexalloy.hookMethod
@@ -82,7 +81,7 @@ private val linkSanitizeBrowserMenuHandler = findMethodDirect {
 /** [block] runs, and anything it throws only skips that exit, logged, never the host. */
 private fun PatchExecutor.hookFailClosed(exit: String, block: PatchExecutor.() -> Unit) {
     runCatching(block).onFailure { t ->
-        Logger.printException({ "NexAlloy IG sanitize: $exit hook skipped" }, t)
+        igWarn("NexAlloy IG sanitize: $exit hook skipped", t)
     }
 }
 

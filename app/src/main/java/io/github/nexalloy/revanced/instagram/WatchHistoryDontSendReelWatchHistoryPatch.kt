@@ -61,7 +61,7 @@ val InstagramDontSendReelWatchHistory = patch(
                 records.joinToString { it.declaringClass.name + "->" + it.name }
         }
     }.onFailure { t ->
-        Logger.printException({ "Don't send reel watch history: incompatible Instagram build, skipping" }, t)
+        igWarn("Don't send reel watch history: incompatible Instagram build, skipping", t)
     }
 }
 

@@ -71,23 +71,17 @@ val InstagramZoomCommentPhotos = patch(
 ) {
     val open = ::commentPhotoOverlayOpen.memberOrNull as? Method
     if (open == null) {
-        Logger.printException {
-            "Zoom comment photos: the comment photo overlay's open method not found, installing nothing"
-        }
+        igWarn("Zoom comment photos: the comment photo overlay's open method not found, installing nothing")
         return@patch
     }
     if (open.returnType != Void.TYPE || open.parameterTypes.firstOrNull() != Activity::class.java) {
-        Logger.printException {
-            "Zoom comment photos: the overlay's open method has an unexpected shape, installing nothing"
-        }
+        igWarn("Zoom comment photos: the overlay's open method has an unexpected shape, installing nothing")
         return@patch
     }
     val imageUrlIndex = open.parameterTypes.indexOfFirst { it.name == "com.instagram.common.typedurl.ImageUrl" }
     val imageUrlClass = open.parameterTypes.getOrNull(imageUrlIndex)
     if (imageUrlClass == null) {
-        Logger.printException {
-            "Zoom comment photos: the overlay's open method takes no photo address, installing nothing"
-        }
+        igWarn("Zoom comment photos: the overlay's open method takes no photo address, installing nothing")
         return@patch
     }
     val getUrl = runCatching {
@@ -96,9 +90,7 @@ val InstagramZoomCommentPhotos = patch(
         }.apply { isAccessible = true }
     }.getOrNull()
     if (getUrl == null) {
-        Logger.printException {
-            "Zoom comment photos: the photo's ImageUrl has no address getter, installing nothing"
-        }
+        igWarn("Zoom comment photos: the photo's ImageUrl has no address getter, installing nothing")
         return@patch
     }
 
@@ -114,9 +106,7 @@ val InstagramZoomCommentPhotos = patch(
                 // The viewer opened over the comments: the overlay doesn't.
                 param.result = null
             } catch (t: Throwable) {
-                Logger.printException(
-                    { "Zoom comment photos: opening the viewer failed, Instagram's overlay opens" }, t,
-                )
+                igWarn("Zoom comment photos: opening the viewer failed, Instagram's overlay opens", t,)
             }
         }
     }

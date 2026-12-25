@@ -1,10 +1,5 @@
 package io.github.nexalloy.revanced.meta.download
 
-import io.github.nexalloy.revanced.instagram.instagramVersions
-import io.github.nexalloy.revanced.instagram.isInstagram459
-import io.github.nexalloy.revanced.instagram.MEDIA_459
-import io.github.nexalloy.revanced.instagram.igGetter
-import io.github.nexalloy.revanced.instagram.readIgField
 import android.content.Context
 import android.net.Uri
 import android.os.Build
@@ -13,6 +8,12 @@ import app.morphe.extension.shared.Logger
 import app.morphe.extension.shared.Utils
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
+import io.github.nexalloy.revanced.instagram.MEDIA_459
+import io.github.nexalloy.revanced.instagram.igGetter
+import io.github.nexalloy.revanced.instagram.igWarn
+import io.github.nexalloy.revanced.instagram.instagramVersions
+import io.github.nexalloy.revanced.instagram.isInstagram459
+import io.github.nexalloy.revanced.instagram.readIgField
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -39,10 +40,7 @@ val DownloadMedia = patch(
     val bindings = try {
         SheetAndMediaBindings.resolve(classLoader)
     } catch (t: Throwable) {
-        Logger.printException(
-            { "Download media: missing hook points or bindings, installing nothing" },
-            t
-        )
+        igWarn("Download media: missing hook points or bindings, installing nothing", t)
         return@patch
     }
 
@@ -96,7 +94,7 @@ private val failures = AtomicInteger(0)
 
 private fun failure(t: Throwable) {
     if (failures.incrementAndGet() <= 5) {
-        Logger.printException({ "Download media skipped after binding error" }, t)
+        igWarn("Download media skipped after binding error", t)
     }
 }
 
