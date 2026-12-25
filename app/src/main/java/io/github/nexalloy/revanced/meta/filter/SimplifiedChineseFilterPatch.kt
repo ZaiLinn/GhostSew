@@ -1,5 +1,6 @@
 package io.github.nexalloy.revanced.meta.filter
 
+import android.os.Build
 import app.morphe.extension.shared.Logger
 import io.github.nexalloy.Patch
 import io.github.nexalloy.PatchExecutor
@@ -171,10 +172,18 @@ private fun failure(t: Throwable) {
  * and no full frame array, and the walk short-circuits on the first match. This runs
  * once per A00 call, which happens on every feed page load during scrolling.
  */
-private val stackWalker = java.lang.StackWalker.getInstance()
+// java.lang.StackWalker only exists from API 34; keeping it out of this file's
+// top-level field initializers so loading the class never resolves it on API 27-33.
+private object StackWalkerHolder {
+    val instance: java.lang.StackWalker by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        java.lang.StackWalker.getInstance()
+    }
+}
 
-private fun fromHomeRepository(): Boolean =
-    stackWalker.walk { frames -> frames.anyMatch { it.className == HOME_REPOSITORY_CLASS } }
+private fun fromHomeRepository(): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return false
+    return StackWalkerHolder.instance.walk { frames -> frames.anyMatch { it.className == HOME_REPOSITORY_CLASS } }
+}
 
 /** Invokes a host method, unwrapping InvocationTargetException like the reference implementation. */
 private fun invokeHost(method: Method, target: Any?, args: Array<Any?>?): Any? {

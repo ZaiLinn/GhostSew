@@ -7,7 +7,9 @@ import io.github.nexalloy.revanced.instagram.igGetter
 import io.github.nexalloy.revanced.instagram.readIgField
 import android.content.ContentValues
 import android.content.Context
+import android.media.MediaScannerConnection
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.view.View
@@ -16,6 +18,8 @@ import app.morphe.extension.shared.Utils
 import de.robv.android.xposed.XposedBridge
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
+import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -616,7 +620,6 @@ private class InstagramMediaDownloads(private val context: Context) {
     private fun save(target: DownloadTarget) {
         val connection = open(target.uri)
         val resolver = context.contentResolver
-        var destination: Uri? = null
         try {
             val rawStream = PushbackInputStream(connection.inputStream, 16)
             rawStream.use { input ->
@@ -626,43 +629,101 @@ private class InstagramMediaDownloads(private val context: Context) {
                     detectImageFormat(input, connection.contentType)
                 }
                 val fileName = buildFileName(target.mediaId, System.currentTimeMillis(), ext)
-                val collection = if (target.isVideo) {
-                    MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    saveViaMediaStoreQPlus(resolver, input, fileName, mimeType, target.isVideo, connection.contentLengthLong)
                 } else {
-                    MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                    saveToPublicFolderLegacy(input, fileName, mimeType, target.isVideo, connection.contentLengthLong)
                 }
-                val relativePath = if (target.isVideo) {
-                    Environment.DIRECTORY_MOVIES + "/Instagram/"
-                } else {
-                    Environment.DIRECTORY_PICTURES + "/Instagram/"
-                }
-
-                val values = ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-                    put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
-                    put(MediaStore.MediaColumns.IS_PENDING, 1)
-                }
-                val uri = resolver.insert(collection, values)
-                    ?: throw IOException("MediaStore insert failed")
-                destination = uri
-
-                val out = resolver.openOutputStream(uri, "w")
-                    ?: throw IOException("MediaStore output unavailable")
-                out.use { output ->
-                    copyVerified(input, output, connection.contentLengthLong)
-                }
-
-                values.clear()
-                values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                if (resolver.update(uri, values, null, null) != 1) {
-                    throw IOException("MediaStore publish failed")
-                }
-                destination = null
             }
         } finally {
             connection.disconnect()
-            destination?.let { runCatching { resolver.delete(it, null, null) } }
+        }
+    }
+
+    private fun saveViaMediaStoreQPlus(
+        resolver: android.content.ContentResolver,
+        input: PushbackInputStream,
+        fileName: String,
+        mimeType: String,
+        isVideo: Boolean,
+        expectedBytes: Long,
+    ) {
+        val collection = if (isVideo) {
+            MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        } else {
+            MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        }
+        val relativePath = if (isVideo) {
+            Environment.DIRECTORY_MOVIES + "/Instagram/"
+        } else {
+            Environment.DIRECTORY_PICTURES + "/Instagram/"
+        }
+
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(collection, values)
+            ?: throw IOException("MediaStore insert failed")
+        var pendingUri: Uri? = uri
+        try {
+            val out = resolver.openOutputStream(uri, "w")
+                ?: throw IOException("MediaStore output unavailable")
+            out.use { output ->
+                copyVerified(input, output, expectedBytes)
+            }
+
+            values.clear()
+            values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+            if (resolver.update(uri, values, null, null) != 1) {
+                throw IOException("MediaStore publish failed")
+            }
+            pendingUri = null
+        } finally {
+            pendingUri?.let { runCatching { resolver.delete(it, null, null) } }
+        }
+    }
+
+    /**
+     * Android 8.1/9 (API 27-28) fallback: MediaStore.VOLUME_EXTERNAL_PRIMARY, RELATIVE_PATH and
+     * IS_PENDING are all API 29 constants and throw on API < 29. Writes to a temporary file in
+     * Pictures/Instagram or Movies/Instagram first and renames it once complete, then asks the
+     * media scanner to index it.
+     */
+    @Suppress("DEPRECATION")
+    private fun saveToPublicFolderLegacy(
+        input: PushbackInputStream,
+        fileName: String,
+        mimeType: String,
+        isVideo: Boolean,
+        expectedBytes: Long,
+    ) {
+        val publicDir = Environment.getExternalStoragePublicDirectory(
+            if (isVideo) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES
+        )
+        val folder = File(publicDir, "Instagram")
+        if (!folder.isDirectory && !folder.mkdirs()) {
+            throw IOException("Cannot create ${folder.absolutePath}")
+        }
+        val target = File(folder, fileName)
+        val temp = File(folder, "$fileName.part")
+        try {
+            FileOutputStream(temp).use { output ->
+                copyVerified(input, output, expectedBytes)
+                output.fd.sync()
+            }
+            if (target.exists() && !target.delete()) {
+                throw IOException("Cannot replace existing ${target.name}")
+            }
+            if (!temp.renameTo(target)) {
+                throw IOException("Cannot finalize ${target.name}")
+            }
+            MediaScannerConnection.scanFile(context, arrayOf(target.absolutePath), arrayOf(mimeType), null)
+        } catch (t: Throwable) {
+            runCatching { if (temp.exists()) temp.delete() }
+            throw t
         }
     }
 

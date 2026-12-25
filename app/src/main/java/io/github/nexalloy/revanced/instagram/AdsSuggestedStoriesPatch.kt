@@ -10,14 +10,12 @@
 // StoriesTray.filter right after its parseFromJsonParser call, before the parser's own null
 // test, so a suggested item answered null was skipped the way one that didn't parse is. A runtime
 // hook cannot jump into the middle of the parser's loop, and the loop's call names the base
-// parseFromJsonParser every JSON adapter shares (not the singleton's), so hooking the called
-// method would filter every JSON in the app. Instead this port reads the parser singleton the
-// loop reads with — the static field right before the call (X.08uh's on 457), the same
-// singleton the build-time patch's readUnderKey took — and hooks that singleton's own
-// unsafeParseFromJson (X.08uh's on 457, whose answer is what the shared base parse and the
-// bridge over it hand the loop), answering null for a suggested item in an after-hook. The
-// tray response's other keys read through the same singleton too, so a suggested reel parsed
-// anywhere that singleton is used goes as well, which is the same direction the switch points.
+// parseFromJsonParser every JSON adapter shares (not the singleton's). Instead this port reads the
+// parser singleton the loop reads with — the static field right before the call (X.08uh on 457) —
+// and hooks that singleton's own unsafeParseFromJson through a scopedHook on the tray response's
+// unsafeParseFromJson. Restricting the inner hook to the tray parser's own execution is what keeps
+// the other 50+ callers of that singleton (in particular ReelItemSerializer's disk-cache decode,
+// which catches only IOException and NPEs on a null item) from ever receiving a null.
 // The extension's "is the switch on" check is dropped: this patch is the switch.
 //
 // Not ported: the source patch's other switches — story rewinds, memories and recaps, watched
@@ -35,6 +33,7 @@ import io.github.nexalloy.morphe.Opcode
 import io.github.nexalloy.morphe.findMethodDirect
 import io.github.nexalloy.morphe.strings
 import io.github.nexalloy.patch
+import io.github.nexalloy.scopedHook
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
@@ -61,17 +60,18 @@ val InstagramHideSuggestedStories = patch(
     use = false,
 ) {
     val itemParse = ::trayItemParser.memberOrNull as? Method
-    if (itemParse == null) {
+    val trayParse = ::trayResponseParser.memberOrNull as? Method
+    if (itemParse == null || trayParse == null) {
         Logger.printException {
-            "NexAlloy IG suggested stories: tray item parser not found, suggested stories stay"
+            "NexAlloy IG suggested stories: tray parser not found, suggested stories stay"
         }
         return@patch
     }
     // The parser singleton's parse could be resolved onto an interface if a build moved it; an
     // abstract method can't be hooked, and its callers would go unfiltered.
-    if (Modifier.isAbstract(itemParse.modifiers)) {
+    if (Modifier.isAbstract(itemParse.modifiers) || Modifier.isAbstract(trayParse.modifiers)) {
         Logger.printException {
-            "NexAlloy IG suggested stories: the tray item parse is abstract, suggested stories stay"
+            "NexAlloy IG suggested stories: a tray parse is abstract, suggested stories stay"
         }
         return@patch
     }
@@ -85,7 +85,7 @@ val InstagramHideSuggestedStories = patch(
         return@patch
     }
 
-    itemParse.hookMethod {
+    trayParse.hookMethod(scopedHook(itemParse) {
         after { param ->
             try {
                 val item = param.result ?: return@after
@@ -95,8 +95,8 @@ val InstagramHideSuggestedStories = patch(
                 Logger.printException({ "NexAlloy IG suggested stories: filtering a tray item failed" }, e)
             }
         }
-    }
-    Logger.printInfo { "NexAlloy IG suggested stories: filtering tray items at the item parser" }
+    })
+    Logger.printInfo { "NexAlloy IG suggested stories: filtering tray items inside the tray response parser" }
 }
 
 /**
@@ -159,7 +159,7 @@ private fun trayItemIsSuggested(item: Any): Boolean = try {
  * them, while taking one parameter and answering the response as an Object (X.04og's on 457). The
  * build-time patch's findTrayItemParse found the same method by the same three strings.
  */
-private val trayResponseParser = findMethodDirect {
+internal val trayResponseParser = findMethodDirect {
     findMethod {
         matcher {
             strings("tray", "story_ranking_token", "remaining_reel_ids_to_fetch")
@@ -182,7 +182,7 @@ private val trayResponseParser = findMethodDirect {
  * hand back), whose new-instance names the one item class implementing the kept tray item
  * interface, checked the way the build-time patch checked it before hooking.
  */
-private val trayItemParser = findMethodDirect {
+internal val trayItemParser = findMethodDirect {
     val code = trayResponseParser().instructions
     val trayKey = code.indexOfFirst { it.string == "tray" }
     if (trayKey < 0) error("the stories tray parser holds no \"tray\" key")

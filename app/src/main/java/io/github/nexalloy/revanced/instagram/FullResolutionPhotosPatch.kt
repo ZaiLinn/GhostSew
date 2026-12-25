@@ -51,15 +51,14 @@ val InstagramFullResolutionPhotos = patch(
     bindings.forWidth?.hookMethod {
         after { param ->
             try {
-                val imageInfo = param.args.getOrNull(1) ?: return@after
-                val chosen = param.args.getOrNull(0) ?: return@after
-                val result = param.result ?: return@after
+                val imageInfo = param.args.getOrNull(bindings.forWidthImageInfoIndex) ?: return@after
+                val chosen = param.result ?: return@after
                 val upgraded = igxLargestCandidate(
                     bindings,
                     igxImageCandidatesOfInfo(bindings, imageInfo),
                     chosen,
                 )
-                param.result = upgraded ?: result
+                if (upgraded != null) param.result = upgraded
             } catch (t: Throwable) {
                 Logger.printException({ "Full resolution photos: upgrade failed, keeping Instagram's size" }, t)
             }
@@ -84,6 +83,7 @@ internal class IgxFullResBindings(
     val mediaImageInfoMethod: java.lang.reflect.Method,
     val mediaFallbackImageField: java.lang.reflect.Field?,
     val candidateMethods: List<java.lang.reflect.Method>,
+    val forWidthImageInfoIndex: Int = 1,
 ) {
     companion object {
         fun resolve(loader: ClassLoader): IgxFullResBindings {
@@ -93,20 +93,21 @@ internal class IgxFullResBindings(
             val imageInfoClass = IgxReflect.clazz(loader, "com.instagram.model.mediasize.ImageInfo")
             val extendedImageUrlClass = IgxReflect.clazz(loader, "com.instagram.model.mediasize.ExtendedImageUrl")
             val contextClass = android.content.Context::class.java
-            val intClass = Int::class.javaPrimitiveType
 
             // com.instagram.feed.media.MediaExtKt.A0Q(Context, Media) -> ExtendedImageUrl
             val forContext = IgxReflect.methodOrNull(mediaExtKt, contextClass, mediaClass)
                 ?.takeIf { it.returnType == extendedImageUrlClass }
-            // com.instagram.feed.media.MediaExtKt.A0W(ExtendedImageUrl, ImageInfo, Integer, int) -> ExtendedImageUrl
-            val forWidth = mediaExtKt.declaredMethods.singleOrNull {
+            // A0W takes the ImageInfo plus sizing hints and returns ExtendedImageUrl:
+            // 457: A0W(ExtendedImageUrl fallback, ImageInfo info, Integer width, int flags)
+            // 459: A0W(ImageInfo info, Integer w1, Integer w2, List sizes, int flags)
+            // Match by the single ImageInfo parameter rather than a fixed parameter count.
+            val widthCandidates = mediaExtKt.declaredMethods.filter {
                 it.returnType == extendedImageUrlClass &&
-                    it.parameterCount == 4 &&
-                    it.parameterTypes[0] == extendedImageUrlClass &&
-                    it.parameterTypes[1] == imageInfoClass &&
-                    it.parameterTypes[2] == Int::class.javaObjectType &&
-                    it.parameterTypes[3] == intClass
-            }?.apply { isAccessible = true }
+                    it.parameterCount in 3..5 &&
+                    it.parameterTypes.count { type -> type == imageInfoClass } == 1
+            }
+            val forWidth = widthCandidates.singleOrNull()?.apply { isAccessible = true }
+            val forWidthImageInfoIndex = forWidth?.parameterTypes?.indexOf(imageInfoClass) ?: 1
             if (forContext == null && forWidth == null) {
                 throw NoSuchMethodException("MediaExtKt size pickers not found")
             }
@@ -137,6 +138,7 @@ internal class IgxFullResBindings(
                 mediaImageInfoMethod = mediaImageInfoMethod,
                 mediaFallbackImageField = mediaFallbackImageField,
                 candidateMethods = candidateMethods,
+                forWidthImageInfoIndex = forWidthImageInfoIndex,
             )
         }
     }

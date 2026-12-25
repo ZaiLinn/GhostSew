@@ -250,7 +250,7 @@ internal object LinkSanitizeLinkCleaner {
     fun withoutClickId(url: String?): String? {
         if (url == null) return null
         return try {
-            withoutKeys(url, { it in CLICK_ID }, instagramOnly = false)
+            withoutKeys(url, { keyOf(it) in CLICK_ID }, instagramOnly = false)
         } catch (t: Throwable) {
             url
         }

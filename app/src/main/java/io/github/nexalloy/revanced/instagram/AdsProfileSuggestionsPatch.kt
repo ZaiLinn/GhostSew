@@ -18,10 +18,9 @@
 //    the button up keeps it - and the button is hidden;
 //  - keepStandaloneRow() replaced the read of the header's standalone-row type before the type
 //    is added to the header's list of rows; the list's add (X.09ot.AMP(int) on 457, every
-//    implementer hooked) is before-hooked to skip the standalone row's own type, read from the
-//    enum constant the build-time patch read it from (X.0Bn6, found by the
-//    "ITEM_TYPE_STANDALONE_USER_CHAINING" string its setup loads), so the row is never added
-//    and nothing is bound for it;
+//    implementer hooked) is before-hooked, scoped through ScopedHook to the profile header's
+//    own buildRowViewTypes call AND to that call's exact collector instance, so a row of type
+//    6 added anywhere else in the app (notifications, shimmer rows) is left untouched;
 //  - followList(I)I and suggestedTab(I)I rewrote the answers of two Bundle.getBoolean reads;
 //    android.os.BaseBundle.getBoolean is before-hooked to answer false for exactly those two
 //    keys, so a follow list never asks the server for accounts to suggest and the pager never
@@ -45,9 +44,11 @@ import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.findMethodDirect
 import io.github.nexalloy.morphe.findMethodListDirect
 import io.github.nexalloy.morphe.strings
+import io.github.nexalloy.ScopedHook
 import io.github.nexalloy.patch
 import io.github.nexalloy.scopedHook
 import java.lang.reflect.Modifier
+import org.luckypray.dexkit.DexAccessFlags
 
 /**
  * Takes the accounts Instagram suggests off profiles: Suggested for you and the person-plus
@@ -117,26 +118,38 @@ val InstagramHideProfileSuggestions = patch(
             .map { runCatching { it.toMember() }.getOrNull() }
             .filterIsInstance<java.lang.reflect.Method>()
             .filter { collectorInterface.isAssignableFrom(it.declaringClass) && it.declaringClass != collectorInterface }
-        if (collectors.isEmpty()) {
+        val headerBuild = ::profileHeaderRowTypeBuilder.memberOrNull as? java.lang.reflect.Method
+        if (collectors.isEmpty() || headerBuild == null || Modifier.isAbstract(headerBuild.modifiers)) {
             Logger.printException {
-                "NexAlloy IG profile suggestions: no header row list to filter, the standalone suggestions row stays"
+                "NexAlloy IG profile suggestions: profile header row builder not found, the standalone suggestions row stays"
             }
         } else {
+            // The collector interface's AMP(int)/A9q(int) is shared by ~120 BinderGroups across
+            // the app (viewType 6 belongs to notifications and shimmer rows too). Only filter
+            // calls made while the profile header builds its own row types, on the exact
+            // collector instance passed into that build.
+            val scope = ScopedHook()
             for (collector in collectors) {
-                collector.hookMethod {
-                    before { param ->
-                        if (param.args[0] == rowTypeValue) param.result = null
+                scope.hookInnerMethod(collector, before = { param ->
+                    val expectedCollector = scope.outerParam.get()?.args?.getOrNull(0)
+                    if (param.thisObject === expectedCollector && param.args.getOrNull(0) == rowTypeValue) {
+                        param.result = null
                     }
-                }
+                })
             }
+            headerBuild.hookMethod(scope)
             Logger.printInfo {
-                "NexAlloy IG profile suggestions: the standalone suggestions row leaves ${collectors.size} row list(s)"
+                "NexAlloy IG profile suggestions: the standalone suggestions row leaves the profile header only"
             }
         }
     }
 
     // 4. The follow lists: never ask for accounts to suggest, never add the Suggested tab.
-    val answeredFalse = hookFollowListGates()
+    val onCreates = listOfNotNull(
+        ::profileFollowListFetchOnCreate.memberOrNull as? java.lang.reflect.Method,
+        ::profileUnifiedFollowOnCreate.memberOrNull as? java.lang.reflect.Method,
+    )
+    val answeredFalse = hookFollowListGates(onCreates)
     if (!answeredFalse) {
         Logger.printException {
             "NexAlloy IG profile suggestions: android.os.BaseBundle.getBoolean not found, the follow lists still suggest"
@@ -180,24 +193,27 @@ private fun profileStandaloneRowType(
         rowType to collectorInterface
     }.getOrNull()
 
-/** Hooks BaseBundle.getBoolean to answer false for the two follow-list keys; false when it can't. */
-private fun hookFollowListGates(): Boolean = runCatching {
+/** Hooks BaseBundle.getBoolean, scoped to the two follow-list onCreate calls; false when it can't. */
+private fun hookFollowListGates(onCreates: List<java.lang.reflect.Method>): Boolean = runCatching {
+    if (onCreates.size != 2 || onCreates.any { Modifier.isAbstract(it.modifiers) }) return false
     val keys = setOf(FOLLOW_LIST_FETCH_SUGGESTED, FOLLOW_LIST_HAS_SIMILAR_ACCOUNTS)
     val reads = Class.forName("android.os.BaseBundle").getDeclaredMethods().filter {
         it.name == "getBoolean" && it.returnType == Boolean::class.javaPrimitiveType &&
             it.parameterCount in 1..2 && it.parameterTypes[0] == String::class.java
     }
     if (reads.isEmpty()) return false
+    // One scoped hook shared by both fragments, so BaseBundle.getBoolean gets at most one
+    // underlying Xposed hook per overload instead of a global filter on every Bundle read.
+    val scope = ScopedHook()
     for (read in reads) {
         read.isAccessible = true
-        read.hookMethod {
-            before { param ->
-                if (param.args[0] as? String in keys) param.result = false
-            }
-        }
+        scope.hookInnerMethod(read, before = { param ->
+            if (param.args.getOrNull(0) as? String in keys) param.result = false
+        })
     }
+    for (onCreate in onCreates) onCreate.hookMethod(scope)
     Logger.printInfo {
-        "NexAlloy IG profile suggestions: the follow lists stop asking for suggestions (${reads.size} read(s) answered)"
+        "NexAlloy IG profile suggestions: the follow lists stop asking for suggestions (scoped to ${onCreates.size} onCreate calls)"
     }
     true
 }.getOrDefault(false)
@@ -262,6 +278,52 @@ private val profileChainingButtonSetup = findMethodDirect {
 internal val profileHeaderRowTypesSetup = findMethodDirect {
     findMethod {
         matcher { strings("ITEM_TYPE_STANDALONE_USER_CHAINING") }
+    }.single()
+}
+
+/**
+ * The profile header's buildRowViewTypes: many RowBinderGroups implement buildRowViewTypes
+ * (X.09ot, Object, Object) -> void, but only one reads the ITEM_TYPE_STANDALONE_USER_CHAINING
+ * enum constant's static field (X.0Bl5 on 457, X.0Bed on 459).
+ */
+internal val profileHeaderRowTypeBuilder = findMethodDirect {
+    val enumClassName = profileHeaderRowTypesSetup().className
+    findMethod {
+        matcher {
+            name("buildRowViewTypes")
+            paramCount(3)
+            returnType("void")
+        }
+    }.filter { m ->
+        m.instructions.any { ins ->
+            val field = ins.fieldRef
+            field != null && field.className == enumClassName &&
+                (field.accessFlags and DexAccessFlags.STATIC) != 0
+        }
+    }.single()
+}
+
+/** FollowListFragment.onCreate(Bundle): loads FollowListFragment.ShouldFetchSuggestedUsers. */
+internal val profileFollowListFetchOnCreate = findMethodDirect {
+    findMethod {
+        matcher {
+            name("onCreate")
+            paramTypes("android.os.Bundle")
+            returnType("void")
+            strings("FollowListFragment.ShouldFetchSuggestedUsers")
+        }
+    }.single()
+}
+
+/** UnifiedFollowFragment.onCreate(Bundle) on the kept fragment class. */
+internal val profileUnifiedFollowOnCreate = findMethodDirect {
+    findMethod {
+        matcher {
+            declaredClass("com.instagram.user.userlist.fragment.UnifiedFollowFragment")
+            name("onCreate")
+            paramTypes("android.os.Bundle")
+            returnType("void")
+        }
     }.single()
 }
 

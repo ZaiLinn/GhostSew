@@ -9,7 +9,9 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import app.morphe.extension.shared.Logger
+import io.github.nexalloy.FindFieldListFunc
 import io.github.nexalloy.FindMethodFunc
+import io.github.nexalloy.morphe.findFieldListDirect
 import io.github.nexalloy.morphe.findMethodDirect
 import io.github.nexalloy.morphe.parameters
 import io.github.nexalloy.morphe.returns
@@ -32,8 +34,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  *  - Every direct-message notification is rewritten to a copy that keeps how it behaves (where
  *    a tap goes, its group, its channel) and drops what it says: the sender, the text, the
  *    picture and the reply buttons. Only the app name and a fixed "New message" line remain.
- *  - Instagram's in-app banner for a new DM (the DirectInAppNotificationManager's show method)
- *    never renders while the patch is on.
+ *  - Instagram's in-app banner for a new DM (the InAppNotificationController's show method)
+ *    never renders while the patch is on; other in-app banners (login alerts, time-limit
+ *    reminders, live notifications) pass through untouched because the controller is shared.
  *
  * There is no biometric unlock: while the patch is on, DM content never reaches the shade or
  * the in-app banner; to read messages in-app, turn the patch off (bypass: module settings).
@@ -48,7 +51,7 @@ val InstagramLockMessages = patch(
         "sender or text) and Instagram's in-app DM banner never shows. Degraded port: the " +
         "original's fingerprint cover over the inbox and chats (BiometricPrompt) is not included; " +
         "turn the patch off to use messages normally.",
-    use = true,
+    use = false,
 ) {
     runCatching {
         ::messageLockNotificationPoster.hookMethod {
@@ -81,15 +84,24 @@ val InstagramLockMessages = patch(
         Logger.printException({ "Lock your messages: notification poster not found, skipping that half" }, t)
     }
     runCatching {
+        val typeField = ::messageLockBannerTypeField.fieldList.firstOrNull()
+        if (typeField == null) {
+            Logger.printException { "Lock your messages: banner type field not found, in-app banner left alone" }
+            return@runCatching
+        }
+        typeField.isAccessible = true
         ::messageLockInAppBanner.hookMethod {
             before { param ->
+                val model = param.args.getOrNull(1) ?: return@before
+                val typeKey = runCatching { typeField.get(model) as? String }.getOrNull()
+                if (!isDirectBannerTypeKey(typeKey)) return@before
                 param.result = null
                 if (bannerHeldFirst.compareAndSet(false, true)) {
-                    Logger.printInfo { "Lock your messages: held an in-app message banner" }
+                    Logger.printInfo { "Lock your messages: held a DM in-app banner" }
                 }
             }
         }
-        Logger.printInfo { "Lock your messages: in-app banner hold installed" }
+        Logger.printInfo { "Lock your messages: DM-only in-app banner hold installed" }
     }.onFailure { t ->
         Logger.printException({ "Lock your messages: in-app banner not found, skipping that half" }, t)
     }
@@ -97,6 +109,17 @@ val InstagramLockMessages = patch(
 
 private const val SIDE_CHANNEL = "android.support.useSideChannel"
 private const val NO_BANNER_ACTIVITY = "no foreground activity to render in-app notification"
+
+/**
+ * Whether the InAppNotificationController model's type string denotes a direct message.
+ * The model's A0K field (compared against "bff_story"/"fan_club" in the show method) carries
+ * the notification type key; DM notifications use keys starting with "direct" (direct_v2,
+ * direct_reply_modal_notification_type, etc.). Non-DM banners never match.
+ */
+internal fun isDirectBannerTypeKey(typeKey: String?): Boolean {
+    val normalized = typeKey?.trim()?.lowercase(java.util.Locale.ROOT) ?: return false
+    return normalized.startsWith("direct") || normalized == "message"
+}
 
 /** Marks a notification this patch rewrote, so it is never masked twice. */
 private const val HIDDEN_EXTRA = "nexalloy_message_lock_hidden"
@@ -138,6 +161,25 @@ internal val messageLockInAppBanner: FindMethodFunc = findMethodDirect {
             }
     }.singleOrNull()
         ?: error("expected one static in-app banner method logging \"$NO_BANNER_ACTIVITY\"")
+}
+
+/**
+ * The String field on the banner's model parameter that the show method compares against
+ * "bff_story" — found structurally as the String field of the model's class read just before
+ * the "bff_story" literal, so no obfuscated field name is hard-coded (A0K on 457 and 459).
+ */
+internal val messageLockBannerTypeField: FindFieldListFunc = findFieldListDirect {
+    val banner = messageLockInAppBanner()
+    val modelType = banner.paramTypeNames.getOrNull(1)
+        ?: error("banner method takes no model parameter")
+    val code = banner.instructions
+    val literal = code.indexOfFirst { it.string == "bff_story" }
+    if (literal < 0) error("banner method no longer loads bff_story")
+    val field = (literal - 1 downTo maxOf(0, literal - 6))
+        .mapNotNull { code.getOrNull(it)?.fieldRef }
+        .firstOrNull { it.typeName == "java.lang.String" && it.declaredClassName == modelType }
+        ?: error("banner model type field not found before bff_story")
+    listOf(field)
 }
 
 /**

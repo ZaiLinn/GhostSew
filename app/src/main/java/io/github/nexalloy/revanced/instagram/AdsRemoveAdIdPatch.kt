@@ -21,6 +21,7 @@ import app.morphe.extension.shared.Logger
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.findFieldListDirect
 import io.github.nexalloy.morphe.findMethodDirect
+import io.github.nexalloy.morphe.findMethodListDirect
 import io.github.nexalloy.morphe.strings
 import io.github.nexalloy.patch
 import java.lang.reflect.Method
@@ -70,6 +71,36 @@ val InstagramRemoveAdvertisingId = patch(
         Logger.printInfo { "NexAlloy IG remove ad id: the reader answers zeros with limit tracking on" }
     }.onFailure { Logger.printException { "NexAlloy IG remove ad id: reader half not installed" } }
 
+    // 1b. The second ad-id chain: GMS's AdvertisingIdClient.A00() returns AdvertisingIdClient$Info,
+    // and Instagram's background fetcher (X.0kj4.A00 on 457, called from X.0zlP.run) invokes it
+    // directly without going through removeAdIdReader. Hook both GMS's own getter and any external
+    // method that calls it and returns the same Info type; rewrite the Info's id and limit fields.
+    runCatching {
+        val infoMethods = runCatching { ::removeAdIdGmsMethods.dexMethodList }.getOrDefault(emptyList())
+            .mapNotNull { runCatching { it.toMethod() }.getOrNull() }
+            .filter { !java.lang.reflect.Modifier.isAbstract(it.modifiers) }
+        if (infoMethods.isEmpty()) {
+            Logger.printException { "NexAlloy IG remove ad id: second ad-id chain methods not found" }
+        } else {
+            for (m in infoMethods) m.isAccessible = true
+            for (m in infoMethods) {
+                m.hookMethod {
+                    after { param ->
+                        try {
+                            val info = param.result ?: return@after
+                            rewriteGmsAdInfo(info)
+                        } catch (e: Exception) {
+                            Logger.printException({ "NexAlloy IG remove ad id: rewriting GMS Info failed" }, e)
+                        }
+                    }
+                }
+            }
+            Logger.printInfo { "NexAlloy IG remove ad id: hooked ${infoMethods.size} direct GMS ad-id method(s)" }
+        }
+    }.onFailure { t ->
+        Logger.printException({ "NexAlloy IG remove ad id: second ad-id chain not installed" }, t)
+    }
+
     // 2. Android's own attribution: registrations never run. The framework class only exists from
     //    Android 12 on; without it there was nothing to register with anyway.
     runCatching {
@@ -78,7 +109,12 @@ val InstagramRemoveAdvertisingId = patch(
         for (method in manager.declaredMethods) {
             if (!method.name.startsWith("register")) continue
             method.isAccessible = true
-            method.hookMethod { before { param -> param.result = null } }
+            method.hookMethod {
+                before { param ->
+                    notifyAdAttributionError(param.args)
+                    param.result = null
+                }
+            }
             hooked++
         }
         if (hooked == 0) {
@@ -100,6 +136,46 @@ private const val AD_ID_ZEROS = "00000000-0000-0000-0000-000000000000"
 
 /** Android's own attribution manager, the framework class the manifest's removal refused. */
 private const val AD_ATTRIBUTION_MANAGER = "android.adservices.measurement.MeasurementManager"
+private const val GMS_AD_CLIENT = "com.google.android.gms.ads.identifier.AdvertisingIdClient"
+private const val GMS_AD_INFO = "com.google.android.gms.ads.identifier.AdvertisingIdClient\$Info"
+
+@Volatile
+private var gmsInfoIdField: java.lang.reflect.Field? = null
+
+@Volatile
+private var gmsInfoLimitField: java.lang.reflect.Field? = null
+
+/** AdvertisingIdClient$Info has exactly one String field (id) and one boolean field (limit tracking). */
+private fun rewriteGmsAdInfo(info: Any) {
+    val cls = info.javaClass
+    if (gmsInfoIdField == null) {
+        val fields = cls.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) }
+        val idF = fields.singleOrNull { it.type == String::class.java }?.apply { isAccessible = true }
+        val limitF = fields.singleOrNull { it.type == Boolean::class.javaPrimitiveType }?.apply { isAccessible = true }
+        if (idF != null) gmsInfoIdField = idF
+        if (limitF != null) gmsInfoLimitField = limitF
+    }
+    gmsInfoIdField?.set(info, AD_ID_ZEROS)
+    gmsInfoLimitField?.setBoolean(info, true)
+}
+
+/** Calls the registration callback's onError so callers blocked from registering do not hang waiting. */
+private fun notifyAdAttributionError(args: Array<Any?>?) {
+    if (args == null) return
+    for (arg in args) {
+        if (arg == null) continue
+        val onError = arg.javaClass.methods.firstOrNull {
+            it.name == "onError" && it.parameterCount == 1 &&
+                Throwable::class.java.isAssignableFrom(it.parameterTypes[0])
+        } ?: continue
+        try {
+            onError.invoke(arg, SecurityException("Ad attribution disabled"))
+            return
+        } catch (_: Throwable) {
+            // Try the next candidate callback argument.
+        }
+    }
+}
 
 /**
  * Instagram's one ad-id reader: the only method that loads both the GMS advertising ID class's
@@ -148,3 +224,30 @@ private val removeAdIdReaderFields = findFieldListDirect {
 
 /** How far past a reflected lookup the hook walks for the field the reader keeps it in. */
 private const val FIELD_WALK_LIMIT = 120
+
+/**
+ * GMS AdvertisingIdClient's own no-arg instance getter returning AdvertisingIdClient$Info,
+ * plus every external method that calls it and returns the same Info type. In 457.0.0.55.73
+ * this resolves AdvertisingIdClient.A00() and X.0kj4.A00 (called by X.0zlP.run); in 459 it
+ * resolves the same structure without hard-coding the obfuscated class names.
+ */
+internal val removeAdIdGmsMethods = findMethodListDirect {
+    val gmsGetters = findMethod {
+        matcher {
+            declaredClass(GMS_AD_CLIENT)
+            paramCount(0)
+            returnType(GMS_AD_INFO)
+        }
+    }.filter { (it.accessFlags and DexAccessFlags.STATIC) == 0 }
+    val out = LinkedHashMap<String, org.luckypray.dexkit.result.MethodData>()
+    for (gms in gmsGetters) {
+        out[gms.descriptor] = gms
+        for (caller in gms.callers) {
+            if (caller.className == GMS_AD_CLIENT) continue
+            if (caller.returnTypeName != GMS_AD_INFO) continue
+            if ((caller.accessFlags and DexAccessFlags.ABSTRACT) != 0) continue
+            out[caller.descriptor] = caller
+        }
+    }
+    out.values.toList()
+}

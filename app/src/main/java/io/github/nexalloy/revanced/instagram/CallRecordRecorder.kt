@@ -10,7 +10,9 @@ import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMuxer
+import android.media.MediaScannerConnection
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.HandlerThread
@@ -368,8 +370,17 @@ internal object CallRecordEngine {
         return File(folder, "call-$now.m4a")
     }
 
-    /** Publishes the finished recording to MediaStore, answering the saved file's size, or -1. */
+    /**
+     * Publishes the finished recording, answering the saved file's size. Uses MediaStore with
+     * IS_PENDING on API 29+ and a plain Music/Instagram file with a media scan on API 27-28
+     * (where RELATIVE_PATH and VOLUME_EXTERNAL_PRIMARY do not exist). Throws on failure so the
+     * caller keeps the scratch recording instead of deleting it.
+     */
+    @Throws(java.io.IOException::class)
     internal fun publish(app: Context, file: File, username: String?): Long {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            return publishLegacy(app, file, buildName(username))
+        }
         val resolver = app.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, buildName(username))
@@ -395,6 +406,36 @@ internal object CallRecordEngine {
             return file.length()
         } finally {
             destination?.let { runCatching { resolver.delete(it, null, null) } }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun publishLegacy(app: Context, file: File, fileName: String): Long {
+        val baseDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
+        val folder = File(baseDir, "Instagram")
+        if (!folder.isDirectory && !folder.mkdirs()) {
+            throw java.io.IOException("Cannot create ${folder.absolutePath}")
+        }
+        val target = File(folder, fileName)
+        val temp = File(folder, "$fileName.part")
+        try {
+            file.inputStream().use { input ->
+                java.io.FileOutputStream(temp).use { output ->
+                    input.copyTo(output)
+                    output.fd.sync()
+                }
+            }
+            if (target.exists() && !target.delete()) {
+                throw java.io.IOException("Cannot replace ${target.name}")
+            }
+            if (!temp.renameTo(target)) {
+                throw java.io.IOException("Cannot finalize ${target.name}")
+            }
+            MediaScannerConnection.scanFile(app, arrayOf(target.absolutePath), arrayOf("audio/mp4"), null)
+            return file.length()
+        } catch (t: Throwable) {
+            runCatching { if (temp.exists()) temp.delete() }
+            throw t
         }
     }
 
@@ -681,6 +722,7 @@ internal class CallRecordRecording(
         handler.removeCallbacks(looking)
         CallRecordEngine.over(this)
         var frames = 0L
+        var published = false
         for (track in tracks) {
             frames += track.frames
             track.closed = true
@@ -702,16 +744,17 @@ internal class CallRecordRecording(
             }
             val saved = file ?: return
             CallRecordEngine.publish(app, saved, username)
+            published = true
             Logger.printInfo {
                 "Record calls: saved ${clock(recordedMs())} of the call"
             }
             CallRecordEngine.toast(app, "已保存通话录音到 Music/Instagram", "Saved the call recording to Music/Instagram")
         } catch (t: Throwable) {
             Logger.printException({ "Record calls: couldn't finish the recording" }, t)
-            if (save) CallRecordEngine.toast(app, "无法保存通话录音", "Couldn't save the call recording")
+            if (save) CallRecordEngine.toast(app, "无法保存通话录音，录音文件已保留", "Couldn't save the call recording; the recording was kept")
         } finally {
             encoder?.abandon()
-            file?.let { if (it.exists()) it.delete() }
+            if (published || !save) file?.let { if (it.exists()) it.delete() }
             thread.quitSafely()
         }
     }
