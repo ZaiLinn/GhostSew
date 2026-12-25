@@ -64,6 +64,12 @@ internal object CallRecordEngine {
     /** A scratch file older than this is a recording the app didn't live to save. */
     const val LEFTOVER_MS = 6L * 60L * 60L * 1000L
 
+    /**
+     * A scratch file touched this recently is left alone: either another process is recording
+     * into it right now, or its recording just ended and only the next launch should touch it.
+     */
+    const val RECENT_MS = 60_000L
+
     /** A mark left down while the engine takes a recording's sinks; a crash guard. */
     const val STARTING_MARK = "nexalloy-call-recorder-starting"
 
@@ -427,7 +433,8 @@ internal object CallRecordEngine {
      * Publishes every recording in [folder] through [publish], answering how many it saved: a
      * finished one goes to the phone and its scratch copy goes away, an empty or interrupted one
      * (no `moov` box, so nothing can play it) is dropped, and one that wouldn't save is kept for
-     * the next attempt until it is [LEFTOVER_MS] old.
+     * the next attempt until it is [LEFTOVER_MS] old. Files touched within [RECENT_MS] are left
+     * alone, so a recording another process is writing is never deleted under it.
      */
     internal fun recoverLeftovers(folder: File, publish: (File) -> Boolean): Int {
         val leftovers = folder.listFiles() ?: return 0
@@ -435,6 +442,7 @@ internal object CallRecordEngine {
         var saved = 0
         for (leftover in leftovers) {
             if (!leftover.isFile) continue
+            if (now - leftover.lastModified() < RECENT_MS) continue
             if (leftover.length() == 0L || !carriesMoov(leftover)) {
                 Logger.printInfo { "Record calls: dropped an unplayable left-over of ${leftover.length()} bytes" }
                 leftover.delete()

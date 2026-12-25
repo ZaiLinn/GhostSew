@@ -15,11 +15,16 @@ import kotlin.test.assertTrue
 class CallRecordRecoveryTest {
     private fun folder(): File = Files.createTempDirectory("nexalloy-calls").toFile()
 
-    private fun leftover(folder: File, name: String, bytes: ByteArray, modified: Long = System.currentTimeMillis()): File =
-        File(folder, name).apply {
-            writeBytes(bytes)
-            setLastModified(modified)
-        }
+    /** A leftover old enough for recovery to touch: past the still-writing grace window. */
+    private fun leftover(
+        folder: File,
+        name: String,
+        bytes: ByteArray,
+        modified: Long = System.currentTimeMillis() - CallRecordEngine.RECENT_MS - 60_000,
+    ): File = File(folder, name).apply {
+        writeBytes(bytes)
+        setLastModified(modified)
+    }
 
     @Test
     fun publishesAPlayableLeftoverAndDeletesTheScratchCopy() {
@@ -49,10 +54,10 @@ class CallRecordRecoveryTest {
     }
 
     @Test
-    fun keepsAFreshLeftoverItCouldNotSaveAndDropsAnOldOne() {
+    fun keepsALeftoverItCouldNotSaveYetAndDropsAnExpiredOne() {
         val folder = folder()
-        val fresh = leftover(folder, "call-1.m4a", "moov".toByteArray())
-        val old = leftover(
+        val retryable = leftover(folder, "call-1.m4a", "moov".toByteArray())
+        val expired = leftover(
             folder,
             "call-2.m4a",
             "moov".toByteArray(),
@@ -61,8 +66,22 @@ class CallRecordRecoveryTest {
 
         assertEquals(0, CallRecordEngine.recoverLeftovers(folder) { false })
 
-        assertTrue(fresh.exists(), "a leftover that couldn't be saved is retried on the next launch")
-        assertFalse(old.exists(), "a leftover past its keep window is dropped")
+        assertTrue(retryable.exists(), "a leftover that couldn't be saved is retried on the next launch")
+        assertFalse(expired.exists(), "a leftover past its keep window is dropped")
+    }
+
+    @Test
+    fun leavesARecordingAnotherProcessIsStillWriting() {
+        val folder = folder()
+        // Freshly touched, so either a live recording or one that just ended: not recovery's yet.
+        val live = leftover(folder, "call-1.m4a", ByteArray(0), System.currentTimeMillis())
+
+        var asked = 0
+        val saved = CallRecordEngine.recoverLeftovers(folder) { asked++; true }
+
+        assertEquals(0, saved)
+        assertEquals(0, asked)
+        assertTrue(live.exists(), "a file deleted under a running recorder would lose the call")
     }
 
     @Test
