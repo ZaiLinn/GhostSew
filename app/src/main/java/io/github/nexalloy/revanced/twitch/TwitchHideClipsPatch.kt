@@ -5,8 +5,26 @@ import android.os.Bundle
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.common.changedFeedOrNull
 import io.github.nexalloy.scopedHook
+import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Proxy
 import java.util.Collections
+
+internal fun wrapEnumEntriesProxy(loader: ClassLoader, iface: Class<*>, filtered: List<*>): Any =
+    Proxy.newProxyInstance(loader, arrayOf(iface)) { proxy, method, values ->
+        when (method.name) {
+            "equals" -> {
+                val other = values?.firstOrNull()
+                proxy === other || filtered == other
+            }
+            "hashCode" -> filtered.hashCode()
+            "toString" -> filtered.toString()
+            else -> try {
+                method.invoke(filtered, *(values ?: emptyArray()))
+            } catch (error: InvocationTargetException) {
+                throw error.targetException
+            }
+        }
+    }
 
 internal val TwitchHideClips = patch(
     "Hide Clips", "Hide native Home and profile Clips tabs while keeping direct clip links playable.",
@@ -85,10 +103,7 @@ internal val TwitchHideClips = patch(
             val tabs = original.filterNot { (it as? Enum<*>)?.name.equals("CLIPS", ignoreCase = true) }
             if (tabs.isEmpty() || tabs.size == original.size) return@after
             val filtered = Collections.unmodifiableList(tabs)
-            val proxy = Proxy.newProxyInstance(classLoader, arrayOf(entries.type)) { _, method, values ->
-                method.invoke(filtered, *(values ?: emptyArray()))
-            }
-            entries.set(param.thisObject, proxy)
+            entries.set(param.thisObject, wrapEnumEntriesProxy(classLoader, entries.type, filtered))
         }
     }
 }

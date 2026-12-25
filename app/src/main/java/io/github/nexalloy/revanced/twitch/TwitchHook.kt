@@ -29,7 +29,11 @@ val TwitchHideDisplayAds = patch(
         after { param ->
             val view = param.thisObject as View
             dimension.invoke(view, View.MeasureSpec.getSize(param.args[0] as Int), 0)
-            if (view.visibility != View.GONE) view.visibility = View.GONE
+            if (view.visibility != View.GONE) {
+                view.post {
+                    if (view.visibility != View.GONE) view.visibility = View.GONE
+                }
+            }
         }
     }
     XposedBridge.log("NexAlloy Twitch: display container hooks installed")
@@ -72,7 +76,11 @@ val TwitchBlockVideoAds = patch(
                 }.onFailure {
                     // Do not leave JS waiting forever if a future event contract changes.
                     XposedBridge.log("NexAlloy Twitch: ad completion failed (${it.javaClass.simpleName})")
-                    XposedBridge.invokeOriginalMethod(setter, view, arrayOf(vast))
+                    runCatching {
+                        if (view.isAttachedToWindow) XposedBridge.invokeOriginalMethod(setter, view, arrayOf(vast))
+                    }.onFailure { fallbackError ->
+                        XposedBridge.log("NexAlloy Twitch: ad fallback failed (${fallbackError.javaClass.simpleName})")
+                    }
                 }
             }
         }

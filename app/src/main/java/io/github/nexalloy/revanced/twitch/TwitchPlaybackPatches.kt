@@ -1,6 +1,7 @@
 package io.github.nexalloy.revanced.twitch
 
 import android.app.Activity
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.view.View
@@ -118,8 +119,37 @@ internal val TwitchDisableAutoplay = patch(
         after { param ->
             if (param.hasThrowable() || !cardModel.isInstance(param.args[0])) return@after
             timer.get(param.thisObject)?.let { disposeTimer.invoke(it) }
-            val view = cardView.get(param.thisObject) as View
+            val view = cardView.get(param.thisObject) as? View ?: return@after
             for (id in controls) view.findViewById<View>(id)?.visibility = View.GONE
+        }
+    }
+}
+
+internal enum class QualityLockPhase { PENDING, LOCKED, MANUAL }
+
+internal class QualityLockState<P : Any> {
+    private val phases = WeakHashMap<P, QualityLockPhase>()
+
+    @Synchronized fun phase(player: P): QualityLockPhase? = phases[player]
+
+    @Synchronized fun onLoad(player: P) {
+        phases[player] = QualityLockPhase.PENDING
+    }
+
+    @Synchronized fun shouldApply(player: P): Boolean {
+        val phase = phases[player]
+        return phase == null || phase == QualityLockPhase.PENDING
+    }
+
+    @Synchronized fun markLocked(player: P) {
+        phases[player] = QualityLockPhase.LOCKED
+    }
+
+    @Synchronized fun onExternalQualityChange(player: P) {
+        // Ignore host startup setQuality calls before we have locked the stream;
+        // once locked, a manual quality/auto change is respected until next load().
+        if (phases[player] == QualityLockPhase.LOCKED) {
+            phases[player] = QualityLockPhase.MANUAL
         }
     }
 }
@@ -151,13 +181,11 @@ internal val TwitchLockHighestQuality = patch(
     check(getFramerate.returnType == Float::class.javaPrimitiveType)
 
     val maxHeight = getPatchString(TWITCH_PREF_MAX_QUALITY, "0").toIntOrNull()?.coerceAtLeast(0) ?: 0
-    val locked = WeakHashMap<Any, Boolean>()
+    val state = QualityLockState<Any>()
     val applying = ThreadLocal.withInitial { false }
 
     fun applyHighest(player: Any) {
-        synchronized(locked) {
-            if (locked[player] == true) return
-        }
+        if (!state.shouldApply(player)) return
         val qualities = (runCatching { getQualities.invoke(player) }.getOrNull() as? Collection<*>)
             ?.filter(qualityClass::isInstance).orEmpty()
         val videoQualities = qualities.filter { (getHeight.invoke(it) as? Int ?: 0) > 0 }
@@ -170,16 +198,14 @@ internal val TwitchLockHighestQuality = patch(
                 { getFramerate.invoke(it) as Float },
                 { getBitrate.invoke(it) as Int },
             )) ?: return
-        synchronized(locked) { locked[player] = true }
         val current = runCatching { getQuality.invoke(player) }.getOrNull()
-        if (current == best) {
-            runCatching { setAutoQuality.invoke(player, false) }
-            return
-        }
         applying.set(true)
         try {
             setAutoQuality.invoke(player, false)
-            setQuality.invoke(player, best)
+            if (current != best) {
+                setQuality.invoke(player, best)
+            }
+            state.markLocked(player)
         } catch (_: Throwable) {
             // Keep playback uninterrupted if player state transitions concurrently.
         } finally {
@@ -189,13 +215,20 @@ internal val TwitchLockHighestQuality = patch(
 
     for (load in loads) {
         load.hookMethod {
-            before { param -> synchronized(locked) { locked[param.thisObject] = false } }
+            before { param -> state.onLoad(param.thisObject) }
         }
     }
     for (setter in listOf(setQuality, setQualityFast)) {
         setter.hookMethod {
             before { param ->
-                if (applying.get() != true) synchronized(locked) { locked[param.thisObject] = true }
+                if (applying.get() != true) state.onExternalQualityChange(param.thisObject)
+            }
+        }
+    }
+    setAutoQuality.hookMethod {
+        before { param ->
+            if (applying.get() != true && param.args[0] == true) {
+                state.onExternalQualityChange(param.thisObject)
             }
         }
     }
@@ -216,7 +249,10 @@ internal val TwitchForcePip = patch(
     val pipModule = classLoader.loadClass("com.twitchrn.player.TwitchPictureInPictureModule")
     pipModule.getDeclaredMethod("isPipSupported", Activity::class.java).hookMethod {
         before { param ->
-            if (param.args[0] != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val activity = param.args[0] as? Activity ?: return@before
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+            ) {
                 param.result = true
             }
         }
@@ -240,9 +276,11 @@ internal val TwitchStartOnFollowing = patch(
     val switched = java.util.concurrent.atomic.AtomicBoolean(false)
     val rnFeed = classLoader.loadClass(RN_HOME_FEED)
     val getArgs = rnFeed.getMethod("getArguments")
+    val tagKey = appContext.resources.getIdentifier("react_test_id", "id", TWITCH_PACKAGE)
 
     fun findFollowingTab(root: View): View? {
-        if (root.tag == "feed-tabs-following" ||
+        if ((tagKey != 0 && root.getTag(tagKey) == "feed-tabs-following") ||
+            root.tag == "feed-tabs-following" ||
             (root.contentDescription?.toString() == "Following" && root.isClickable)
         ) return root
         if (root is android.view.ViewGroup) {
@@ -262,9 +300,26 @@ internal val TwitchStartOnFollowing = patch(
             ) return@after
             val root = param.args[0] as? View ?: return@after
             val observer = root.viewTreeObserver
+            if (!observer.isAlive) return@after
             lateinit var listener: android.view.ViewTreeObserver.OnGlobalLayoutListener
-            val cleanup = Runnable {
-                if (root.viewTreeObserver.isAlive) root.viewTreeObserver.removeOnGlobalLayoutListener(listener)
+            lateinit var attachListener: View.OnAttachStateChangeListener
+            val cleanup = object : Runnable {
+                override fun run() {
+                    root.removeCallbacks(this)
+                    root.removeOnAttachStateChangeListener(attachListener)
+                    if (observer.isAlive) observer.removeOnGlobalLayoutListener(listener)
+                    val currentObserver = root.viewTreeObserver
+                    if (currentObserver !== observer && currentObserver.isAlive) {
+                        currentObserver.removeOnGlobalLayoutListener(listener)
+                    }
+                }
+            }
+            attachListener = object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) = Unit
+                override fun onViewDetachedFromWindow(v: View) {
+                    v.removeOnAttachStateChangeListener(this)
+                    cleanup.run()
+                }
             }
             listener = android.view.ViewTreeObserver.OnGlobalLayoutListener {
                 if (switched.get()) {
@@ -274,17 +329,15 @@ internal val TwitchStartOnFollowing = patch(
                 val tab = findFollowingTab(root) ?: return@OnGlobalLayoutListener
                 if (tab.width <= 0 || !tab.isShown) return@OnGlobalLayoutListener
                 if (switched.compareAndSet(false, true)) {
-                    root.removeCallbacks(cleanup)
                     cleanup.run()
                     tab.post {
                         if (tab.isAttachedToWindow && tab.isShown) tab.performClick()
                     }
                 }
             }
-            if (observer.isAlive) {
-                observer.addOnGlobalLayoutListener(listener)
-                root.postDelayed(cleanup, 4000L)
-            }
+            observer.addOnGlobalLayoutListener(listener)
+            root.addOnAttachStateChangeListener(attachListener)
+            root.postDelayed(cleanup, 4000L)
         }
     }
 }

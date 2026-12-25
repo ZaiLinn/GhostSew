@@ -8,6 +8,7 @@ import java.io.EOFException
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
+import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.DigestInputStream
@@ -100,7 +101,11 @@ private fun prepareTwitchBundle(bundle: File, assets: AssetManager, edits: List<
         assets.open(TWITCH_BUNDLE_NAME, AssetManager.ACCESS_STREAMING).use { stock ->
             temporary.outputStream().buffered().use { output -> applyTwitchHermesEdits(stock, output, edits) }
         }
-        Files.move(temporary.toPath(), bundle.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        try {
+            Files.move(temporary.toPath(), bundle.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } catch (_: AtomicMoveNotSupportedException) {
+            Files.move(temporary.toPath(), bundle.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
         val cutoff = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
         directory.listFiles()?.filter { it.extension == "hbc" && it.lastModified() < cutoff && it != bundle }
             ?.forEach(File::delete)
