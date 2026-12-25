@@ -70,6 +70,9 @@ internal object CallRecordEngine {
      */
     const val RECENT_MS = 60_000L
 
+    /** The sidecar file that carries a scratch recording's cross-process claim. */
+    const val SCRATCH_LOCK_SUFFIX = ".lock"
+
     /** A mark left down while the engine takes a recording's sinks; a crash guard. */
     const val STARTING_MARK = "nexalloy-call-recorder-starting"
 
@@ -430,60 +433,142 @@ internal object CallRecordEngine {
     }
 
     /**
-     * Publishes every recording in [folder] through [publish], answering how many it saved: a
-     * finished one goes to the phone and its scratch copy goes away, an empty or interrupted one
-     * (no `moov` box, so nothing can play it) is dropped, and one that wouldn't save is kept for
-     * the next attempt until it is [LEFTOVER_MS] old. Files touched within [RECENT_MS] are left
-     * alone, so a recording another process is writing is never deleted under it.
+     * Publishes every recording in [folder] through [publish], answering how many it saved.
+     *
+     * Every process installs the patch, so each one runs this: a file is claimed with an exclusive
+     * lock before anything is done to it, and a file another process holds (a recorder still
+     * writing it, or another recovery publishing it) is skipped. A finished file goes to the phone
+     * and its scratch copy goes away, a corrupt one (no `moov` box at the top level, so nothing can
+     * play it) is dropped, and one that couldn't be read or saved is kept for a later attempt until
+     * it is [LEFTOVER_MS] old. [RECENT_MS] skips the newest files before the lock is even tried.
      */
     internal fun recoverLeftovers(folder: File, publish: (File) -> Boolean): Int {
         val leftovers = folder.listFiles() ?: return 0
-        val now = System.currentTimeMillis()
         var saved = 0
         for (leftover in leftovers) {
             if (!leftover.isFile) continue
-            if (now - leftover.lastModified() < RECENT_MS) continue
-            if (leftover.length() == 0L || !carriesMoov(leftover)) {
-                Logger.printInfo { "Record calls: dropped an unplayable left-over of ${leftover.length()} bytes" }
-                leftover.delete()
+            if (leftover.name.endsWith(SCRATCH_LOCK_SUFFIX)) {
+                // A claim whose recording is gone (published, or deleted) is only clutter.
+                val recording = File(folder, leftover.name.removeSuffix(SCRATCH_LOCK_SUFFIX))
+                if (!recording.isFile && System.currentTimeMillis() - leftover.lastModified() > RECENT_MS) {
+                    leftover.delete()
+                }
                 continue
             }
-            if (runCatching { publish(leftover) }.getOrDefault(false)) {
-                leftover.delete()
-                saved++
-            } else if (now - leftover.lastModified() > LEFTOVER_MS) {
-                leftover.delete()
+            if (System.currentTimeMillis() - leftover.lastModified() < RECENT_MS) continue
+            val claimed = lockForWriting(leftover) ?: continue
+            try {
+                // Another process may have published and deleted it between the listing and the lock.
+                if (!leftover.isFile) continue
+                when (mp4Check(leftover)) {
+                    Mp4Check.UNREADABLE -> Logger.printInfo {
+                        "Record calls: a left-over couldn't be read, keeping it"
+                    }
+                    Mp4Check.CORRUPT -> {
+                        Logger.printInfo {
+                            "Record calls: dropped a left-over of ${leftover.length()} bytes with no top-level moov"
+                        }
+                        leftover.delete()
+                    }
+                    Mp4Check.PLAYABLE -> {
+                        if (runCatching { publish(leftover) }.getOrDefault(false)) {
+                            leftover.delete()
+                            saved++
+                        } else if (System.currentTimeMillis() - leftover.lastModified() > LEFTOVER_MS) {
+                            leftover.delete()
+                        }
+                    }
+                }
+            } finally {
+                claimed.close()
             }
         }
         return saved
     }
 
     /**
-     * Whether [file] holds an MP4 `moov` box. The muxer writes it when it finishes the file, so a
-     * recording interrupted before that has none and no player can open it.
+     * An exclusive claim on [file], held for as long as the closer is open: a recorder holds one
+     * while it writes, and a recovery holds one while it publishes. The lock lives in a sidecar
+     * file, because publishing the recording opens and closes the recording itself, and closing any
+     * descriptor drops this process's POSIX locks on it — a lock on the recording would be gone
+     * halfway through the publish, letting a second process publish it too.
+     *
+     * Answers null when another process (or another thread here) holds the claim, which is how a
+     * live recording is protected even when its bytes haven't changed for a while. A process that
+     * dies releases the lock with it; the sidecar it leaves behind is reused, never mistaken for a
+     * recording.
      */
-    internal fun carriesMoov(file: File): Boolean {
-        val needle = "moov".toByteArray(Charsets.US_ASCII)
-        var matched = 0
+    internal fun lockForWriting(file: File): java.io.Closeable? {
+        val sidecar = File(file.parentFile, file.name + SCRATCH_LOCK_SUFFIX)
+        val random = try {
+            java.io.RandomAccessFile(sidecar, "rw")
+        } catch (_: java.io.IOException) {
+            return null
+        }
+        val lock = try {
+            random.channel.tryLock()
+        } catch (t: Throwable) {
+            // OverlappingFileLockException in this process, or a file system without locks.
+            runCatching { random.close() }
+            return null
+        }
+        if (lock == null) {
+            runCatching { random.close() }
+            return null
+        }
+        return ScratchLock(sidecar, random, lock)
+    }
+
+    /** One claim on a scratch recording; closing it lets the sidecar go with it. */
+    private class ScratchLock(
+        private val sidecar: File,
+        private val random: java.io.RandomAccessFile,
+        private val lock: java.nio.channels.FileLock,
+    ) : java.io.Closeable {
+        override fun close() {
+            // Take the sidecar away first: a process that opens it after this only finds the
+            // recording gone and stops.
+            runCatching { sidecar.delete() }
+            runCatching { lock.release() }
+            runCatching { random.close() }
+        }
+    }
+
+    /**
+     * What [file] holds for a player: the muxer finishes an MP4 by writing a top-level `moov` box,
+     * so a recording interrupted before that has none. The boxes are walked by their sizes, not
+     * searched for as bytes: an `mdat` payload can spell `moov` without being one. A file that
+     * can't be read answers [Mp4Check.UNREADABLE], which recovery keeps — a transient read error
+     * must never cost a recording.
+     */
+    internal fun mp4Check(file: File): Mp4Check {
+        val length = file.length()
         try {
-            java.io.BufferedInputStream(file.inputStream(), 64 * 1024).use { input ->
-                while (true) {
-                    val byte = input.read()
-                    if (byte < 0) return false
-                    matched = if (byte == needle[matched].toInt()) {
-                        matched + 1
-                    } else if (byte == needle[0].toInt()) {
-                        1
-                    } else {
-                        0
+            java.io.RandomAccessFile(file, "r").use { input ->
+                var offset = 0L
+                while (offset + 8 <= length) {
+                    input.seek(offset)
+                    var size = input.readInt().toLong() and 0xFFFFFFFFL
+                    val type = String(ByteArray(4).also { input.readFully(it) }, Charsets.US_ASCII)
+                    var header = 8L
+                    if (size == 1L) {
+                        if (offset + 16 > length) return Mp4Check.CORRUPT
+                        size = input.readLong()
+                        header = 16
+                    } else if (size == 0L) {
+                        // A box that runs to the end of the file.
+                        size = length - offset
                     }
-                    if (matched == needle.size) return true
+                    if (size < header || offset + size > length) return Mp4Check.CORRUPT
+                    // The moov box has to fit the file too, or the recording stopped mid-way.
+                    if (type == "moov") return Mp4Check.PLAYABLE
+                    offset += size
                 }
+                return Mp4Check.CORRUPT
             }
         } catch (_: java.io.IOException) {
-            return false
+            return Mp4Check.UNREADABLE
         }
-        return false
     }
 
     /**
@@ -521,6 +606,9 @@ internal object CallRecordEngine {
 
 /** One of the call's people: the engine's stream id, a name for the file, and whether it's you. */
 internal class CallRecordPerson(val id: String, val username: String?, val self: Boolean)
+
+/** What a scratch recording holds for a player, as [CallRecordEngine.mp4Check] reads it. */
+internal enum class Mp4Check { PLAYABLE, CORRUPT, UNREADABLE }
 
 /**
  * Linear resampling to [CallRecordEngine.RATE], carried across frames: the position runs
@@ -675,6 +763,8 @@ internal class CallRecordRecording(
 
     private var encoder: CallRecordEncoder? = null
     private var file: File? = null
+    // Held while the recording is being written, so no other process's recovery touches the file.
+    private var fileLock: java.io.Closeable? = null
     private var ended = false
     private var username: String? = null
     private var markedAt = -1L
@@ -698,6 +788,12 @@ internal class CallRecordRecording(
         try {
             val scratch = CallRecordEngine.scratch(app)
             file = scratch
+            // Claim the scratch file before it holds audio: another process's recovery skips a
+            // file it can't lock, so a quiet stretch of this call can't look like a leftover.
+            fileLock = CallRecordEngine.lockForWriting(scratch)
+            if (fileLock == null) {
+                Logger.printInfo { "Record calls: the scratch file couldn't be locked, recording anyway" }
+            }
             encoder = CallRecordEncoder(scratch)
             for (person in people) join(person)
             if (tracks.isEmpty()) throw IllegalStateException("the engine took no sink")
@@ -836,6 +932,9 @@ internal class CallRecordRecording(
         } finally {
             encoder?.abandon()
             if (!kept) file?.let { if (it.exists()) it.delete() }
+            // The file is published or gone; the claim on it goes with the recording.
+            runCatching { fileLock?.close() }
+            fileLock = null
             thread.quitSafely()
         }
     }
