@@ -12,6 +12,10 @@
 // simplified to the single Download row, which saves the media the story actually carries.
 package io.github.nexalloy.revanced.instagram
 
+import io.github.nexalloy.revanced.meta.download.IgxMediaSaver
+import io.github.nexalloy.revanced.meta.download.MediaKind
+import io.github.nexalloy.revanced.meta.download.MediaSaveRequest
+
 import android.content.Context
 import android.content.DialogInterface
 import app.morphe.extension.shared.Logger
@@ -215,7 +219,7 @@ internal fun igxSaveStory(bindings: IgxStoryBindings, helper: Any, context: Cont
         igxBestVideoUrl(bindings, media)?.let { url ->
             IgxMediaSaver.enqueue(
                 context,
-                IgxPending(url, isVideo = true, isAudio = false, baseName = baseName),
+                MediaSaveRequest(url, MediaKind.VIDEO, baseName),
                 queuedToast = "正在下载，保存到 Movies/Instagram" to "Downloading to Movies/Instagram",
                 doneToast = "已保存到 Movies/Instagram" to "Saved to Movies/Instagram",
             )
@@ -228,7 +232,7 @@ internal fun igxSaveStory(bindings: IgxStoryBindings, helper: Any, context: Cont
     if (best != null) {
         IgxMediaSaver.enqueue(
             context,
-            IgxPending(best.first, isVideo = false, isAudio = false, baseName = baseName),
+            MediaSaveRequest(best.first, MediaKind.IMAGE, baseName),
             queuedToast = "正在下载，保存到 Pictures/Instagram" to "Downloading to Pictures/Instagram",
             doneToast = "已保存到 Pictures/Instagram" to "Saved to Pictures/Instagram",
         )
@@ -254,7 +258,7 @@ private fun igxBestVideoUrl(bindings: IgxStoryBindings, media: Any): java.net.UR
     for (version in versions) {
         if (version == null || !bindings.videoVersionClass.isInstance(version)) continue
         val url = IgxReflect.invokeOrNull(bindings.videoUrlMethod, version) as? String ?: continue
-        if (!igxIsMetaMediaUrl(url)) continue
+        if (!IgxMediaSaver.isAllowedMediaUrl(url)) continue
         val uri = runCatching { java.net.URI(url.trim()) }.getOrNull() ?: continue
         val width = IgxReflect.invokeInt(bindings.videoWidthMethod, version)
         val height = IgxReflect.invokeInt(bindings.videoHeightMethod, version)
@@ -274,7 +278,7 @@ private fun igxBestImage(bindings: IgxFullResBindings, candidates: List<Any>): P
     for (candidate in candidates) {
         if (!bindings.extendedImageUrlClass.isInstance(candidate)) continue
         val url = IgxReflect.invokeOrNull(bindings.imageUrlMethod, candidate) as? String ?: continue
-        if (!igxIsMetaMediaUrl(url)) continue
+        if (!IgxMediaSaver.isAllowedMediaUrl(url)) continue
         val uri = runCatching { java.net.URI(url.trim()) }.getOrNull() ?: continue
         val width = IgxReflect.invokeInt(bindings.imageWidthMethod, candidate)
         val height = IgxReflect.invokeInt(bindings.imageHeightMethod, candidate)

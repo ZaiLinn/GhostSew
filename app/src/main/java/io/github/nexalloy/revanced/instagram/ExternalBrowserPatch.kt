@@ -101,8 +101,9 @@ private fun redirect(activity: Activity, intent: Intent?): Boolean {
         // out and the tracker doesn't, so the browser makes one request and not two.
         val target = LinkSanitizeLinkCleaner.unwrapShims(uri)
         if (isInternal(target.host)) return false
-        // fbclid is Meta's click id: the site it opens could tell Meta the link was followed.
-        val cleaned = Uri.parse(LinkSanitizeLinkCleaner.withoutClickId(target.toString()))
+        // Same cleaning pipeline SanitizeSharingLinks uses: unwrap shims and drop fbclid/utm keys.
+        val cleanedUrl = LinkSanitizeLinkCleaner.externalBrowserTarget(target.toString()) ?: return false
+        val cleaned = Uri.parse(cleanedUrl)
         if (!LinkSanitizeLinkCleaner.isWebScheme(cleaned.scheme)) return false
 
         val view = Intent(Intent.ACTION_VIEW, cleaned)

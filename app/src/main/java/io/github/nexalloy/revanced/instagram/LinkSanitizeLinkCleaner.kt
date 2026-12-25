@@ -53,8 +53,8 @@ internal object LinkSanitizeLinkCleaner {
     /** Instagram's hosts, each with its subdomains. */
     private val INSTAGRAM_HOSTS = arrayOf("instagram.com", "instagr.am", "ig.me")
 
-    /** A web link in running text, stopping before trailing punctuation. */
-    private val WEB_LINK = Pattern.compile("(?i)https?://[^\\s<>\"']*[^\\s<>\"'.,!?;:]")
+    /** A web link in running text, stopping before trailing punctuation and unmatched closing brackets. */
+    private val WEB_LINK = Pattern.compile("(?i)https?://[^\\s<>\"']*[^\\s<>\"'.,!?;:)\\]}]")
 
     /** Whether a key is Meta's click id or a utm_ label, which the in-app browser's menu link loses. */
     private fun isAdKey(key: String) = key == "fbclid" || key.startsWith("utm_")
@@ -76,6 +76,41 @@ internal object LinkSanitizeLinkCleaner {
         } catch (t: Throwable) {
             url
         }
+    }
+
+    /**
+     * The single cleaning pipeline for links handed to an external app: unwrap any nested
+     * l.instagram.com shims, then strip Instagram tracking keys plus fbclid and utm_* labels.
+     * Both OpenLinksExternally and the shim unwrap in SanitizeSharingLinks go through here so
+     * fbclid handling never diverges between two call sites again.
+     */
+    fun externalBrowserTarget(url: String?): String? {
+        if (url == null) return null
+        return try {
+            val unwrapped = unwrapShimStrings(url)
+            browserLink(unwrapped)
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
+    /** Pure-Java counterpart of unwrapShims for pipeline callers and JVM unit tests. */
+    private fun unwrapShimStrings(start: String): String {
+        var current = start
+        for (depth in 0 until MAX_SHIMS) {
+            val uri = runCatching { java.net.URI(current) }.getOrNull() ?: break
+            if (uri.scheme?.lowercase(Locale.ROOT) !in listOf("http", "https")) break
+            if (uri.host?.lowercase(Locale.ROOT) !in SHIM_HOSTS) break
+            val rawQuery = uri.rawQuery ?: break
+            val pair = rawQuery.split('&').firstOrNull { keyOf(it) == "u" } ?: break
+            val eq = pair.indexOf('=')
+            if (eq < 0) break
+            val decoded = runCatching { java.net.URLDecoder.decode(pair.substring(eq + 1), "UTF-8") }.getOrNull() ?: break
+            val targetUri = runCatching { java.net.URI(decoded) }.getOrNull() ?: break
+            if (targetUri.scheme?.lowercase(Locale.ROOT) !in listOf("http", "https") || targetUri.host.isNullOrEmpty()) break
+            current = decoded
+        }
+        return current
     }
 
     /** [clip] with the Instagram links in its text items and URI-only items cleaned, or as it came. */
@@ -161,7 +196,8 @@ internal object LinkSanitizeLinkCleaner {
         return try {
             val data = intent.data ?: return intent
             if (shimDestination(data) == null) return intent
-            intent.setDataAndType(unwrapShims(data), intent.type)
+            val cleaned = externalBrowserTarget(unwrapShims(data).toString()) ?: return intent
+            intent.setDataAndType(Uri.parse(cleaned), intent.type)
             intent
         } catch (t: Throwable) {
             intent

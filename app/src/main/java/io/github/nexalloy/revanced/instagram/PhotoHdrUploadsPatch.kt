@@ -11,13 +11,6 @@ import app.morphe.extension.shared.Logger
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
 
-/**
- * Instagram's check for keeping Ultra HDR on photos: the one static (UserSession)Z method
- * that ThumbnailPreviewFragment.onResume calls on Android 14+ before putting the window in
- * HDR color mode. It answers yes only when one of two server flags is on for the account.
- */
-private const val PHOTO_HDR_GATE_CLASS = "X.0RjC"
-private const val PHOTO_HDR_GATE_METHOD = "A00"
 
 /** Android 14, the first with gain maps in Bitmap and its JPEG encoder. */
 private const val PHOTO_HDR_GAINMAP_SDK = 34
@@ -29,8 +22,6 @@ private const val PHOTO_HDR_GAINMAP_SDK = 34
  * the provider is wrapped after construction: it delegates to Instagram's answer and
  * answers yes in its place on Android 14+ when Instagram answers no.
  */
-private const val PHOTO_HDR_COLOR_OWNER_CLASS = "X.0SeO"
-private const val PHOTO_HDR_COLOR_PROVIDER_FIELD = "A03"
 
 /**
  * Installs the color gain-map flag hook, answering whether it went in. Fail-closed: any
@@ -39,10 +30,7 @@ private const val PHOTO_HDR_COLOR_PROVIDER_FIELD = "A03"
 internal object PhotoHdrColorFlag {
     fun install(loader: ClassLoader): Boolean {
         return runCatching {
-            val owner = Class.forName(if (loader.isInstagram459) "X.0cRz" else PHOTO_HDR_COLOR_OWNER_CLASS, false, loader)
-            val providerField = owner.getDeclaredField(PHOTO_HDR_COLOR_PROVIDER_FIELD).apply {
-                isAccessible = true
-            }
+            val (owner, providerField) = IgxMediaBindings.resolvePhotoHdrColor(loader)
             val providerType = providerField.type
             if (!providerType.isInterface) return false
             for (constructor in owner.declaredConstructors) {
@@ -105,13 +93,9 @@ val InstagramKeepHdrOnPhotoUploads = patch(
 ) {
     // The Ultra HDR gate.
     val gate = runCatching {
-        val gateClass = Class.forName(if (installedVersionName == INSTAGRAM_459) "X.0bUM" else PHOTO_HDR_GATE_CLASS, false, classLoader)
-        gateClass.declaredMethods.single {
-            it.name == PHOTO_HDR_GATE_METHOD && it.returnType == Boolean::class.javaPrimitiveType &&
-                it.parameterCount == 1
-        }.apply { isAccessible = true }
+        IgxMediaBindings.resolvePhotoHdrGate(classLoader)
     }.getOrElse {
-        Logger.printException({ "Keep HDR on photo uploads: no $PHOTO_HDR_GATE_CLASS.$PHOTO_HDR_GATE_METHOD, installing nothing" }, it)
+        Logger.printException({ "Keep HDR on photo uploads: no ${IgMediaClassTable.photoHdrGate(installedVersionName == INSTAGRAM_459)}.${IgMediaClassTable.PHOTO_HDR_GATE_METHOD}, installing nothing" }, it)
         return@patch
     }
 

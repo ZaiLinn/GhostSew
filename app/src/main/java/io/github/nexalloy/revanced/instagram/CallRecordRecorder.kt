@@ -4,6 +4,9 @@
 // The sink bridge calls this recorder through a platform Consumer.
 package io.github.nexalloy.revanced.instagram
 
+import io.github.nexalloy.revanced.meta.download.IgxMediaSaver
+import io.github.nexalloy.revanced.meta.download.MediaKind
+
 import android.content.ContentValues
 import android.content.Context
 import android.media.MediaCodec
@@ -378,66 +381,20 @@ internal object CallRecordEngine {
      */
     @Throws(java.io.IOException::class)
     internal fun publish(app: Context, file: File, username: String?): Long {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            return publishLegacy(app, file, buildName(username))
+        // Shares the single SDK-split MediaStore/legacy publisher with every other media download.
+        file.inputStream().use { input ->
+            IgxMediaSaver.saveToLibrary(
+                context = app,
+                input = input,
+                expectedBytes = file.length(),
+                fileName = buildName(username),
+                mimeType = "audio/mp4",
+                kind = MediaKind.AUDIO,
+            )
         }
-        val resolver = app.contentResolver
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, buildName(username))
-            put(MediaStore.MediaColumns.MIME_TYPE, "audio/mp4")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/Instagram/")
-            put(MediaStore.MediaColumns.IS_PENDING, 1)
-        }
-        val collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        val uri = resolver.insert(collection, values) ?: throw java.io.IOException("MediaStore insert failed")
-        var destination: Uri? = uri
-        try {
-            resolver.openOutputStream(uri, "w")?.use { out ->
-                file.inputStream().use { input ->
-                    input.copyTo(out)
-                }
-            } ?: throw java.io.IOException("MediaStore output unavailable")
-            values.clear()
-            values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-            if (resolver.update(uri, values, null, null) != 1) {
-                throw java.io.IOException("MediaStore publish failed")
-            }
-            destination = null
-            return file.length()
-        } finally {
-            destination?.let { runCatching { resolver.delete(it, null, null) } }
-        }
+        return file.length()
     }
 
-    @Suppress("DEPRECATION")
-    private fun publishLegacy(app: Context, file: File, fileName: String): Long {
-        val baseDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
-        val folder = File(baseDir, "Instagram")
-        if (!folder.isDirectory && !folder.mkdirs()) {
-            throw java.io.IOException("Cannot create ${folder.absolutePath}")
-        }
-        val target = File(folder, fileName)
-        val temp = File(folder, "$fileName.part")
-        try {
-            file.inputStream().use { input ->
-                java.io.FileOutputStream(temp).use { output ->
-                    input.copyTo(output)
-                    output.fd.sync()
-                }
-            }
-            if (target.exists() && !target.delete()) {
-                throw java.io.IOException("Cannot replace ${target.name}")
-            }
-            if (!temp.renameTo(target)) {
-                throw java.io.IOException("Cannot finalize ${target.name}")
-            }
-            MediaScannerConnection.scanFile(app, arrayOf(target.absolutePath), arrayOf("audio/mp4"), null)
-            return file.length()
-        } catch (t: Throwable) {
-            runCatching { if (temp.exists()) temp.delete() }
-            throw t
-        }
-    }
 
     private fun buildName(username: String?): String {
         val who = username?.replace(Regex("[^a-zA-Z0-9_-]"), "_")?.take(40)

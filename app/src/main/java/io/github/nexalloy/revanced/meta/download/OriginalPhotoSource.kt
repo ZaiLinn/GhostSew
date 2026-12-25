@@ -12,29 +12,31 @@ internal data class OriginalPhoto(val uri: URI, val width: Int, val height: Int)
 }
 
 internal fun originalPhotoFromResponse(json: String, mediaId: String, minimumArea: Long): OriginalPhoto? {
-    val root = JsonParser.parseString(json).asJsonObject
+    val parsed = runCatching { JsonParser.parseString(json) }.getOrNull()?.takeIf { it.isJsonObject } ?: return null
+    val root = parsed.asJsonObject
     fun find(media: JsonObject): JsonObject? {
-        val id = (media.get("pk") ?: media.get("id"))?.takeUnless { it.isJsonNull }?.asString?.substringBefore('_')
+        val id = (media.get("pk")?.takeIf { !it.isJsonNull && it.isJsonPrimitive }
+            ?: media.get("id")?.takeIf { !it.isJsonNull && it.isJsonPrimitive })
+            ?.let { runCatching { it.asString.substringBefore('_') }.getOrNull() }
         if (id == mediaId) return media
-        for (child in media.getAsJsonArray("carousel_media") ?: return null) {
+        val carousel = media.get("carousel_media")?.takeIf { it.isJsonArray }?.asJsonArray ?: return null
+        for (child in carousel) {
             if (child.isJsonObject) find(child.asJsonObject)?.let { return it }
         }
         return null
     }
-    val media = root.getAsJsonArray("items")?.firstNotNullOfOrNull {
+    val items = root.get("items")?.takeIf { it.isJsonArray }?.asJsonArray ?: return null
+    val media = items.firstNotNullOfOrNull {
         if (it.isJsonObject) find(it.asJsonObject) else null
     } ?: return null
-    return media.getAsJsonObject("image_versions2")?.getAsJsonArray("candidates")
+    return media.get("image_versions2")?.takeIf { it.isJsonObject }?.asJsonObject?.get("candidates")?.takeIf { it.isJsonArray }?.asJsonArray
         ?.mapNotNull { item ->
             runCatching {
                 val candidate = item.asJsonObject
                 val width = candidate.get("width").asInt
                 val height = candidate.get("height").asInt
                 val uri = URI(candidate.get("url").asString)
-                val host = uri.host?.lowercase().orEmpty()
-                if (width <= 0 || height <= 0 || uri.scheme != "https" || uri.userInfo != null ||
-                    uri.fragment != null || uri.port !in listOf(-1, 443) || uri.path.isNullOrEmpty() ||
-                    !(host.endsWith(".cdninstagram.com") || host.endsWith(".fbcdn.net"))) null
+                if (width <= 0 || height <= 0 || !IgxMediaSaver.isAllowedMediaUri(uri)) null
                 else OriginalPhoto(uri, width, height)
             }.getOrNull()
         }?.filter { it.area > minimumArea }?.maxByOrNull { it.area }
@@ -42,7 +44,7 @@ internal fun originalPhotoFromResponse(json: String, mediaId: String, minimumAre
 
 /** Only the fixed Instagram API receives the in-process session header; CDN requests never do. */
 internal fun requestOriginalPhoto(mediaId: String, minimumArea: Long, authorization: String): OriginalPhoto? {
-    require(mediaId.matches(Regex("[0-9]+")))
+    if (!mediaId.matches(Regex("[0-9]+"))) return null
     val connection = URI("https://i.instagram.com/api/v1/media/$mediaId/info/").toURL().openConnection() as HttpURLConnection
     connection.instanceFollowRedirects = false
     connection.connectTimeout = 15_000

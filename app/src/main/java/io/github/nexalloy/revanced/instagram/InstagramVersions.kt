@@ -11,18 +11,14 @@ internal val org.luckypray.dexkit.DexKitBridge.isInstagram459: Boolean
     get() = getClassData(MEDIA_459)?.methods?.any { it.name == "Bu7" } == true
 
 internal val ClassLoader.isInstagram459: Boolean
-    get() = runCatching { loadClass(MEDIA_459).getDeclaredMethod("Bu7", Integer.TYPE) }.isSuccess
+    get() = runCatching { IgxMediaBindings.pandoReaderOrNull(loadClass(MEDIA_459)) != null }.getOrDefault(false)
 
 internal fun java.lang.reflect.Method.readIgField(receiver: Any, key: String): Any? =
     if (parameterCount == 0) invoke(receiver) else invoke(receiver, key.hashCode())
 
 internal fun Class<*>.igGetter(legacy: String): java.lang.reflect.Method =
-    if (name == MEDIA_459 || name == "X.02gr") IgxReflect.method(this, "Bu7", Integer.TYPE)
+    if (name == MEDIA_459 || name == "X.02gr") IgxMediaBindings.pandoReader(this)
     else IgxReflect.method(this, legacy)
 
-internal fun Class<*>.imageInfoGetter(imageInfo: Class<*>, modern: Boolean): java.lang.reflect.Method {
-    val reader = if (modern) IgxReflect.method(this, "Bu7", Integer.TYPE) else IgxReflect.method(this, "A3C")
-    val expected = if (modern) Any::class.java else imageInfo
-    if (reader.returnType != expected) throw NoSuchMethodException("$name.${reader.name} must return ${expected.name}")
-    return reader
-}
+internal fun Class<*>.imageInfoGetter(imageInfo: Class<*>, modern: Boolean): java.lang.reflect.Method =
+    IgxMediaBindings.imageInfoGetter(this, imageInfo, modern)

@@ -6,6 +6,10 @@
 // from UserDetailFragment's update callback.
 package io.github.nexalloy.revanced.instagram
 
+import io.github.nexalloy.revanced.meta.download.IgxMediaSaver
+import io.github.nexalloy.revanced.meta.download.MediaKind
+import io.github.nexalloy.revanced.meta.download.MediaSaveRequest
+
 import android.content.Context
 import android.view.View
 import app.morphe.extension.shared.Logger
@@ -195,7 +199,7 @@ internal fun igxSaveProfilePicture(context: android.content.Context, bindings: I
             val info = method.readIgField(user, if (kind == "full") "hd_profile_pic_url_info" else "profile_pic_url") ?: continue
             val infoType = bindings.urlMethods.keys.firstOrNull { it.isInstance(info) } ?: continue
             val url = IgxReflect.invokeOrNull(bindings.urlMethods[infoType], info) as? String
-            if (!igxIsMetaMediaUrl(url)) continue
+            if (!IgxMediaSaver.isAllowedMediaUrl(url)) continue
             val uri = url?.let { runCatching { java.net.URI(it.trim()) }.getOrNull() } ?: continue
             val width = bindings.widthMethods[infoType]?.let { IgxReflect.invokeInt(it, info) } ?: 0
             val height = bindings.heightMethods[infoType]?.let { IgxReflect.invokeInt(it, info) } ?: 0
@@ -213,7 +217,7 @@ internal fun igxSaveProfilePicture(context: android.content.Context, bindings: I
         }
         IgxMediaSaver.enqueue(
             context,
-            IgxPending(uri, isVideo = false, isAudio = false, baseName = bestName),
+            MediaSaveRequest(uri, MediaKind.IMAGE, bestName),
             queuedToast = "正在下载，保存到 Pictures/Instagram" to "Downloading to Pictures/Instagram",
             doneToast = "已保存到 Pictures/Instagram" to "Saved to Pictures/Instagram",
         )

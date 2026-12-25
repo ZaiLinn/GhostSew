@@ -88,8 +88,8 @@ internal class IgxFullResBindings(
     companion object {
         fun resolve(loader: ClassLoader): IgxFullResBindings {
             val modern = loader.isInstagram459
-            val mediaExtKt = IgxReflect.clazz(loader, if (modern) "X.09dk" else "com.instagram.feed.media.MediaExtKt")
-            val mediaClass = IgxReflect.clazz(loader, if (modern) MEDIA_459 else "com.instagram.feed.media.Media")
+            val mediaExtKt = IgxReflect.clazz(loader, if (modern) IgMediaClassTable.MEDIA_EXT_459 else IgMediaClassTable.MEDIA_EXT_457)
+            val mediaClass = IgxReflect.clazz(loader, if (modern) MEDIA_459 else IgMediaClassTable.MEDIA_CLASS_457)
             val imageInfoClass = IgxReflect.clazz(loader, "com.instagram.model.mediasize.ImageInfo")
             val extendedImageUrlClass = IgxReflect.clazz(loader, "com.instagram.model.mediasize.ExtendedImageUrl")
             val contextClass = android.content.Context::class.java

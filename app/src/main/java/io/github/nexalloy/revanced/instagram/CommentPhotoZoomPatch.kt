@@ -9,6 +9,8 @@
 // register a manifest activity (GPL-3.0).
 package io.github.nexalloy.revanced.instagram
 
+import io.github.nexalloy.revanced.meta.download.IgxMediaSaver
+
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Dialog
@@ -107,7 +109,7 @@ val InstagramZoomCommentPhotos = patch(
                 val imageUrl = param.args.getOrNull(imageUrlIndex)
                 if (activity == null || imageUrl == null || activity.isFinishing) return@before
                 val address = IgxReflect.invokeOrNull(getUrl, imageUrl) as? String
-                if (address == null || !igxIsMetaMediaUrl(address)) return@before
+                if (address == null || !IgxMediaSaver.isAllowedMediaUrl(address)) return@before
                 IgxZoomPhotoViewer.show(activity, address.trim())
                 // The viewer opened over the comments: the overlay doesn't.
                 param.result = null

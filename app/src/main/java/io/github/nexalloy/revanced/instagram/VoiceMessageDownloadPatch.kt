@@ -9,6 +9,10 @@
 // bridges are the reflective reads in VoiceMessageReads.kt (GPL-3.0).
 package io.github.nexalloy.revanced.instagram
 
+import io.github.nexalloy.revanced.meta.download.IgxMediaSaver
+import io.github.nexalloy.revanced.meta.download.MediaKind
+import io.github.nexalloy.revanced.meta.download.MediaSaveRequest
+
 import app.morphe.extension.shared.Logger
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.findMethodDirect
@@ -77,7 +81,7 @@ val InstagramDownloadVoiceMessages = patch(
                         if (param.result == true) return@after
                         val message = param.args.getOrNull(1) ?: return@after
                         val address = reads.audioUrl(message) ?: return@after
-                        if (!reads.isPermanent(message) || !igxIsMetaMediaUrl(address)) return@after
+                        if (!reads.isPermanent(message) || !IgxMediaSaver.isAllowedMediaUrl(address)) return@after
                         param.result = true
                     } catch (t: Throwable) {
                         Logger.printException({ "Download voice messages: offering Save failed" }, t)
@@ -116,12 +120,12 @@ val InstagramDownloadVoiceMessages = patch(
                 taken = address != null
                 if (taken && reads.isPermanent(message)) {
                     val uri = runCatching { URI(address!!.trim()) }.getOrNull()
-                    if (uri == null || !igxIsMetaMediaUrl(address)) {
+                    if (uri == null || !IgxMediaSaver.isAllowedMediaUrl(address)) {
                         IgxMediaSaver.toast(appContext, "无法保存此语音消息", "Couldn't save this voice message")
                     } else {
                         IgxMediaSaver.enqueue(
                             appContext,
-                            IgxPending(uri, isVideo = false, isAudio = true, baseName = IGX_VOICE_BASE_NAME),
+                            MediaSaveRequest(uri, MediaKind.AUDIO, IGX_VOICE_BASE_NAME),
                             queuedToast = "正在下载语音，保存到 Music/Instagram" to
                                 "Downloading audio to Music/Instagram",
                             doneToast = "已保存到 Music/Instagram" to "Saved to Music/Instagram",

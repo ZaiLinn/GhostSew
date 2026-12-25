@@ -9,14 +9,7 @@ import android.os.Build
 import app.morphe.extension.shared.Logger
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
-import java.util.HashSet
 
-/** The encoder search on the arm64 build; the x86_64 build has the same shape in [VIDEO_HDR_SEARCH_X86]. */
-private const val VIDEO_HDR_SEARCH_ARM64 = "X.0KCB"
-private const val VIDEO_HDR_SEARCH_X86 = "X.0KEq"
-
-/** An encoder candidate the search returns: (codec type, name, profile, level, flag, HLG mark). */
-private const val VIDEO_HDR_CANDIDATE = "X.0KEo"
 
 /**
  * Marks every encoder candidate Instagram's upload encoder search would mark SDR as
@@ -38,22 +31,17 @@ val InstagramKeepHdrOnVideoUploads = patch(
     supportedVersions = instagramVersions,
 ) {
     val candidateInit = runCatching {
-        val candidateClass = Class.forName(if (installedVersionName == INSTAGRAM_459) "X.0KIF" else VIDEO_HDR_CANDIDATE, false, classLoader)
-        candidateClass.declaredConstructors.single { it.parameterCount == 6 }.apply {
-            isAccessible = true
-        }
+        IgxMediaBindings.resolveVideoHdrCandidate(classLoader)
     }.getOrElse {
-        Logger.printException({ "Keep HDR on video uploads: no $VIDEO_HDR_CANDIDATE 6-arg constructor, installing nothing" }, it)
+        Logger.printException({ "Keep HDR on video uploads: no ${IgMediaClassTable.videoHdrCandidate(installedVersionName == INSTAGRAM_459)} 6-arg constructor, installing nothing" }, it)
         return@patch
     }
 
+    val searchMethods = IgxMediaBindings.resolveVideoHdrSearches(classLoader)
     var searchesHooked = 0
-    for (searchClassName in if (installedVersionName == INSTAGRAM_459) listOf("X.0KEb") else listOf(VIDEO_HDR_SEARCH_ARM64, VIDEO_HDR_SEARCH_X86)) {
+    for (search in searchMethods) {
+        val searchClassName = search.declaringClass.name
         runCatching {
-            val searchClass = Class.forName(searchClassName, false, classLoader)
-            val search = searchClass.declaredMethods.single {
-                it.name == "A00" && it.parameterCount == 6 && it.returnType == HashSet::class.java
-            }.apply { isAccessible = true }
 
             // Whether HLG is asked for is the search's 5th parameter (index 4).
             search.hookMethod {
@@ -69,8 +57,7 @@ val InstagramKeepHdrOnVideoUploads = patch(
     }
     if (searchesHooked == 0) {
         Logger.printException {
-            "Keep HDR on video uploads: neither $VIDEO_HDR_SEARCH_ARM64 nor $VIDEO_HDR_SEARCH_X86 " +
-                "has the expected encoder search, installing nothing"
+            "Keep HDR on video uploads: no expected encoder search on Instagram $installedVersionName, installing nothing"
         }
         return@patch
     }

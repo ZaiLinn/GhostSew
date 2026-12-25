@@ -5,25 +5,17 @@ import io.github.nexalloy.revanced.instagram.isInstagram459
 import io.github.nexalloy.revanced.instagram.MEDIA_459
 import io.github.nexalloy.revanced.instagram.igGetter
 import io.github.nexalloy.revanced.instagram.readIgField
-import android.content.ContentValues
 import android.content.Context
-import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
-import android.os.Environment
-import android.provider.MediaStore
 import android.view.View
 import app.morphe.extension.shared.Logger
 import app.morphe.extension.shared.Utils
-import de.robv.android.xposed.XposedBridge
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
-import java.io.OutputStream
-import java.io.PushbackInputStream
 import java.lang.reflect.Field
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
@@ -557,294 +549,23 @@ private fun scoreImageFormat(stp: String?): Int {
 private fun parseHttpsMediaUri(rawUrl: String?): URI? = runCatching {
     val sanitized = rawUrl?.trim()?.substringBefore('#')?.takeIf { it.isNotEmpty() } ?: return null
     val uri = URI(sanitized)
-    uri.takeIf {
-        it.scheme.equals("https", ignoreCase = true) &&
-            it.userInfo == null &&
-            it.fragment == null &&
-            !it.host.isNullOrBlank() &&
-            !it.path.isNullOrBlank() &&
-            it.path.length > 1
-    }
+    uri.takeIf { IgxMediaSaver.isAllowedMediaUri(it) && (it.path?.length ?: 0) > 1 }
 }.getOrNull()
 
 private class InstagramMediaDownloads(private val context: Context) {
-    private val pending = HashSet<URI>()
-
     fun enqueue(target: DownloadTarget) {
-        synchronized(pending) {
-            if (target.uri in pending) {
-                toast("已在下载队列中", "Already queued for download")
-                return
-            }
-            if (pending.size >= 8) {
-                toast("下载队列已满", "Download queue is full")
-                return
-            }
-            pending.add(target.uri)
-        }
-
-        val folderLabel = if (target.isVideo) "Movies/Instagram" else "Pictures/Instagram"
-        toast("正在下载，保存到 $folderLabel", "Downloading to $folderLabel")
-
-        try {
-            Utils.runOnBackgroundThread {
-                try {
-                    var qualityLookupFailed = false
-                    val original = if (target.isVideo) null else runCatching { target.originalPhoto?.invoke() }
-                        .onFailure { failure ->
-                            qualityLookupFailed = true
-                            Logger.printDebug { "Original image lookup failed: ${failure.javaClass.simpleName}: ${failure.message}" }
-                        }
-                        .getOrNull()
-                    save(if (original != null) target.copy(uri = original.uri) else target)
-                    XposedBridge.log(
-                        "NexAlloy IG: saved ${if (target.isVideo) "video" else "image"} to $folderLabel"
-                    )
-                    if (qualityLookupFailed) {
-                        toast("原图获取失败，已保存可用画质到 $folderLabel", "Original unavailable; saved available quality to $folderLabel")
-                    } else toast("已保存到 $folderLabel", "Saved to $folderLabel")
-                } catch (error: Exception) {
-                    XposedBridge.log("NexAlloy IG: media save failed: ${error.javaClass.simpleName}")
-                    XposedBridge.log(error)
-                    toast("保存失败，请重试", "Save failed. Please retry.")
-                } finally {
-                    synchronized(pending) { pending.remove(target.uri) }
-                }
-            }
-        } catch (error: Exception) {
-            synchronized(pending) { pending.remove(target.uri) }
-            toast("无法开始下载，请重试", "Couldn't start download. Please retry.")
-        }
-    }
-
-    private fun save(target: DownloadTarget) {
-        val connection = open(target.uri)
-        val resolver = context.contentResolver
-        try {
-            val rawStream = PushbackInputStream(connection.inputStream, 16)
-            rawStream.use { input ->
-                val (mimeType, ext) = if (target.isVideo) {
-                    "video/mp4" to "mp4"
-                } else {
-                    detectImageFormat(input, connection.contentType)
-                }
-                val fileName = buildFileName(target.mediaId, System.currentTimeMillis(), ext)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    saveViaMediaStoreQPlus(resolver, input, fileName, mimeType, target.isVideo, connection.contentLengthLong)
-                } else {
-                    saveToPublicFolderLegacy(input, fileName, mimeType, target.isVideo, connection.contentLengthLong)
-                }
-            }
-        } finally {
-            connection.disconnect()
-        }
-    }
-
-    private fun saveViaMediaStoreQPlus(
-        resolver: android.content.ContentResolver,
-        input: PushbackInputStream,
-        fileName: String,
-        mimeType: String,
-        isVideo: Boolean,
-        expectedBytes: Long,
-    ) {
-        val collection = if (isVideo) {
-            MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        } else {
-            MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        }
-        val relativePath = if (isVideo) {
-            Environment.DIRECTORY_MOVIES + "/Instagram/"
-        } else {
-            Environment.DIRECTORY_PICTURES + "/Instagram/"
-        }
-
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
-            put(MediaStore.MediaColumns.IS_PENDING, 1)
-        }
-        val uri = resolver.insert(collection, values)
-            ?: throw IOException("MediaStore insert failed")
-        var pendingUri: Uri? = uri
-        try {
-            val out = resolver.openOutputStream(uri, "w")
-                ?: throw IOException("MediaStore output unavailable")
-            out.use { output ->
-                copyVerified(input, output, expectedBytes)
-            }
-
-            values.clear()
-            values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-            if (resolver.update(uri, values, null, null) != 1) {
-                throw IOException("MediaStore publish failed")
-            }
-            pendingUri = null
-        } finally {
-            pendingUri?.let { runCatching { resolver.delete(it, null, null) } }
-        }
-    }
-
-    /**
-     * Android 8.1/9 (API 27-28) fallback: MediaStore.VOLUME_EXTERNAL_PRIMARY, RELATIVE_PATH and
-     * IS_PENDING are all API 29 constants and throw on API < 29. Writes to a temporary file in
-     * Pictures/Instagram or Movies/Instagram first and renames it once complete, then asks the
-     * media scanner to index it.
-     */
-    @Suppress("DEPRECATION")
-    private fun saveToPublicFolderLegacy(
-        input: PushbackInputStream,
-        fileName: String,
-        mimeType: String,
-        isVideo: Boolean,
-        expectedBytes: Long,
-    ) {
-        val publicDir = Environment.getExternalStoragePublicDirectory(
-            if (isVideo) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES
+        val kind = if (target.isVideo) MediaKind.VIDEO else MediaKind.IMAGE
+        val folderLabel = kind.label
+        IgxMediaSaver.enqueue(
+            context = context,
+            target = MediaSaveRequest(target.uri, kind, target.mediaId.orEmpty()),
+            queuedToast = "正在下载，保存到 $folderLabel" to "Downloading to $folderLabel",
+            doneToast = "已保存到 $folderLabel" to "Saved to $folderLabel",
+            originalPhoto = target.originalPhoto,
         )
-        val folder = File(publicDir, "Instagram")
-        if (!folder.isDirectory && !folder.mkdirs()) {
-            throw IOException("Cannot create ${folder.absolutePath}")
-        }
-        val target = File(folder, fileName)
-        val temp = File(folder, "$fileName.part")
-        try {
-            FileOutputStream(temp).use { output ->
-                copyVerified(input, output, expectedBytes)
-                output.fd.sync()
-            }
-            if (target.exists() && !target.delete()) {
-                throw IOException("Cannot replace existing ${target.name}")
-            }
-            if (!temp.renameTo(target)) {
-                throw IOException("Cannot finalize ${target.name}")
-            }
-            MediaScannerConnection.scanFile(context, arrayOf(target.absolutePath), arrayOf(mimeType), null)
-        } catch (t: Throwable) {
-            runCatching { if (temp.exists()) temp.delete() }
-            throw t
-        }
-    }
-
-    private fun open(initial: URI): HttpURLConnection {
-        var current = initial
-        repeat(5) {
-            val connection = current.toURL().openConnection() as HttpURLConnection
-            connection.instanceFollowRedirects = false
-            connection.connectTimeout = 15_000
-            connection.readTimeout = 30_000
-            connection.setRequestProperty("Accept", "*/*")
-            connection.setRequestProperty("Accept-Encoding", "identity")
-            var accepted = false
-            try {
-                val status = connection.responseCode
-                if (status in 300..399) {
-                    val location = connection.getHeaderField("Location")
-                        ?: throw IOException("Missing media redirect")
-                    current = parseHttpsMediaUri(current.resolve(location).toString())
-                        ?: throw IOException("Unexpected media redirect")
-                    return@repeat
-                }
-                if (status !in 200..299) {
-                    throw IOException("Unexpected media response (HTTP $status)")
-                }
-                accepted = true
-                return connection
-            } finally {
-                if (!accepted) connection.disconnect()
-            }
-        }
-        throw IOException("Too many media redirects")
     }
 
     fun toast(chinese: String, english: String) {
-        val language = context.resources.configuration.locales[0].language
-        Utils.showToastShort(if (language == "zh") chinese else english)
+        IgxMediaSaver.toast(context, chinese, english)
     }
-}
-
-private fun detectImageFormat(input: PushbackInputStream, headerContentType: String?): Pair<String, String> {
-    val probe = ByteArray(16)
-    var total = 0
-    while (total < probe.size) {
-        val n = input.read(probe, total, probe.size - total)
-        if (n <= 0) break
-        total += n
-    }
-    if (total > 0) {
-        input.unread(probe, 0, total)
-    }
-
-    if (total >= 3 &&
-        (probe[0].toInt() and 0xFF) == 0xFF &&
-        (probe[1].toInt() and 0xFF) == 0xD8 &&
-        (probe[2].toInt() and 0xFF) == 0xFF
-    ) {
-        return "image/jpeg" to "jpg"
-    }
-    if (total >= 8 &&
-        (probe[0].toInt() and 0xFF) == 0x89 &&
-        probe[1] == 'P'.code.toByte() &&
-        probe[2] == 'N'.code.toByte() &&
-        probe[3] == 'G'.code.toByte()
-    ) {
-        return "image/png" to "png"
-    }
-    if (total >= 12 &&
-        probe[0] == 'R'.code.toByte() &&
-        probe[1] == 'I'.code.toByte() &&
-        probe[2] == 'F'.code.toByte() &&
-        probe[3] == 'F'.code.toByte() &&
-        probe[8] == 'W'.code.toByte() &&
-        probe[9] == 'E'.code.toByte() &&
-        probe[10] == 'B'.code.toByte() &&
-        probe[11] == 'P'.code.toByte()
-    ) {
-        return "image/webp" to "webp"
-    }
-    if (total >= 12 &&
-        probe[4] == 'f'.code.toByte() &&
-        probe[5] == 't'.code.toByte() &&
-        probe[6] == 'y'.code.toByte() &&
-        probe[7] == 'p'.code.toByte()
-    ) {
-        val brand = String(probe, 8, 4, Charsets.US_ASCII)
-        if (brand == "avif" || brand == "avis") return "image/avif" to "avif"
-        if (brand == "heic" || brand == "heix" || brand == "mif1" || brand == "msf1") {
-            return "image/heic" to "heic"
-        }
-    }
-
-    val normalized = headerContentType?.substringBefore(';')?.trim()?.lowercase()
-    return when (normalized) {
-        "image/webp" -> "image/webp" to "webp"
-        "image/png" -> "image/png" to "png"
-        "image/heic", "image/heif" -> "image/heic" to "heic"
-        "image/avif" -> "image/avif" to "avif"
-        else -> "image/jpeg" to "jpg"
-    }
-}
-
-private fun buildFileName(mediaId: String?, timestamp: Long, ext: String): String {
-    val safeId = mediaId.orEmpty()
-        .replace(Regex("[^a-zA-Z0-9_-]"), "_")
-        .take(80)
-        .ifEmpty { "media" }
-    return "IG_${safeId}_$timestamp.$ext"
-}
-
-private fun copyVerified(input: InputStream, output: OutputStream, expectedLength: Long): Long {
-    val buffer = ByteArray(64 * 1024)
-    var written = 0L
-    while (true) {
-        val count = input.read(buffer)
-        if (count < 0) break
-        output.write(buffer, 0, count)
-        written += count
-    }
-    if (written == 0L || (expectedLength >= 0 && written != expectedLength)) {
-        throw IOException("Incomplete media response (expected=$expectedLength, actual=$written)")
-    }
-    return written
 }

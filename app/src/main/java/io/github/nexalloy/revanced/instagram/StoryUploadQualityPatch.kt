@@ -12,28 +12,9 @@ import app.morphe.extension.shared.Logger
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.patch
 
-/**
- * The per-upload transcode settings check: an instance ()Z method of the upload's
- * transcode-parameter holder that asks the high_quality_media_upload pref reader and
- * switches on the ShareType ordinal.
- */
-private const val STORY_UPLOAD_CHECK_CLASS = "X.0akU"
-private const val STORY_UPLOAD_CHECK_METHOD = "A08"
 
-/** The instance field of [STORY_UPLOAD_CHECK_CLASS] holding the upload's ShareType. */
-private const val STORY_UPLOAD_SHARE_TYPE_FIELD = "A02"
 
-/**
- * The bitrate setter: the method of the check's class that asks the check and loads the
- * 9,000,000 bps high-quality bitrate, writing it into the transcode params its one
- * argument holds.
- */
-private const val STORY_UPLOAD_BITRATE_SETTER = "A07"
 
-/** The setter's argument's field holding the transcode params, and the params' two bitrate fields. */
-private const val STORY_UPLOAD_PARAMS_FIELD = "A02"
-private const val STORY_UPLOAD_BITRATE_FIELD_A = "A01"
-private const val STORY_UPLOAD_BITRATE_FIELD_B = "A04"
 
 /** The ShareType Instagram gives a story posted to your story. */
 private const val STORY_UPLOAD_STORY = "STORY"
@@ -68,7 +49,7 @@ val InstagramUploadStoriesAtFullQuality = patch(
         "so viewers see a small difference. (Instagram 457 and 459)",
     supportedVersions = instagramVersions,
 ) {
-    val bindings = runCatching { StoryUploadBindings.resolve(classLoader) }
+    val bindings = runCatching { IgxMediaBindings.resolveStoryUpload(classLoader) }
         .getOrElse {
             Logger.printException({ "Upload stories at full quality: missing bindings, installing nothing" }, it)
             return@patch
@@ -91,7 +72,7 @@ val InstagramUploadStoriesAtFullQuality = patch(
     bindings.bitrateSetter.hookMethod {
         after { param ->
             try {
-                bindings.raiseStoryBitrate(param.thisObject, param.args[0])
+                bindings.raiseStoryBitrate(param.thisObject, param.args[0], STORY_UPLOAD_BITRATE_FLOOR)
             } catch (t: Throwable) {
                 Logger.printException({ "Upload stories at full quality: bitrate hook failed" }, t)
             }
@@ -101,56 +82,3 @@ val InstagramUploadStoriesAtFullQuality = patch(
     Logger.printInfo { "Upload stories at full quality installed (Instagram $installedVersionName)" }
 }
 
-/** The 457 upload-quality bindings, resolved fail-closed before anything is hooked. */
-private class StoryUploadBindings(
-    val checkMethod: java.lang.reflect.Method,
-    val bitrateSetter: java.lang.reflect.Method,
-) {
-    private val shareTypeField: java.lang.reflect.Field
-    private val paramsField: java.lang.reflect.Field
-    private val bitrateFieldA: java.lang.reflect.Field
-    private val bitrateFieldB: java.lang.reflect.Field
-
-    init {
-        val owner = checkMethod.declaringClass
-        shareTypeField = owner.getDeclaredField(STORY_UPLOAD_SHARE_TYPE_FIELD).apply { isAccessible = true }
-        val paramsType = bitrateSetter.parameterTypes.single()
-        paramsField = paramsType.getDeclaredField(STORY_UPLOAD_PARAMS_FIELD).apply { isAccessible = true }
-        val paramsClass = paramsField.type
-        bitrateFieldA = paramsClass.getDeclaredField(STORY_UPLOAD_BITRATE_FIELD_A).apply { isAccessible = true }
-        bitrateFieldB = paramsClass.getDeclaredField(STORY_UPLOAD_BITRATE_FIELD_B).apply { isAccessible = true }
-    }
-
-    /** Whether [holder]'s upload is a story posted to your story. */
-    fun isStory(holder: Any?): Boolean {
-        if (holder == null) return false
-        val shareType = runCatching { shareTypeField.get(holder) }.getOrNull() ?: return false
-        return (shareType as? Enum<*>)?.name == STORY_UPLOAD_STORY
-    }
-
-    /** Raises the bitrate the setter wrote for a story to the fixed floor, when it wrote less. */
-    fun raiseStoryBitrate(holder: Any?, setterArg: Any?) {
-        if (holder == null || setterArg == null) return
-        if (!isStory(holder)) return
-        val params = paramsField.get(setterArg) ?: return
-        val bitrate = bitrateFieldA.getInt(params)
-        if (bitrate <= 0 || bitrate >= STORY_UPLOAD_BITRATE_FLOOR) return
-        bitrateFieldA.setInt(params, STORY_UPLOAD_BITRATE_FLOOR)
-        bitrateFieldB.setInt(params, STORY_UPLOAD_BITRATE_FLOOR)
-    }
-
-    companion object {
-        fun resolve(loader: ClassLoader): StoryUploadBindings {
-            val owner = Class.forName(if (loader.isInstagram459) "X.0eXQ" else STORY_UPLOAD_CHECK_CLASS, false, loader)
-            val checkMethod = owner.declaredMethods.single {
-                it.name == STORY_UPLOAD_CHECK_METHOD &&
-                    it.returnType == Boolean::class.javaPrimitiveType &&
-                    it.parameterCount == 0
-            }.apply { isAccessible = true }
-            val bitrateSetter = owner.declaredMethods.single {
-                it.name == STORY_UPLOAD_BITRATE_SETTER && it.parameterCount == 1
-            }.apply { isAccessible = true }
-            return StoryUploadBindings(checkMethod, bitrateSetter)
-        }
-    }
-}
