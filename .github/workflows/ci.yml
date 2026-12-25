@@ -45,11 +45,16 @@ jobs:
       # --no-daemon: the runner is single-use, so a warm daemon saves nothing and
       # can linger after the step.
       - name: Run APK-free unit tests
-        run: ./gradlew :app:testDebugUnitTest -Pnexalloy.skipApkTests=true --no-daemon --stacktrace
+        run: ./gradlew --max-workers=2 :app:testDebugUnitTest -Pnexalloy.skipApkTests=true --no-daemon --stacktrace
+
+      # Excluded APK classes are filtered out at the Gradle level and produce no
+      # skipped XML entries, so any skipped entry here is an unexpected skip.
+      - name: Verify no tests were silently skipped
+        run: python3 tools/check_test_skips.py
 
       - name: Verify Release compilation, resources, and merged preferences
         run: |
-          ./gradlew :app:compileReleaseJavaWithJavac :app:processReleaseResources --no-daemon --stacktrace
+          ./gradlew --max-workers=2 :app:compileReleaseJavaWithJavac :app:processReleaseResources --no-daemon --stacktrace
           python3 tools/check_music_preferences.py --app youtube --variant Release
           python3 tools/check_music_preferences.py --app music --variant Release
 
@@ -90,7 +95,10 @@ jobs:
         run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: Run fingerprint unit tests
-        run: ./gradlew :app:testDebugUnitTest :app:checkFingerprintBaselines --stacktrace
+        run: ./gradlew --max-workers=2 :app:testDebugUnitTest :app:checkFingerprintBaselines --stacktrace
+
+      - name: Verify full suite had zero skipped tests
+        run: python3 tools/check_test_skips.py
 
       - name: Upload test reports
         if: always()

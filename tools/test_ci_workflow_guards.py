@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Behavioral tests for CI skip gates and unsigned-release guards (stdlib only)."""
+from __future__ import annotations
+
+import base64
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parent.parent
+CI_YML = ROOT / ".github" / "workflows" / "ci.yml"
+BUILD_YML = ROOT / ".github" / "workflows" / "build-apk.yml"
+
+
+def extract_step(text: str, step_name: str) -> str:
+    """Return the YAML block of a named step (up to the next sibling step)."""
+    marker = f"- name: {step_name}"
+    start = text.index(marker)
+    m = re.search(r"\n      - name: ", text[start + len(marker):])
+    end = start + len(marker) + m.start() if m else len(text)
+    return text[start:end]
+
+
+def extract_run_script(step_block: str) -> str:
+    """Extract a literal `run: |` block from a step's YAML text."""
+    lines = step_block.splitlines()
+    out: list[str] = []
+    in_run = False
+    for line in lines:
+        stripped = line.strip()
+        if stripped == "run: |":
+            in_run = True
+            continue
+        if in_run:
+            if line.startswith("          ") or line.strip() == "":
+                out.append(line[10:] if line.startswith("          ") else "")
+            else:
+                break
+    return "\n".join(out) + "\n"
+
+
+class CiSkipGateTest(unittest.TestCase):
+    def test_hosted_ci_checks_skips_after_apk_free_tests(self) -> None:
+        text = CI_YML.read_text(encoding="utf-8")
+        unit_job = text[text.index("  unit-tests:"):text.index("  fingerprint-tests:")]
+        run_idx = unit_job.index("testDebugUnitTest -Pnexalloy.skipApkTests=true")
+        check_idx = unit_job.index("python3 tools/check_test_skips.py")
+        self.assertGreater(check_idx, run_idx)
+
+    def test_self_hosted_fingerprint_job_also_checks_skips(self) -> None:
+        text = CI_YML.read_text(encoding="utf-8")
+        fp_job = text[text.index("  fingerprint-tests:"):]
+        self.assertIn("python3 tools/check_test_skips.py", fp_job)
+
+
+class ReleaseSigningGuardTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.step = extract_step(BUILD_YML.read_text(encoding="utf-8"), "Configure release signing (from Secrets)")
+        self.script = extract_run_script(self.step)
+
+    def run_signing(
+        self,
+        event: str,
+        create_release: bool,
+        with_secrets: bool,
+    ) -> tuple[int, str, dict[str, str]]:
+        script = (
+            self.script
+            .replace("${{ github.event_name }}", event)
+            .replace("${{ inputs.create_release }}", "true" if create_release else "false")
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ)
+            env["RUNNER_TEMP"] = tmp
+            env["GITHUB_ENV"] = str(Path(tmp) / "github_env")
+            env["KEYSTORE_B64"] = base64.b64encode(b"fake-keystore-bytes").decode() if with_secrets else ""
+            env["KEYSTORE_PASSWORD"] = "store-pass" if with_secrets else ""
+            env["KEY_ALIAS"] = "alias" if with_secrets else ""
+            env["KEY_PASSWORD"] = "key-pass" if with_secrets else ""
+            proc = subprocess.run(
+                ["bash", "-c", script],
+                cwd=tmp,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            github_env = Path(env["GITHUB_ENV"])
+            env_entries = {}
+            if github_env.exists():
+                for line in github_env.read_text().splitlines():
+                    if "=" in line:
+                        k, v = line.split("=", 1)
+                        env_entries[k] = v
+            return proc.returncode, proc.stdout + proc.stderr, env_entries
+
+    def test_tag_push_without_secrets_fails_before_build(self) -> None:
+        rc, out, env_entries = self.run_signing("push", create_release=False, with_secrets=False)
+        self.assertNotEqual(rc, 0, out)
+        self.assertNotEqual(env_entries.get("SIGNED_BUILD"), "true")
+
+    def test_manual_create_release_without_secrets_fails_before_build(self) -> None:
+        rc, out, _ = self.run_signing("workflow_dispatch", create_release=True, with_secrets=False)
+        self.assertNotEqual(rc, 0, out)
+
+    def test_manual_artifact_only_without_secrets_allows_unsigned_build(self) -> None:
+        rc, out, env_entries = self.run_signing("workflow_dispatch", create_release=False, with_secrets=False)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(env_entries.get("SIGNED_BUILD"), "false")
+
+    def test_configured_secrets_enable_signed_build(self) -> None:
+        rc, out, env_entries = self.run_signing("push", create_release=False, with_secrets=True)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(env_entries.get("SIGNED_BUILD"), "true")
+
+    def test_publish_step_skips_or_refuses_when_unsigned(self) -> None:
+        publish = extract_step(BUILD_YML.read_text(encoding="utf-8"), "Publish GitHub Release")
+        # YAML condition itself must require a signed build.
+        self.assertIn("if: env.SIGNED_BUILD == 'true' && (github.event_name == 'push' || inputs.create_release == true)", publish)
+
+        # And the shell guard must refuse to call gh even if reached.
+        script = (
+            extract_run_script(publish)
+            .replace("${{ github.event_name }}", "push")
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "dist").mkdir()
+            (tmp_path / "dist" / "GhostSew-v0.0.1.apk").write_bytes(b"apk")
+            gh_marker = tmp_path / "gh-called"
+            fake_gh = tmp_path / "gh"
+            fake_gh.write_text(f"#!/bin/sh\ntouch '{gh_marker}'\n")
+            fake_gh.chmod(0o755)
+            env = dict(os.environ)
+            env["PATH"] = f"{tmp}:{env.get('PATH', '')}"
+            env["GH_TOKEN"] = "dummy-token"
+            env["GITHUB_REF_NAME"] = "v0.0.1"
+            env["SIGNED_BUILD"] = "false"
+
+            proc_unsigned = subprocess.run(["bash", "-c", script], cwd=tmp, env=env, capture_output=True, text=True)
+            self.assertNotEqual(proc_unsigned.returncode, 0)
+            self.assertFalse(gh_marker.exists(), "gh release create ran for an unsigned APK")
+
+            env["SIGNED_BUILD"] = "true"
+            proc_signed = subprocess.run(["bash", "-c", script], cwd=tmp, env=env, capture_output=True, text=True)
+            self.assertEqual(proc_signed.returncode, 0, proc_signed.stderr)
+            self.assertTrue(gh_marker.exists(), "gh release create did not run for a signed APK")
+
+
+if __name__ == "__main__":
+    unittest.main()

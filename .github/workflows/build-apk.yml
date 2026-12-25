@@ -65,13 +65,16 @@ jobs:
           KEYSTORE_ALIAS_PASSWORD=$KEY_PASSWORD
           EOF
             echo "SIGNED_BUILD=true" >> "$GITHUB_ENV"
+          elif [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.create_release }}" = "true" ]; then
+            echo "::error::Release signing secrets are not configured; refusing to build or publish an unsigned GitHub Release."
+            exit 1
           else
-            echo "::warning::Signing secrets are not configured; building unsigned release APK."
+            echo "::warning::Signing secrets are not configured; building unsigned artifact for manual testing only (will not publish a GitHub Release)."
             echo "SIGNED_BUILD=false" >> "$GITHUB_ENV"
           fi
 
       - name: Build Release APK
-        run: ./gradlew :app:assembleRelease --no-daemon --stacktrace
+        run: ./gradlew --max-workers=2 :app:assembleRelease --no-daemon --stacktrace
 
       - name: Verify APK signature (if signed)
         if: env.SIGNED_BUILD == 'true'
@@ -87,10 +90,14 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub Release
-        if: github.event_name == 'push' || inputs.create_release == true
+        if: env.SIGNED_BUILD == 'true' && (github.event_name == 'push' || inputs.create_release == true)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [ "$SIGNED_BUILD" != "true" ]; then
+            echo "::error::Refusing to publish an unsigned APK to GitHub Releases."
+            exit 1
+          fi
           APK_PATH="$(ls -1 dist/GhostSew-v*.apk | head -n 1)"
           if [ "${{ github.event_name }}" = "push" ]; then
             TAG="${GITHUB_REF_NAME}"
