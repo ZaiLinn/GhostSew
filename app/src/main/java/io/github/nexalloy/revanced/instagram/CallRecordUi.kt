@@ -57,8 +57,10 @@ internal object CallRecordPill {
     /** The clock, repainting the pill's length while a recording runs. */
     private val clockTick = object : Runnable {
         override fun run() {
-            repaint()
-            if (CallRecordEngine.isRecording()) {
+            val pill = shown.get()
+            if (pill != null && pill.visibility == View.VISIBLE) paint(pill)
+            main.removeCallbacks(this)
+            if (pill != null && pill.visibility == View.VISIBLE && CallRecordEngine.isRecording()) {
                 main.postDelayed(this, 1000L)
             }
         }
@@ -70,27 +72,37 @@ internal object CallRecordPill {
         shown = WeakReference(pill)
         paint(pill)
         place(pill, true)
-        if (CallRecordEngine.isRecording()) {
-            main.removeCallbacks(clockTick)
-            main.postDelayed(clockTick, 1000L)
-        }
+        main.post { syncClockLoop() }
     }
 
     internal fun paused(activity: Activity) {
+        main.removeCallbacks(clockTick)
         val pill = pill(activity, false) ?: return
         pill.visibility = View.GONE
     }
 
     internal fun destroyed(activity: Activity) {
+        main.removeCallbacks(clockTick)
         val pill = pill(activity, false) ?: return
         (pill.parent as? ViewGroup)?.removeView(pill)
         if (shown.get() === pill) shown = WeakReference(null)
     }
 
-    /** Repaints the shown pill: the pill's caller on any thread and the clock on the main. */
+    /** Repaints the shown pill and starts or stops its clock loop to match recording state. */
     internal fun repaint() {
-        val pill = shown.get() ?: return
-        main.post { paint(pill) }
+        main.post {
+            shown.get()?.let { if (it.visibility == View.VISIBLE) paint(it) }
+            syncClockLoop()
+        }
+    }
+
+    /** Schedules the next tick only while recording and visible; called on the main thread. */
+    private fun syncClockLoop() {
+        main.removeCallbacks(clockTick)
+        val pill = shown.get()
+        if (pill != null && pill.visibility == View.VISIBLE && CallRecordEngine.isRecording()) {
+            main.postDelayed(clockTick, 1000L)
+        }
     }
 
     /** The pill on [activity]'s decor, made there when [make] and it isn't yet. */

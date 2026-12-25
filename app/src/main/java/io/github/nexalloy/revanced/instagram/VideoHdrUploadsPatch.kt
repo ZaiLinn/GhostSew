@@ -30,6 +30,10 @@ val InstagramKeepHdrOnVideoUploads = patch(
         "would make it SDR. Experimental. (Instagram 457 and 459)",
     supportedVersions = instagramVersions,
 ) {
+    if (Build.VERSION.SDK_INT < 33) {
+        Logger.printInfo { "Keep HDR on video uploads: Android ${Build.VERSION.SDK_INT} is below API 33, skipping hooks" }
+        return@patch
+    }
     val candidateInit = runCatching {
         IgxMediaBindings.resolveVideoHdrCandidate(classLoader)
     }.getOrElse {
@@ -43,10 +47,11 @@ val InstagramKeepHdrOnVideoUploads = patch(
         val searchClassName = search.declaringClass.name
         runCatching {
 
-            // Whether HLG is asked for is the search's 5th parameter (index 4).
+            // Whether HLG is asked for is the search's 5th parameter (index 4). Keep a
+            // per-thread stack so a nested/re-entrant search restores its caller's flag.
             search.hookMethod {
-                before { param -> VIDEO_HDR_WANTED.set(param.args[4] as? Boolean ?: false) }
-                after { _ -> VIDEO_HDR_WANTED.remove() }
+                before { param -> pushVideoHdrWanted(VIDEO_HDR_WANTED, param.args[4] as? Boolean ?: false) }
+                after { _ -> popVideoHdrWanted(VIDEO_HDR_WANTED) }
             }
             searchesHooked++
         }.onFailure {
@@ -69,7 +74,7 @@ val InstagramKeepHdrOnVideoUploads = patch(
         before { param ->
             try {
                 if (Build.VERSION.SDK_INT >= 33 &&
-                    VIDEO_HDR_WANTED.get() == true &&
+                    VIDEO_HDR_WANTED.get()?.lastOrNull() == true &&
                     param.args[5] == false
                 ) {
                     param.args[5] = true
@@ -83,5 +88,16 @@ val InstagramKeepHdrOnVideoUploads = patch(
     Logger.printInfo { "Keep HDR on video uploads installed ($searchesHooked searches, Instagram $installedVersionName)" }
 }
 
-/** Whether the current search on this thread asked for an encoder that keeps HLG. */
-private val VIDEO_HDR_WANTED = ThreadLocal<Boolean?>()
+/** Stack of active encoder searches on this thread; top is whether it asked for HLG. */
+private val VIDEO_HDR_WANTED = ThreadLocal<ArrayList<Boolean>>()
+
+internal fun pushVideoHdrWanted(target: ThreadLocal<ArrayList<Boolean>>, wanted: Boolean) {
+    val stack = target.get()
+    if (stack != null) stack.add(wanted) else target.set(arrayListOf(wanted))
+}
+
+internal fun popVideoHdrWanted(target: ThreadLocal<ArrayList<Boolean>>) {
+    val stack = target.get() ?: return
+    if (stack.isNotEmpty()) stack.removeAt(stack.size - 1)
+    if (stack.isEmpty()) target.remove()
+}

@@ -149,10 +149,40 @@ internal object CallRecordEngine {
     private fun startingMark(context: Context): File? {
         return try {
             val folder = context.getNoBackupFilesDir() ?: return null
-            File(folder, STARTING_MARK)
+            File(folder, crashMarkFileName(currentProcessName(context)))
         } catch (t: Throwable) {
             null
         }
+    }
+
+    private fun currentProcessName(context: Context): String {
+        val cmdline = runCatching {
+            File("/proc/self/cmdline").inputStream().use { input ->
+                val buffer = ByteArray(256)
+                val count = input.read(buffer)
+                if (count <= 0) ""
+                else {
+                    val end = (0 until count).firstOrNull { buffer[it].toInt() == 0 } ?: count
+                    String(buffer, 0, end, Charsets.UTF_8)
+                }
+            }
+        }.getOrDefault("").trim()
+        return if (cmdline.isNotEmpty()) cmdline else context.packageName.orEmpty()
+    }
+
+    /**
+     * The start mark belongs to one process: a helper process checking on startup must not
+     * consume (or later write) the main call process's mark. The main process keeps the
+     * original file name so marks left by an older build are still honored.
+     */
+    internal fun crashMarkFileName(processName: String): String {
+        val colon = processName.indexOf(':')
+        if (colon < 0 || colon == processName.length - 1) return STARTING_MARK
+        val suffix = processName.substring(colon + 1)
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .take(48)
+        if (suffix.isEmpty()) return STARTING_MARK
+        return "$STARTING_MARK.$suffix"
     }
 
     /** Starts or stops the recording, from the record pill on the main thread. */
@@ -202,6 +232,7 @@ internal object CallRecordEngine {
         main().post {
             if (recording !== ending) return@post
             recording = null
+            CallRecordPill.repaint()
         }
     }
 
@@ -213,7 +244,8 @@ internal object CallRecordEngine {
     }
 
     internal fun toast(context: Context, chinese: String, english: String) {
-        val language = context.resources.configuration.locales[0].language
+        val locales = context.resources.configuration.locales
+        val language = if (locales.size() > 0) locales.get(0)?.language else null
         Utils.showToastShort(if (language == "zh") chinese else english)
     }
 
@@ -281,21 +313,26 @@ internal object CallRecordEngine {
     }
 
     /**
-     * One of the engine's frame methods, found once on the class that declares it:
+     * One of the engine's frame methods, found once per concrete frame class:
      * the engine hands frames of its own proxy classes, each overriding its abstract parent.
+     * Keying by the concrete class keeps alternating proxy subclasses from evicting each other
+     * every 10 ms frame, and 0-arg lookups skip array copies.
      */
     private class Call(val name: String, val parameters: Array<Class<*>>) {
-        @Volatile
-        private var method: Method? = null
+        private val methods = java.util.concurrent.ConcurrentHashMap<Class<*>, Method>()
+
+        private fun methodFor(type: Class<*>): Method {
+            return methods[type] ?: topmost(type, name, *parameters).also { methods.putIfAbsent(type, it) }
+        }
 
         @Throws(ReflectiveOperationException::class)
-        fun on(target: Any, vararg arguments: Any?): Any? {
-            var known = method
-            if (known == null || !known.declaringClass.isInstance(target)) {
-                known = topmost(target.javaClass, name, *parameters)
-                method = known
-            }
-            return known.invoke(target, *arguments)
+        fun on(target: Any): Any? = methodFor(target.javaClass).invoke(target, EMPTY_ARGS)
+
+        @Throws(ReflectiveOperationException::class)
+        fun on(target: Any, argument: Int): Any? = methodFor(target.javaClass).invoke(target, argument)
+
+        private companion object {
+            private val EMPTY_ARGS = arrayOfNulls<Any>(0)
         }
     }
 

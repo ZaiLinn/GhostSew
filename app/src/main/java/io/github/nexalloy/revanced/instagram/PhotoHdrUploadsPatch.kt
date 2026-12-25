@@ -91,6 +91,10 @@ val InstagramKeepHdrOnPhotoUploads = patch(
         "Experimental. (Instagram 457 and 459)",
     supportedVersions = instagramVersions,
 ) {
+    if (Build.VERSION.SDK_INT < PHOTO_HDR_GAINMAP_SDK) {
+        Logger.printInfo { "Keep HDR on photo uploads: Android ${Build.VERSION.SDK_INT} has no gain-map encoder, skipping hooks" }
+        return@patch
+    }
     // The Ultra HDR gate.
     val gate = runCatching {
         IgxMediaBindings.resolvePhotoHdrGate(classLoader)

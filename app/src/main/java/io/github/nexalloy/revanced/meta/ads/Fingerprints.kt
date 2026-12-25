@@ -7,6 +7,8 @@ val adInjectorFingerprint = findMethodDirect {
     findMethod {
         matcher {
             strings("Is ad pod")
+            paramCount(3)
+            returnType("boolean")
         }
     }.single()
 }

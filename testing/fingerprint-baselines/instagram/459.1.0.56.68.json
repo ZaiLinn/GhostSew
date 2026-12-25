@@ -165,6 +165,9 @@
     "io.github.nexalloy.revanced.instagram.AdsSurfacesKt.inboxSearchSuggestionsSort": [
       "LX/0OOB;->A00(Lcom/instagram/common/session/UserSession;Ljava/util/List;)Ljava/util/List;"
     ],
+    "io.github.nexalloy.revanced.instagram.AdsSurfacesKt.inboxSeeAllSortCallers": [
+      "Linstagram/features/direct/inbox/fragment/DirectSearchInboxSeeAllFragment;->A01(Linstagram/features/direct/inbox/fragment/DirectSearchInboxSeeAllFragment;)V"
+    ],
     "io.github.nexalloy.revanced.instagram.AdsSurfacesKt.inboxSuggestionsSectionBuilder": [
       "LX/07DK;->A0F(Ljava/util/List;Ljava/lang/String;)V"
     ],
@@ -3677,6 +3680,29 @@
       "selfRecursive": false,
       "switchCount": 0,
       "throwCount": 1
+    },
+    "Linstagram/features/direct/inbox/fragment/DirectSearchInboxSeeAllFragment;->A01(Linstagram/features/direct/inbox/fragment/DirectSearchInboxSeeAllFragment;)V": {
+      "allocationCount": 2,
+      "availability": "AVAILABLE",
+      "bodyKind": "NORMAL",
+      "conditionalBranchCount": 30,
+      "constantKind": "NONE",
+      "directCallerCount": 9,
+      "fieldReadCount": 43,
+      "fieldWriteCount": 0,
+      "gotoCount": 9,
+      "instructionCount": 255,
+      "invokeCount": 66,
+      "isBridge": false,
+      "isConstructor": false,
+      "isStaticInitializer": false,
+      "isSynthetic": false,
+      "monitorCount": 0,
+      "opcodeHash": "3d6878b0242e93a9f8644134fdc03a678c26b782c48810c34688e77f63debb61",
+      "returnCount": 2,
+      "selfRecursive": false,
+      "switchCount": 0,
+      "throwCount": 3
     }
   },
   "schema": 1,

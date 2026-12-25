@@ -283,10 +283,15 @@ val InstagramSkipAdDataReminder = patch(
     use = false,
 ) {
     var held = 0
-    if (installedVersionName != INSTAGRAM_459) runCatching {
-        ::dataReminderConsentQpCallback.hookMethod { before { it.result = null } }
-        held++
-        Logger.printInfo { "Skip the ad data reminder: quick promotion route held" }
+    // Aligned with dataReminderConsentQpCallback's @RequireAppVersion(maxVersion = INSTAGRAM_457):
+    // on 459+ (and unknown future builds) skip this optional route instead of running a failing scan.
+    if (installedVersionName == INSTAGRAM_457) runCatching {
+        val qp = ::dataReminderConsentQpCallback.memberOrNull as? Method
+        if (qp != null) {
+            qp.hookMethod { before { it.result = null } }
+            held++
+            Logger.printInfo { "Skip the ad data reminder: quick promotion route held" }
+        }
     }.onFailure { t ->
         Logger.printException({ "Skip the ad data reminder: quick promotion route not found, skipping it" }, t)
     }

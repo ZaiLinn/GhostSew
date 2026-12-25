@@ -84,12 +84,16 @@ val InstagramHideAds = patch(
             check(index >= 0)
             method.hookMethod {
                 before { param ->
-                    val items = param.args[index] as? List<*> ?: return@before
-                    val filtered = withoutReelsAds(items) ?: return@before
-                    if (filtered.isEmpty() && method.returnType == Void.TYPE) {
-                        param.result = null
-                    } else {
-                        param.args[index] = filtered
+                    try {
+                        val items = param.args[index] as? List<*> ?: return@before
+                        val filtered = withoutReelsAds(items) ?: return@before
+                        if (filtered.isEmpty() && method.returnType == Void.TYPE) {
+                            param.result = null
+                        } else {
+                            param.args[index] = filtered
+                        }
+                    } catch (t: Throwable) {
+                        Logger.printException({ "Instagram Reels ad filter failed for ${method.name}" }, t)
                     }
                 }
             }
@@ -125,7 +129,9 @@ val InstagramHideAds = patch(
                 adDetails.isAccessible = true
                 AdsHideFeedItems.postField = post
                 AdsHideFeedItems.adDetailsGetter = adDetails
-                AdsHideFeedItems.kindFields = kinds
+                // Only read the enum type that actually holds the ad-only constants, not
+                // every unrelated enum field on the item class.
+                AdsHideFeedItems.kindFields = kinds.filter { it.type == holders.single().first }
                 helper.hookMethod {
                     after { param ->
                         try {
@@ -139,7 +145,7 @@ val InstagramHideAds = patch(
                 Logger.printInfo { "NexAlloy IG hide ads: sponsored posts and ad pivots now leave their pages" }
             }
         }
-    }.onFailure { Logger.printException { "NexAlloy IG hide ads: feed page half not installed" } }
+    }.onFailure { e -> Logger.printException({ "NexAlloy IG hide ads: feed page half not installed" }, e) }
 
     // --- 3. the ad among a post's comments ---
     runCatching {
@@ -180,7 +186,7 @@ val InstagramHideAds = patch(
                 Logger.printInfo { "NexAlloy IG hide ads: the comments sheet's ad now comes turned off ($hooked writer(s))" }
             }
         }
-    }.onFailure { Logger.printException { "NexAlloy IG hide ads: comments ad half not installed" } }
+    }.onFailure { e -> Logger.printException({ "NexAlloy IG hide ads: comments ad half not installed" }, e) }
 
     // --- 4. the card above a post's comments ---
     runCatching {
@@ -221,7 +227,7 @@ val InstagramHideAds = patch(
                 Logger.printInfo { "NexAlloy IG hide ads: the card now comes off the top of the comments ($hooked writer(s))" }
             }
         }
-    }.onFailure { Logger.printException { "NexAlloy IG hide ads: comments card half not installed" } }
+    }.onFailure { e -> Logger.printException({ "NexAlloy IG hide ads: comments card half not installed" }, e) }
 }
 
 /** The model of a feed item's post, a name Instagram keeps. */
@@ -987,13 +993,23 @@ internal fun reelsItemKind(item: Any): String? {
     return (kindField.get(item) as? Enum<*>)?.name
 }
 
+private val reelsNetegoGetters = ConcurrentHashMap<Class<*>, Method>()
+private val reelsNetegoFields = ConcurrentHashMap<Class<*>, Field>()
+
 /** The netego unit type of a NETEGO item, read through its combined dict, or null. */
 private fun reelsNetegoType(item: Any): String? = runCatching {
-    val dict = item.javaClass.getMethod(if (item.javaClass.name == "X.05t5") "A0E" else REELS_ITEM_COMBINED_GETTER).apply { isAccessible = true }
-        .invoke(item) ?: return null
-    val type = dict.javaClass.getDeclaredField(REELS_NETEGO_TYPE_FIELD)
-        .apply { isAccessible = true }.get(dict)
-    type as? String
+    val getter = reelsNetegoGetters[item.javaClass] ?: run {
+        val standard = runCatching { item.javaClass.getMethod(REELS_ITEM_COMBINED_GETTER) }.getOrNull()
+        val preferred = item.javaClass.methods.firstOrNull { m ->
+            m.name == "A0E" && m.parameterCount == 0 &&
+                (standard == null || m.returnType == standard.returnType)
+        } ?: standard ?: return@runCatching null
+        preferred.apply { isAccessible = true }.also { reelsNetegoGetters.putIfAbsent(item.javaClass, it) }
+    }
+    val dict = getter.invoke(item) ?: return null
+    val field = reelsNetegoFields[dict.javaClass] ?: dict.javaClass.getDeclaredField(REELS_NETEGO_TYPE_FIELD)
+        .apply { isAccessible = true }.also { reelsNetegoFields.putIfAbsent(dict.javaClass, it) }
+    field.get(dict) as? String
 }.getOrNull()
 
 // --- fingerprints, verified against 457.0.0.55.73 ---

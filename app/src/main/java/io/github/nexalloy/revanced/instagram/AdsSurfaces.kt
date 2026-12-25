@@ -306,7 +306,11 @@ val InstagramExploreWithoutPersonalization = patch(
         Logger.printInfo { "NexAlloy IG explore: results section title kind unreadable, its titles stay" }
     }
 
-    // Both builders of the results page ask the list they're handed through the same filter.
+    // Only the results state builder (one List parameter) filters the fetched page here.
+    // The other asker is a Redex-merged Compose Function2.invoke(Object, Object) whose second
+    // argument is the Composer (not a List): hooking it fired an Xposed bridge on every
+    // recomposition without ever seeing a unit list, and double-filtered the same page when
+    // the builder and lambda shared one.
     runCatching {
         var hooked = 0
         for (member in ::exploreRecommendationAskers.dexMethodList) {
@@ -315,30 +319,12 @@ val InstagramExploreWithoutPersonalization = patch(
             if (Modifier.isStatic(method.modifiers) &&
                 method.parameterTypes.count { it == List::class.java } == 1
             ) {
-                // The static builder: the one list parameter goes through the filter.
                 val listIndex = method.parameterTypes.indexOfFirst { it == List::class.java }
                 method.hookMethod {
                     before { param ->
                         try {
                             val kept = ExploreRecommendations.filterUnits(param.args[listIndex])
                             if (kept != null) param.args[listIndex] = kept
-                        } catch (e: Exception) {
-                            Logger.printException({ "NexAlloy IG explore: filtering results failed" }, e)
-                        }
-                    }
-                }
-                hooked++
-            } else if (!Modifier.isStatic(method.modifiers) &&
-                method.name == "invoke" && method.parameterCount == 2 &&
-                method.parameterTypes.all { it == Any::class.java } &&
-                method.returnType == Any::class.java
-            ) {
-                // The merged lambda: its second argument is the list of units.
-                method.hookMethod {
-                    before { param ->
-                        try {
-                            val kept = ExploreRecommendations.filterUnits(param.args[1])
-                            if (kept != null) param.args[1] = kept
                         } catch (e: Exception) {
                             Logger.printException({ "NexAlloy IG explore: filtering results failed" }, e)
                         }
@@ -660,17 +646,36 @@ val InstagramHideInboxSuggestions = patch(
             "NexAlloy IG inbox suggestions: More suggestions sort not found, Messages search still suggests"
         }
     } else {
-        sort.hookMethod {
-            before { param ->
-                try {
-                    val people = param.args[1] as? List<*> ?: return@before
-                    if (people.isNotEmpty()) param.args[1] = ArrayList<Any?>()
-                } catch (e: Exception) {
-                    Logger.printException({ "NexAlloy IG inbox suggestions: filtering More suggestions failed" }, e)
-                }
+        // The sort (X.0NNu.A00 on 457, X.0OOB.A00 on 459) is shared with the recipient picker
+        // and the Share Sheet's "More suggestions" sort. Restrict to calls made inside
+        // DirectSearchInboxSeeAllFragment so Share Sheet suggestions stay untouched.
+        val outers = ::inboxSeeAllSortCallers.dexMethodList
+            .mapNotNull { data -> runCatching { data.toMethod() }.getOrNull() }
+        val scoped = if (outers.isEmpty()) 0 else IgAdScope.before(outers, listOf(sort)) { param ->
+            try {
+                val people = param.args[1] as? List<*> ?: return@before
+                if (people.isNotEmpty()) param.args[1] = ArrayList<Any?>()
+            } catch (e: Exception) {
+                Logger.printException({ "NexAlloy IG inbox suggestions: filtering More suggestions failed" }, e)
             }
         }
-        Logger.printInfo { "NexAlloy IG inbox suggestions: More suggestions comes out empty" }
+        if (scoped == 0) {
+            Logger.printException {
+                "NexAlloy IG inbox suggestions: Messages search entry not found, More suggestions left alone"
+            }
+        } else {
+            Logger.printInfo { "NexAlloy IG inbox suggestions: More suggestions in Messages search comes out empty" }
+        }
+    }
+}
+
+/** The single method of the Messages "See all" fragment that calls the More suggestions sort. */
+private val inboxSeeAllSortCallers = findMethodListDirect {
+    findMethod {
+        matcher {
+            declaredClass("instagram.features.direct.inbox.fragment.DirectSearchInboxSeeAllFragment")
+            addInvoke(inboxSearchSuggestionsSort().descriptor)
+        }
     }
 }
 
@@ -744,6 +749,7 @@ val InstagramHideNewMessageButton = patch(
     description = "Takes the New message button off the top of your messages, and the Suggested people " +
         "off the New message screen and the new group picker. Searching for someone still works.",
     use = false,
+    supportedVersions = instagramVersions,
 ) {
     // --- 1. The New message button on the newer inbox top bar (IgdsActionBar) ---
 
@@ -770,16 +776,28 @@ val InstagramHideNewMessageButton = patch(
                 }
             }
             binder.hookMethod {
+                before { param ->
+                    try {
+                        val button = param.args[0] as? View ?: return@before
+                        val model = param.args.getOrNull(1)
+                        if ((model == null || !newMessageMarkedModels.containsKey(model)) &&
+                            newMessageHiddenButtons.remove(button) != null
+                        ) {
+                            // Restore before the original binder runs, so it can set whatever
+                            // visibility (VISIBLE or INVISIBLE) the new action actually needs.
+                            button.visibility = View.VISIBLE
+                        }
+                    } catch (e: Exception) {
+                        Logger.printException({ "NexAlloy IG new message: restoring a reused button failed" }, e)
+                    }
+                }
                 after { param ->
                     try {
                         val button = param.args[0] as? View ?: return@after
-                        val model = param.args[1]
-                        if (model != null && newMessageMarkedModels.containsKey(model)) {
+                        val model = param.args.getOrNull(1) ?: return@after
+                        if (newMessageMarkedModels.containsKey(model)) {
                             button.visibility = View.GONE
                             newMessageHiddenButtons[button] = true
-                        } else if (newMessageHiddenButtons.remove(button) != null) {
-                            // A button the bar reuses for another action comes back.
-                            button.visibility = View.VISIBLE
                         }
                     } catch (e: Exception) {
                         Logger.printException({ "NexAlloy IG new message: hiding the button failed" }, e)
@@ -1044,6 +1062,7 @@ val InstagramHidePaidPartnershipReels = patch(
     description = "Leaves out reels with a Paid partnership label, and reels Instagram marks as boosted, " +
         "from the Reels tab. Reels you open from a profile, a hashtag, Saved or a chat still play.",
     use = false,
+    supportedVersions = instagramVersions,
 ) {
     val partnership = ::partnershipFlagGetter.memberOrNull as? Method
     val boosted = ::partnershipBoostGetter.memberOrNull as? Method
@@ -1056,7 +1075,7 @@ val InstagramHidePaidPartnershipReels = patch(
     partnership.isAccessible = true
     boosted.isAccessible = true
     val mediaClass = runCatching {
-        Class.forName(if (installedVersionName == INSTAGRAM_459) MEDIA_459 else PARTNERSHIP_MEDIA_CLASS, false, classLoader)
+        Class.forName(if (classLoader.isInstagram459) MEDIA_459 else PARTNERSHIP_MEDIA_CLASS, false, classLoader)
     }.getOrElse {
         Logger.printException({ "NexAlloy IG partnership reels: no $PARTNERSHIP_MEDIA_CLASS, reels stay" }, it as? Exception)
         return@patch

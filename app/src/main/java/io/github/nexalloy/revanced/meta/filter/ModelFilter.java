@@ -7,7 +7,6 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -27,30 +26,75 @@ public final class ModelFilter {
 
     private static final Object DROPPED = new Object();
 
-    // Rotate half the cache at a time. A long scroll no longer drops every
-    // recent decision at once, and the two maps reuse their backing arrays.
-    private static final class IdentityMemo<V> {
+    // Rotate half the cache at a time. Keys are weak identity references so a long
+    // scroll (or a filtered feed holding rebuilt row wrappers) never pins feed rows
+    // or Media models in memory after Instagram drops them. Lookup stays ==-based,
+    // not equals-based, so equal-value wrappers never share a cached decision.
+    static final class IdentityMemo<V> {
+        private static final class Key extends java.lang.ref.WeakReference<Object> {
+            private final int hash;
+
+            Key(Object referent, java.lang.ref.ReferenceQueue<Object> queue) {
+                super(referent, queue);
+                this.hash = System.identityHashCode(referent);
+            }
+
+            @Override public int hashCode() {
+                return hash;
+            }
+
+            @Override public boolean equals(Object other) {
+                if (this == other) return true;
+                if (!(other instanceof Key)) return false;
+                Object mine = get();
+                return mine != null && mine == ((Key) other).get();
+            }
+        }
+
         private final int limit;
-        private IdentityHashMap<Object, V> current = new IdentityHashMap<>();
-        private IdentityHashMap<Object, V> previous = new IdentityHashMap<>();
+        private final java.lang.ref.ReferenceQueue<Object> queue = new java.lang.ref.ReferenceQueue<>();
+        private java.util.HashMap<Key, V> current = new java.util.HashMap<>();
+        private java.util.HashMap<Key, V> previous = new java.util.HashMap<>();
 
         IdentityMemo(int limit) {
             this.limit = limit;
         }
 
+        private void expungeStale() {
+            Object stale;
+            while ((stale = queue.poll()) != null) {
+                removeByIdentity(current, stale);
+                removeByIdentity(previous, stale);
+            }
+        }
+
+        private static <V> void removeByIdentity(java.util.Map<Key, V> map, Object staleKey) {
+            var it = map.entrySet().iterator();
+            while (it.hasNext()) {
+                if (it.next().getKey() == staleKey) {
+                    it.remove();
+                    break;
+                }
+            }
+        }
+
         synchronized V get(Object key) {
-            V value = current.get(key);
-            return value == null && !previous.isEmpty() ? previous.get(key) : value;
+            if (key == null) return null;
+            Key lookup = new Key(key, null);
+            V value = current.get(lookup);
+            return value == null && !previous.isEmpty() ? previous.get(lookup) : value;
         }
 
         synchronized void put(Object key, V value) {
+            if (key == null) return;
+            expungeStale();
             if (current.size() >= limit) {
                 previous.clear();
-                IdentityHashMap<Object, V> spare = previous;
+                java.util.HashMap<Key, V> spare = previous;
                 previous = current;
                 current = spare;
             }
-            current.put(key, value);
+            current.put(new Key(key, queue), value);
         }
     }
 
@@ -261,7 +305,8 @@ public final class ModelFilter {
         Object cached = rowMemo.get(row);
         if (cached != null) return cached;
         Object model = field(row, "A00");
-        List<?> items = (List<?>) field(model, "A08");
+        List<?> items = model == null ? null : (List<?>) field(model, "A08");
+        if (items == null) return row;
         Object filtered = row;
         if ((homeS || homeT) && !items.isEmpty() && blockedItem(items.get(0), homeS, homeT)) {
             filtered = DROPPED;
@@ -281,7 +326,12 @@ public final class ModelFilter {
             Object filtered = row;
             if (container.isInstance(row)) {
                 Object model = field(row, "A00");
-                List<?> items = (List<?>) field(model, "A08");
+                List<?> items = model == null ? null : (List<?>) field(model, "A08");
+                if (items == null) {
+                    if (result != null) result.add(row);
+                    index++;
+                    continue;
+                }
                 Object position = field(row, "A01");
                 List<?> clean = filterItems(items, openedId, openedId == null && Objects.equals(position, 0));
                 if (clean != items) {
@@ -297,7 +347,7 @@ public final class ModelFilter {
     }
 
     private List<?> filterItems(List<?> original, String openedId, boolean keepFirst) throws Exception {
-        if (!replyS && !replyT) return original;
+        if (original == null || (!replyS && !replyT)) return original;
         ArrayList<Object> result = null;
         int index = 0;
         for (Object item : original) {
@@ -362,6 +412,7 @@ public final class ModelFilter {
     }
 
     public static Object field(Object target, String name) throws Exception {
+        if (target == null) return null;
         Class<?> type = target.getClass();
         var members = FIELD_CACHE.computeIfAbsent(type, ignored -> new ConcurrentHashMap<>());
         Field f = members.get(name);
