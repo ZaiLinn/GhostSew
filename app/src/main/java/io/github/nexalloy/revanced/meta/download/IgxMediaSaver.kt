@@ -36,6 +36,18 @@ internal data class MediaSaveRequest(
 )
 
 /**
+ * The media itself couldn't be fetched: an expired link, a refused CDN response, or a response
+ * that stopped short of its declared length. Nothing about the phone's storage.
+ */
+internal class MediaSourceException(message: String, cause: Throwable? = null) : IOException(message, cause)
+
+/**
+ * The bytes arrived but couldn't be written: no space left, a refused MediaStore row, a failed
+ * rename. Retrying the same link won't help.
+ */
+internal class MediaStorageException(message: String, cause: Throwable? = null) : IOException(message, cause)
+
+/**
  * The single media-saving backend shared by DownloadMedia, StoryDownload (+ its old saver),
  * ProfilePictureSave, VoiceMessageDownload, and CallRecordRecorder:
  *  - Meta CDN host allowlist (cdninstagram.com / fbcdn.net) on the initial URL and EVERY redirect hop;
@@ -134,19 +146,26 @@ internal object IgxMediaSaver {
     }
 
     private fun save(context: Context, target: MediaSaveRequest) {
-        openAllowed(target.uri).use { connection ->
-            PushbackInputStream(connection.inputStream, 64).use { input ->
-                val (mimeType, ext) = sniffFormat(target.kind, input, connection.contentType)
-                val fileName = buildFileName(target.baseName, System.currentTimeMillis(), ext)
-                saveToLibrary(
-                    context = context,
-                    input = input,
-                    expectedBytes = connection.contentLengthLong,
-                    fileName = fileName,
-                    mimeType = mimeType,
-                    kind = target.kind,
-                )
+        try {
+            openAllowed(target.uri).use { connection ->
+                PushbackInputStream(connection.inputStream, 64).use { input ->
+                    val (mimeType, ext) = sniffFormat(target.kind, input, connection.contentType)
+                    val fileName = buildFileName(target.baseName, System.currentTimeMillis(), ext)
+                    saveToLibrary(
+                        context = context,
+                        input = input,
+                        expectedBytes = connection.contentLengthLong,
+                        fileName = fileName,
+                        mimeType = mimeType,
+                        kind = target.kind,
+                    )
+                }
             }
+        } catch (e: MediaStorageException) {
+            throw e
+        } catch (e: IOException) {
+            // Anything else raised before or while reading the response is the source's.
+            throw MediaSourceException(e.message ?: "Media fetch failed", e)
         }
     }
 
@@ -195,17 +214,23 @@ internal object IgxMediaSaver {
             put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
-        val uri = resolver.insert(collection, values) ?: throw IOException("MediaStore insert failed")
+        val uri = resolver.insert(collection, values) ?: throw MediaStorageException("MediaStore insert failed")
         var pendingUri: Uri? = uri
         try {
             val out = resolver.openOutputStream(uri, "w")
-                ?: throw IOException("MediaStore output unavailable")
-            out.use { output -> copyVerified(input, output, expectedBytes) }
+                ?: throw MediaStorageException("MediaStore output unavailable")
+            try {
+                out.use { output -> copyVerified(input, output, expectedBytes) }
+            } catch (e: MediaSourceException) {
+                throw e
+            } catch (e: IOException) {
+                throw MediaStorageException("MediaStore write failed", e)
+            }
 
             values.clear()
             values.put(MediaStore.MediaColumns.IS_PENDING, 0)
             if (resolver.update(uri, values, null, null) != 1) {
-                throw IOException("MediaStore publish failed")
+                throw MediaStorageException("MediaStore publish failed")
             }
             pendingUri = null
         } finally {
@@ -225,7 +250,7 @@ internal object IgxMediaSaver {
         val publicDir = Environment.getExternalStoragePublicDirectory(kind.directory)
         val folder = File(publicDir, "Instagram")
         if (!folder.isDirectory && !folder.mkdirs()) {
-            throw IOException("Cannot create ${folder.absolutePath}")
+            throw MediaStorageException("Cannot create ${folder.absolutePath}")
         }
         val target = File(folder, fileName)
         val temp = File(folder, "$fileName.part")
@@ -235,12 +260,18 @@ internal object IgxMediaSaver {
                 output.fd.sync()
             }
             if (target.exists() && !target.delete()) {
-                throw IOException("Cannot replace existing ${target.name}")
+                throw MediaStorageException("Cannot replace existing ${target.name}")
             }
             if (!temp.renameTo(target)) {
-                throw IOException("Cannot finalize ${target.name}")
+                throw MediaStorageException("Cannot finalize ${target.name}")
             }
             MediaScannerConnection.scanFile(context, arrayOf(target.absolutePath), arrayOf(mimeType), null)
+        } catch (e: MediaSourceException) {
+            runCatching { if (temp.exists()) temp.delete() }
+            throw e
+        } catch (e: IOException) {
+            runCatching { if (temp.exists()) temp.delete() }
+            throw MediaStorageException("Cannot write ${target.name}", e)
         } catch (t: Throwable) {
             runCatching { if (temp.exists()) temp.delete() }
             throw t
@@ -379,14 +410,16 @@ internal object IgxMediaSaver {
             written += count
         }
         if (written == 0L || (expectedLength >= 0 && written != expectedLength)) {
-            throw IOException("Incomplete media response (expected=$expectedLength, actual=$written)")
+            throw MediaSourceException("Incomplete media response (expected=$expectedLength, actual=$written)")
         }
         return written
     }
 
     internal fun saveFailureToast(error: Throwable): Pair<String, String> = when (error) {
         is SecurityException -> "保存失败：存储权限不足" to "Save failed: storage permission denied"
-        is IOException -> "保存失败：链接失效或网络异常" to "Save failed: link expired or network error"
+        is MediaStorageException -> "保存失败：存储空间不足或写入失败" to "Save failed: not enough storage or a write error"
+        is MediaSourceException -> "保存失败：链接失效或网络异常" to "Save failed: link expired or network error"
+        is IOException -> "保存失败，请重试" to "Save failed. Please retry."
         else -> "保存失败，请重试" to "Save failed. Please retry."
     }
 

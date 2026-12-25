@@ -3,6 +3,8 @@ package io.github.nexalloy
 import io.github.nexalloy.revanced.instagram.IgLog
 import io.github.nexalloy.revanced.instagram.igWarn
 import io.github.nexalloy.revanced.meta.download.IgxMediaSaver
+import io.github.nexalloy.revanced.meta.download.MediaSourceException
+import io.github.nexalloy.revanced.meta.download.MediaStorageException
 import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -82,8 +84,16 @@ class ErrorReportingPolicyTest {
         val denied = IgxMediaSaver.saveFailureToast(SecurityException("denied"))
         assertEquals("保存失败：存储权限不足", denied.first)
 
-        val network = IgxMediaSaver.saveFailureToast(IOException("Unexpected media response (HTTP 403)"))
+        // Only a failure of the fetch itself is the link's; a local write failure is the phone's.
+        val network = IgxMediaSaver.saveFailureToast(MediaSourceException("Unexpected media response (HTTP 403)"))
         assertEquals("保存失败：链接失效或网络异常", network.first)
+
+        val storage = IgxMediaSaver.saveFailureToast(MediaStorageException("ENOSPC"))
+        assertEquals("保存失败：存储空间不足或写入失败", storage.first)
+
+        // An IOException nobody classified claims neither.
+        val unclassified = IgxMediaSaver.saveFailureToast(IOException("something else"))
+        assertEquals("保存失败，请重试", unclassified.first)
 
         val generic = IgxMediaSaver.saveFailureToast(IllegalStateException("sniff failed"))
         assertEquals("保存失败，请重试", generic.first)
