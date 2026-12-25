@@ -255,8 +255,10 @@ class CallRecordRecoveryTest {
         val recording = leftover(folder, "call-1.m4a", finishedRecording())
         val sidecar = File(folder, recording.name + CallRecordEngine.SCRATCH_LOCK_SUFFIX)
 
+        // The probe needs a real second process; without one this test cannot prove anything, and
+        // passing silently is what hides the bug.
         val unheld = anotherProcessCanLock(sidecar)
-        if (unheld == null) return // no python3 on this machine to check from outside the JVM
+        assertNotNull(unheld, "this test needs python3 to probe the lock from another process")
         assertEquals(true, unheld, "an unheld sidecar is free")
 
         val claim = assertNotNull(CallRecordEngine.lockForWriting(recording))
@@ -276,10 +278,39 @@ class CallRecordRecoveryTest {
         assertEquals(true, anotherProcessCanLock(sidecar), "closing the claim releases it")
     }
 
+    @Test
+    fun repeatedOverlapsWithAForeignLockParkOneDescriptor() {
+        val folder = folder()
+        val recording = leftover(folder, "call-1.m4a", finishedRecording())
+        val sidecar = File(folder, recording.name + CallRecordEngine.SCRATCH_LOCK_SUFFIX)
+
+        // A lock this process took without the registry: the only way the overlap branch runs.
+        java.io.RandomAccessFile(sidecar, "rw").use { outside ->
+            val foreign = outside.channel.lock()
+            try {
+                repeat(12) {
+                    assertNull(CallRecordEngine.lockForWriting(recording), "the foreign lock is not ours")
+                }
+                assertEquals(
+                    1,
+                    CallRecordEngine.parkedClaimCount(),
+                    "twelve collisions park one descriptor, not twelve",
+                )
+            } finally {
+                foreign.release()
+            }
+        }
+
+        // Once the foreign lock is gone the parked descriptor is reused, not replaced or dropped.
+        val claim = assertNotNull(CallRecordEngine.lockForWriting(recording))
+        claim.close()
+        assertEquals(0, CallRecordEngine.parkedClaimCount(), "a reused descriptor stops being parked")
+    }
+
     /**
      * Whether a separate process can take an exclusive lock on [file] — the only way to see whether
-     * this JVM still holds one, since its own locks never conflict with itself. Null when there is
-     * no python3 to run the probe.
+     * this JVM still holds one, since its own locks never conflict with itself. Null when the probe
+     * can't run; the caller fails rather than passing quietly.
      */
     private fun anotherProcessCanLock(file: File): Boolean? {
         val script = """

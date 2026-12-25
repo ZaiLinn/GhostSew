@@ -507,6 +507,25 @@ internal object CallRecordEngine {
         val sidecar = File(file.parentFile, file.name + SCRATCH_LOCK_SUFFIX)
         val key = runCatching { sidecar.canonicalPath }.getOrDefault(sidecar.absolutePath)
         if (!heldClaims.add(key)) return null
+
+        // A descriptor parked after an overlap this process didn't track. Closing it would release
+        // the lock that caused the overlap, so it is reused — one per path, however many times the
+        // overlap happens — and taking the claim through it becomes possible once that lock is gone.
+        val parked = parkedClaims.remove(key)
+        if (parked != null) {
+            val lock = try {
+                parked.channel.tryLock()
+            } catch (t: Throwable) {
+                null
+            }
+            if (lock == null) {
+                parkedClaims[key] = parked
+                heldClaims.remove(key)
+                return null
+            }
+            return ScratchLock(key, sidecar, parked, lock)
+        }
+
         val random = try {
             java.io.RandomAccessFile(sidecar, "rw")
         } catch (_: java.io.IOException) {
@@ -517,8 +536,8 @@ internal object CallRecordEngine {
             random.channel.tryLock()
         } catch (_: java.nio.channels.OverlappingFileLockException) {
             // A lock this registry didn't know about. Closing our descriptor would release theirs
-            // too, so it is parked for the life of the process instead.
-            parkedClaims.add(random)
+            // too, so one is parked per path for the life of the process.
+            parkedClaims[key] = random
             heldClaims.remove(key)
             return null
         } catch (t: Throwable) {
@@ -543,9 +562,14 @@ internal object CallRecordEngine {
      */
     private val heldClaims: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
-    /** Descriptors whose close would have released a lock this process doesn't own; never closed. */
-    private val parkedClaims: MutableList<java.io.RandomAccessFile> =
-        java.util.Collections.synchronizedList(ArrayList())
+    /**
+     * Descriptors whose close would have released a lock this process doesn't own — one per path,
+     * reused rather than closed. Bounded by the number of such paths, not by how often it happens.
+     */
+    private val parkedClaims = java.util.concurrent.ConcurrentHashMap<String, java.io.RandomAccessFile>()
+
+    /** How many descriptors are parked; a test reads it to keep parking bounded. */
+    internal fun parkedClaimCount(): Int = parkedClaims.size
 
     /** One claim on a scratch recording; closing it lets the sidecar go with it. */
     private class ScratchLock(
