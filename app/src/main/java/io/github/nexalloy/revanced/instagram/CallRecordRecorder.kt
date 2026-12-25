@@ -507,10 +507,16 @@ internal object CallRecordEngine {
         }
         val lock = try {
             random.channel.tryLock()
-        } catch (t: Throwable) {
-            // OverlappingFileLockException in this process, or a file system without locks.
+        } catch (_: java.nio.channels.OverlappingFileLockException) {
+            // This process already holds it: a recording, or a recovery already at work.
             runCatching { random.close() }
             return null
+        } catch (t: Throwable) {
+            // A file system without locks. Publishing without a claim risks a duplicate, but
+            // refusing outright would strand the recording on the phone forever.
+            Logger.printInfo { "Record calls: this file system can't lock a scratch recording" }
+            runCatching { random.close() }
+            return java.io.Closeable { }
         }
         if (lock == null) {
             runCatching { random.close() }
