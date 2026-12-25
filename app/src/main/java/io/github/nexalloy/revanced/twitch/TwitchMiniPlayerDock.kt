@@ -24,26 +24,33 @@ private fun View.dock(): MiniDock? {
 // 32.2.0 converts the saved percentage position to pixels before the portrait
 // resize finishes. Its configuration callback only clamps the old Y coordinate.
 // Reuse Twitch's own command once, after layout, so its drag state and margins agree.
-internal fun installMiniPlayerRedock(loader: ClassLoader) {
+internal fun installMiniPlayerRedock(loader: ClassLoader, draggableId: Int = 0) {
     val type = loader.loadClass(THEATRE_CONTAINER)
     val size = loader.loadClass(THEATRE_SIZE)
     val minimize = type.declaredMethods.single {
         it.returnType == Void.TYPE && it.parameterCount == 2 && it.parameterTypes[0] == size &&
             !it.parameterTypes[1].isPrimitive
     }
+    var cachedDraggableId = draggableId
+    val pendingByTheatre = java.util.WeakHashMap<View, Runnable>()
     minimize.hookMethod {
         after { param ->
             if (param.hasThrowable()) return@after
             val theatre = param.thisObject as View
             if (!theatre.isAttachedToWindow || theatre.width <= theatre.height) return@after
-            val id = theatre.resources.getIdentifier("rn_theatre_draggable", "id", TWITCH_PACKAGE)
+            val id = cachedDraggableId.takeIf { it != 0 }
+                ?: theatre.resources.getIdentifier("rn_theatre_draggable", "id", TWITCH_PACKAGE)
+                    .also { if (it != 0) cachedDraggableId = it }
+            if (id == 0) return@after
             val child = theatre.findViewById<View>(id) ?: return@after
             if (child.parent !== theatre) return@after
             val dock = child.dock() ?: return@after
             if (dock.width <= 0 || dock.height <= 0) return@after
+            pendingByTheatre.remove(theatre)?.run()
             val args = param.args.copyOf()
             val pending = object : View.OnLayoutChangeListener, View.OnAttachStateChangeListener, Runnable {
                 override fun run() {
+                    if (pendingByTheatre[theatre] === this) pendingByTheatre.remove(theatre)
                     theatre.removeOnLayoutChangeListener(this)
                     theatre.removeOnAttachStateChangeListener(this)
                     theatre.removeCallbacks(this)
@@ -68,6 +75,7 @@ internal fun installMiniPlayerRedock(loader: ClassLoader) {
                     }
                 }
             }
+            pendingByTheatre[theatre] = pending
             theatre.addOnAttachStateChangeListener(pending)
             theatre.addOnLayoutChangeListener(pending)
             theatre.postDelayed(pending, 2000) // Expire if the user stays in landscape.

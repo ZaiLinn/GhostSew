@@ -1,5 +1,6 @@
 package io.github.nexalloy.revanced.twitch
 
+import android.content.res.Configuration
 import android.view.WindowManager.LayoutParams
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -8,6 +9,51 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class TwitchPlayerLayoutTest {
+    @Test fun `only landscape transitions or stale landscape viewports start rotation checks`() {
+        assertTrue(shouldStartLandscapeRotation(null, Configuration.ORIENTATION_LANDSCAPE, false))
+        assertTrue(shouldStartLandscapeRotation(Configuration.ORIENTATION_PORTRAIT, Configuration.ORIENTATION_LANDSCAPE, false))
+        assertFalse(shouldStartLandscapeRotation(Configuration.ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_LANDSCAPE, false))
+        assertTrue(shouldStartLandscapeRotation(Configuration.ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_LANDSCAPE, true))
+        assertFalse(shouldStartLandscapeRotation(Configuration.ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_PORTRAIT, true))
+    }
+
+    @Test fun `portrait return restores only views hidden by the landscape patch once`() {
+        val state = LandscapeHiddenState<Any>()
+        val metadata = Any()
+        val scrim = Any()
+        assertFalse(state.consumePortraitRestore(metadata))
+        state.markHidden(metadata)
+        assertTrue(state.consumePortraitRestore(metadata))
+        // Subsequent portrait layout changes must not override host fade-out or collapse.
+        assertFalse(state.consumePortraitRestore(metadata))
+        state.markHidden(scrim)
+        state.clear(scrim)
+        assertFalse(state.consumePortraitRestore(scrim))
+    }
+
+    @Test fun `play pause heuristic never hijacks tagged non-play centered square buttons`() {
+        assertTrue(isPlayPauseControl("player-controls-play-pause", 105, 105, 1135, 1240, 488, true, 2376))
+        assertTrue(isPlayPauseControl(null, 105, 105, 1135, 1240, -42, false, 2376))
+        assertTrue(isPlayPauseControl(null, 105, 105, 1135, 1240, 488, true, 2376))
+        assertFalse(isPlayPauseControl("player-controls-retry", 105, 105, 1135, 1240, 488, true, 2376))
+        assertFalse(isPlayPauseControl(null, 105, 80, 1135, 1240, 488, true, 2376))
+    }
+
+    @Test fun `before draw anchor skips normal live and VOD layouts while catching transient frames`() {
+        // Normal live 1080p landscape layout.
+        assertFalse(needsBeforeDrawAnchor(1080, 1080, 488, 593, listOf(964), listOf(1069), false))
+        // Normal VOD landscape layout with bottom controls seated above a seekbar.
+        assertFalse(needsBeforeDrawAnchor(1080, 1080, 488, 593, listOf(840), listOf(945), false))
+        // Collapsed 21px overlay with negative tops.
+        assertTrue(needsBeforeDrawAnchor(1080, 21, -42, 63, listOf(-41), listOf(64), true))
+        // Stretched overlay whose children are still from the 600px metadata gap.
+        assertTrue(needsBeforeDrawAnchor(1080, 1080, 248, 352, listOf(484), listOf(589), false))
+        // Oversized portrait-height 1337px commit during rotation.
+        assertTrue(needsBeforeDrawAnchor(1080, 1337, 1136, 1241, listOf(1220), listOf(1325), true))
+        // Mixed sibling commit: full height reached, but pause is still off-center.
+        assertTrue(needsBeforeDrawAnchor(1080, 1080, 616, 721, listOf(964), listOf(1069), false))
+    }
+
     private fun pauseOffsetBeforeDraw(w: Int, h: Int, width: Int, y: Int, top: Int, bottom: Int) =
         controlOffsetBeforeDraw(w, h, width, y, top, bottom, true, false, 63f)
 

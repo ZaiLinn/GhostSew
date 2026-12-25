@@ -197,6 +197,53 @@ internal val TwitchHideChatHighlights = patch(
     }
 }
 
+// Track views hidden by TwitchHideLandscapeChannelInfo in landscape so portrait
+// return restores them once without overriding Twitch's own fade-out or collapse.
+internal class LandscapeHiddenState<T : Any> {
+    private val hidden = java.util.WeakHashMap<T, Boolean>()
+
+    @Synchronized fun markHidden(view: T) {
+        hidden[view] = true
+    }
+
+    @Synchronized fun consumePortraitRestore(view: T): Boolean = hidden.remove(view) == true
+
+    @Synchronized fun clear(view: T) {
+        hidden.remove(view)
+    }
+}
+
+internal fun isPlayPauseControl(
+    id: String?, width: Int, height: Int, left: Int, right: Int, top: Int, clickable: Boolean, groupWidth: Int,
+): Boolean = id == "player-controls-play-pause" ||
+    (id == null && width > 0 && width == height && (top < 0 || clickable) &&
+        kotlin.math.abs(left + right - groupWidth) <= 1)
+
+// Skip forced translationY overrides when Fabric has already produced a valid
+// full-height landscape layout (including VODs with a scrubber or custom insets).
+internal fun needsBeforeDrawAnchor(
+    windowHeight: Int,
+    overlayHeight: Int,
+    playPauseTop: Int?,
+    playPauseBottom: Int?,
+    bottomControlTops: List<Int>,
+    bottomControlBottoms: List<Int>,
+    hasOutOfBoundsChild: Boolean,
+): Boolean {
+    if (windowHeight <= 0) return false
+    if (overlayHeight != windowHeight || hasOutOfBoundsChild) return true
+    if (playPauseTop != null && playPauseBottom != null && playPauseBottom > playPauseTop) {
+        val center = (playPauseTop + playPauseBottom) * 0.5f
+        if (kotlin.math.abs(center - windowHeight * 0.5f) > 24f) return true
+    }
+    for (i in bottomControlTops.indices) {
+        val top = bottomControlTops[i]
+        val bottom = bottomControlBottoms[i]
+        if (top < windowHeight * 0.65f || bottom > windowHeight) return true
+    }
+    return false
+}
+
 internal val TwitchHideLandscapeChannelInfo = patch(
     "Hide landscape channel info",
     "Hide the streamer title, category, and tags panel below the player when watching in landscape.",
@@ -205,8 +252,11 @@ internal val TwitchHideLandscapeChannelInfo = patch(
     val belowId = appContext.resources.getIdentifier("metadata_below_player_container", "id", TWITCH_PACKAGE)
     val metaId = appContext.resources.getIdentifier("metadata_container", "id", TWITCH_PACKAGE)
     val reactTestIdKey = appContext.resources.getIdentifier("react_test_id", "id", TWITCH_PACKAGE)
+    val draggableId = appContext.resources.getIdentifier("rn_theatre_draggable", "id", TWITCH_PACKAGE)
     if (belowId == 0 && metaId == 0 && reactTestIdKey == 0 && installedVersionName != TWITCH_322) return@patch
     val rnHiddenViews = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
+    val hasRnHiddenViews = java.util.concurrent.atomic.AtomicBoolean(false)
+    val hiddenState = LandscapeHiddenState<View>()
     val overlayViews = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
     val tapLayerViews = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Boolean>())
     val overlayOrigHeights = java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Int>())
@@ -225,18 +275,24 @@ internal val TwitchHideLandscapeChannelInfo = patch(
     fun isLandscape(view: View): Boolean =
         view.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
-    fun isTarget(view: View): Boolean {
-        if (!isLandscape(view)) return false
-        return rnHiddenViews.containsKey(view) ||
-            (view.id > 0 && (view.id == belowId || view.id == metaId))
+    fun isExpandedTheatreView(view: View): Boolean {
+        if (draggableId == 0) return true
+        val drag = generateSequence<View>(view) { it.parent as? View }.firstOrNull { it.id == draggableId }
+            ?: return true
+        val lp = drag.layoutParams ?: return false
+        return lp.width == ViewGroup.LayoutParams.MATCH_PARENT &&
+            lp.height == ViewGroup.LayoutParams.MATCH_PARENT
     }
 
     fun applyState(view: View) {
-        val land = isLandscape(view)
-        val want = if (land) View.GONE else View.VISIBLE
-        if (view.visibility != want) view.visibility = want
-        val wantAlpha = if (land) 0f else 1f
-        if (view.alpha != wantAlpha) view.alpha = wantAlpha
+        if (isLandscape(view)) {
+            hiddenState.markHidden(view)
+            if (view.visibility != View.GONE) view.visibility = View.GONE
+            if (view.alpha != 0f) view.alpha = 0f
+        } else if (hiddenState.consumePortraitRestore(view)) {
+            if (view.visibility == View.GONE) view.visibility = View.VISIBLE
+            if (view.alpha == 0f) view.alpha = 1f
+        }
     }
 
     fun targetHeightFor(view: View): Int {
@@ -304,16 +360,15 @@ internal val TwitchHideLandscapeChannelInfo = patch(
                 }
             }
         }
-        if (parent.height != targetH) parent.bottom = parent.top + targetH
+        val clampedBottom = minOf(parent.top + targetH, root.height)
+        if (parent.bottom != clampedBottom && clampedBottom > parent.top) parent.bottom = clampedBottom
     }
 
     fun controlId(child: View) =
         (if (reactTestIdKey != 0) child.getTag(reactTestIdKey) else null) as? String ?: child.tag as? String
 
     fun isPlayPause(child: View, id: String?, group: ViewGroup) =
-        id == "player-controls-play-pause" ||
-            (child.width > 0 && child.width == child.height && (child.top < 0 || child.isClickable) &&
-                kotlin.math.abs(child.left + child.right - group.width) <= 1)
+        isPlayPauseControl(id, child.width, child.height, child.left, child.right, child.top, child.isClickable, group.width)
 
     fun isBottomControl(id: String?) =
         id?.startsWith("player-controls-bottom") == true || id?.startsWith("viewer-stats") == true ||
@@ -333,18 +388,41 @@ internal val TwitchHideLandscapeChannelInfo = patch(
                 if (pendingControls[group]?.get() !== observer) return true
                 pendingControls.remove(group)
                 if (!group.isAttachedToWindow || group.viewTreeObserver !== observer ||
-                    !overlayViews.containsKey(group) || !isLandscape(group)) return true
+                    !overlayViews.containsKey(group) || !isLandscape(group) ||
+                    !isExpandedTheatreView(group)) return true
                 val root = group.rootView
                 val edgeInset = 24f * group.resources.displayMetrics.density
                 // Flattened icons and labels can be untagged siblings of the
                 // button they belong to. Their row centers agree within rounding.
                 var rowCenter: Float? = null
+                var playPauseTop: Int? = null
+                var playPauseBottom: Int? = null
+                val bottomTops = mutableListOf<Int>()
+                val bottomBottoms = mutableListOf<Int>()
+                var hasOutOfBounds = false
                 for (i in 0 until group.childCount) {
                     val child = group.getChildAt(i)
-                    if (child.height > 0 && child.visibility == View.VISIBLE && isBottomControl(controlId(child))) {
-                        rowCenter = (child.top + child.bottom) * 0.5f
-                        break
+                    if (child.visibility != View.VISIBLE || rnHiddenViews.containsKey(child)) continue
+                    if (child.height > 0 && (child.top < 0 || child.bottom > root.height)) {
+                        hasOutOfBounds = true
                     }
+                    val id = controlId(child)
+                    if (playPauseTop == null && isPlayPause(child, id, group)) {
+                        playPauseTop = child.top
+                        playPauseBottom = child.bottom
+                    } else if (child.height > 0 && isBottomControl(id)) {
+                        if (rowCenter == null) rowCenter = (child.top + child.bottom) * 0.5f
+                        bottomTops.add(child.top)
+                        bottomBottoms.add(child.bottom)
+                    }
+                }
+                if (!needsBeforeDrawAnchor(
+                        root.height, group.height, playPauseTop, playPauseBottom,
+                        bottomTops, bottomBottoms, hasOutOfBounds,
+                    )
+                ) {
+                    resetChildrenTranslation(group)
+                    return true
                 }
                 for (i in 0 until group.childCount) {
                     val child = group.getChildAt(i)
@@ -365,8 +443,9 @@ internal val TwitchHideLandscapeChannelInfo = patch(
     }
 
     fun applyOverlayLayout(view: View, shiftChildren: Boolean) {
-        if (!isLandscape(view)) {
+        if (!isLandscape(view) || !isExpandedTheatreView(view)) {
             overlayOrigHeights.remove(view)
+            if (view is ViewGroup) pendingControls.remove(view)
             if (shiftChildren) resetChildrenTranslation(view)
             return
         }
@@ -382,7 +461,7 @@ internal val TwitchHideLandscapeChannelInfo = patch(
                     maxChildBottom = child.bottom
                 }
             }
-            if (maxChildBottom > targetH - 100) {
+            if (maxChildBottom in (targetH - 100)..targetH) {
                 overlayOrigHeights.remove(view)
                 resetChildrenTranslation(view)
                 return
@@ -435,6 +514,12 @@ internal val TwitchHideLandscapeChannelInfo = patch(
         if (tapLayerViews.containsKey(view)) applyOverlayLayout(view, shiftChildren = false)
     }
 
+    fun detachLayoutListenerIfUnused(view: View) {
+        if (!rnHiddenViews.containsKey(view) && !overlayViews.containsKey(view) && !tapLayerViews.containsKey(view)) {
+            view.removeOnLayoutChangeListener(layoutListener)
+        }
+    }
+
     overlayChildLayoutListener = View.OnLayoutChangeListener { child, _, _, _, _, _, _, _, _ ->
         val parent = child.parent as? View ?: return@OnLayoutChangeListener
         if (overlayViews.containsKey(parent)) applyOverlayLayout(parent, shiftChildren = true)
@@ -456,15 +541,19 @@ internal val TwitchHideLandscapeChannelInfo = patch(
         val testId = value as? String ?: return
         if (testId in landscapeHiddenTestIds) {
             if (rnHiddenViews.put(view, true) == null) {
+                hasRnHiddenViews.set(true)
                 view.addOnLayoutChangeListener(layoutListener)
             }
             applyState(view)
         } else if (isTestId && rnHiddenViews.remove(view) != null) {
-            if (!overlayViews.containsKey(view) && !tapLayerViews.containsKey(view)) {
-                view.removeOnLayoutChangeListener(layoutListener)
+            hasRnHiddenViews.set(rnHiddenViews.isNotEmpty())
+            detachLayoutListenerIfUnused(view)
+            if (hiddenState.consumePortraitRestore(view)) {
+                if (view.visibility == View.GONE) view.visibility = View.VISIBLE
+                if (view.alpha == 0f) view.alpha = 1f
+            } else {
+                hiddenState.clear(view)
             }
-            if (view.visibility == View.GONE) view.visibility = View.VISIBLE
-            if (view.alpha == 0f) view.alpha = 1f
         }
 
         if (testId == "player-controls-overlay") {
@@ -481,6 +570,8 @@ internal val TwitchHideLandscapeChannelInfo = patch(
             view.post { if (overlayViews.containsKey(view)) applyOverlayLayout(view, shiftChildren = true) }
         } else if (isTestId && overlayViews.remove(view) != null) {
             overlayOrigHeights.remove(view)
+            if (view is ViewGroup) pendingControls.remove(view)
+            detachLayoutListenerIfUnused(view)
             resetChildrenTranslation(view)
         }
 
@@ -493,6 +584,7 @@ internal val TwitchHideLandscapeChannelInfo = patch(
             view.post { if (tapLayerViews.containsKey(view)) applyOverlayLayout(view, shiftChildren = false) }
         } else if (isTestId && tapLayerViews.remove(view) != null) {
             overlayOrigHeights.remove(view)
+            detachLayoutListenerIfUnused(view)
         }
 
         if (isOverlayControlTestId(testId)) {
@@ -538,10 +630,11 @@ internal val TwitchHideLandscapeChannelInfo = patch(
         before { param ->
             if (param.args[0] == View.GONE) return@before
             val view = param.thisObject as View
-            if (rnHiddenViews.isEmpty() && view.id != belowId && view.id != metaId) return@before
-            if (isTarget(view)) {
-                param.args[0] = View.GONE
-            }
+            if (!isLandscape(view)) return@before
+            val id = view.id
+            val isStaticTarget = id > 0 && (id == belowId || id == metaId)
+            if (!isStaticTarget && (!hasRnHiddenViews.get() || !rnHiddenViews.containsKey(view))) return@before
+            param.args[0] = View.GONE
         }
     }
 }

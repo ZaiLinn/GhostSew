@@ -56,9 +56,12 @@ private fun bindTheatreAnimation(drag: View) {
         params.rotationAnimation = next
         window.attributes = params
     }
-    fun expanded() = drag.isAttachedToWindow && drag.isShown &&
-        drag.layoutParams.width == ViewGroup.LayoutParams.MATCH_PARENT &&
-        drag.layoutParams.height == ViewGroup.LayoutParams.MATCH_PARENT
+    fun expanded(): Boolean {
+        val lp = drag.layoutParams ?: return false
+        return drag.isAttachedToWindow && drag.isShown &&
+            lp.width == ViewGroup.LayoutParams.MATCH_PARENT &&
+            lp.height == ViewGroup.LayoutParams.MATCH_PARENT
+    }
     drag.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> sync(expanded()) }
     drag.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(v: View) = sync(expanded())
@@ -157,6 +160,11 @@ internal class RotationChecks {
     }
 }
 
+internal fun shouldStartLandscapeRotation(
+    previousOrientation: Int?, newOrientation: Int, hasStaleViewport: Boolean,
+): Boolean = newOrientation == Configuration.ORIENTATION_LANDSCAPE &&
+    (previousOrientation != Configuration.ORIENTATION_LANDSCAPE || hasStaleViewport)
+
 internal val TwitchFixPlayerLayout = patch(
     "Fix shrunken portrait video",
     "Refit a shrunken portrait video or a landscape player stuck in a short strip after rotation.",
@@ -233,6 +241,30 @@ internal val TwitchFixPlayerLayout = patch(
         return path
     }
 
+    // Twitch 32.2.0's TwitchIVSPlayerView.onMeasure reads getWidth()/getHeight()
+    // after super.onMeasure to update its child TextureView's LayoutParams.
+    // Run bounded follow-up passes once layout updates getWidth()/getHeight() so
+    // the TextureView measures and centers at the new dimensions on the same frame.
+    fun refitView(view: View, width: Int, height: Int, isIvsPlayer: Boolean) {
+        val wSpec = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY)
+        val hSpec = View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+        view.forceLayout()
+        view.measure(wSpec, hSpec)
+        view.layout(0, 0, width, height)
+        if (!isIvsPlayer || view !is ViewGroup) return
+        repeat(2) {
+            val child = if (view.childCount == 1) view.getChildAt(0) else null
+            val childLp = child?.layoutParams
+            val childMismatch = child != null && childLp != null &&
+                ((childLp.width > 0 && child.measuredWidth != childLp.width) ||
+                    (childLp.height > 0 && child.measuredHeight != childLp.height))
+            if (it == 1 && !view.isLayoutRequested && !childMismatch) return
+            view.forceLayout()
+            view.measure(wSpec, hSpec)
+            view.layout(0, 0, width, height)
+        }
+    }
+
     // Only remeasure the mis-sized branches leading to IVS and the controls.
     // Leave the video texture, chat rows and unrelated siblings to their owners.
     fun refitViewport(path: List<View>, width: Int, oldHeight: Int, height: Int) {
@@ -247,10 +279,7 @@ internal val TwitchFixPlayerLayout = patch(
         }
         for (view in targets) {
             if (!view.isAttachedToWindow || view.height != oldHeight) continue
-            view.forceLayout()
-            view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
-            view.layout(0, 0, width, height)
+            refitView(view, width, height, owner.isInstance(view))
         }
     }
 
@@ -340,7 +369,12 @@ internal val TwitchFixPlayerLayout = patch(
         }
     }
 
+    runCatching { installMiniPlayerRedock(classLoader, draggableId) }.onFailure {
+        XposedBridge.log("GhostSew Twitch: mini player redock unavailable")
+    }
+
     val rotations = mutableMapOf<View, Rotation>()
+    val lastOrientations = java.util.WeakHashMap<View, Int>()
     if (draggableId != 0 && hostId != 0) {
         classLoader.loadClass(THEATRE_FRAGMENT)
             .getDeclaredMethod("onViewCreated", View::class.java, Bundle::class.java).hookMethod {
@@ -352,12 +386,23 @@ internal val TwitchFixPlayerLayout = patch(
         val container = classLoader.loadClass(THEATRE_CONTAINER)
         container.getDeclaredMethod("onConfigurationChanged", Configuration::class.java).hookMethod {
             after { param ->
-                val config = param.args[0] as Configuration
                 val theatre = param.thisObject as ViewGroup
                 val root = theatre.rootView
+                if (param.hasThrowable()) {
+                    rotations[root]?.run()
+                    return@after
+                }
+                val config = param.args[0] as Configuration
+                val previous = lastOrientations.put(theatre, config.orientation)
+                if (config.orientation != Configuration.ORIENTATION_LANDSCAPE ||
+                    !theatre.isAttachedToWindow) {
+                    rotations[root]?.run()
+                    return@after
+                }
+                if (!shouldStartLandscapeRotation(previous, config.orientation, landscapePath(theatre) != null)) {
+                    return@after
+                }
                 rotations[root]?.run()
-                if (param.hasThrowable() || config.orientation != Configuration.ORIENTATION_LANDSCAPE ||
-                    !theatre.isAttachedToWindow) return@after
                 val rotation = Rotation(theatre, root) { if (rotations[root] === it) rotations.remove(root) }
                 rotations[root] = rotation
                 rotation.start()
@@ -382,10 +427,7 @@ internal val TwitchFixPlayerLayout = patch(
                 if (player.parent !== parent || parent.width != w || parent.height != h ||
                     target.width != targetWidth || target.height != targetHeight ||
                     candidate(player) !== target) return@postDelayed
-                player.forceLayout()
-                player.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
-                player.layout(0, 0, w, h)
+                refitView(player, w, h, isIvsPlayer = true)
                 XposedBridge.log("NexAlloy Twitch: refit portrait player to ${w}x$h")
             } catch (error: RuntimeException) {
                 XposedBridge.log(error)
