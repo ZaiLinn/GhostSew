@@ -7,6 +7,7 @@ package io.github.nexalloy.revanced.instagram
 
 import dalvik.system.PathClassLoader
 import app.morphe.extension.shared.Logger
+import app.morphe.extension.shared.Utils
 import de.robv.android.xposed.XposedBridge
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.modulePath
@@ -97,6 +98,13 @@ val InstagramCallRecorder = patch(
         appContext.registerActivityLifecycleCallbacks(CallRecordWatcher())
     }.onFailure {
         igWarn("Record calls: call screen watcher failed", it)
+    }
+
+    // A recording an earlier run couldn't save (or died holding) goes to the phone now.
+    runCatching {
+        Utils.runOnBackgroundThread { CallRecordEngine.recover(appContext) }
+    }.onFailure {
+        igWarn("Record calls: left-over recovery could not be scheduled", it)
     }
 
     Logger.printInfo { "Record calls installed (Instagram $installedVersionName)" }

@@ -318,7 +318,7 @@ internal object CallRecordEngine {
      * Keying by the concrete class keeps alternating proxy subclasses from evicting each other
      * every 10 ms frame, and 0-arg lookups skip array copies.
      */
-    private class Call(val name: String, val parameters: Array<Class<*>>) {
+    internal class Call(val name: String, val parameters: Array<Class<*>>) {
         private val methods = java.util.concurrent.ConcurrentHashMap<Class<*>, Method>()
 
         private fun methodFor(type: Class<*>): Method {
@@ -326,14 +326,10 @@ internal object CallRecordEngine {
         }
 
         @Throws(ReflectiveOperationException::class)
-        fun on(target: Any): Any? = methodFor(target.javaClass).invoke(target, EMPTY_ARGS)
+        fun on(target: Any): Any? = methodFor(target.javaClass).invoke(target)
 
         @Throws(ReflectiveOperationException::class)
         fun on(target: Any, argument: Int): Any? = methodFor(target.javaClass).invoke(target, argument)
-
-        private companion object {
-            private val EMPTY_ARGS = arrayOfNulls<Any>(0)
-        }
     }
 
     private val metadataCall = Call("getMetadata", emptyArray())
@@ -395,19 +391,91 @@ internal object CallRecordEngine {
         return owner.javaClass.getField(name).get(owner)
     }
 
-    /** A new scratch file for a recording, clearing ones older recordings left. */
+    /** A new scratch file for a recording. Leftovers from earlier runs are [recover]'s. */
     @Throws(java.io.IOException::class)
     internal fun scratch(app: Context): File {
         val folder = File(app.cacheDir, "nexalloy-calls")
         if (!folder.mkdirs() && !folder.isDirectory) throw java.io.IOException("no scratch folder")
-        val old = folder.listFiles()
+        return File(folder, "call-${System.currentTimeMillis()}.m4a")
+    }
+
+    /**
+     * Saves the recordings an earlier run left behind — a save that failed, or an app that died
+     * mid-recording — into Music/Instagram, and drops the ones nothing can play. Runs off the main
+     * thread at install; never throws.
+     */
+    fun recover(app: Context) {
+        try {
+            val folder = File(app.cacheDir, "nexalloy-calls")
+            val saved = recoverLeftovers(folder) { leftover ->
+                runCatching {
+                    publish(app, leftover, null)
+                    Logger.printInfo { "Record calls: saved a left-over recording of ${leftover.length()} bytes" }
+                    true
+                }.getOrElse { failure ->
+                    igWarn("Record calls: couldn't save a left-over recording", failure)
+                    false
+                }
+            }
+            if (saved > 0) Logger.printInfo { "Record calls: recovered $saved left-over recording(s)" }
+        } catch (t: Throwable) {
+            igWarn("Record calls: left-over recovery failed", t)
+        }
+    }
+
+    /**
+     * Publishes every recording in [folder] through [publish], answering how many it saved: a
+     * finished one goes to the phone and its scratch copy goes away, an empty or interrupted one
+     * (no `moov` box, so nothing can play it) is dropped, and one that wouldn't save is kept for
+     * the next attempt until it is [LEFTOVER_MS] old.
+     */
+    internal fun recoverLeftovers(folder: File, publish: (File) -> Boolean): Int {
+        val leftovers = folder.listFiles() ?: return 0
         val now = System.currentTimeMillis()
-        if (old != null) {
-            for (leftover in old) {
-                if (now - leftover.lastModified() > LEFTOVER_MS) leftover.delete()
+        var saved = 0
+        for (leftover in leftovers) {
+            if (!leftover.isFile) continue
+            if (leftover.length() == 0L || !carriesMoov(leftover)) {
+                Logger.printInfo { "Record calls: dropped an unplayable left-over of ${leftover.length()} bytes" }
+                leftover.delete()
+                continue
+            }
+            if (runCatching { publish(leftover) }.getOrDefault(false)) {
+                leftover.delete()
+                saved++
+            } else if (now - leftover.lastModified() > LEFTOVER_MS) {
+                leftover.delete()
             }
         }
-        return File(folder, "call-$now.m4a")
+        return saved
+    }
+
+    /**
+     * Whether [file] holds an MP4 `moov` box. The muxer writes it when it finishes the file, so a
+     * recording interrupted before that has none and no player can open it.
+     */
+    internal fun carriesMoov(file: File): Boolean {
+        val needle = "moov".toByteArray(Charsets.US_ASCII)
+        var matched = 0
+        try {
+            java.io.BufferedInputStream(file.inputStream(), 64 * 1024).use { input ->
+                while (true) {
+                    val byte = input.read()
+                    if (byte < 0) return false
+                    matched = if (byte == needle[matched].toInt()) {
+                        matched + 1
+                    } else if (byte == needle[0].toInt()) {
+                        1
+                    } else {
+                        0
+                    }
+                    if (matched == needle.size) return true
+                }
+            }
+        } catch (_: java.io.IOException) {
+            return false
+        }
+        return false
     }
 
     /**
@@ -716,7 +784,8 @@ internal class CallRecordRecording(
         handler.removeCallbacks(looking)
         CallRecordEngine.over(this)
         var frames = 0L
-        var published = false
+        // Whether the scratch recording stays for the next launch's recovery to save.
+        var kept = false
         for (track in tracks) {
             frames += track.frames
             track.closed = true
@@ -738,17 +807,27 @@ internal class CallRecordRecording(
             }
             val saved = file ?: return
             CallRecordEngine.publish(app, saved, username)
-            published = true
             Logger.printInfo {
                 "Record calls: saved ${clock(recordedMs())} of the call"
             }
             CallRecordEngine.toast(app, "已保存通话录音到 Music/Instagram", "Saved the call recording to Music/Instagram")
         } catch (t: Throwable) {
             igWarn("Record calls: couldn't finish the recording", t)
-            if (save) CallRecordEngine.toast(app, "无法保存通话录音，录音文件已保留", "Couldn't save the call recording; the recording was kept")
+            if (save) {
+                kept = file?.let { it.exists() && it.length() > 0L && frames > 0L } == true
+                if (kept) {
+                    CallRecordEngine.toast(
+                        app,
+                        "无法保存通话录音，已保留，下次打开会重试保存",
+                        "Couldn't save the call recording; it was kept and will be retried on the next launch",
+                    )
+                } else {
+                    CallRecordEngine.toast(app, "无法保存通话录音", "Couldn't save the call recording")
+                }
+            }
         } finally {
             encoder?.abandon()
-            if (published || !save) file?.let { if (it.exists()) it.delete() }
+            if (!kept) file?.let { if (it.exists()) it.delete() }
             thread.quitSafely()
         }
     }
