@@ -32,6 +32,7 @@ android {
     defaultConfig {
         applicationId = "io.github.zailinn.ghostsew"
         targetSdk = 37
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Build number that shipped 2.1.0. versionName's minor component counts builds
         // since then, so this one constant drives both the name and the counter seed.
         val versionNameBaseline = 170
@@ -256,6 +257,11 @@ dependencies {
     testImplementation(libs.jadx.core)
     testImplementation(libs.slf4j.simple)
     debugImplementation(kotlin("reflect"))
+    debugImplementation(libs.compose.ui.test.manifest)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
     compileOnly(libs.xposed)
     compileOnly(libs.libxposed.api)
     // Fingerprint regression and hook unit tests reference Xposed APIs at compile and runtime.

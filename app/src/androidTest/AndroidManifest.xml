@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Test-only isolated UID service used to verify cross-process Binder rejection. -->
+        <service
+            android:name="io.github.nexalloy.activity.SmokeIsolatedService"
+            android:exported="true"
+            android:isolatedProcess="true"
+            android:process=":smoke_isolated" />
+    </application>
+</manifest>

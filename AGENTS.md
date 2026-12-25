@@ -45,6 +45,7 @@ python3 tools/diff_apk_targets.py app/binaries/<pkg_old.apk> app/binaries/<pkg_n
 ./gradlew --max-workers=2 :app:testDebugUnitTest --tests io.github.nexalloy.ReflectionNameAuditTest -Pnexalloy.reflectionAuditApps=<alias>
 ./gradlew --max-workers=2 :app:checkFingerprintBaselines -Pnexalloy.fingerprintApps=<alias>
 python3 tools/verify_device.py <app_alias_or_package> --warm-restart
+python3 tools/run_device_smoke.py  # Debug settings and diagnostics instrumentation on one device
 
 # Verify merged YouTube / Music preferences after Release resource generation
 python3 tools/check_music_preferences.py --app youtube --variant Release

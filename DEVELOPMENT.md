@@ -159,6 +159,21 @@ Host APKs are never committed (`app/binaries/.gitignore` ignores `*.apk`, root `
 - **APK-free tier**: tests that do not reference `FilePathArgumentsProvider`, `ApkContext`, or a `binaries` path. Runs on stock GitHub runners (`.github/workflows/ci.yml`).
 - **Fingerprint tier**: tests that open host APKs in `app/binaries/` (including [FingerprintsKtTest.kt](app/src/test/java/io/github/nexalloy/FingerprintsKtTest.kt) for YouTube, YouTube Music, Reddit and X, which writes matched descriptors to `app/build/reports/fingerprints/testDebugUnitTest.json`).
 
+Both CI jobs run `python3 tools/check_test_skips.py` after unit tests. Any skipped test in the XML fails the job. Gradle excludes APK-dependent classes before the hosted run. Tag builds and manual runs with `create_release=true` require signing secrets and signature verification. Only manual artifact-only builds may produce an unsigned APK.
+
+### 运行时冒烟测试（androidTest）
+
+无需设备即可编译设置与诊断测试。依赖已缓存时可加 `--offline`。
+
+```sh
+./gradlew --max-workers=2 :app:assembleDebug :app:assembleDebugAndroidTest
+python3 tools/run_device_smoke.py
+```
+
+连接并授权一台测试设备或模拟器后，脚本会构建并安装两个 debug APK，运行设置页启动、开关持久化、诊断 Provider 和诊断卡 UI 测试，再用 shell UID 尝试写入诊断并检查新增崩溃。多台设备用 `--serial SERIAL`，复用刚编译的包用 `--skip-build`。需要临时 Gradle 仓库配置时可传 `--gradle-init-script PATH`。
+
+遇到正式包签名冲突时脚本立即停止，不会自动卸载 GhostSew。建议使用专用测试设备。脚本保留 debug 主包，只清理本次新装的测试包。测试会恢复诊断快照。LSPosed 在线时会临时切换并恢复一个 YouTube 远程开关，离线时跳过该用例。允许宿主写入的分支通过内部入口验证，真实宿主注入仍需单独验证。
+
 ### APK Placement & Skip Checks
 
 - `FingerprintsKtTest` expects plain `.apk` files in `app/binaries/` prefixed with the package name (e.g. `com.google.android.youtube_21.45.82.apk`). Split bundles (`.apks`/`.apkm`) are only supported by tests/audits that explicitly extract `base.apk`.
