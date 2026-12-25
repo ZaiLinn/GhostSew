@@ -214,28 +214,46 @@ internal object IgxMediaSaver {
             put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
-        val uri = resolver.insert(collection, values) ?: throw MediaStorageException("MediaStore insert failed")
+        val uri = storage("MediaStore insert failed") { resolver.insert(collection, values) }
+            ?: throw MediaStorageException("MediaStore insert failed")
         var pendingUri: Uri? = uri
         try {
-            val out = resolver.openOutputStream(uri, "w")
+            val out = storage("MediaStore output failed") { resolver.openOutputStream(uri, "w") }
                 ?: throw MediaStorageException("MediaStore output unavailable")
             try {
                 out.use { output -> copyVerified(input, output, expectedBytes) }
             } catch (e: MediaSourceException) {
                 throw e
+            } catch (e: MediaStorageException) {
+                throw e
             } catch (e: IOException) {
+                // Only the stream's own close can still fail here; the bytes were the source's job.
                 throw MediaStorageException("MediaStore write failed", e)
             }
 
             values.clear()
             values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-            if (resolver.update(uri, values, null, null) != 1) {
+            val published = storage("MediaStore publish failed") { resolver.update(uri, values, null, null) }
+            if (published != 1) {
                 throw MediaStorageException("MediaStore publish failed")
             }
             pendingUri = null
         } finally {
             pendingUri?.let { runCatching { resolver.delete(it, null, null) } }
         }
+    }
+
+    /**
+     * A ContentResolver call that fails on the phone's side — a refused row, a full disk, a dead
+     * provider — read as a storage failure. A missing permission stays a [SecurityException] so it
+     * keeps its own message.
+     */
+    private fun <T> storage(what: String, block: () -> T): T = try {
+        block()
+    } catch (e: SecurityException) {
+        throw e
+    } catch (e: RuntimeException) {
+        throw MediaStorageException(what, e)
     }
 
     @Suppress("DEPRECATION")
@@ -269,7 +287,11 @@ internal object IgxMediaSaver {
         } catch (e: MediaSourceException) {
             runCatching { if (temp.exists()) temp.delete() }
             throw e
+        } catch (e: MediaStorageException) {
+            runCatching { if (temp.exists()) temp.delete() }
+            throw e
         } catch (e: IOException) {
+            // The output stream's own open or close, a sync, or the rename: all the phone's side.
             runCatching { if (temp.exists()) temp.delete() }
             throw MediaStorageException("Cannot write ${target.name}", e)
         } catch (t: Throwable) {
@@ -400,13 +422,28 @@ internal object IgxMediaSaver {
         return "IG_${safe}_$timestamp.$ext"
     }
 
-    private fun copyVerified(input: InputStream, output: OutputStream, expectedLength: Long): Long {
+    /**
+     * Copies [input] into [output], answering the length. The two halves fail for different reasons,
+     * so they are told apart here: a read that fails or a response shorter than its declared length
+     * is the source's ([MediaSourceException]); a write that fails is the phone's
+     * ([MediaStorageException]).
+     */
+    @Throws(IOException::class)
+    internal fun copyVerified(input: InputStream, output: OutputStream, expectedLength: Long): Long {
         val buffer = ByteArray(64 * 1024)
         var written = 0L
         while (true) {
-            val count = input.read(buffer)
+            val count = try {
+                input.read(buffer)
+            } catch (e: IOException) {
+                throw MediaSourceException("Media read failed", e)
+            }
             if (count < 0) break
-            output.write(buffer, 0, count)
+            try {
+                output.write(buffer, 0, count)
+            } catch (e: IOException) {
+                throw MediaStorageException("Media write failed", e)
+            }
             written += count
         }
         if (written == 0L || (expectedLength >= 0 && written != expectedLength)) {
