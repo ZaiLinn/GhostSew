@@ -12,8 +12,6 @@ import android.view.View
 import app.morphe.extension.reddit.patches.PermanentNsfwPatch
 import app.morphe.extension.shared.Logger
 import app.morphe.extension.shared.ResourceUtils
-import io.github.nexalloy.HookDsl
-import io.github.nexalloy.IScopedHookCallback
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.ResourceType
 import io.github.nexalloy.morphe.getResourceId
@@ -25,6 +23,8 @@ import io.github.nexalloy.scopedHook
 import java.lang.reflect.Modifier
 
 private const val NSFW_OPT_IN_SKIPPED_EXTRA = "nexalloyNsfwOptInButtonSkipped"
+private const val NSFW_ALERT_LAZY_HOLDER_EXTRA = "ghostsewNsfwAlertLazyHolder"
+private const val NSFW_ALERT_LAZY_ORIGINAL_EXTRA = "ghostsewNsfwAlertLazyOriginal"
 
 internal val PermanentNsfw = patch(
     name = "Permanently disable NSFW content",
@@ -176,22 +176,48 @@ internal val PermanentNsfw = patch(
 
     // Use the NSFW dialog instead of the bottom sheet when permanently disabled.
     runCatching {
-        // The call site references an abstract flag getter, which Xposed cannot hook.
-        val flagGetters = ::showNsfwAlertFlagGetterMethods.dexMethodList.map { it.toMethod() }
-        if (flagGetters.isEmpty()) error("No concrete NSFW alert flag getter implementation found")
-        val block: HookDsl<IScopedHookCallback>.() -> Unit = {
-            after {
-                if (innerDepth == 0 && !it.hasThrowable() && PermanentNsfwPatch.isEnabled()) {
-                    val res = it.result
-                    if (res is Boolean) {
-                        it.result = PermanentNsfwPatch.allowNsfwBottomSheet(res)
-                    }
-                }
+        val fieldChain = ::showNsfwAlertFlagFieldChain.fieldList
+        val lazyGetter = ::showNsfwAlertFlagLazyGetter.dexMethod
+        val lazyInterface = classLoader.loadClass(lazyGetter.className)
+        val getterName = lazyGetter.name
+        val leafField = fieldChain.last()
+        val falseLazyProxy = java.lang.reflect.Proxy.newProxyInstance(
+            classLoader,
+            arrayOf(lazyInterface),
+        ) { proxy, method, args ->
+            when (method.name) {
+                "equals" -> proxy === args?.firstOrNull()
+                "hashCode" -> System.identityHashCode(proxy)
+                "toString" -> "GhostSewNsfwFalseLazy"
+                getterName -> java.lang.Boolean.FALSE
+                "isInitialized" -> java.lang.Boolean.TRUE
+                else -> throw UnsupportedOperationException(method.toString())
             }
         }
-        ShowNsfwAlertFingerprint.method.hookMethod(
-            scopedHook(*flagGetters.map { it to block }.toTypedArray())
-        )
+        ShowNsfwAlertFingerprint.method.hookMethod {
+            before {
+                if (!PermanentNsfwPatch.isEnabled() || PermanentNsfwPatch.allowNsfwBottomSheet(true)) {
+                    return@before
+                }
+                var holder: Any? = it.thisObject
+                for (i in 0 until fieldChain.lastIndex) {
+                    holder = holder?.let { current -> fieldChain[i].get(current) } ?: return@before
+                }
+                val targetHolder = holder ?: return@before
+                val original = leafField.get(targetHolder) ?: return@before
+                if (original === falseLazyProxy) return@before
+                it.setObjectExtra(NSFW_ALERT_LAZY_HOLDER_EXTRA, targetHolder)
+                it.setObjectExtra(NSFW_ALERT_LAZY_ORIGINAL_EXTRA, original)
+                leafField.set(targetHolder, falseLazyProxy)
+            }
+            after {
+                val targetHolder = it.getObjectExtra(NSFW_ALERT_LAZY_HOLDER_EXTRA) ?: return@after
+                val original = it.getObjectExtra(NSFW_ALERT_LAZY_ORIGINAL_EXTRA)
+                it.setObjectExtra(NSFW_ALERT_LAZY_HOLDER_EXTRA, null)
+                it.setObjectExtra(NSFW_ALERT_LAZY_ORIGINAL_EXTRA, null)
+                leafField.set(targetHolder, original)
+            }
+        }
     }.onFailure { ex ->
         Logger.printException({ "PermanentNsfw: ShowNsfwAlert hook failure" }, ex)
     }

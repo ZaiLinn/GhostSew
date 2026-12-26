@@ -19,8 +19,8 @@ import io.github.nexalloy.morphe.ResourceType
 import io.github.nexalloy.morphe.StrictQuery
 import io.github.nexalloy.morphe.checkCast
 import io.github.nexalloy.morphe.fieldAccess
-import io.github.nexalloy.morphe.findConcreteOverrides
 import io.github.nexalloy.morphe.findFieldDirect
+import io.github.nexalloy.morphe.findFieldListDirect
 import io.github.nexalloy.morphe.findMethodDirect
 import io.github.nexalloy.morphe.findMethodListDirect
 import io.github.nexalloy.morphe.literal
@@ -525,25 +525,37 @@ internal object ShowNsfwAlertFingerprint : Fingerprint(
 )
 
 /**
- * The concrete implementations of the feature flag getter read by [ShowNsfwAlertFingerprint].
- *
- * The call site references an abstract declaration, which Xposed cannot hook, so every
- * implementation is hooked instead.
+ * Field traversal inside [ShowNsfwAlertFingerprint] from `this` to the lazy flag slot holding the
+ * NSFW bottom-sheet feature flag (`this.i.b.c` in 2026.39.1).
  */
-internal val showNsfwAlertFlagGetterMethods = findMethodListDirect {
+internal val showNsfwAlertFlagFieldChain = findFieldListDirect {
     val match = ShowNsfwAlertFingerprint.match()
     val boolIndex = match.instructionMatches[0].index
-    val ref = match.method.instructions.take(boolIndex)
+    val getterIndex = match.method.instructions.take(boolIndex)
+        .indexOfLast { ins ->
+            val methodRef = ins.methodRef
+            methodRef != null && methodRef.declaredClass?.descriptor != "Ljava/lang/Boolean;"
+        }
+    check(getterIndex > 0) { "NSFW alert flag getter not found" }
+    match.method.instructions.take(getterIndex)
+        .filter { it.opcode == Opcode.IGET_OBJECT.opCode }
+        .map { it.fieldRef!! }
+        .also { check(it.isNotEmpty()) { "NSFW alert flag field chain is empty" } }
+}
+
+/**
+ * The `Lazy.getValue()` interface method read by [ShowNsfwAlertFingerprint]. Used only to obtain
+ * the host `Lazy` interface type and getter name for a scoped proxy — never hooked globally.
+ */
+@get:AllowAbstract
+internal val showNsfwAlertFlagLazyGetter = findMethodDirect {
+    val match = ShowNsfwAlertFingerprint.match()
+    val boolIndex = match.instructionMatches[0].index
+    match.method.instructions.take(boolIndex)
         .last { ins ->
             val methodRef = ins.methodRef
             methodRef != null && methodRef.declaredClass?.descriptor != "Ljava/lang/Boolean;"
         }.methodRef!!
-    findConcreteOverrides(
-        declaringClass = ref.declaredClass!!.descriptor,
-        name = ref.name,
-        parameters = ref.paramTypes.map { it.descriptor },
-        returnType = ref.returnType?.descriptor,
-    )
 }
 
 internal object SearchBannerViewStateToStringFingerprint : Fingerprint(

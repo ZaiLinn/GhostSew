@@ -328,7 +328,11 @@ internal val mediaViewerBackgroundMethods = findMethodListDirect {
 
 internal val inlineMediaViewerBackgroundDiscriminator = findFieldDirect {
     val method = mediaViewerBackgroundMatches().map { it.method }.distinctBy { it.descriptor }
-        .single { it.declaredClass!!.descriptor == "Lirh;" }
+        .single { m ->
+            m.instructions.any {
+                it.opcode == Opcode.PACKED_SWITCH.opCode || it.opcode == Opcode.SPARSE_SWITCH.opCode
+            } && m.instructions.any { it.opcode == Opcode.IGET.opCode }
+        }
     val discriminator = method.instructions.first { it.opcode == Opcode.IGET.opCode }
     discriminator.fieldRef!!
 }
@@ -376,8 +380,11 @@ internal object JoinConversationLayoutFingerprint : Fingerprint(
     name = "invoke",
     returnType = "Ljava/lang/Object;",
     filters = listOf(
+        // Compose PaddingKt.padding-qDBjuR0$default(Modifier, start, top, end, bottom, mask).
         methodCall(
-            smali = "Lt2e;->X(Lz3x;FFFFI)Lz3x;",
+            parameters = listOf("L", "F", "F", "F", "F", "I"),
+            returnType = "L",
+            opcodes = listOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE),
         ),
         methodCall(
             reference = { JoinConversationControlsFingerprint() },
