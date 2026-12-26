@@ -2,11 +2,265 @@
 
 GhostSew is an LSPosed runtime module (`io.github.zailinn.ghostsew`, legacy JVM source namespace `io.github.nexalloy`). Registered hosts live in `app/src/main/java/io/github/nexalloy/AppPatchInfo.kt`. See [README.md](README.md) for features, [DEVELOPMENT.md](DEVELOPMENT.md) for the full developer guide, and [docs/UPSTREAM_SYNC.md](docs/UPSTREAM_SYNC.md) for upstream sync commit SHAs.
 
-## Stability Maintenance
+## Maintenance and Bug-Fixing Policy
 
-GhostSew is in stability maintenance. Prioritize reproducible bugs and defects supported by clear evidence. Preserve the existing architecture, behavior and interfaces by default. Exercise restraint when changing code that already works reliably.
+This is a personal-use project currently in the stability and
+maintenance phase. The primary goals are correctness, reliability,
+performance, power efficiency, and long-term maintainability.
 
-Keep each fix as local as possible. Avoid changing the shared framework to solve a local bug. Avoid unrelated refactoring, speculative optimizations and unnecessary abstractions. Add a regression test for each bug fix whenever practical and verify that related functionality still works.
+New host applications, additional patches, and feature expansion
+are out of scope unless explicitly requested by the user.
+
+### 1. Maintenance Priorities
+
+- Prioritize bugs actually encountered and reported by the user.
+- When explicitly requested, proactively audit the codebase for
+  latent defects, regressions, and unnecessary runtime overhead.
+- Preserve existing functionality, user preferences, compatibility,
+  and expected behavior.
+- Prioritize correctness and stability over implementation elegance.
+- Evaluate issues based on their actual impact, likelihood,
+  supporting evidence, and regression risk.
+
+### 2. Autonomous Bug Audits
+
+During autonomous audits, focus primarily on the following areas:
+
+#### Performance and Power Efficiency
+
+- Unnecessary CPU usage, battery consumption, and memory allocations.
+- High-frequency hooks, redundant callbacks, and excessive polling.
+- Repeated reflection, unnecessary object creation, string processing,
+  and expensive operations in hot paths.
+- Redundant DEX scans, fingerprint resolution, and cache operations.
+- Unnecessary background tasks, timers, and scheduled callbacks.
+- Disabled features that still incur avoidable runtime overhead.
+- Startup latency, unnecessary initialization, and main-thread blocking.
+
+#### Memory and Resource Management
+
+- Memory leaks and unintended strong references to host objects.
+- Activity, Fragment, View, Context, and ClassLoader retention.
+- Improper listener registration, duplication, and cleanup.
+- Unreleased native resources, file handles, streams, and executors.
+- Unbounded caches, collections, queues, and retained state.
+- Lifecycle-related issues across configuration changes, background
+  transitions, and host component destruction.
+
+#### Concurrency and Thread Safety
+
+- Race conditions, deadlocks, and unsafe shared mutable state.
+- Unbounded waits, lock contention, and blocking operations.
+- Incorrect thread ownership and UI-thread violations.
+- Improper cancellation, interruption handling, and task cleanup.
+- Concurrent access to resources during initialization and teardown.
+- Premature resource disposal while background operations remain active.
+
+#### Hook and Fingerprint Correctness
+
+- Incorrect, ambiguous, overly broad, or fragile hook targets.
+- Fingerprint false positives and insufficient target validation.
+- Incorrect method signatures, return types, and argument assumptions.
+- Duplicate hook installation and unintended recursive invocation.
+- Incorrect hook ordering and dependency handling.
+- Cache collisions, stale descriptors, and invalidation failures.
+- Partial hook installation after patch initialization failures.
+- Unintended interference with unrelated host functionality.
+- Global hooks that can reasonably be replaced with narrower targets.
+
+#### Functional Correctness and Reliability
+
+- Incorrect behavior under valid user configurations.
+- Conflicts between independently enabled patches.
+- Incorrect preference handling and inconsistent runtime state.
+- Failure propagation between otherwise independent features.
+- Unexpected behavior following host application updates.
+- Missing edge-case handling with credible execution paths.
+- Regressions introduced by previous fixes or upstream synchronization.
+
+### 3. Evidence Requirements
+
+Every actionable finding must be supported by at least one of:
+
+- A reproducible failure.
+- A concrete execution path demonstrating incorrect behavior.
+- A logically demonstrable defect in the implementation.
+- Relevant runtime logs, profiling results, or diagnostic evidence.
+- A reliable automated test exposing the issue.
+
+Clearly distinguish between:
+
+- Confirmed defects.
+- Credible but unverified risks.
+- Optional improvements.
+- Intentional design decisions.
+
+A defect does not need to be observed on a physical device if its
+existence can be conclusively demonstrated through code analysis.
+
+Do not classify coding style preferences, hypothetical scenarios,
+intentional trade-offs, or architectural preferences as defects.
+
+Do not exaggerate severity or present assumptions as established facts.
+
+### 4. Fixing Policy
+
+- Fix confirmed defects directly when the root cause is understood
+  and the proposed fix has an acceptable regression risk.
+- Investigate credible risks further before modifying behavior.
+- Report unresolved or insufficiently supported findings separately.
+- Address the root cause whenever reasonably possible.
+- Keep changes focused, minimal, and proportional to the problem.
+- Preserve existing public interfaces and behavioral contracts
+  wherever practical.
+- Prefer host-specific fixes for host-specific problems.
+- Modify shared infrastructure only when the underlying problem
+  genuinely originates there or affects multiple implementations.
+- Preserve user-configured settings and existing preference values.
+- Maintain compatibility with previously supported host versions
+  whenever reasonably possible.
+- Avoid unrelated cleanup or opportunistic changes during bug fixes.
+
+Never resolve a defect merely by:
+
+- Disabling or removing an existing feature.
+- Silently changing default settings.
+- Weakening functionality or compatibility.
+- Suppressing legitimate errors or diagnostic information.
+- Introducing broad exception handling that conceals the root cause.
+- Skipping problematic execution paths without justification.
+
+### 5. Architectural Stability
+
+Preserve the existing architecture by default.
+
+Architectural changes require concrete justification and must
+provide clear benefits that outweigh their complexity, maintenance
+cost, and regression risk.
+
+Localized refactoring is permitted when necessary to address the
+root cause of a confirmed defect or prevent its recurrence.
+
+Avoid unnecessary:
+
+- Architectural redesigns.
+- Abstraction layers and wrapper classes.
+- Frameworks and third-party dependencies.
+- General-purpose infrastructure for isolated problems.
+- File splitting, renaming, and package migrations.
+- Configuration options and feature flags.
+- Compatibility layers for unsupported hypothetical scenarios.
+
+Do not rewrite stable implementations solely because an alternative
+appears cleaner, more modern, or theoretically superior.
+
+Reuse existing project infrastructure whenever appropriate.
+
+### 6. Performance Optimization Policy
+
+Performance optimizations must have measurable or logically
+demonstrable benefits.
+
+- Prioritize frequently executed code and long-running operations.
+- Consider both startup and steady-state runtime costs.
+- Consider CPU usage, memory pressure, battery consumption,
+  responsiveness, and background activity.
+- Avoid introducing expensive mechanisms to optimize inexpensive
+  or infrequently executed operations.
+- Avoid trading correctness or reliability for marginal performance
+  improvements.
+- Account for the overhead introduced by the optimization itself.
+- Preserve existing caching, prefetching, and lazy initialization
+  semantics unless a concrete problem has been identified.
+- Never assume that asynchronous execution, additional caching,
+  or increased parallelism automatically improves performance.
+
+Do not introduce speculative micro-optimizations without a clear
+understanding of the affected execution path.
+
+### 7. Regression Prevention and Verification
+
+- Add targeted regression tests where practical.
+- Reuse existing test infrastructure and verification tools.
+- Run relevant tests and checks after modifications.
+- Review the final diff for unintended behavioral changes.
+- Verify affected dependencies and related execution paths.
+- Consider enabled, disabled, cold-start, and warm-start scenarios
+  where applicable.
+
+Never make verification pass solely by:
+
+- Weakening existing assertions.
+- Removing or skipping legitimate tests.
+- Relaxing fingerprint validation.
+- Suppressing legitimate failures.
+- Updating regression baselines without investigating the changes.
+- Reducing test coverage or excluding problematic cases.
+
+Regression baselines may be updated only when the changed behavior
+or target mappings have been independently verified and justified.
+
+Explicitly distinguish between:
+
+- Static code analysis.
+- Successful compilation.
+- Automated unit and integration tests.
+- Host APK fingerprint verification.
+- Actual on-device runtime validation.
+
+Never claim runtime correctness based solely on successful
+compilation, static analysis, unit tests, or fingerprint matching.
+
+Clearly state any verification limitations and remaining uncertainty.
+
+### 8. Audit Efficiency
+
+- Prioritize code with high runtime impact, complex lifecycle
+  interactions, recent modifications, or historically recurring bugs.
+- Track previously audited areas and resolved findings using
+  existing project records where available.
+- Avoid repeatedly auditing unchanged code unless new evidence,
+  dependency changes, related modifications, or a different
+  investigation approach justify reinspection.
+- Prioritize areas that have received less scrutiny when other
+  risk factors are comparable.
+- Avoid repeatedly proposing previously rejected changes unless
+  new evidence materially changes the assessment.
+- Do not create excessive documentation, tracking files, or audit
+  infrastructure merely to record routine maintenance work.
+- Avoid spending disproportionate effort on negligible issues
+  while higher-impact areas remain unexamined.
+
+### 9. Completion Criteria
+
+There is no minimum number of defects that must be discovered,
+reported, or fixed.
+
+Finding no actionable defects is a valid and acceptable outcome.
+
+An autonomous audit should conclude when the requested scope has
+been reasonably examined, confirmed defects have been addressed
+where appropriate, and relevant verification has been completed
+or its limitations have been documented.
+
+For completed maintenance work, summarize:
+
+- Confirmed defects and their root causes.
+- Changes made and their expected effects.
+- Verification performed and actual results.
+- Remaining risks, uncertainties, or unresolved findings.
+
+Never manufacture issues, inflate severity, exaggerate benefits,
+or introduce unnecessary modifications to demonstrate progress.
+
+Do not pursue changes merely because additional time or resources
+are available.
+
+The objective is to improve the actual reliability, correctness,
+and efficiency of the project while minimizing unnecessary
+complexity and regression risk.
+
+Code stability takes precedence over the quantity of modifications.
 
 ## On-Demand Playbooks (Read Before Touching)
 
