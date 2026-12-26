@@ -148,7 +148,82 @@ class ReleaseSigningGuardTest(unittest.TestCase):
             env["SIGNED_BUILD"] = "true"
             proc_signed = subprocess.run(["bash", "-c", script], cwd=tmp, env=env, capture_output=True, text=True)
             self.assertEqual(proc_signed.returncode, 0, proc_signed.stderr)
-            self.assertTrue(gh_marker.exists(), "gh release create did not run for a signed APK")
+            self.assertTrue(gh_marker.exists(), "gh release command did not run for a signed APK")
+
+    def test_publish_step_creates_or_updates_existing_release(self) -> None:
+        publish = extract_step(BUILD_YML.read_text(encoding="utf-8"), "Publish GitHub Release")
+        script = extract_run_script(publish).replace("${{ github.event_name }}", "push")
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "dist").mkdir()
+            (tmp_path / "dist" / "GhostSew-v2.1.230.apk").write_bytes(b"apk")
+            log_file = tmp_path / "gh.log"
+            fake_gh = tmp_path / "gh"
+            fake_gh.write_text(
+                "#!/bin/sh\n"
+                f"echo \"$*\" >> '{log_file}'\n"
+                "if [ \"$1\" = \"release\" ] && [ \"$2\" = \"view\" ]; then\n"
+                "  exit \"${FAKE_VIEW_RC:-1}\"\n"
+                "fi\n"
+                "exit 0\n"
+            )
+            fake_gh.chmod(0o755)
+            env = dict(os.environ)
+            env["PATH"] = f"{tmp}:{env.get('PATH', '')}"
+            env["GH_TOKEN"] = "dummy-token"
+            env["GITHUB_REF_NAME"] = "v2.1.230"
+            env["SIGNED_BUILD"] = "true"
+
+            # New release: view fails -> calls release create.
+            env["FAKE_VIEW_RC"] = "1"
+            proc_new = subprocess.run(["bash", "-c", script], cwd=tmp, env=env, capture_output=True, text=True)
+            self.assertEqual(proc_new.returncode, 0, proc_new.stderr)
+            calls_new = log_file.read_text().splitlines()
+            self.assertTrue(any(line.startswith("release create v2.1.230 ") for line in calls_new), calls_new)
+
+            # Existing release: view succeeds -> calls release upload --clobber.
+            log_file.unlink()
+            env["FAKE_VIEW_RC"] = "0"
+            proc_existing = subprocess.run(["bash", "-c", script], cwd=tmp, env=env, capture_output=True, text=True)
+            self.assertEqual(proc_existing.returncode, 0, proc_existing.stderr)
+            calls_existing = log_file.read_text().splitlines()
+            self.assertTrue(any("release upload v2.1.230 " in line and "--clobber" in line for line in calls_existing), calls_existing)
+            self.assertFalse(any(line.startswith("release create ") for line in calls_existing), calls_existing)
+
+    def test_seed_counter_matches_pushed_tag_and_stays_above_existing_tags(self) -> None:
+        seed_step = extract_step(BUILD_YML.read_text(encoding="utf-8"), "Seed monotonic build counter")
+        seed_script = extract_run_script(seed_step)
+
+        # 1) Tag push v2.1.230 -> BUILD_NUMBER=399 (Gradle +1 -> 400 -> versionName 2.1.230).
+        tag_script = (
+            seed_script
+            .replace("${{ github.event_name }}", "push")
+            .replace("${{ github.run_number }}", "5")
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ)
+            env["GITHUB_REF_NAME"] = "v2.1.230"
+            proc = subprocess.run(["bash", "-c", tag_script], cwd=tmp, env=env, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual((Path(tmp) / "build-number.properties").read_text().strip(), "BUILD_NUMBER=399")
+
+        # 2) workflow_dispatch with existing tag v2.1.230 -> BUILD_NUMBER=400 (Gradle +1 -> 2.1.231).
+        dispatch_script = (
+            seed_script
+            .replace("${{ github.event_name }}", "workflow_dispatch")
+            .replace("${{ github.run_number }}", "5")
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["git", "init", "-q"], cwd=tmp, check=True)
+            subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=tmp, check=True)
+            subprocess.run(["git", "config", "user.name", "Test"], cwd=tmp, check=True)
+            (Path(tmp) / "f").write_text("x")
+            subprocess.run(["git", "add", "f"], cwd=tmp, check=True)
+            subprocess.run(["git", "commit", "-qm", "init"], cwd=tmp, check=True)
+            subprocess.run(["git", "tag", "v2.1.230"], cwd=tmp, check=True)
+            proc = subprocess.run(["bash", "-c", dispatch_script], cwd=tmp, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual((Path(tmp) / "build-number.properties").read_text().strip(), "BUILD_NUMBER=400")
 
 
 if __name__ == "__main__":
