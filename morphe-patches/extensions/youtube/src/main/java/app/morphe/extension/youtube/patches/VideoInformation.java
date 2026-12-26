@@ -202,6 +202,14 @@ public final class VideoInformation extends BaseVideoInformation {
     }
 
     /**
+     * @return The ID of the video loaded by the regular player, also while the Shorts player is in front,
+     *         or an empty string if none.
+     */
+    public static String getRegularPlayerVideoId() {
+        return regularPlayerVideo.videoId;
+    }
+
+    /**
      * A regular video opened from a Short starts before the regular player is maximized,
      * so a video started while the Shorts player is open is assigned to its player
      * once the information of the video is set.
