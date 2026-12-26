@@ -106,7 +106,7 @@ internal fun createOfflineRefreshExecutor(
                 // marker fails. The job still runs on our dedicated blocking pool.
                 runCatching(markBlockable).exceptionOrNull()?.let(onPolicyFailure)
                 runnable.run()
-            }, "NexAlloy-OfflineRefresh-${ids.incrementAndGet()}").apply { isDaemon = true }
+            }, "GhostSew-OfflineRefresh-${ids.incrementAndGet()}").apply { isDaemon = true }
         },
     ).apply { allowCoreThreadTimeOut(true) }
 }
@@ -120,7 +120,7 @@ internal fun offlineExecutorProvider(
     when {
         method.declaringClass == Any::class.java && method.name == "equals" -> proxy === args?.get(0)
         method.declaringClass == Any::class.java && method.name == "hashCode" -> System.identityHashCode(proxy)
-        method.declaringClass == Any::class.java && method.name == "toString" -> "NexAlloy offline-refresh executor provider"
+        method.declaringClass == Any::class.java && method.name == "toString" -> "GhostSew offline-refresh executor provider"
         method.name == getter && method.parameterCount == 0 -> executor()
         else -> try {
             method.invoke(original, *(args ?: emptyArray()))

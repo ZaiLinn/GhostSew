@@ -56,7 +56,7 @@ private val FallbackDarkColors = darkColorScheme(
 )
 
 @Composable
-internal fun NexAlloyTheme(
+internal fun GhostSewTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {

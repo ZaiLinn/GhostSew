@@ -200,7 +200,7 @@ internal fun createCollapseAllClickProxy(
         }
         "equals" -> proxy === args?.firstOrNull()
         "hashCode" -> System.identityHashCode(proxy)
-        "toString" -> "NexAlloyCollapseAllCommentsClick"
+        "toString" -> "GhostSewCollapseAllCommentsClick"
         else -> throw UnsupportedOperationException(method.toString())
     }
 }

@@ -60,7 +60,7 @@ internal fun lithoColorHookPatch(useModernHook: () -> Boolean) = patch {
                 if (fallbackInstalled) return
                 fallbackInstalled = true
                 XposedBridge.log(
-                    "NexAlloy: Litho background color field is not in sync with Paint.setColor; falling back to the global setColor hook"
+                    "GhostSew: Litho background color field is not in sync with Paint.setColor; falling back to the global setColor hook"
                 )
                 fingerprint.hookMethod(scopedHook(Paint::class.java.getDeclaredMethod("setColor", Int::class.javaPrimitiveType)) {
                     before {

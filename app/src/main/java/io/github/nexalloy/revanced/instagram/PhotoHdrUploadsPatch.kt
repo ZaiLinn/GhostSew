@@ -1,6 +1,6 @@
 // Adapted from SysAdminDoc/HushGram (GPL-3.0): patches/instagram/media/hdr/KeepHdrOnPhotoUploadsPatch.kt
 // and extensions/instagram/.../media/HdrPhotos.java.
-// Runtime-hook port for NexAlloy: the bytecode patch wrapped the Ultra HDR gate's return and
+// Runtime-hook port for GhostSew: the bytecode patch wrapped the Ultra HDR gate's return and
 // the renderer's color-gain-map flag; here both are hooked as ordinary methods. The original
 // patch's third hook (the JPEG save-step notification) only logged diagnostics and is not
 // ported.

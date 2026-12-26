@@ -12,5 +12,5 @@ val GmailTurnOffSmartCompose = patch(
     ::gmailSmartComposeEnabled.method.hookMethod(returnConstant(false))
     ::gmailSmartReplyEnabled.method.hookMethod(returnConstant(false))
 
-    XposedBridge.log("NexAlloy Gmail: Turn off Smart Compose hooks installed")
+    XposedBridge.log("GhostSew Gmail: Turn off Smart Compose hooks installed")
 }

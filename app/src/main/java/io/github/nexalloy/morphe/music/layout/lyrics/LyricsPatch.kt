@@ -95,7 +95,7 @@ private fun newAccessProxy(wrapped: Any, iface: Class<*>, invoke: (Method, Array
         when (method.name) {
             "hashCode" -> wrapped.hashCode()
             "equals" -> wrapped == unwrapProxy(args?.firstOrNull())
-            "toString" -> "NexAlloy proxy of ${wrapped.javaClass.name}"
+            "toString" -> "GhostSew proxy of ${wrapped.javaClass.name}"
             else -> invoke(method, args)
         }
     }.also { proxy ->

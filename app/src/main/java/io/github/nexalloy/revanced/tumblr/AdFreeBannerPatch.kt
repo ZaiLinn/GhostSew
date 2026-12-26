@@ -41,13 +41,13 @@ internal fun PatchExecutor.forceTumblrFeatureFlag(patchLabel: String, flag: Stri
                 if ((param.args[0] as? Enum<*>)?.toString() != flag) return@before
                 param.result = if (enabled) "true" else "false"
                 if (forced.compareAndSet(false, true)) {
-                    XposedBridge.log("NexAlloy Tumblr: $patchLabel forces feature flag $flag=$enabled")
+                    XposedBridge.log("GhostSew Tumblr: $patchLabel forces feature flag $flag=$enabled")
                 }
             }
         }
     }.onFailure {
         XposedBridge.log(
-            "NexAlloy Tumblr: $patchLabel skipped (${it.javaClass.simpleName}: ${it.message})"
+            "GhostSew Tumblr: $patchLabel skipped (${it.javaClass.simpleName}: ${it.message})"
         )
     }
 }

@@ -60,7 +60,7 @@ import app.morphe.extension.shared.spoof.requests.StreamingDataRequest;
  */
 @SuppressWarnings("unused")
 public class BaseInAppDownloadsPatch {
-    // Host protobuf objects belong to a separate class loader in NexAlloy.
+    // Host protobuf objects belong to a separate class loader in GhostSew.
     protected static Function<Object, byte[]> messageSerializer = message -> ((MessageLite) message).toByteArray();
 
     public static void setMessageSerializer(Function<Object, byte[]> serializer) {

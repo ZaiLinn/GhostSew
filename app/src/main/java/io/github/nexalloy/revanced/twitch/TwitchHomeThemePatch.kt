@@ -41,7 +41,7 @@ internal val TwitchFixHomeTheme = patch(
                 val keepLight = light()
                 if (keepLight) param.result = false
                 if (logged.compareAndSet(false, true)) {
-                    XposedBridge.log("NexAlloy Twitch: Home navigation $owner keepLight=$keepLight")
+                    XposedBridge.log("GhostSew Twitch: Home navigation $owner keepLight=$keepLight")
                 }
             }
         }

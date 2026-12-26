@@ -50,11 +50,11 @@ val ThreadsSaveMedia = patch(
 ) {
     val versionName = installedVersionName
     val bindings = runCatching { ThreadsSaveBindings.resolve(classLoader) }.getOrElse { t ->
-        Logger.printException({ "NexAlloy Threads save media: media model bindings missing on $versionName, installing nothing" }, t)
+        Logger.printException({ "GhostSew Threads save media: media model bindings missing on $versionName, installing nothing" }, t)
         return@patch
     }
     val menu = runCatching { ThreadsSaveMenuBindings.resolve(classLoader, ::threadsMenuLambda.memberOrNull, bindings.mediaClass) }.getOrElse { t ->
-        Logger.printException({ "NexAlloy Threads save media: menu bindings missing on $versionName, installing nothing" }, t)
+        Logger.printException({ "GhostSew Threads save media: menu bindings missing on $versionName, installing nothing" }, t)
         return@patch
     }
 
@@ -93,12 +93,12 @@ val ThreadsSaveMedia = patch(
                 )
                 menu.rowMethod.invoke(null, composer, modifier, shape, icon, THREADS_SAVE_ROW_LABEL)
             }.onFailure { t ->
-                Logger.printException({ "NexAlloy Threads save media: could not draw the Save media row" }, t)
+                Logger.printException({ "GhostSew Threads save media: could not draw the Save media row" }, t)
             }
         }
     }
 
-    Logger.printInfo { "NexAlloy Threads save media installed (Threads $versionName)" }
+    Logger.printInfo { "GhostSew Threads save media installed (Threads $versionName)" }
 }
 
 /** The row's label, fixed like HushThreads' extension label. */
@@ -142,12 +142,12 @@ internal class ThreadsSaveMenuBindings(
             when {
                 method.declaringClass == Any::class.java && method.name == "equals" -> proxy === args?.firstOrNull()
                 method.declaringClass == Any::class.java && method.name == "hashCode" -> System.identityHashCode(proxy)
-                method.declaringClass == Any::class.java && method.name == "toString" -> "NexAlloyThreadsSaveClick"
+                method.declaringClass == Any::class.java && method.name == "toString" -> "GhostSewThreadsSaveClick"
                 else -> {
                     runCatching {
                         threadsSavePost(menu, bindings, context.applicationContext)
                     }.onFailure { t ->
-                        Logger.printException({ "NexAlloy Threads save media: save failed" }, t)
+                        Logger.printException({ "GhostSew Threads save media: save failed" }, t)
                     }
                     unitInstance
                 }

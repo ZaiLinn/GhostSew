@@ -23,5 +23,5 @@ val GmailBlockRemoteImages = patch(
         }
     }
 
-    XposedBridge.log("NexAlloy Gmail: Block remote images hooks installed (${constructors.size} constructors)")
+    XposedBridge.log("GhostSew Gmail: Block remote images hooks installed (${constructors.size} constructors)")
 }

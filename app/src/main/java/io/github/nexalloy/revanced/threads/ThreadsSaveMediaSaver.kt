@@ -1,8 +1,8 @@
 // Adapted from SysAdminDoc/HushThreads (GPL-3.0):
 // patches/src/main/kotlin/app/morphe/patches/threads/download/SaveMediaPatch.kt and MediaBridges.kt,
 // extensions/threads/src/main/java/app/morphe/extension/hushthreads/download/{MediaSave,MediaStoreWriter,MediaUrlPolicy,SaveFolder,DownloadQuality}.java
-// (Save media runtime helper for the NexAlloy runtime-hook port, following the saver pattern of
-// NexAlloy's Instagram download ports in revanced/instagram/StoryDownloadMediaSaver.kt).
+// (Save media runtime helper for the GhostSew runtime-hook port, following the saver pattern of
+// GhostSew's Instagram download ports in revanced/instagram/StoryDownloadMediaSaver.kt).
 //
 // The build-time patch writes stubs into an injected extension that bridge into the media model.
 // This port reads the same model through reflection instead: Media's own lists (video renditions,
@@ -208,11 +208,11 @@ internal object ThreadsMediaSaver {
                 try {
                     save(context, target)
                     XposedBridge.log(
-                        "NexAlloy Threads: saved ${if (target.isVideo) "video" else "image"} ${target.uri}"
+                        "GhostSew Threads: saved ${if (target.isVideo) "video" else "image"} ${target.uri}"
                     )
                     toast(context, doneToast.first, doneToast.second)
                 } catch (t: Throwable) {
-                    Logger.printException({ "NexAlloy Threads: media save failed" }, t)
+                    Logger.printException({ "GhostSew Threads: media save failed" }, t)
                     toast(context, "保存失败，请重试", "Save failed. Please retry.")
                 } finally {
                     synchronized(pending) { pending.remove(target.uri) }

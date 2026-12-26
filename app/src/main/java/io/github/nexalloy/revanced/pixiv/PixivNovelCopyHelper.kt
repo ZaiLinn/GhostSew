@@ -107,7 +107,7 @@ internal object PixivNovelCopyHelper {
                     enableSelectableText(activity.window?.decorView)
                     enableToolbarTitle(activity)
                 } catch (t: Throwable) {
-                    Logger.printException({ "NexAlloy Pixiv novel copy: selectable pass failed" }, t)
+                    Logger.printException({ "GhostSew Pixiv novel copy: selectable pass failed" }, t)
                 }
             }, delay)
         }
@@ -121,7 +121,7 @@ internal object PixivNovelCopyHelper {
             addMenuItem(menu, MENU_ID_COPY_AUTHOR, labelCopyAuthor, 102)
             addMenuItem(menu, MENU_ID_DOWNLOAD, labelDownloadText, 103)
         } catch (t: Throwable) {
-            Logger.printException({ "NexAlloy Pixiv novel copy: menu injection failed" }, t)
+            Logger.printException({ "GhostSew Pixiv novel copy: menu injection failed" }, t)
         }
     }
 
@@ -138,7 +138,7 @@ internal object PixivNovelCopyHelper {
                 MENU_ID_DOWNLOAD -> requestFullText(activity)
             }
         } catch (t: Throwable) {
-            Logger.printException({ "NexAlloy Pixiv novel copy: menu action failed" }, t)
+            Logger.printException({ "GhostSew Pixiv novel copy: menu action failed" }, t)
             toast(activity, labelCopyFailed)
         }
     }
@@ -163,7 +163,7 @@ internal object PixivNovelCopyHelper {
             if (activityOf(webView.context)?.javaClass?.name != NOVEL_ACTIVITY) return
             webView.evaluateJavascript(SELECTION_JS, null)
         } catch (t: Throwable) {
-            Logger.printException({ "NexAlloy Pixiv novel copy: selection injection failed" }, t)
+            Logger.printException({ "GhostSew Pixiv novel copy: selection injection failed" }, t)
         }
     }
 
@@ -251,7 +251,7 @@ internal object PixivNovelCopyHelper {
             resolver.update(uri, values, null, null)
             true
         } catch (t: Throwable) {
-            Logger.printException({ "NexAlloy Pixiv novel copy: save to Downloads failed" }, t)
+            Logger.printException({ "GhostSew Pixiv novel copy: save to Downloads failed" }, t)
             // A half-written pending row would stay invisible in the Downloads app forever.
             runCatching { uri?.let { resolver.delete(it, null, null) } }
             false
@@ -283,7 +283,7 @@ internal object PixivNovelCopyHelper {
             try {
                 enableSelectableText(root)
             } catch (t: Throwable) {
-                Logger.printException({ "NexAlloy Pixiv novel copy: selectable pass failed" }, t)
+                Logger.printException({ "GhostSew Pixiv novel copy: selectable pass failed" }, t)
             }
         }
         if (delay <= 0L) mainHandler.post(runnable) else mainHandler.postDelayed(runnable, delay)

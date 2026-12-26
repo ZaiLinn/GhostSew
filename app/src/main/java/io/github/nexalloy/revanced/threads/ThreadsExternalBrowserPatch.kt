@@ -70,7 +70,7 @@ val ThreadsOpenLinksExternally = patch(
     val launcher = ::threadsExternalBrowserLauncher.memberOrNull
     if (launcher == null) {
         Logger.printException {
-            "NexAlloy Threads external browser: browser launcher not found or changed shape, tapped links keep opening as Threads decides"
+            "GhostSew Threads external browser: browser launcher not found or changed shape, tapped links keep opening as Threads decides"
         }
     } else {
         val sent = AtomicInteger()
@@ -81,12 +81,12 @@ val ThreadsOpenLinksExternally = patch(
                 if (threadsSendToBrowser(context, link)) {
                     param.result = null
                     if (sent.incrementAndGet() <= 5) {
-                        Logger.printInfo { "NexAlloy Threads external browser: link sent out from the launcher ($link)" }
+                        Logger.printInfo { "GhostSew Threads external browser: link sent out from the launcher ($link)" }
                     }
                 }
             }
         }
-        Logger.printInfo { "NexAlloy Threads external browser: launcher held" }
+        Logger.printInfo { "GhostSew Threads external browser: launcher held" }
     }
 
     // The in-app browser activity: the paths that reach it without the launcher (the ad browser's
@@ -102,7 +102,7 @@ val ThreadsOpenLinksExternally = patch(
                 val activity = param.thisObject as Activity
                 if (threadsRedirectBrowser(activity, activity.intent)) {
                     if (redirected.incrementAndGet() <= 5) {
-                        Logger.printInfo { "NexAlloy Threads external browser: browser activity redirected on open" }
+                        Logger.printInfo { "GhostSew Threads external browser: browser activity redirected on open" }
                     }
                 }
             }
@@ -115,20 +115,20 @@ val ThreadsOpenLinksExternally = patch(
                     val intent = param.args[0] as? Intent ?: return@after
                     if (threadsRedirectBrowser(activity, intent)) {
                         if (redirected.incrementAndGet() <= 5) {
-                            Logger.printInfo { "NexAlloy Threads external browser: browser activity redirected on a new link" }
+                            Logger.printInfo { "GhostSew Threads external browser: browser activity redirected on a new link" }
                         }
                     }
                 }
             }
         } else {
             Logger.printInfo {
-                "NexAlloy Threads external browser: onNewIntent(Intent) not declared, only redirecting the first link"
+                "GhostSew Threads external browser: onNewIntent(Intent) not declared, only redirecting the first link"
             }
         }
-        Logger.printInfo { "NexAlloy Threads external browser: browser activity fallback installed" }
+        Logger.printInfo { "GhostSew Threads external browser: browser activity fallback installed" }
     }.onFailure {
         Logger.printException {
-            "NexAlloy Threads external browser: browser activity fallback not installed, links that skip the launcher keep Threads' browser"
+            "GhostSew Threads external browser: browser activity fallback not installed, links that skip the launcher keep Threads' browser"
         }
     }
 }

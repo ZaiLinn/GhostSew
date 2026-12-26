@@ -196,7 +196,7 @@ val FeatureOverride = patch(name = "<FeatureOverride>") {
                 if (failure != null) {
                     it.result = orig
                     if (reportedBridgeFailure.compareAndSet(false, true)) {
-                        de.robv.android.xposed.XposedBridge.log("NexAlloy recovered boxed flag ID validation for $signature using host default")
+                        de.robv.android.xposed.XposedBridge.log("GhostSew recovered boxed flag ID validation for $signature using host default")
                     }
                 }
                 val id = it.args.atLast(2) as? Long ?: return@after

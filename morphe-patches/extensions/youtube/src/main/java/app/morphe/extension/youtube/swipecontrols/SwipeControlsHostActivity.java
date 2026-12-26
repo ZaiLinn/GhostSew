@@ -43,7 +43,7 @@ import app.morphe.extension.youtube.videoplayer.ReplayVideoButton;
 
 /**
  * The main controller for volume and brightness swipe controls.
- * NexAlloy: composed with the original MainActivity instead of replacing its superclass.
+ * GhostSew: composed with the original MainActivity instead of replacing its superclass.
  */
 @SuppressWarnings("unused")
 public class SwipeControlsHostActivity {

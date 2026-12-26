@@ -94,7 +94,7 @@ val RedditCommentEmojiReply = patch(
             when {
                 method.name == "equals" -> proxy === args?.firstOrNull()
                 method.name == "hashCode" -> System.identityHashCode(proxy)
-                method.name == "toString" -> "NexAlloyReplyCompletion"
+                method.name == "toString" -> "GhostSewReplyCompletion"
                 method.parameterCount == 0 -> hostEmptyCoroutineContext
                 method.parameterCount == 1 && method.returnType == Void.TYPE -> {
                     completion.resumeWith(adaptResult(args?.firstOrNull()))
@@ -179,7 +179,7 @@ val RedditCommentEmojiReply = patch(
                     }
                     "equals" -> proxy === args?.firstOrNull()
                     "hashCode" -> System.identityHashCode(proxy)
-                    "toString" -> "NexAlloyEmojiReplyLongPress"
+                    "toString" -> "GhostSewEmojiReplyLongPress"
                     else -> null
                 }
             }

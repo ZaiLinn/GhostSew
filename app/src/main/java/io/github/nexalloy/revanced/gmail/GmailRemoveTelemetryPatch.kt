@@ -69,5 +69,5 @@ val GmailRemoveTelemetry = patch(
         }
     }
 
-    XposedBridge.log("NexAlloy Gmail: Remove telemetry hooks installed")
+    XposedBridge.log("GhostSew Gmail: Remove telemetry hooks installed")
 }

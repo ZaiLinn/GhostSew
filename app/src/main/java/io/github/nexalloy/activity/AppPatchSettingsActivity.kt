@@ -125,7 +125,7 @@ class AppPatchSettingsActivity : ComponentActivity(), SettingApplication.Service
         refreshDiagnostics()
 
         setContent {
-            NexAlloyTheme {
+            GhostSewTheme {
                 AppPatchSettingsScreen(
                     appPatchInfo = appPatchInfo,
                     appIcon = appIcon,

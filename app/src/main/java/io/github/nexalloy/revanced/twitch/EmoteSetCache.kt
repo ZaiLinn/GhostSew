@@ -88,7 +88,7 @@ internal class RecentEmoteStore(
 ) {
     private val writer by lazy {
         Executors.newSingleThreadExecutor { runnable ->
-            Thread(runnable, "nexalloy-recent-emotes").apply { isDaemon = true }
+            Thread(runnable, "GhostSew-RecentEmotes").apply { isDaemon = true }
         }
     }
 

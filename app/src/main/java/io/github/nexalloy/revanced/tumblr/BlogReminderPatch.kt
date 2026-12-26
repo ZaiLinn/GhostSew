@@ -29,10 +29,10 @@ val TumblrDisableBlogReminder = patch(
         // The method is a plain boolean check, so a constant false disables the dialog
         // without touching its counters or preferences.
         TumblrBlogNotifyEnabled.hookMethod(returnConstant(false))
-        XposedBridge.log("NexAlloy Tumblr: blog notification reminder disabled")
+        XposedBridge.log("GhostSew Tumblr: blog notification reminder disabled")
     }.onFailure {
         XposedBridge.log(
-            "NexAlloy Tumblr: Disable blog notification reminder skipped " +
+            "GhostSew Tumblr: Disable blog notification reminder skipped " +
                 "(${it.javaClass.simpleName}: ${it.message})"
         )
     }

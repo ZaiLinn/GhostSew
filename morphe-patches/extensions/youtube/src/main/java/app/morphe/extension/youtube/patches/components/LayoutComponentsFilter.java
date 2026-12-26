@@ -2218,7 +2218,7 @@ public final class LayoutComponentsFilter extends Filter {
     /**
      * Item of a menu, such as the items of the popup menus.
      */
-    // NexAlloy: Host menu items cannot implement an injected interface at runtime.
+    // GhostSew: Host menu items cannot implement an injected interface at runtime.
     public static java.util.function.Function<Object, FlyoutMenuItem> flyoutMenuItemAdapter;
 
     public interface FlyoutMenuItem {

@@ -1,10 +1,10 @@
 # Regression & Upgrade Playbook
 
-Detailed per-host upgrade lessons, regression investigation procedures, and shared infrastructure checks distilled from past NexAlloy incidents. Read the matching section before modifying the corresponding subsystem.
+Detailed per-host upgrade lessons, regression investigation procedures, and shared infrastructure checks distilled from past GhostSew incidents. Read the matching section before modifying the corresponding subsystem.
 
 ## Investigating a Reported Regression
 
-1. **Start where the user saw the problem.** Record the host and module versions, menu path, current value, and reproduction steps. Distinguish NexAlloy module toggles from Morphe settings inside the host. If the user identifies a setting, test that hypothesis first. Treat simultaneous symptoms separately until evidence links them (a PoToken toast alone does not explain a silent audio track).
+1. **Start where the user saw the problem.** Record the host and module versions, menu path, current value, and reproduction steps. Distinguish GhostSew module toggles from Morphe settings inside the host. If the user identifies a setting, test that hypothesis first. Treat simultaneous symptoms separately until evidence links them (a PoToken toast alone does not explain a silent audio track).
 2. **Collect evidence before changing state.** For silent playback, correlate the host PID, media session, active AudioTrack, output route, and stream mute state using `adb shell dumpsys media_session` and `adb shell dumpsys audio`. A playing session with `mutedState:clientVolume` points to app-side volume. Check Player settings and the final volume write; a fade-in log reaching 1.0 only describes that stage of the pipeline.
 3. **Isolate one variable.** Prefer the host UI so preference listeners run. Keep the track, route, and system volume fixed. Compare the original state, one changed setting, and the restored state. Restart the host for startup-only settings. Warn before a test may restore sound. Avoid unrelated changes to playback, queues, or preferences.
 4. **Leave the device in a known state.** Restore temporary changes and verify them by reading back the setting. If ADB disconnects, report the last confirmed state and any outstanding changes. Keep visitor IDs, tokens, private settings, and account details out of logs shared with the user.

@@ -31,6 +31,6 @@ val KeepScreenOn = patch(
             }
         }
     }.onFailure {
-        Logger.printInfo { "NexAlloy Wikipedia: PageActivity not found, skipping Keep screen on: $it" }
+        Logger.printInfo { "GhostSew Wikipedia: PageActivity not found, skipping Keep screen on: $it" }
     }
 }

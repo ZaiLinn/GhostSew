@@ -45,5 +45,5 @@ val PixivUnlockPopularSort = patch(
             runCatching { premiumFlag.setBoolean(instance, savedPremium) }
         }
     }
-    XposedBridge.log("NexAlloy Pixiv: popular search sort unlocked")
+    XposedBridge.log("GhostSew Pixiv: popular search sort unlocked")
 }

@@ -53,5 +53,5 @@ val GmailHideAi = patch(
         }
     }
 
-    XposedBridge.log("NexAlloy Gmail: Hide AI hooks installed")
+    XposedBridge.log("GhostSew Gmail: Hide AI hooks installed")
 }

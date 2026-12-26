@@ -21,15 +21,15 @@ val RemoveInstallId = patch(
 ) {
     val intercept = runCatching { CommonHeadersFingerprint.memberOrNull }.getOrNull()
     if (intercept == null) {
-        Logger.printInfo { "NexAlloy Wikipedia: $INSTALL_ID_HEADER interceptor not found, skipping Don't send install ID" }
+        Logger.printInfo { "GhostSew Wikipedia: $INSTALL_ID_HEADER interceptor not found, skipping Don't send install ID" }
         return@patch
     }
 
     val headerCalls = runCatching { ::wikipediaHeaderCalls.dexMethodList.map { it.toMethod() } }
-        .onFailure { Logger.printInfo { "NexAlloy Wikipedia: request header binding failed: $it" } }
+        .onFailure { Logger.printInfo { "GhostSew Wikipedia: request header binding failed: $it" } }
         .getOrDefault(emptyList())
     if (headerCalls.isEmpty()) {
-        Logger.printInfo { "NexAlloy Wikipedia: request header writer not found, skipping Don't send install ID" }
+        Logger.printInfo { "GhostSew Wikipedia: request header writer not found, skipping Don't send install ID" }
         return@patch
     }
 

@@ -1,6 +1,6 @@
 // Adapted from SysAdminDoc/HushGram (GPL-3.0): patches/instagram/stories/quality/UploadStoriesAtFullQualityPatch.kt
 // and extensions/instagram/.../stories/StoryUploadQuality.java.
-// Runtime-hook port for NexAlloy: the bytecode patch injected yes/no helpers into the
+// Runtime-hook port for GhostSew: the bytecode patch injected yes/no helpers into the
 // per-upload high-quality check and the bitrate setter; here the check's answer is
 // replaced after it returns and the bitrate fields are raised after the setter runs.
 // The sub-choices of the original (resolution, frame rate, photo quality, photo size)

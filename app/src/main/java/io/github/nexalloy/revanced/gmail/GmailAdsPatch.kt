@@ -35,5 +35,5 @@ val GmailHideAds = patch(
         }
     }
 
-    XposedBridge.log("NexAlloy Gmail: Ad hooks installed (${statusMethods.size} status + AdItemsCoordinatorImpl)")
+    XposedBridge.log("GhostSew Gmail: Ad hooks installed (${statusMethods.size} status + AdItemsCoordinatorImpl)")
 }

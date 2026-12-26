@@ -1,6 +1,6 @@
 // Adapted from SysAdminDoc/HushGram (GPL-3.0): patches/instagram/media/hdr/KeepHdrOnVideoUploadsPatch.kt
 // and extensions/instagram/.../media/HdrVideos.java.
-// Runtime-hook port for NexAlloy: the bytecode patch rewrote the encoder search's SDR
+// Runtime-hook port for GhostSew: the bytecode patch rewrote the encoder search's SDR
 // mark register; here the search call remembers whether HLG was asked for on its thread,
 // and the encoder-candidate constructor's HLG mark is flipped before the field is stored.
 package io.github.nexalloy.revanced.instagram

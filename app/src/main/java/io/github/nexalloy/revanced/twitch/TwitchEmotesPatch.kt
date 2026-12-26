@@ -38,7 +38,7 @@ internal val TwitchThirdPartyEmotes = patch(
         }
     }
     runCatching { installEmoteDetails(emotes, thumbs) }.onFailure {
-        de.robv.android.xposed.XposedBridge.log("NexAlloy Twitch: emote details unavailable ($it)")
+        de.robv.android.xposed.XposedBridge.log("GhostSew Twitch: emote details unavailable ($it)")
     }
     // React Native ImageSource. Only resolve IDs that we inserted into received messages.
     image.hookMethod {

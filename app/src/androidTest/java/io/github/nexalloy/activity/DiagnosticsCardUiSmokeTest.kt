@@ -40,7 +40,7 @@ class DiagnosticsCardUiSmokeTest {
     fun nullDiagnosticsRendersEmptyStateAndRefreshCallback() {
         var refreshCount = 0
         composeRule.setContent {
-            NexAlloyTheme {
+            GhostSewTheme {
                 CardHarness(diagnostics = null, onRefresh = { refreshCount++ })
             }
         }
@@ -72,7 +72,7 @@ class DiagnosticsCardUiSmokeTest {
 
         var query by mutableStateOf("")
         composeRule.setContent {
-            NexAlloyTheme {
+            GhostSewTheme {
                 CardHarness(diagnostics = healthy, searchQuery = query)
             }
         }
@@ -127,7 +127,7 @@ class DiagnosticsCardUiSmokeTest {
 
         var copied: PatchLoadDiagnostics? = null
         composeRule.setContent {
-            NexAlloyTheme {
+            GhostSewTheme {
                 CardHarness(diagnostics = failing, onCopy = { copied = it })
             }
         }

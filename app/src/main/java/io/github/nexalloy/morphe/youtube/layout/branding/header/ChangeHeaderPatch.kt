@@ -20,7 +20,7 @@ val changeHeaderPatch = patch(
 
     val regularHeader = ResourceUtils.getAttrIdentifier("ytWordmarkHeader")
     val premiumHeader = ResourceUtils.getAttrIdentifier("ytPremiumWordmarkHeader")
-    // NexAlloy: some APK variants strip native drawable names. Resolve these logos from
+    // GhostSew: some APK variants strip native drawable names. Resolve these logos from
     // the host theme for both the top bar and the upstream drawer updater.
     HeaderLogo::class.java.getDeclaredMethod("getDrawable").hookMethod {
         before {
@@ -37,7 +37,7 @@ val changeHeaderPatch = patch(
         }
     }
 
-    // NexAlloy: replace the resolved drawable instead of adding attributes to the host themes.
+    // GhostSew: replace the resolved drawable instead of adding attributes to the host themes.
     ::headerDrawableMethod.hookMethod {
         after {
             if (it.hasThrowable()) return@after
@@ -51,7 +51,7 @@ val changeHeaderPatch = patch(
     DrawerHeaderRenderFingerprint.hookMethod {
         after {
             if (it.hasThrowable()) return@after
-            // NexAlloy: keep the account's original logo when Default is selected.
+            // GhostSew: keep the account's original logo when Default is selected.
             if (Settings.HEADER_LOGO.get() != HeaderLogo.DEFAULT) {
                 ChangeHeaderPatch.updateDrawerLogo(drawerContentView.get(it.thisObject) as ViewGroup)
             }

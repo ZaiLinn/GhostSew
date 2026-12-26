@@ -66,7 +66,7 @@ class MainHook : XposedModule() {
                 }.getOrNull()
                 if (!forceAll && !isModernRedditVersion(versionName)) {
                     XposedBridge.log(
-                        "NexAlloy: Reddit version \"$versionName\" is not verified as 2026.30.0+; applying core patches only. " +
+                        "GhostSew: Reddit version \"$versionName\" is not verified as 2026.30.0+; applying core patches only. " +
                             "Enable force_all_reddit_patches to override."
                     )
                 }

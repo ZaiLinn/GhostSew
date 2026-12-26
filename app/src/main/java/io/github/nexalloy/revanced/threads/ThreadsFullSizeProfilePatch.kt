@@ -47,7 +47,7 @@ val ThreadsFullSizeProfilePictures = patch(
     val versionName = installedVersionName
     val bindings = runCatching { ThreadsProfileBindings.resolve(classLoader) }.getOrElse { t ->
         Logger.printException(
-            { "NexAlloy Threads full size profile pictures: bindings missing on $versionName, installing nothing" },
+            { "GhostSew Threads full size profile pictures: bindings missing on $versionName, installing nothing" },
             t,
         )
         return@patch
@@ -56,7 +56,7 @@ val ThreadsFullSizeProfilePictures = patch(
     val focused = ::threadsFocusedPicture.memberOrNull
     if (focused == null) {
         Logger.printException {
-            "NexAlloy Threads full size profile pictures: enlarged profile picture function not found, installing nothing"
+            "GhostSew Threads full size profile pictures: enlarged profile picture function not found, installing nothing"
         }
         return@patch
     }
@@ -88,20 +88,20 @@ val ThreadsFullSizeProfilePictures = patch(
                             it.name == "invoke" && it.parameterCount == 0
                         }?.invoke(dismiss)
                     }.onFailure {
-                        Logger.printException({ "NexAlloy Threads full size profile pictures: dismiss failed" }, it)
+                        Logger.printException({ "GhostSew Threads full size profile pictures: dismiss failed" }, it)
                     }
                 }
                 if (opened) param.result = null
             } catch (t: Throwable) {
                 Logger.printException(
-                    { "NexAlloy Threads full size profile pictures: viewer failed, drawing Threads' circle" },
+                    { "GhostSew Threads full size profile pictures: viewer failed, drawing Threads' circle" },
                     t,
                 )
             }
         }
     }
 
-    Logger.printInfo { "NexAlloy Threads full size profile pictures installed (Threads $versionName)" }
+    Logger.printInfo { "GhostSew Threads full size profile pictures installed (Threads $versionName)" }
 }
 
 /**

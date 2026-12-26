@@ -77,7 +77,7 @@ internal val cronetHttpMethodField = findFieldDirect {
 }
 
 internal object CronetDataSourceReadFingerprint : Fingerprint(
-    // NexAlloy: Match both final and non-final Cronet read implementations.
+    // GhostSew: Match both final and non-final Cronet read implementations.
     returnType = "I",
     parameters = listOf("[B", "I", "I"),
     filters = listOf(

@@ -1,6 +1,6 @@
 // Adapted from Piracola/Pixiv-Patched (GPL-3.0):
 // patches/src/main/kotlin/app/morphe/patches/pixiv/downloader/PixivDownloaderPatch.kt
-// (build-time patch rewritten as a runtime hook for NexAlloy).
+// (build-time patch rewritten as a runtime hook for GhostSew).
 package io.github.nexalloy.revanced.pixiv
 
 import android.view.View
@@ -39,7 +39,7 @@ val PixivDownloader = patch(
     val setWork = ::pixivDetailBottomBarSetWork.memberOrNull
     if (setWork == null) {
         Logger.printException {
-            "NexAlloy Pixiv downloader: DetailBottomBarView.setWork not found, the save button is not added"
+            "GhostSew Pixiv downloader: DetailBottomBarView.setWork not found, the save button is not added"
         }
         return@patch
     }
@@ -50,7 +50,7 @@ val PixivDownloader = patch(
         }
     }
 
-    Logger.printInfo { "NexAlloy Pixiv downloader installed (Pixiv $PIXIV_SUPPORTED_VERSION)" }
+    Logger.printInfo { "GhostSew Pixiv downloader installed (Pixiv $PIXIV_SUPPORTED_VERSION)" }
 }
 
 /**

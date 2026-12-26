@@ -216,7 +216,7 @@ public final class ClassicSubscriptionsLayoutPatch {
     @Nullable
     private static PivotBarIconOnlyItemRendererBytes getPivotBarIconOnlyItemRenderer(Object pivotBarItem) {
         try {
-            // NexAlloy reads the icon-only renderer from the host proto's wire bytes.
+            // GhostSew reads the icon-only renderer from the host proto's wire bytes.
             var item = NavigationBarPatchKt.getPivotBarItemProto(pivotBarItem);
             if (item.hasPivotBarIconOnlyItemRenderer()) {
                 return PivotBarIconOnlyItemRendererBytes.parseFrom(item.getPivotBarIconOnlyItemRenderer());

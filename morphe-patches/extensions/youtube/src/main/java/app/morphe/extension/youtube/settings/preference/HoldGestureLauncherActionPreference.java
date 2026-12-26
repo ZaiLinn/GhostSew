@@ -40,7 +40,7 @@ public class HoldGestureLauncherActionPreference extends CustomDialogListPrefere
         super(context);
     }
 
-    // NexAlloy builds these preferences programmatically. The constructors run
+    // GhostSew builds these preferences programmatically. The constructors run
     // before the key and both arrays are assigned. The parent binds the saved value.
     @Override
     protected void onAttachedToHierarchy(PreferenceManager manager) {

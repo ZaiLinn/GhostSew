@@ -201,7 +201,7 @@ public class MorpheAboutPreference extends Preference {
                 .append(useNonBreakingHyphens(AboutDialogStyle.isolateLtr(appPatchesVersion)))
                 .append("</div>");
 
-        // NexAlloy ships through its own channel, so the upstream Morphe update status is never shown.
+        // GhostSew ships through its own channel, so the upstream Morphe update status is never shown.
 
         html.append("</div></div>"); // end .version-card and .dialog-header
 

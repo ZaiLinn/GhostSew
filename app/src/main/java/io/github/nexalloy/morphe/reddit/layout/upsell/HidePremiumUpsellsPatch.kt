@@ -232,7 +232,7 @@ private fun alwaysFalse(type: Class<*>): Any {
         when (method.name) {
             "equals" -> proxy === args?.getOrNull(0)
             "hashCode" -> System.identityHashCode(proxy)
-            "toString" -> "NexAlloyHidden"
+            "toString" -> "GhostSewHidden"
             else -> if (method.returnType == java.lang.Boolean.TYPE) false
             else throw UnsupportedOperationException(method.toString())
         }

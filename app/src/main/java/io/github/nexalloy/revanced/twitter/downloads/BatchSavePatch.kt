@@ -49,7 +49,7 @@ val XBatchSave = patch(
     }
     fun items(controller: Any) = media.get(value.invoke(flow.get(controller))) as? List<*>
     fun report(error: Throwable) {
-        XposedBridge.log("NexAlloy X: batch save failed (${error.javaClass.simpleName})")
+        XposedBridge.log("GhostSew X: batch save failed (${error.javaClass.simpleName})")
     }
 
     fun enqueue(gallery: Any, request: BatchSave) {

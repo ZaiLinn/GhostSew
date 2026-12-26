@@ -17,7 +17,7 @@ import java.util.Collections
 
 internal const val MUSIC_PACKAGE = "com.google.android.apps.youtube.music"
 
-// The share and app-link entry points live in NexAlloy's manifest, in the module process.
+// The share and app-link entry points live in GhostSew's manifest, in the module process.
 // Inside YouTube Music, this patch captures the command resolver so playlist links with more than
 // 25 songs can append their remaining tracks to the host queue.
 val OpenMusicLinks = patch(

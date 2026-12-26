@@ -1,10 +1,10 @@
 // Adapted from SysAdminDoc/HushThreads (GPL-3.0):
 // extensions/threads/src/main/java/app/morphe/extension/hushthreads/misc/LinkCleaner.java
-// (Sanitize sharing links runtime helper, inlined for the NexAlloy runtime-hook port).
+// (Sanitize sharing links runtime helper, inlined for the GhostSew runtime-hook port).
 //
 // The build-time patch injects LinkCleaner.sanitizeShared where Threads reads a post link it hands
 // out; this port hooks the framework exits (clipboard, chooser, activity start) and the permalink
-// parser instead, so the cleaning logic here is the same minus the settings checks (a NexAlloy
+// parser instead, so the cleaning logic here is the same minus the settings checks (a GhostSew
 // patch is only installed when its toggle is on) and minus the short /share/ link rebuild, which
 // the runtime port drops (it needs build-time register analysis across share coroutines).
 package io.github.nexalloy.revanced.threads

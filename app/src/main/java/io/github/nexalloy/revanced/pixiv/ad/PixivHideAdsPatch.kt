@@ -40,7 +40,7 @@ val PixivHideAds = patch(
             }
         }
     }
-    XposedBridge.log("NexAlloy Pixiv: ad gate disabled (feed, grid, overlay, interstitial)")
+    XposedBridge.log("GhostSew Pixiv: ad gate disabled (feed, grid, overlay, interstitial)")
 }
 
 val PixivPatches = arrayOf(

@@ -77,7 +77,7 @@ internal object DrawerMenu : Fingerprint(
     classFingerprint = DrawerMenuRow,
     isStatic = true,
     returnType = "V",
-    // NexAlloy: X 12.50 adds a boolean before the callbacks in the drawer menu.
+    // GhostSew: X 12.50 adds a boolean before the callbacks in the drawer menu.
     custom = { paramCount(min = 13) },
     filters = listOf(methodCall(reference = { DrawerMenuRow() })),
 )

@@ -41,7 +41,7 @@ import app.morphe.extension.shared.patches.components.ContextInterface;
 @SuppressWarnings("unused")
 public final class ElementHostsPatch {
 
-    // NexAlloy cannot add interfaces to the host classes. Keep the original objects in
+    // GhostSew cannot add interfaces to the host classes. Keep the original objects in
     // the tree and in DrawnText/DrawnImage, and adapt them only when calling a getter.
     public static final class HostAdapter<T> {
         private final Class<T> patchInterface;

@@ -1,7 +1,7 @@
 // Adapted from SysAdminDoc/HushThreads (GPL-3.0):
 // extensions/threads/src/main/java/app/morphe/extension/hushthreads/profile/PictureViewer.java
 // and extensions/threads/src/main/java/app/morphe/extension/hushthreads/download/MediaSave.java
-// (the full screen picture viewer of the Full size profile pictures port, inlined for NexAlloy).
+// (the full screen picture viewer of the Full size profile pictures port, inlined for GhostSew).
 //
 // HushThreads opens this viewer from code the build-time patch injected into Threads' enlarged
 // profile picture. This port opens it from a before-hook on that same Compose function instead;
@@ -126,7 +126,7 @@ internal object ThreadsPictureViewer {
                 dialog = null
                 opening.set(false)
                 runCatching(onClosed::run).onFailure {
-                    Logger.printException({ "NexAlloy Threads profile viewer: Threads' dismiss callback failed" }, it)
+                    Logger.printException({ "GhostSew Threads profile viewer: Threads' dismiss callback failed" }, it)
                 }
             }
             close.setOnClickListener { up.dismiss() }
@@ -153,7 +153,7 @@ internal object ThreadsPictureViewer {
         } catch (t: Throwable) {
             dialog = null
             opening.set(false)
-            Logger.printException({ "NexAlloy Threads profile viewer: could not open" }, t)
+            Logger.printException({ "GhostSew Threads profile viewer: could not open" }, t)
             return false
         }
     }

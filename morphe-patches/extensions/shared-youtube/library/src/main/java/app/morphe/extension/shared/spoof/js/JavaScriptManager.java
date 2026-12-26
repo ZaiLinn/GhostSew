@@ -92,7 +92,7 @@ public final class JavaScriptManager {
      * Whether to use QuackJS instead of yt-dlp-ejs.
      */
     private static final boolean USE_QUACK_JS =
-            false; // NexAlloy does not implement the stream spoofing patch or QuackJS.
+            false; // GhostSew does not implement the stream spoofing patch or QuackJS.
     /**
      * Variant of JavaScript url.
      * If {@link #USE_QUACK_JS} is true, the player hints are fetched from the MetrolistGroup/faraday repository,

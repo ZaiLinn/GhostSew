@@ -162,10 +162,12 @@ internal val TwitchHideChatBadges = patch(
 
 internal val TwitchFilterChatSpam = patch(
     "Filter chat spam",
-    "Hide common bot commands (!drops, !raffle, etc.), repeated-word spam, and optional keywords from nexalloy-chat-filters.txt.",
+    "Hide common bot commands (!drops, !raffle, etc.), repeated-word spam, and optional keywords from ghostsew-chat-filters.txt.",
     use = false, prewarmDexKit = false,
 ) {
-    val filterFile = File(appContext.filesDir, "nexalloy-chat-filters.txt")
+    val filterFile = File(appContext.filesDir, "ghostsew-chat-filters.txt").let {
+        if (it.isFile) it else File(appContext.filesDir, "nexalloy-chat-filters.txt")
+    }
     val prefKeywords = getPatchString(TWITCH_PREF_SPAM_KEYWORDS, "")
         .split(',', '\n', '\r')
         .map(String::trim)

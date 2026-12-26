@@ -45,7 +45,7 @@ class VerifyDeviceTest(unittest.TestCase):
     def test_filter_and_sanitize_logs(self) -> None:
         sample = (
             "12-19 13:00:01.000  1234  1234 I NexAlloy: loaded for org.wikipedia X-WMF-UUID=secret-123\n"
-            "12-19 13:00:01.100  1234  1234 E NexAlloy: hook failed on Foo\n"
+            "12-19 13:00:01.100  4321  4321 E GhostSew: hook failed on Foo\n"
             "12-19 13:00:01.200  9999  9999 I Noise: unrelated line\n"
         )
         res = verify_device.filter_log_lines(sample, "org.wikipedia", pid="1234")

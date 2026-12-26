@@ -39,13 +39,13 @@ val XHideLiveVideoCarousel = patch(
         banner.hookMethod {
             before {
                 if (seen.compareAndSet(false, true)) {
-                    XposedBridge.log("NexAlloy X: suppressed Home live/Spaces banner")
+                    XposedBridge.log("GhostSew X: suppressed Home live/Spaces banner")
                 }
                 it.result = null
             }
         }
-        XposedBridge.log("NexAlloy X: Home live banner hook: $banner")
+        XposedBridge.log("GhostSew X: Home live banner hook: $banner")
     } else {
-        XposedBridge.log("NexAlloy X: Home live banner renderer unavailable; carousel hooks retained")
+        XposedBridge.log("GhostSew X: Home live banner renderer unavailable; carousel hooks retained")
     }
 }

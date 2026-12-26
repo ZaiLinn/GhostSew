@@ -34,10 +34,10 @@ val TumblrDisableGiftPopup = patch(
         // The method is void, so an early return (null result) suppresses the popup
         // before it is inflated or shown, mirroring the upstream return-void injection.
         TumblrGiftMessagePopup.hookMethod { before { it.result = null } }
-        XposedBridge.log("NexAlloy Tumblr: gift message popup disabled")
+        XposedBridge.log("GhostSew Tumblr: gift message popup disabled")
     }.onFailure {
         XposedBridge.log(
-            "NexAlloy Tumblr: Disable gift message popup skipped " +
+            "GhostSew Tumblr: Disable gift message popup skipped " +
                 "(${it.javaClass.simpleName}: ${it.message})"
         )
     }

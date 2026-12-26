@@ -303,7 +303,7 @@ internal object StickyHeadersFingerprint : Fingerprint(
  * Restores the alpha and the visibility of the list item hidden while its sticky copy is shown.
  */
 @TargetApp("youtube")
-// NexAlloy: Older versions need instruction ordering to distinguish restoring from hiding.
+// GhostSew: Older versions need instruction ordering to distinguish restoring from hiding.
 @StrictQuery
 internal object StickyHeaderRestoreItemFingerprint : Fingerprint(
     classFingerprint = StickyHeadersFingerprint,
@@ -544,7 +544,7 @@ internal val reorderedListItemCountMethod = findMethodDirect {
         definingClass = type, name = "isEmpty", returnType = "Z", parameters = listOf(),
         filters = listOf(methodCall(opcode = Opcode.INVOKE_VIRTUAL, definingClass = "this", returnType = "I", parameters = listOf()))
     ).instructionMatches.first().instruction.methodRef!!
-    // NexAlloy: invoke through the list interface shared by every section implementation.
+    // GhostSew: invoke through the list interface shared by every section implementation.
     Fingerprint(
         definingClass = reorderedSectionListField().type.descriptor,
         name = count.name,

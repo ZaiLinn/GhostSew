@@ -32,10 +32,10 @@ val TumblrEnablePremiumUi = patch(
 ) {
     runCatching {
         TumblrPremiumUserPref.hookMethod(returnConstant(true))
-        XposedBridge.log("NexAlloy Tumblr: premium UI enabled (cosmetic only)")
+        XposedBridge.log("GhostSew Tumblr: premium UI enabled (cosmetic only)")
     }.onFailure {
         XposedBridge.log(
-            "NexAlloy Tumblr: Enable premium UI skipped " +
+            "GhostSew Tumblr: Enable premium UI skipped " +
                 "(${it.javaClass.simpleName}: ${it.message})"
         )
     }

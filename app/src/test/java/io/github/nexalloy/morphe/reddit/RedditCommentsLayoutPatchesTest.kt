@@ -157,7 +157,7 @@ class RedditCommentsLayoutPatchesTest {
         assertFalse(proxy == otherProxy)
         assertFalse(proxy.equals(null))
         assertEquals(System.identityHashCode(proxy), proxy.hashCode())
-        assertEquals("NexAlloyCollapseAllCommentsClick", proxy.toString())
+        assertEquals("GhostSewCollapseAllCommentsClick", proxy.toString())
 
         @Suppress("UNCHECKED_CAST")
         val result = (proxy as Function0<Any?>).invoke()

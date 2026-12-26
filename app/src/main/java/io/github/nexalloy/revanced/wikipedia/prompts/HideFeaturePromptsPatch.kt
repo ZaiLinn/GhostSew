@@ -32,7 +32,7 @@ val HideFeaturePrompts = patch(
             before { param -> param.result = unit }
         }
     }.onFailure {
-        Logger.printInfo { "NexAlloy Wikipedia: announcement coroutine not found: $it" }
+        Logger.printInfo { "GhostSew Wikipedia: announcement coroutine not found: $it" }
     }
 
     // The Explore feed update has a separate gate outside the announcement coroutine.

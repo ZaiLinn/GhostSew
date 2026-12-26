@@ -105,7 +105,7 @@ val InstagramHideAds = patch(
         val adDetails = ::adsHideMediaAdDetailsGetter.memberOrNull as? Method
         val post = ::adsHideFeedItemPost.field
         if (helper == null || adDetails == null) {
-            igWarn("NexAlloy IG hide ads: the feed item's parser targets not found, ads inside a page stay")
+            igWarn("GhostSew IG hide ads: the feed item's parser targets not found, ads inside a page stay")
         } else {
             // The build-time requireOneKindField: one of the item's enum types names both ad
             // pivots, and none of the others names any, so reading the kind by constant name
@@ -119,7 +119,7 @@ val InstagramHideAds = patch(
                 }
             }.filter { it.second.isNotEmpty() }
             if (holders.size != 1 || holders.single().second != ADS_HIDE_UNITS) {
-                igWarn("NexAlloy IG hide ads: the feed item's ad kinds unreadable ($holders), ads inside a page stay")
+                igWarn("GhostSew IG hide ads: the feed item's ad kinds unreadable ($holders), ads inside a page stay")
             } else {
                 post.isAccessible = true
                 adDetails.isAccessible = true
@@ -134,14 +134,14 @@ val InstagramHideAds = patch(
                             val item = param.result ?: return@after
                             if (AdsHideFeedItems.goes(item)) param.result = null
                         } catch (e: Exception) {
-                            igWarn("NexAlloy IG hide ads: reading a feed item failed", e)
+                            igWarn("GhostSew IG hide ads: reading a feed item failed", e)
                         }
                     }
                 }
-                Logger.printInfo { "NexAlloy IG hide ads: sponsored posts and ad pivots now leave their pages" }
+                Logger.printInfo { "GhostSew IG hide ads: sponsored posts and ad pivots now leave their pages" }
             }
         }
-    }.onFailure { e -> igWarn("NexAlloy IG hide ads: feed page half not installed", e) }
+    }.onFailure { e -> igWarn("GhostSew IG hide ads: feed page half not installed", e) }
 
     // --- 3. the ad among a post's comments ---
     runCatching {
@@ -150,7 +150,7 @@ val InstagramHideAds = patch(
             .map { runCatching { it.toMember() }.getOrNull() }
             .filterNotNull()
         if (writers.isEmpty()) {
-            igWarn("NexAlloy IG hide ads: the comments sheet's ad flag is never written, its ad stays")
+            igWarn("GhostSew IG hide ads: the comments sheet's ad flag is never written, its ad stays")
         } else {
             flag.isAccessible = true
             var hooked = 0
@@ -161,24 +161,24 @@ val InstagramHideAds = patch(
                         try {
                             flag.set(param.thisObject, false)
                         } catch (e: Exception) {
-                            igWarn("NexAlloy IG hide ads: turning the comments sheet's ad off failed", e)
+                            igWarn("GhostSew IG hide ads: turning the comments sheet's ad off failed", e)
                         }
                     }
                 }
                 hooked++
             }
             if (hooked == 0) {
-                igWarn("NexAlloy IG hide ads: only static writers of the comments sheet's ad flag, its ad stays")
+                igWarn("GhostSew IG hide ads: only static writers of the comments sheet's ad flag, its ad stays")
             } else {
                 if (writers.size > hooked) {
                     Logger.printInfo {
-                        "NexAlloy IG hide ads: ${writers.size - hooked} static writer(s) of the ad flag left alone"
+                        "GhostSew IG hide ads: ${writers.size - hooked} static writer(s) of the ad flag left alone"
                     }
                 }
-                Logger.printInfo { "NexAlloy IG hide ads: the comments sheet's ad now comes turned off ($hooked writer(s))" }
+                Logger.printInfo { "GhostSew IG hide ads: the comments sheet's ad now comes turned off ($hooked writer(s))" }
             }
         }
-    }.onFailure { e -> igWarn("NexAlloy IG hide ads: comments ad half not installed", e) }
+    }.onFailure { e -> igWarn("GhostSew IG hide ads: comments ad half not installed", e) }
 
     // --- 4. the card above a post's comments ---
     runCatching {
@@ -187,7 +187,7 @@ val InstagramHideAds = patch(
             .map { runCatching { it.toMember() }.getOrNull() }
             .filterNotNull()
         if (writers.isEmpty()) {
-            igWarn("NexAlloy IG hide ads: the comments sheet's card types are never written, its card stays")
+            igWarn("GhostSew IG hide ads: the comments sheet's card types are never written, its card stays")
         } else {
             cards.forEach { it.isAccessible = true }
             var hooked = 0
@@ -198,24 +198,24 @@ val InstagramHideAds = patch(
                         try {
                             for (card in cards) card.set(param.thisObject, null)
                         } catch (e: Exception) {
-                            igWarn("NexAlloy IG hide ads: taking the card off the comments failed", e)
+                            igWarn("GhostSew IG hide ads: taking the card off the comments failed", e)
                         }
                     }
                 }
                 hooked++
             }
             if (hooked == 0) {
-                igWarn("NexAlloy IG hide ads: only static writers of the comments sheet's card types, its card stays")
+                igWarn("GhostSew IG hide ads: only static writers of the comments sheet's card types, its card stays")
             } else {
                 if (writers.size > hooked) {
                     Logger.printInfo {
-                        "NexAlloy IG hide ads: ${writers.size - hooked} static writer(s) of the card types left alone"
+                        "GhostSew IG hide ads: ${writers.size - hooked} static writer(s) of the card types left alone"
                     }
                 }
-                Logger.printInfo { "NexAlloy IG hide ads: the card now comes off the top of the comments ($hooked writer(s))" }
+                Logger.printInfo { "GhostSew IG hide ads: the card now comes off the top of the comments ($hooked writer(s))" }
             }
         }
-    }.onFailure { e -> igWarn("NexAlloy IG hide ads: comments card half not installed", e) }
+    }.onFailure { e -> igWarn("GhostSew IG hide ads: comments card half not installed", e) }
 }
 
 /** The model of a feed item's post, a name Instagram keeps. */
@@ -542,7 +542,7 @@ val InstagramHideSuggestedPosts = patch(
 ) {
     val helper = ::suggestedFeedItemParseHelper.memberOrNull as? Method
     if (helper == null) {
-        igWarn("NexAlloy IG suggested posts: feed item parse helper not found, suggested units stay")
+        igWarn("GhostSew IG suggested posts: feed item parse helper not found, suggested units stay")
         return@patch
     }
 
@@ -555,7 +555,7 @@ val InstagramHideSuggestedPosts = patch(
             .filter { field -> !Modifier.isStatic(field.modifiers) && field.type.isEnum }
             .onEach { it.isAccessible = true }
     } catch (e: Exception) {
-        igWarn("NexAlloy IG suggested posts: reading the feed item's fields failed", e)
+        igWarn("GhostSew IG suggested posts: reading the feed item's fields failed", e)
         emptyList()
     }
     val naming = enumFields.map { it.type }.distinct().map { type ->
@@ -565,7 +565,7 @@ val InstagramHideSuggestedPosts = patch(
     }.filter { it.second.isNotEmpty() }
     if (naming.size != 1 || naming.single().second != SUGGESTED_FEED_UNITS) {
         igWarn(
-            "NexAlloy IG suggested posts: expected one enum type of the feed item naming every " +
+            "GhostSew IG suggested posts: expected one enum type of the feed item naming every " +
                 "suggestion kind, found ${naming.map { "${it.first.name}: ${it.second}" }}, units stay"
         )
         return@patch
@@ -583,11 +583,11 @@ val InstagramHideSuggestedPosts = patch(
                     }
                 }
             } catch (e: Exception) {
-                igWarn("NexAlloy IG suggested posts: filtering a feed item failed", e)
+                igWarn("GhostSew IG suggested posts: filtering a feed item failed", e)
             }
         }
     }
-    Logger.printInfo { "NexAlloy IG suggested posts: filtering feed items at the parse helper" }
+    Logger.printInfo { "GhostSew IG suggested posts: filtering feed items at the parse helper" }
 }
 
 /**
@@ -686,13 +686,13 @@ val InstagramHideSuggestedStories = patch(
     val itemParse = ::trayItemParser.memberOrNull as? Method
     val trayParse = ::trayResponseParser.memberOrNull as? Method
     if (itemParse == null || trayParse == null) {
-        igWarn("NexAlloy IG suggested stories: tray parser not found, suggested stories stay")
+        igWarn("GhostSew IG suggested stories: tray parser not found, suggested stories stay")
         return@patch
     }
     // The parser singleton's parse could be resolved onto an interface if a build moved it; an
     // abstract method can't be hooked, and its callers would go unfiltered.
     if (Modifier.isAbstract(itemParse.modifiers) || Modifier.isAbstract(trayParse.modifiers)) {
-        igWarn("NexAlloy IG suggested stories: a tray parse is abstract, suggested stories stay")
+        igWarn("GhostSew IG suggested stories: a tray parse is abstract, suggested stories stay")
         return@patch
     }
 
@@ -701,7 +701,7 @@ val InstagramHideSuggestedStories = patch(
     val trayItemInterface = try {
         Class.forName(TRAY_ITEM_INTERFACE, false, classLoader)
     } catch (e: Exception) {
-        igWarn("NexAlloy IG suggested stories: no $TRAY_ITEM_INTERFACE, suggested stories stay", e)
+        igWarn("GhostSew IG suggested stories: no $TRAY_ITEM_INTERFACE, suggested stories stay", e)
         return@patch
     }
 
@@ -711,14 +711,14 @@ val InstagramHideSuggestedStories = patch(
             if (!trayItemInterface.isInstance(item)) return@after
             if (trayItemIsSuggested(item)) param.result = null
         } catch (e: Exception) {
-            igWarn("NexAlloy IG suggested stories: filtering a tray item failed", e)
+            igWarn("GhostSew IG suggested stories: filtering a tray item failed", e)
         }
     }
     if (hooked == 0) {
-        Logger.printInfo { "NexAlloy IG suggested stories: tray item parser could not be scoped, suggested stories stay" }
+        Logger.printInfo { "GhostSew IG suggested stories: tray item parser could not be scoped, suggested stories stay" }
         return@patch
     }
-    Logger.printInfo { "NexAlloy IG suggested stories: filtering tray items inside the tray response parser" }
+    Logger.printInfo { "GhostSew IG suggested stories: filtering tray items inside the tray response parser" }
 }
 
 /**
@@ -757,7 +757,7 @@ private fun trayItemIsSuggested(item: Any): Boolean = try {
         }.filter { it.second.isNotEmpty() }
         if (naming.size != 1 || naming.single().second != SUGGESTED_TRAY_REELS) {
             igWarn(
-                "NexAlloy IG suggested stories: expected one enum type of ${type.name} naming every " +
+                "GhostSew IG suggested stories: expected one enum type of ${type.name} naming every " +
                     "suggested reel type, found ${naming.map { "${it.first.name}: ${it.second}" }}; its items stay"
             )
             Optional.empty()
@@ -769,7 +769,7 @@ private fun trayItemIsSuggested(item: Any): Boolean = try {
         kind != null && kind in suggestedTrayReelNames
     }
 } catch (e: Exception) {
-    igWarn("NexAlloy IG suggested stories: reading a tray item's reel type failed", e)
+    igWarn("GhostSew IG suggested stories: reading a tray item's reel type failed", e)
     false
 }
 
@@ -879,23 +879,23 @@ val InstagramHideReelsSuggestions = patch(
     //    injected at each of them.
     val converter = ::reelsItemConverter.memberOrNull
     if (converter == null) {
-        igWarn("NexAlloy IG reels suggestions: Reels item converter not found, suggestion cards stay")
+        igWarn("GhostSew IG reels suggestions: Reels item converter not found, suggestion cards stay")
     } else {
         converter.hookMethod {
             after { param -> if (dropReelsSuggestion(param.result)) param.result = null }
         }
-        Logger.printInfo { "NexAlloy IG reels suggestions: the converter's returns are filtered" }
+        Logger.printInfo { "GhostSew IG reels suggestions: the converter's returns are filtered" }
     }
 
     // 2. The friends tab's page maker: its answer is nulled like its returns were wrapped.
     val maker = ::reelsFriendsTabPageMaker.memberOrNull
     if (maker == null) {
-        igWarn("NexAlloy IG reels suggestions: friends tab page maker not found, its page of people to follow stays")
+        igWarn("GhostSew IG reels suggestions: friends tab page maker not found, its page of people to follow stays")
     } else {
         maker.hookMethod {
             after { param -> if (dropReelsSuggestion(param.result)) param.result = null }
         }
-        Logger.printInfo { "NexAlloy IG reels suggestions: filtering the friends tab page maker" }
+        Logger.printInfo { "GhostSew IG reels suggestions: filtering the friends tab page maker" }
     }
 }
 
@@ -933,7 +933,7 @@ private fun dropReelsSuggestion(item: Any?): Boolean {
         if (kind in REELS_SUGGESTED_KINDS) return true
         return kind == REELS_NETEGO_KIND && reelsNetegoType(item) in REELS_NETEGO_TYPES
     } catch (e: Exception) {
-        igWarn("NexAlloy IG reels suggestions: reading an item's kind failed", e)
+        igWarn("GhostSew IG reels suggestions: reading an item's kind failed", e)
         return false
     }
 }
@@ -1085,7 +1085,7 @@ val InstagramHideSeenReels = patch(
     // 1. The record of a reel reached: keep its media id, whichever side of the batch it rides in.
     val record = ::seenReelsWatchedRecord.memberOrNull
     if (record == null) {
-        igWarn("NexAlloy IG seen reels: watched reel record not found, nothing remembered")
+        igWarn("GhostSew IG seen reels: watched reel record not found, nothing remembered")
     } else {
         val idIndex = if (Modifier.isStatic(record.modifiers)) 1 else 0
         record.hookMethod {
@@ -1099,21 +1099,21 @@ val InstagramHideSeenReels = patch(
     // 2. The pages: filter each list the callback fetches, with the callback's module name.
     val callback = ::seenReelsPageCallback.memberOrNull as? Method
     if (callback == null) {
-        igWarn("NexAlloy IG seen reels: Reels page callback not found, pages not filtered")
+        igWarn("GhostSew IG seen reels: Reels page callback not found, pages not filtered")
     } else {
         val pageInterface = callback.parameterTypes.singleOrNull()
         if (pageInterface == null || !pageInterface.isInterface) {
-            igWarn("NexAlloy IG seen reels: page callback takes no single interface, pages not filtered")
+            igWarn("GhostSew IG seen reels: page callback takes no single interface, pages not filtered")
         } else {
             val fetchers = ::seenReelsPageFetchers.dexMethodList
                 .map { runCatching { it.toMember() }.getOrNull() }
                 .filterIsInstance<Method>()
                 .filter { !Modifier.isAbstract(it.modifiers) && pageInterface.isAssignableFrom(it.declaringClass) }
             if (fetchers.isEmpty()) {
-                igWarn("NexAlloy IG seen reels: no page fetchers found, pages not filtered")
+                igWarn("GhostSew IG seen reels: no page fetchers found, pages not filtered")
             } else {
                 callback.hookReelsPages(fetchers, SeenReelsStore::page)
-                Logger.printInfo { "NexAlloy IG seen reels: filtering ${fetchers.size} page fetchers" }
+                Logger.printInfo { "GhostSew IG seen reels: filtering ${fetchers.size} page fetchers" }
             }
         }
     }
@@ -1122,7 +1122,7 @@ val InstagramHideSeenReels = patch(
     val insert = ::seenReelsDataSourceInsert.memberOrNull as? Method
     val add = ::seenReelsDataSourceAdd.memberOrNull as? Method
     if (insert == null || add == null) {
-        igWarn("NexAlloy IG seen reels: data source hooks not found, appends not filtered")
+        igWarn("GhostSew IG seen reels: data source hooks not found, appends not filtered")
     } else {
         val insertListIndex = insert.parameterTypes.indexOfFirst { List::class.java == it }
         val addListIndex = add.parameterTypes.indexOfFirst { List::class.java == it }
@@ -1130,7 +1130,7 @@ val InstagramHideSeenReels = patch(
             it.name == "size" && it.parameterCount == 0 && it.returnType == Int::class.javaPrimitiveType
         }
         if (insertListIndex < 0 || addListIndex < 0 || size == null) {
-            igWarn("NexAlloy IG seen reels: data source shapes don't match, appends not filtered")
+            igWarn("GhostSew IG seen reels: data source shapes don't match, appends not filtered")
         } else {
             insert.hookMethod { before { param -> filterListArg(param, insertListIndex, size) } }
             add.hookMethod { before { param -> filterListArg(param, addListIndex, size) } }
@@ -1151,7 +1151,7 @@ private fun filterListArg(
         val filtered = SeenReelsStore.added(items, module, held)
         if (filtered != null) param.args[listIndex] = filtered
     }.onFailure { t ->
-        igWarn("NexAlloy IG seen reels: data source filter failed", t)
+        igWarn("GhostSew IG seen reels: data source filter failed", t)
     }
 }
 

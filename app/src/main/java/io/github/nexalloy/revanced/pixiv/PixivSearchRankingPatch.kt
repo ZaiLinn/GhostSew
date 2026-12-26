@@ -225,7 +225,7 @@ private class PixivSearchPreviewInterceptor(private val api: PixivSearchPreviewA
             val chain = args?.firstOrNull() ?: return null
             api.intercept(chain)
         }
-        "toString" -> "NexAlloyPixivSearchPreviewInterceptor"
+        "toString" -> "GhostSewPixivSearchPreviewInterceptor"
         "hashCode" -> System.identityHashCode(proxy)
         "equals" -> proxy === args?.firstOrNull()
         else -> null
@@ -258,12 +258,12 @@ val PixivSearchRanking = patch(
 ) {
     val clientCtor = runCatching { ::pixivOkHttpClientCtor.member }.getOrNull()
     if (clientCtor == null) {
-        Logger.printInfo { "NexAlloy Pixiv: OkHttpClient builder constructor not found, search ranking skipped" }
+        Logger.printInfo { "GhostSew Pixiv: OkHttpClient builder constructor not found, search ranking skipped" }
         return@patch
     }
     val api = runCatching { PixivSearchPreviewApi(classLoader) }.getOrNull()
     if (api == null) {
-        Logger.printInfo { "NexAlloy Pixiv: okhttp3 surface incomplete, search ranking skipped" }
+        Logger.printInfo { "GhostSew Pixiv: okhttp3 surface incomplete, search ranking skipped" }
         return@patch
     }
     val interceptor = Proxy.newProxyInstance(
@@ -283,5 +283,5 @@ val PixivSearchRanking = patch(
                 .onFailure { XposedBridge.log(it) }
         }
     }
-    Logger.printInfo { "NexAlloy Pixiv: search ranking preview interceptor installed" }
+    Logger.printInfo { "GhostSew Pixiv: search ranking preview interceptor installed" }
 }

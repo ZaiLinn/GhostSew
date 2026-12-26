@@ -29,7 +29,7 @@ val enableSlideToSeekPatch = patch(
     }
 
     // Disable the double speed seek gesture.
-    // NexAlloy: Older versions need a scoped getter hook to avoid Boolean unboxing recursion.
+    // GhostSew: Older versions need a scoped getter hook to avoid Boolean unboxing recursion.
     if (is_21_40_or_greater) {
         DisableFastForwardGestureFingerprint.hookMethod(scopedHook(::fastForwardGestureCheckMethod.method) {
             after { it.result = SlideToSeekPatch.isSlideToSeekDisabled(it.result as Boolean) }

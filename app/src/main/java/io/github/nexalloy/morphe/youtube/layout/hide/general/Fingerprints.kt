@@ -145,7 +145,7 @@ val bottomSheetMenuItemTextFingerprint = findMethodDirect {
     }.distinct().single()
 }
 
-// NexAlloy: The text color resource is shared; validate the complete text binding sequence.
+// GhostSew: The text color resource is shared; validate the complete text binding sequence.
 @StrictQuery
 internal object ContextualMenuItemBuilderFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL, AccessFlags.SYNTHETIC),
@@ -190,7 +190,7 @@ internal object ContextualMenuItemBuilderOnClickFingerprint : Fingerprint(
     name = "onClick",
     parameters = listOf("Landroid/view/View;"),
     filters = listOf(
-        // NexAlloy: R8 may retain the protobuf base type instead of erasing it to Object.
+        // GhostSew: R8 may retain the protobuf base type instead of erasing it to Object.
         fieldAccess(
             opcode = Opcode.IGET_OBJECT,
             definingClass = "this"

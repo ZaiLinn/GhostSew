@@ -88,7 +88,7 @@ val RedditSubredditCreateButton = patch(
                 ) { proxy, method, args ->
                     when (method.name) {
                         "invoke" -> moduleClick.invoke()
-                        "toString" -> "NexAlloySubredditCreateButtonClick"
+                        "toString" -> "GhostSewSubredditCreateButtonClick"
                         "hashCode" -> System.identityHashCode(proxy)
                         "equals" -> proxy === args?.getOrNull(0)
                         else -> throw UnsupportedOperationException(method.toString())

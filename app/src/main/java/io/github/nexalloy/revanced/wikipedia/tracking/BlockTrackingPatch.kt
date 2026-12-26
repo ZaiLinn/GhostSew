@@ -28,7 +28,7 @@ val BlockTracking = patch(
             before { param -> param.result = null }
         }
     }.onFailure {
-        Logger.printInfo { "NexAlloy Wikipedia: EventPlatformClient not found: $it" }
+        Logger.printInfo { "GhostSew Wikipedia: EventPlatformClient not found: $it" }
     }
 
     // Test Kitchen events go to the same intake through their own queue.
@@ -40,7 +40,7 @@ val BlockTracking = patch(
             before { param -> param.result = null }
         }
     } else {
-        Logger.printInfo { "NexAlloy Wikipedia: Test Kitchen submit not found" }
+        Logger.printInfo { "GhostSew Wikipedia: Test Kitchen submit not found" }
     }
 
     // At its first starts the app asks Google Play where it was installed from and reports it
@@ -53,6 +53,6 @@ val BlockTracking = patch(
             before { param -> param.result = null }
         }
     }.onFailure {
-        Logger.printInfo { "NexAlloy Wikipedia: InstallReferrerClientImpl not found: $it" }
+        Logger.printInfo { "GhostSew Wikipedia: InstallReferrerClientImpl not found: $it" }
     }
 }

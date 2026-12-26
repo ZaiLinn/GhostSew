@@ -116,7 +116,7 @@ private fun hideAiBadge(parent: ViewGroup) {
 }
 
 private fun aiLogFailure(tag: String, t: Throwable) {
-    Logger.printException({ "NexAlloy Pixiv: AI work flagger $tag" }, (t as? Exception) ?: Exception(t))
+    Logger.printException({ "GhostSew Pixiv: AI work flagger $tag" }, (t as? Exception) ?: Exception(t))
 }
 
 val PixivAiWorkFlagger = patch(
@@ -133,7 +133,7 @@ val PixivAiWorkFlagger = patch(
         classLoader.loadClass("jp.pxv.android.feature.commonlist.view.ThumbnailView")
     }.getOrNull()
     if (thumbnailClass == null) {
-        Logger.printInfo { "NexAlloy Pixiv: ThumbnailView not found, AI flagger disabled" }
+        Logger.printInfo { "GhostSew Pixiv: ThumbnailView not found, AI flagger disabled" }
         return@patch
     }
 
@@ -143,7 +143,7 @@ val PixivAiWorkFlagger = patch(
         thumbnailClass.declaredMethods.single { it.name == "d" && it.parameterTypes.size == 3 }
     }.getOrNull()
     if (bindMethod == null) {
-        Logger.printInfo { "NexAlloy Pixiv: ThumbnailView.d(illust, boolean, Integer) not found, AI flagger disabled" }
+        Logger.printInfo { "GhostSew Pixiv: ThumbnailView.d(illust, boolean, Integer) not found, AI flagger disabled" }
         return@patch
     }
 
@@ -168,5 +168,5 @@ val PixivAiWorkFlagger = patch(
         }
     }
 
-    XposedBridge.log("NexAlloy Pixiv: AI work flagger enabled (badge + dimmed thumbnails)")
+    XposedBridge.log("GhostSew Pixiv: AI work flagger enabled (badge + dimmed thumbnails)")
 }

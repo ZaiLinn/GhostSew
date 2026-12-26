@@ -82,7 +82,7 @@ private val PIXIV_OLED_DARK_VALUES = setOf(
 )
 
 private fun oledLogFailure(tag: String, t: Throwable) {
-    Logger.printException({ "NexAlloy Pixiv: OLED theme $tag" }, (t as? Exception) ?: Exception(t))
+    Logger.printException({ "GhostSew Pixiv: OLED theme $tag" }, (t as? Exception) ?: Exception(t))
 }
 
 private fun isNightMode(resources: Resources): Boolean =
@@ -106,10 +106,10 @@ val PixivOledTheme = patch(
         }.getOrDefault(0)
     }.filterTo(HashSet()) { it != 0 }
     if (colorIds.isEmpty()) {
-        Logger.printInfo { "NexAlloy Pixiv: no dark theme colour resources found, OLED theme disabled" }
+        Logger.printInfo { "GhostSew Pixiv: no dark theme colour resources found, OLED theme disabled" }
         return@patch
     }
-    Logger.printInfo { "NexAlloy Pixiv: OLED theme overriding ${colorIds.size} colour resources" }
+    Logger.printInfo { "GhostSew Pixiv: OLED theme overriding ${colorIds.size} colour resources" }
 
     // Programmatic lookups (ContextCompat.getColor, Compose colorResource, ...):
     // return black for the overridden entries, like the rewritten resources would.
@@ -183,6 +183,6 @@ val PixivOledTheme = patch(
     }.onFailure { oledLogFailure("View.setBackgroundTintList hook failed", it) }
 
     XposedBridge.log(
-        "NexAlloy Pixiv: OLED dark theme enabled (${colorIds.size} colour ids + ${PIXIV_OLED_DARK_VALUES.size} dark values -> black)"
+        "GhostSew Pixiv: OLED dark theme enabled (${colorIds.size} colour ids + ${PIXIV_OLED_DARK_VALUES.size} dark values -> black)"
     )
 }

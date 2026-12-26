@@ -36,7 +36,7 @@ val TwitchHideDisplayAds = patch(
             }
         }
     }
-    XposedBridge.log("NexAlloy Twitch: display container hooks installed")
+    XposedBridge.log("GhostSew Twitch: display container hooks installed")
 }
 
 val TwitchBlockVideoAds = patch(
@@ -72,20 +72,20 @@ val TwitchBlockVideoAds = patch(
                 if (gate.isCurrent(ticket)) runCatching {
                     if (generated.getBoolean(view)) generatedComplete.invoke(generatedEvents.get(view))
                     else legacyComplete.invoke(legacyEvents.get(view))
-                    if (blocked.incrementAndGet() <= 5) XposedBridge.log("NexAlloy Twitch: RN VAST ad skipped via completion event")
+                    if (blocked.incrementAndGet() <= 5) XposedBridge.log("GhostSew Twitch: RN VAST ad skipped via completion event")
                 }.onFailure {
                     // Do not leave JS waiting forever if a future event contract changes.
-                    XposedBridge.log("NexAlloy Twitch: ad completion failed (${it.javaClass.simpleName})")
+                    XposedBridge.log("GhostSew Twitch: ad completion failed (${it.javaClass.simpleName})")
                     runCatching {
                         if (view.isAttachedToWindow) XposedBridge.invokeOriginalMethod(setter, view, arrayOf(vast))
                     }.onFailure { fallbackError ->
-                        XposedBridge.log("NexAlloy Twitch: ad fallback failed (${fallbackError.javaClass.simpleName})")
+                        XposedBridge.log("GhostSew Twitch: ad fallback failed (${fallbackError.javaClass.simpleName})")
                     }
                 }
             }
         }
     }
-    XposedBridge.log("NexAlloy Twitch: React Native video hooks installed")
+    XposedBridge.log("GhostSew Twitch: React Native video hooks installed")
 }
 
 private fun PatchExecutor.adResponseTargets(): Pair<java.lang.reflect.Method, Any> {
@@ -113,7 +113,7 @@ private fun PatchExecutor.installDisplayResponses() {
         after { param ->
             if (display.isInstance(param.result) || displayPod.isInstance(param.result)) {
                 param.result = noAd
-                if (removed.incrementAndGet() <= 5) XposedBridge.log("NexAlloy Twitch: native display ad removed")
+                if (removed.incrementAndGet() <= 5) XposedBridge.log("GhostSew Twitch: native display ad removed")
             }
         }
     }
@@ -123,7 +123,7 @@ private fun PatchExecutor.installDisplayResponses() {
             val input = param.args[0]
             if (optional.isInstance(input) && browseResponse.isInstance(value.get(input))) {
                 param.result = empty
-                if (removed.incrementAndGet() <= 5) XposedBridge.log("NexAlloy Twitch: browse Headliner ad removed")
+                if (removed.incrementAndGet() <= 5) XposedBridge.log("GhostSew Twitch: browse Headliner ad removed")
             }
         }
     }
@@ -136,7 +136,7 @@ private fun PatchExecutor.installVideoResponses(blocked: AtomicInteger) {
         after { param ->
             if (vastResponse.isInstance(param.result)) {
                 param.result = noAd
-                if (blocked.incrementAndGet() <= 5) XposedBridge.log("NexAlloy Twitch: native VAST ad removed")
+                if (blocked.incrementAndGet() <= 5) XposedBridge.log("GhostSew Twitch: native VAST ad removed")
             }
         }
     }

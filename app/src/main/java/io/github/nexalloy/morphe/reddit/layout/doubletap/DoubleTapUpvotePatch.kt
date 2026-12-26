@@ -204,7 +204,7 @@ val RedditDoubleTapUpvote = patch(
                     "invoke" -> wrappedModuleOnEvent.invoke(adaptEvent(args?.firstOrNull()))
                     "equals" -> proxy === args?.firstOrNull()
                     "hashCode" -> System.identityHashCode(proxy)
-                    "toString" -> "NexAlloyDoubleTapOnEvent"
+                    "toString" -> "GhostSewDoubleTapOnEvent"
                     else -> null
                 }
             }

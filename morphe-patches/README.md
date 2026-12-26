@@ -35,7 +35,7 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> Upstream patch reference sources synced to **[v2.7.0-dev.6](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.7.0-dev.6)** (`gradle.properties` `version = 2.7.0`). Compiled `extensions/` and `resources/` carry NexAlloy's curated ports from 2.4.0 through 2.7.0-dev.6. The list below describes the original bundled snapshot.
+> Upstream patch reference sources synced to **[v2.7.0-dev.6](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.7.0-dev.6)** (`gradle.properties` `version = 2.7.0`). Compiled `extensions/` and `resources/` carry GhostSew's curated ports from 2.4.0 through 2.7.0-dev.6. The list below describes the original bundled snapshot.
 <details>
 <summary>📦 YouTube Music&nbsp;&nbsp;•&nbsp;&nbsp;63 patches</summary>
 <br>

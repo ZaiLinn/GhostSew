@@ -58,7 +58,7 @@ internal object HideGetPremiumFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(),
     strings = listOf("FEmusic_history", "FEmusic_offline"),
-    // NexAlloy: scope the visibility override to the upstream panel's receiver.
+    // GhostSew: scope the visibility override to the upstream panel's receiver.
     filters = listOf(
         fieldAccess(
             opcode = Opcode.IGET_OBJECT,

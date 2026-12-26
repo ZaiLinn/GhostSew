@@ -80,7 +80,7 @@ internal val TwitchHermesSupport = patch(
                     prepareTwitchBundle(bundle, assets, edits)
                     true
                 } catch (error: Exception) {
-                    XposedBridge.log("NexAlloy Twitch: React Native bundle preparation failed (${error.javaClass.simpleName})")
+                    XposedBridge.log("GhostSew Twitch: React Native bundle preparation failed (${error.javaClass.simpleName})")
                     false
                 }
             }

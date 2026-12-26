@@ -2,7 +2,7 @@
 
 Baseline compared: `MorpheApp/morphe-patches` **v2.7.0-dev.6** (reference sources under [morphe-patches/patches/src/main/kotlin/](../morphe-patches/patches/src/main/kotlin/)).
 
-NexAlloy is an **LSPosed runtime module** targeting original Play Store signed host APKs (`YouTube`, `YouTube Music`, `Reddit`) rather than repackaged APKs. Upstream Morphe patches listed here are **intentionally not ported** so startup DexKit scans, hook count, and cross-version maintenance remain lean.
+GhostSew is an **LSPosed runtime module** targeting original Play Store signed host APKs (`YouTube`, `YouTube Music`, `Reddit`) rather than repackaged APKs. Upstream Morphe patches listed here are **intentionally not ported** so startup DexKit scans, hook count, and cross-version maintenance remain lean.
 
 ## 1. Not Applicable Under LSPosed (Repackaged-APK Only)
 

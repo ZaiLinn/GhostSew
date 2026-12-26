@@ -131,10 +131,10 @@ internal object PixivViewerHelper {
             val copy = copySnapshot(bitmap) ?: return
             detailSnapshot = DetailSnapshot(illust, null, copy, pageIndex, System.nanoTime())
             Logger.printInfo {
-                "NexAlloy Pixiv viewer: captured ${copy.width}x${copy.height} placeholder for page $pageIndex"
+                "GhostSew Pixiv viewer: captured ${copy.width}x${copy.height} placeholder for page $pageIndex"
             }
         } catch (t: Throwable) {
-            Logger.printException({ "NexAlloy Pixiv viewer: detail click capture failed" }, t)
+            Logger.printException({ "GhostSew Pixiv viewer: detail click capture failed" }, t)
         }
     }
 
@@ -150,7 +150,7 @@ internal object PixivViewerHelper {
             val attacher = getFieldValue(target, "f")
             if (attacher != null) synchronized(this) { attachers[layout] = WeakReference(attacher) }
         } catch (t: Throwable) {
-            Logger.printException({ "NexAlloy Pixiv viewer: target capture failed" }, t)
+            Logger.printException({ "GhostSew Pixiv viewer: target capture failed" }, t)
         }
     }
 
@@ -188,7 +188,7 @@ internal object PixivViewerHelper {
                 fetchPlaceholder(itemView, imageView, attacher, url, progressBar)
             }
         } catch (t: Throwable) {
-            Logger.printException({ "NexAlloy Pixiv viewer: placeholder install failed" }, t)
+            Logger.printException({ "GhostSew Pixiv viewer: placeholder install failed" }, t)
         }
     }
 
@@ -269,7 +269,7 @@ internal object PixivViewerHelper {
                 showLoadingBadge(container)
                 scheduleBadgeTimeout(container)
             } catch (t: Throwable) {
-                Logger.printException({ "NexAlloy Pixiv viewer: placeholder apply failed" }, t)
+                Logger.printException({ "GhostSew Pixiv viewer: placeholder apply failed" }, t)
             }
         })
     }
@@ -291,7 +291,7 @@ internal object PixivViewerHelper {
         runCatching {
             photoAttacher.javaClass.getMethod("f", Drawable::class.java).invoke(photoAttacher, drawable)
         }.onFailure {
-            Logger.printException({ "NexAlloy Pixiv viewer: base matrix rebuild failed" }, it)
+            Logger.printException({ "GhostSew Pixiv viewer: base matrix rebuild failed" }, it)
         }
         if (userMatrix != null) restoreZoom(photoAttacher, userMatrix)
     }
@@ -427,7 +427,7 @@ internal object PixivViewerHelper {
                 placeholderCache.put(url, bitmap)
                 applyPlaceholder(container, imageView, photoAttacher, bitmap, progressBar)
             } catch (t: Throwable) {
-                Logger.printException({ "NexAlloy Pixiv viewer: placeholder download failed" }, t)
+                Logger.printException({ "GhostSew Pixiv viewer: placeholder download failed" }, t)
             }
         }
     }
@@ -477,11 +477,11 @@ internal object PixivViewerHelper {
                         restoreZoom(photoAttacher, zoomedMatrix)
                     }
                 } catch (t: Throwable) {
-                    Logger.printException({ "NexAlloy Pixiv viewer: zoom restore failed" }, t)
+                    Logger.printException({ "GhostSew Pixiv viewer: zoom restore failed" }, t)
                 }
             }
         } catch (t: Throwable) {
-            Logger.printException({ "NexAlloy Pixiv viewer: full-res hook failed" }, t)
+            Logger.printException({ "GhostSew Pixiv viewer: full-res hook failed" }, t)
         }
     }
 
@@ -492,7 +492,7 @@ internal object PixivViewerHelper {
             userMatrix.set(matrix)
             photoAttacher.javaClass.getMethod("a").invoke(photoAttacher)
         } catch (t: Throwable) {
-            Logger.printException({ "NexAlloy Pixiv viewer: zoom restore failed" }, t)
+            Logger.printException({ "GhostSew Pixiv viewer: zoom restore failed" }, t)
         }
     }
 
@@ -519,7 +519,7 @@ internal object PixivViewerHelper {
         return try {
             bitmap.copy(Bitmap.Config.ARGB_8888, false)
         } catch (t: Throwable) {
-            Logger.printException({ "NexAlloy Pixiv viewer: snapshot copy failed" }, t)
+            Logger.printException({ "GhostSew Pixiv viewer: snapshot copy failed" }, t)
             null
         }
     }
@@ -578,7 +578,7 @@ internal object PixivViewerHelper {
                 return bmp
             }
         } catch (t: Throwable) {
-            Logger.printException({ "NexAlloy Pixiv viewer: drawable fallback render failed" }, t)
+            Logger.printException({ "GhostSew Pixiv viewer: drawable fallback render failed" }, t)
         }
 
         return null

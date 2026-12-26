@@ -119,7 +119,7 @@ class SettingsActivity : ComponentActivity(), SettingApplication.ServiceStateLis
             ?: mainHandler.postDelayed(inactiveTimeout, SERVICE_BIND_GRACE_MS)
 
         setContent {
-            NexAlloyTheme {
+            GhostSewTheme {
                 SettingsHomeScreen(
                     moduleStatus = moduleStatus,
                     service = mService,

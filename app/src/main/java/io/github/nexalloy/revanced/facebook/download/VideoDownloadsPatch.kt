@@ -46,7 +46,7 @@ internal val FacebookDownloadFeedVideos = patch(
                             true
                         }
                 }.onFailure { error ->
-                    Logger.printException({ "NexAlloy feed video menu: keeping Facebook's menu" }, error)
+                    Logger.printException({ "GhostSew feed video menu: keeping Facebook's menu" }, error)
                 }
             }
         }
@@ -96,7 +96,7 @@ internal val FacebookDownloadReels = patch(
                         }
                     }
                 }.onFailure { error ->
-                    Logger.printException({ "NexAlloy reel menu: keeping Facebook's rows" }, error)
+                    Logger.printException({ "GhostSew reel menu: keeping Facebook's rows" }, error)
                 }
             }
         }

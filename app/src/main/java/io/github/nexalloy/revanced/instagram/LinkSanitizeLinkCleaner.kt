@@ -1,5 +1,5 @@
 // Adapted from SysAdminDoc/HushGram (GPL-3.0): extensions/instagram/src/main/java/app/hushgram/extension/instagram/misc/LinkCleaner.java
-// (Sanitize sharing links runtime helper, inlined for the NexAlloy runtime-hook port.)
+// (Sanitize sharing links runtime helper, inlined for the GhostSew runtime-hook port.)
 package io.github.nexalloy.revanced.instagram
 
 import android.content.ClipData
@@ -19,7 +19,7 @@ import java.util.regex.Pattern
  * Runtime port notes: the build-time patch rerouted Instagram's own call sites to stand-ins in an
  * injected extension. This port hooks the framework exits (clipboard, chooser, activity start)
  * instead, so the logic here is the same; the per-call settings checks are gone because a
- * NexAlloy patch is only installed when its toggle is on, and failures hand the original value
+ * GhostSew patch is only installed when its toggle is on, and failures hand the original value
  * back instead of reporting to the extension diagnostics.
  */
 internal object LinkSanitizeLinkCleaner {

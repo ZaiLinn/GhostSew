@@ -1,4 +1,4 @@
-"""Compare the extended NexAlloy scan against per-APK static targets."""
+"""Compare the extended GhostSew scan against per-APK static targets."""
 import argparse
 import hashlib
 import json

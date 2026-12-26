@@ -42,7 +42,7 @@ val TumblrHideAds = patch(
                     hidden++
                 }
                 if (hidden == toolbarIds.size && hidden > 0 && logged.compareAndSet(false, true)) {
-                    XposedBridge.log("NexAlloy Tumblr: toolbar icons hidden=$hidden")
+                    XposedBridge.log("GhostSew Tumblr: toolbar icons hidden=$hidden")
                 }
             }
             // Main activity initialization can precede asynchronous fragment creation.
@@ -56,12 +56,12 @@ val TumblrHideAds = patch(
     for (method in batches) method.hookMethod {
         after { param ->
             val original = param.result as? List<*> ?: return@after
-            if (seen.incrementAndGet() == 1) XposedBridge.log("NexAlloy Tumblr: timeline reached (${original.size} items)")
+            if (seen.incrementAndGet() == 1) XposedBridge.log("GhostSew Tumblr: timeline reached (${original.size} items)")
             val kept = filterTumblrAds(original, filter::isAd)
             if (kept !== original) {
                 param.result = kept
                 if (changes.incrementAndGet() <= 5) {
-                    XposedBridge.log("NexAlloy Tumblr: removed ${original.size - kept.size} ad items")
+                    XposedBridge.log("GhostSew Tumblr: removed ${original.size - kept.size} ad items")
                 }
             }
         }
@@ -71,10 +71,10 @@ val TumblrHideAds = patch(
         before { param ->
             (param.thisObject as? View)?.visibility = View.GONE
             param.result = null
-            if (promptCount.incrementAndGet() <= 3) XposedBridge.log("NexAlloy Tumblr: suppressed ad-free/Premium bottom prompt")
+            if (promptCount.incrementAndGet() <= 3) XposedBridge.log("GhostSew Tumblr: suppressed ad-free/Premium bottom prompt")
         }
     }
-    XposedBridge.log("NexAlloy Tumblr: hide ads installed (${batches.size} timeline models, ${slots.size} interstitial slots, ${prompts.size} premium prompts, ${toolbarIds.size} toolbar icons)")
+    XposedBridge.log("GhostSew Tumblr: hide ads installed (${batches.size} timeline models, ${slots.size} interstitial slots, ${prompts.size} premium prompts, ${toolbarIds.size} toolbar icons)")
 }
 
 val TumblrPatches = arrayOf(

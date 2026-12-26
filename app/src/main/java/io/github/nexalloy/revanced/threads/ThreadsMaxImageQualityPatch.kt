@@ -34,13 +34,13 @@ val ThreadsMaxImageQuality = patch(
     val chooser = ::threadsImageSizeChooser.memberOrNull
     if (chooser == null) {
         Logger.printException {
-            "NexAlloy Threads max image quality: photo size chooser not found, photo sizes unchanged"
+            "GhostSew Threads max image quality: photo size chooser not found, photo sizes unchanged"
         }
         return@patch
     }
     if (!Modifier.isStatic(chooser.modifiers)) {
         Logger.printException {
-            "NexAlloy Threads max image quality: photo size chooser is not static, photo sizes unchanged"
+            "GhostSew Threads max image quality: photo size chooser is not static, photo sizes unchanged"
         }
         return@patch
     }
@@ -54,7 +54,7 @@ val ThreadsMaxImageQuality = patch(
         }
     }
 
-    Logger.printInfo { "NexAlloy Threads max image quality installed" }
+    Logger.printInfo { "GhostSew Threads max image quality installed" }
 }
 
 /**

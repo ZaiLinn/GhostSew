@@ -69,16 +69,16 @@ val ThreadsPureBlack = patch(
                     if (param.args[index] == THREADS_PURE_BLACK_THREADS_DARK) {
                         param.args[index] = THREADS_PURE_BLACK_BLACK
                         if (blackened.compareAndSet(false, true)) {
-                            Logger.printInfo { "NexAlloy Threads pure black: dark color scheme background made black" }
+                            Logger.printInfo { "GhostSew Threads pure black: dark color scheme background made black" }
                         }
                     }
                 }
             }
         }
-        Logger.printInfo { "NexAlloy Threads pure black: dark color scheme held" }
+        Logger.printInfo { "GhostSew Threads pure black: dark color scheme held" }
     }.onFailure {
         Logger.printException {
-            "NexAlloy Threads pure black: color scheme not found or changed shape, the dark scheme keeps Threads' gray"
+            "GhostSew Threads pure black: color scheme not found or changed shape, the dark scheme keeps Threads' gray"
         }
     }
 
@@ -97,16 +97,16 @@ val ThreadsPureBlack = patch(
                     if (param.args[index] == THREADS_PURE_BLACK_THREADS_DARK) {
                         param.args[index] = THREADS_PURE_BLACK_BLACK
                         if (blackened.compareAndSet(false, true)) {
-                            Logger.printInfo { "NexAlloy Threads pure black: theme palette dark gray made black" }
+                            Logger.printInfo { "GhostSew Threads pure black: theme palette dark gray made black" }
                         }
                     }
                 }
             }
         }
-        Logger.printInfo { "NexAlloy Threads pure black: theme palette held" }
+        Logger.printInfo { "GhostSew Threads pure black: theme palette held" }
     }.onFailure {
         Logger.printException {
-            "NexAlloy Threads pure black: theme palette not found or changed shape, the helper's dark colors keep Threads' gray"
+            "GhostSew Threads pure black: theme palette not found or changed shape, the helper's dark colors keep Threads' gray"
         }
     }
 }

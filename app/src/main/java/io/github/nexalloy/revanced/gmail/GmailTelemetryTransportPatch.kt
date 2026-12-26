@@ -14,5 +14,5 @@ val GmailFixTelemetryBatching = patch(
     // status completion and error handling. Do not intercept BinderProxy, suppress
     // TransactionTooLargeException, or discard events/mail operations.
     ::gmailTelemetryBatchingEnabled.method.hookMethod(returnConstant(false))
-    XposedBridge.log("NexAlloy Gmail: native individual telemetry transport selected")
+    XposedBridge.log("GhostSew Gmail: native individual telemetry transport selected")
 }

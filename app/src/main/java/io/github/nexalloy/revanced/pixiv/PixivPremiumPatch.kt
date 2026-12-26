@@ -30,7 +30,7 @@ private const val PIXIV_PREMIUM_TARGET_VERSION = "6.205.0"
 private const val MUTE_LIMIT = 0x270f
 
 private fun premiumLogFailure(tag: String, t: Throwable) {
-    Logger.printException({ "NexAlloy Pixiv: premium unlock $tag" }, (t as? Exception) ?: Exception(t))
+    Logger.printException({ "GhostSew Pixiv: premium unlock $tag" }, (t as? Exception) ?: Exception(t))
 }
 
 val PixivPremiumUnlock = patch(
@@ -99,5 +99,5 @@ val PixivPremiumUnlock = patch(
         }
     }.onFailure { premiumLogFailure("MuteLimitForTextApiModel hook failed", it) }
 
-    XposedBridge.log("NexAlloy Pixiv: premium unlock enabled (client-side premium, mute limit 9999)")
+    XposedBridge.log("GhostSew Pixiv: premium unlock enabled (client-side premium, mute limit 9999)")
 }

@@ -71,7 +71,7 @@ private val threadsPermalinkParser = findMethodDirect {
 /** [block] runs, and anything it throws only skips that exit, logged, never the host. */
 private fun PatchExecutor.hookFailClosed(exit: String, block: PatchExecutor.() -> Unit) {
     runCatching(block).onFailure { t ->
-        Logger.printException({ "NexAlloy Threads sanitize: $exit hook skipped" }, t)
+        Logger.printException({ "GhostSew Threads sanitize: $exit hook skipped" }, t)
     }
 }
 

@@ -26,6 +26,6 @@ val HideGames = patch(
             before { param -> param.result = false }
         }
     }.onFailure {
-        Logger.printInfo { "NexAlloy Wikipedia: WikiGames not found, skipping Hide Games: $it" }
+        Logger.printInfo { "GhostSew Wikipedia: WikiGames not found, skipping Hide Games: $it" }
     }
 }

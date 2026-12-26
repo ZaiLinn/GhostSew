@@ -116,7 +116,7 @@ internal object SeenReelsStore {
                 scheduleSave()
             }
         } catch (t: Throwable) {
-            igWarn("NexAlloy IG seen reels: keeping the reel failed", t)
+            igWarn("GhostSew IG seen reels: keeping the reel failed", t)
         }
     }
 
@@ -274,7 +274,7 @@ internal object SeenReelsStore {
                     write()
                 }
             } catch (t: Throwable) {
-                igWarn("NexAlloy IG seen reels: save failed", t)
+                igWarn("GhostSew IG seen reels: save failed", t)
             }
         }, SAVE_DELAY_MS)
     }

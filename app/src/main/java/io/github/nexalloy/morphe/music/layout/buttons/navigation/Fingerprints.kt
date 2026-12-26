@@ -52,7 +52,7 @@ internal object TabLayoutTextFingerprint : Fingerprint(
             location = MatchAfterWithin(5)
         ),
         opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
-        // NexAlloy: obtain the attached tab view through the addTab argument.
+        // GhostSew: obtain the attached tab view through the addTab argument.
         methodCall(
             definingClass = "Lcom/google/android/material/tabs/TabLayout;",
             returnType = "V",

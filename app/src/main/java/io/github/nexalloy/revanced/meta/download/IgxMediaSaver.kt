@@ -121,7 +121,7 @@ internal object IgxMediaSaver {
                     val finalTarget = target.copy(uri = effectiveUri)
                     val redacted = "${effectiveUri.scheme}://${effectiveUri.host}"
                     save(appContext, finalTarget)
-                    XposedBridge.log("NexAlloy IG: saved ${target.kind.label} media from $redacted")
+                    XposedBridge.log("GhostSew IG: saved ${target.kind.label} media from $redacted")
                     if (qualityLookupFailed) {
                         toast(
                             appContext,
@@ -132,7 +132,7 @@ internal object IgxMediaSaver {
                         toast(appContext, doneToast.first, doneToast.second)
                     }
                 } catch (t: Throwable) {
-                    igWarn("NexAlloy IG: media save failed for ${target.kind.label}", t)
+                    igWarn("GhostSew IG: media save failed for ${target.kind.label}", t)
                     val (chinese, english) = saveFailureToast(t)
                     toast(appContext, chinese, english)
                 } finally {

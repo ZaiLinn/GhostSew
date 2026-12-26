@@ -47,7 +47,7 @@ internal val FacebookDownloadStories = patch(
                         }
                     }
                 }.onFailure { error ->
-                    Logger.printException({ "NexAlloy story menu: keeping Facebook's rows" }, error)
+                    Logger.printException({ "GhostSew story menu: keeping Facebook's rows" }, error)
                 }
             }
         }

@@ -47,7 +47,7 @@ class TogglePersistenceSmokeTest {
         fun render() {
             scenario.onActivity { activity ->
                 activity.setContent {
-                    NexAlloyTheme {
+                    GhostSewTheme {
                         var state by remember { mutableStateOf(readSettingsState(info, prefs)) }
                         ToggleRow(item, state.bool(item.key), onCheckedChange = { checked ->
                             state = state.withBooleans(mapOf(item.key to checked))

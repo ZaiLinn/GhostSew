@@ -54,7 +54,7 @@ class OfflineRefreshThreadFixTest {
         try {
             val result = executor.submit<Boolean> {
                 marked.get() == true && Thread.currentThread().isDaemon &&
-                        Thread.currentThread().name.startsWith("NexAlloy-OfflineRefresh-") &&
+                        Thread.currentThread().name.startsWith("GhostSew-OfflineRefresh-") &&
                         Thread.currentThread().name != callerName
             }.get(5, TimeUnit.SECONDS)
             assertTrue(result)

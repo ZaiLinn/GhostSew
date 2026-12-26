@@ -50,5 +50,5 @@ val GmailHideUpsells = patch(
         }
     }
 
-    XposedBridge.log("NexAlloy Gmail: Hide upsells hooks installed")
+    XposedBridge.log("GhostSew Gmail: Hide upsells hooks installed")
 }

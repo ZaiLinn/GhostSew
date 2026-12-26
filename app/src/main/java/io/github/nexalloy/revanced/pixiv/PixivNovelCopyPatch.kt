@@ -1,6 +1,6 @@
 // Adapted from Piracola/Pixiv-Patched (GPL-3.0):
 // patches/src/main/kotlin/app/morphe/patches/pixiv/novelcopy/PixivNovelCopyPatch.kt
-// (build-time patch rewritten as runtime hooks for NexAlloy).
+// (build-time patch rewritten as runtime hooks for GhostSew).
 package io.github.nexalloy.revanced.pixiv
 
 import android.app.Activity
@@ -56,7 +56,7 @@ val PixivNovelTextCopy = patch(
 ) {
     val readerCreated = ::pixivNovelReaderOnCreate.memberOrNull
     if (readerCreated == null) {
-        Logger.printException { "NexAlloy Pixiv novel copy: novel reader onCreate not found, body/caption selection not restored" }
+        Logger.printException { "GhostSew Pixiv novel copy: novel reader onCreate not found, body/caption selection not restored" }
     } else {
         readerCreated.hookMethod {
             after { param -> PixivNovelCopyHelper.onScreenCreated(param.thisObject as? Activity) }
@@ -65,7 +65,7 @@ val PixivNovelTextCopy = patch(
 
     val menuCreated = ::pixivNovelReaderMenuCreated.memberOrNull
     if (menuCreated == null) {
-        Logger.printException { "NexAlloy Pixiv novel copy: reader onCreateOptionsMenu not found, copy menu not added" }
+        Logger.printException { "GhostSew Pixiv novel copy: reader onCreateOptionsMenu not found, copy menu not added" }
     } else {
         menuCreated.hookMethod {
             after { param -> PixivNovelCopyHelper.onCreateOptionsMenu(param.args[0] as? Menu) }
@@ -74,7 +74,7 @@ val PixivNovelTextCopy = patch(
 
     val menuClick = ::pixivNovelReaderMenuClick.memberOrNull
     if (menuClick == null) {
-        Logger.printException { "NexAlloy Pixiv novel copy: reader menu click handler not found, copy menu items do nothing" }
+        Logger.printException { "GhostSew Pixiv novel copy: reader menu click handler not found, copy menu items do nothing" }
     } else {
         menuClick.hookMethod {
             before { param ->
@@ -85,7 +85,7 @@ val PixivNovelTextCopy = patch(
 
     val captionBound = ::pixivNovelCaptionBound.memberOrNull
     if (captionBound == null) {
-        Logger.printException { "NexAlloy Pixiv novel copy: caption setter not found, novel captions stay non-selectable" }
+        Logger.printException { "GhostSew Pixiv novel copy: caption setter not found, novel captions stay non-selectable" }
     } else {
         captionBound.hookMethod {
             after { param -> PixivNovelCopyHelper.onCaptionBound(param.thisObject as? View) }
@@ -94,7 +94,7 @@ val PixivNovelTextCopy = patch(
 
     val pageFinished = ::pixivNovelPageFinished.memberOrNull
     if (pageFinished == null) {
-        Logger.printException { "NexAlloy Pixiv novel copy: reader WebViewClient not found, body selection not restored" }
+        Logger.printException { "GhostSew Pixiv novel copy: reader WebViewClient not found, body selection not restored" }
     } else {
         pageFinished.hookMethod {
             before { param -> PixivNovelCopyHelper.onPageFinished(param.args[0] as? WebView) }
@@ -103,14 +103,14 @@ val PixivNovelTextCopy = patch(
 
     val seriesCreated = ::pixivNovelSeriesOnCreate.memberOrNull
     if (seriesCreated == null) {
-        Logger.printException { "NexAlloy Pixiv novel copy: novel series onCreate not found, series description stays non-selectable" }
+        Logger.printException { "GhostSew Pixiv novel copy: novel series onCreate not found, series description stays non-selectable" }
     } else {
         seriesCreated.hookMethod {
             after { param -> PixivNovelCopyHelper.onScreenCreated(param.thisObject as? Activity) }
         }
     }
 
-    Logger.printInfo { "NexAlloy Pixiv novel copy installed (Pixiv $PIXIV_SUPPORTED_VERSION)" }
+    Logger.printInfo { "GhostSew Pixiv novel copy installed (Pixiv $PIXIV_SUPPORTED_VERSION)" }
 }
 
 /** The novel reader screen's onCreate(Bundle). Unobfuscated: the activity is manifest-registered. */

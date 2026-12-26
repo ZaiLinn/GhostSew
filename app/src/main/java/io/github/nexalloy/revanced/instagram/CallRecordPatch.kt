@@ -60,7 +60,7 @@ val InstagramCallRecorder = patch(
     val sinkBindings = runCatching {
         CallRecordSinkBindings.resolve(classLoader, audioApiClass)
     }.getOrElse {
-        XposedBridge.log("NexAlloy Instagram: recording sink binding failed: ${it.stackTraceToString()}")
+        XposedBridge.log("GhostSew Instagram: recording sink binding failed: ${it.stackTraceToString()}")
         igWarn("Record calls: sink binding check failed, installing nothing", it)
         return@patch
     }

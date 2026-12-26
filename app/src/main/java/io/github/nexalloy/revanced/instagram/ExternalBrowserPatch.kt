@@ -40,12 +40,12 @@ val InstagramOpenLinksExternally = patch(
 ) {
     val browserClass = runCatching { classLoader.loadClass(IN_APP_BROWSER_ACTIVITY) }.getOrNull()
         ?: return@patch Logger.printInfo {
-            "NexAlloy IG external browser: $IN_APP_BROWSER_ACTIVITY not found, keeping the in-app browser"
+            "GhostSew IG external browser: $IN_APP_BROWSER_ACTIVITY not found, keeping the in-app browser"
         }
 
     val onCreate = XposedHelpers.findMethodExactIfExists(browserClass, "onCreate", Bundle::class.java)
         ?: return@patch Logger.printInfo {
-            "NexAlloy IG external browser: onCreate(Bundle) not declared, keeping the in-app browser"
+            "GhostSew IG external browser: onCreate(Bundle) not declared, keeping the in-app browser"
         }
     // The URL is the data of the launch intent; getIntent() answers it once the activity exists.
     onCreate.hookMethod {
@@ -67,7 +67,7 @@ val InstagramOpenLinksExternally = patch(
         }
     } else {
         Logger.printInfo {
-            "NexAlloy IG external browser: onNewIntent(Intent) not declared, only redirecting the first link"
+            "GhostSew IG external browser: onNewIntent(Intent) not declared, only redirecting the first link"
         }
     }
 }
@@ -116,13 +116,13 @@ private fun redirect(activity: Activity, intent: Intent?): Boolean {
         } catch (t: Throwable) {
             // ActivityNotFoundException (no browser) or SecurityException (target refused): leave
             // the link to Instagram and do not lose it.
-            igWarn("NexAlloy IG external browser: no browser took the link", t)
+            igWarn("GhostSew IG external browser: no browser took the link", t)
             return false
         }
         activity.finish()
         true
     } catch (t: Throwable) {
-        igWarn("NexAlloy IG external browser: redirect failed", t)
+        igWarn("GhostSew IG external browser: redirect failed", t)
         false
     }
 }
@@ -146,7 +146,7 @@ private fun isAdLink(activity: Activity, intent: Intent): Boolean {
         }
         false
     } catch (t: Throwable) {
-        igWarn("NexAlloy IG external browser: link context read failed", t)
+        igWarn("GhostSew IG external browser: link context read failed", t)
         true
     }
 }

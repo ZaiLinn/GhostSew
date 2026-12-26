@@ -345,7 +345,7 @@ def stage_base_apk(
 ) -> tuple[Path, ApkMetadata, str]:
     split = is_split_bundle(input_path)
     if split:
-        with tempfile.TemporaryDirectory(prefix="nexalloy-triage-") as tmpdir:
+        with tempfile.TemporaryDirectory(prefix="ghostsew-triage-") as tmpdir:
             temp_apk = Path(tmpdir) / "base.apk"
             extract_base_apk_to(input_path, temp_apk)
             meta = inspect_apk_metadata(temp_apk, aapt2_path)
@@ -615,7 +615,7 @@ def run_gradle(args: list[str], repo_root: Path = REPO_ROOT, online: bool = Fals
 
 def format_report(report: TriageReport) -> str:
     lines: list[str] = []
-    lines.append(f"=== NexAlloy APK Triage: {report.metadata.package_name} {report.metadata.version_name} ===")
+    lines.append(f"=== GhostSew APK Triage: {report.metadata.package_name} {report.metadata.version_name} ===")
     lines.append(f"Base APK   : {report.base_apk}")
     lines.append(f"Version    : {report.metadata.version_name} (code {report.metadata.version_code})")
     lines.append(f"SHA-256    : {report.sha256}")

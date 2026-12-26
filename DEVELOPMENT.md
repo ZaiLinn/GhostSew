@@ -38,6 +38,8 @@ python3 tools/check_test_skips.py
 
 ## Project Structure
 
+GhostSew is the product name used by the UI, tools and runtime logs. Keep the JVM package `io.github.nexalloy` stable because persisted finder identities include class names. Existing preference keys, cache files, Gradle options and historical log parsers retain compatibility. Twitch reads `ghostsew-chat-filters.txt` first and falls back to the old filename.
+
 The primary hook entry point is [MainHook.kt](app/src/main/java/io/github/nexalloy/MainHook.kt).
 
 - **Morphe-based apps** (`YouTube`, `YouTube Music`, `Reddit`) and shared DexKit/fingerprint infrastructure live under [app/src/main/java/io/github/nexalloy/morphe](app/src/main/java/io/github/nexalloy/morphe).
@@ -223,7 +225,7 @@ Open `app/build/reports/fingerprints/testDebugUnitTest.md` for adjacent version 
 
 These checks cover static queries. Verify runtime version gates, reflection, UI behavior and server-driven changes separately.
 
-### Comparing the same APK across NexAlloy changes
+### Comparing the same APK across GhostSew changes
 
 Run the extended scan before and after changing a fingerprint. Python 3 compares
 the results with the snapshots in `testing/fingerprint-baselines/<app>/`. The default
@@ -305,7 +307,7 @@ python3 tools/benchmark_startup.py --label release-rescan --mode rescan --rounds
 python3 tools/benchmark_startup.py --label first-install --mode fresh --rounds 1
 ```
 
-Reports and raw logs are written to `app/build/reports/startup/`. Warmups are excluded from medians. "Warm" means a warm fingerprint cache (the host process is still cold-started by Android). Use `--require-first-frame` to fail when `am start -W` times out during a long rescan. `NexAlloy startup:` JSON logs cache hits/misses, lazy bridge creation, stage times, prefetch counts, lock wait, evictions, and inclusive query work.
+Reports and raw logs are written to `app/build/reports/startup/`. Warmups are excluded from medians. "Warm" means a warm fingerprint cache (the host process is still cold-started by Android). Use `--require-first-frame` to fail when `am start -W` times out during a long rescan. `GhostSew startup:` JSON logs cache hits/misses, lazy bridge creation, stage times, prefetch counts, lock wait, evictions, and inclusive query work.
 
 ### Functional Regression
 

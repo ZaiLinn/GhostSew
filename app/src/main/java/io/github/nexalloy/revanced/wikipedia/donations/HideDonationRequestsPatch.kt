@@ -27,7 +27,7 @@ val HideDonationRequests = patch(
             before { param -> param.result = ArrayList<Any>() }
         }
     }.onFailure {
-        Logger.printInfo { "NexAlloy Wikipedia: getActiveCampaigns not found: $it" }
+        Logger.printInfo { "GhostSew Wikipedia: getActiveCampaigns not found: $it" }
     }
 
     // Donation reminders: every entry point (the settings row, the banner on top of an article,
@@ -40,7 +40,7 @@ val HideDonationRequests = patch(
         isEnabled.hookMethod { before { param -> param.result = false } }
         isWrapUpEnabled.hookMethod { before { param -> param.result = false } }
     }.onFailure {
-        Logger.printInfo { "NexAlloy Wikipedia: DonationReminderHelper not found: $it" }
+        Logger.printInfo { "GhostSew Wikipedia: DonationReminderHelper not found: $it" }
     }
 
     // Year in Review adds its "You matter" donation slide and Donate buttons only when the
@@ -58,6 +58,6 @@ val HideDonationRequests = patch(
             after { param -> field.setBoolean(param.thisObject, false) }
         }
     }.onFailure {
-        Logger.printInfo { "NexAlloy Wikipedia: YearInReviewSnapshot not found: $it" }
+        Logger.printInfo { "GhostSew Wikipedia: YearInReviewSnapshot not found: $it" }
     }
 }

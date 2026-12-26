@@ -81,7 +81,7 @@ private val linkSanitizeBrowserMenuHandler = findMethodDirect {
 /** [block] runs, and anything it throws only skips that exit, logged, never the host. */
 private fun PatchExecutor.hookFailClosed(exit: String, block: PatchExecutor.() -> Unit) {
     runCatching(block).onFailure { t ->
-        igWarn("NexAlloy IG sanitize: $exit hook skipped", t)
+        igWarn("GhostSew IG sanitize: $exit hook skipped", t)
     }
 }
 

@@ -370,7 +370,7 @@ internal val TwitchFixPlayerLayout = patch(
                     target.width != targetWidth || target.height != targetHeight ||
                     candidate(player) !== target) return@postDelayed
                 refitView(player, w, h, isIvsPlayer = true)
-                XposedBridge.log("NexAlloy Twitch: refit portrait player to ${w}x$h")
+                XposedBridge.log("GhostSew Twitch: refit portrait player to ${w}x$h")
             } catch (error: RuntimeException) {
                 XposedBridge.log(error)
             } finally {

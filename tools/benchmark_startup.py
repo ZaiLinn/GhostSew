@@ -47,14 +47,14 @@ def line_pid(line):
 def startup_event(line, package, pid):
     if line_pid(line) != pid:
         return None
-    marker = "NexAlloy startup: "
-    if marker in line:
-        try:
-            data = json.loads(line.split(marker, 1)[1])
-            return data if data.get("package") == package else None
-        except (ValueError, TypeError):
-            return None
-    match = re.search(r"NexAlloy " + re.escape(package) + r" (cold|warm) init: (\d+)ms", line)
+    for marker in ("GhostSew startup: ", "NexAlloy startup: "):
+        if marker in line:
+            try:
+                data = json.loads(line.split(marker, 1)[1])
+                return data if data.get("package") == package else None
+            except (ValueError, TypeError):
+                return None
+    match = re.search(r"(?:GhostSew|NexAlloy) " + re.escape(package) + r" (cold|warm) init: (\d+)ms", line)
     return {"package": package, "mode": match[1], "total_ms": int(match[2])} if match else None
 
 
@@ -109,7 +109,7 @@ class Adb:
                 return
             local = output / "rescan-cache.xml"
             local.write_bytes(without_identity(raw))
-            remote = f"/data/local/tmp/nexalloy-cache-{uuid.uuid4().hex}.xml"
+            remote = f"/data/local/tmp/ghostsew-cache-{uuid.uuid4().hex}.xml"
             try:
                 self.run("push", str(local), remote)
                 # Keep the original preference file's ownership and permissions.
@@ -170,7 +170,7 @@ def sample(adb, app, mode, output, timeout):
             streams.append(LogStream(adb.prefix + ["shell", command], events, "module"))
         streams.append(LogStream(adb.prefix + ["logcat", "-T", "1", "-v", "threadtime",
                          "ActivityTaskManager:I", "ActivityManager:I", "AndroidRuntime:E",
-                         "LSPosedFramework:I", "NexAlloy:I", "*:S"], events, "system"))
+                         "LSPosedFramework:I", "GhostSew:I", "NexAlloy:I", "*:S"], events, "system"))
         started = time.monotonic()
         launch = subprocess.Popen(adb.prefix + ["shell", "am", "start", "--user", str(adb.user),
                         "-W", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER",

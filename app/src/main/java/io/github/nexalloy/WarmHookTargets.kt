@@ -42,7 +42,7 @@ internal class WarmHookTargets(private val loader: ClassLoader) {
     ) {
         val workers = concurrency.coerceIn(1, 2)
         if (workers == 1 || keys.size < 64) {
-            Thread({ prepare(keys, active, read) }, "NexAlloy-WarmTargets").apply {
+            Thread({ prepare(keys, active, read) }, "GhostSew-WarmTargets").apply {
                 isDaemon = true
                 start()
             }
@@ -57,7 +57,7 @@ internal class WarmHookTargets(private val loader: ClassLoader) {
                     if (idx >= keys.size) break
                     prepareKey(keys[idx], remaining, active, read)
                 }
-            }, "NexAlloy-WarmTargets-$i").apply {
+            }, "GhostSew-WarmTargets-$i").apply {
                 isDaemon = true
                 start()
             }

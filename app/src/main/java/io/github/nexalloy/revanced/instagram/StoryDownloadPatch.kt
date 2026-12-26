@@ -28,7 +28,7 @@ import java.lang.reflect.Modifier
  * Download in the menu of anyone's story. Videos save at the highest resolution the story's Media
  * lists and photos at their largest listed size, into the same folders Instagram's own saves use
  * (Movies/Instagram and Pictures/Instagram). Fixed default: the row label is the English
- * "Download", matching the feed post Download row of NexAlloy's Download media patch.
+ * "Download", matching the feed post Download row of GhostSew's Download media patch.
  */
 val InstagramDownloadStory = patch(
     name = "Download any story",

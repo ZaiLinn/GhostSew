@@ -150,7 +150,7 @@ internal object PixivDownloaderHelper {
 
             if (!isIllust(work)) {
                 Logger.printInfo {
-                    "NexAlloy Pixiv downloader: skipping non-illust work ${work.javaClass.name}"
+                    "GhostSew Pixiv downloader: skipping non-illust work ${work.javaClass.name}"
                 }
                 return
             }
@@ -165,12 +165,12 @@ internal object PixivDownloaderHelper {
                 try {
                     injectToolbarDownloadButton(view, work, bindingToken)
                 } catch (t: Throwable) {
-                    Logger.printException({ "NexAlloy Pixiv downloader: toolbar injection failed, using bottom bar" }, t)
+                    Logger.printException({ "GhostSew Pixiv downloader: toolbar injection failed, using bottom bar" }, t)
                     fallbackInjectBottomBar(view, work)
                 }
             }
         } catch (t: Throwable) {
-            Logger.printException({ "NexAlloy Pixiv downloader: bottom bar hook failed" }, t)
+            Logger.printException({ "GhostSew Pixiv downloader: bottom bar hook failed" }, t)
         }
     }
 
@@ -181,7 +181,7 @@ internal object PixivDownloaderHelper {
                 (oldBtn.parent as ViewGroup).removeView(oldBtn)
             }
         } catch (t: Throwable) {
-            Logger.printException({ "NexAlloy Pixiv downloader: stale button cleanup failed" }, t)
+            Logger.printException({ "GhostSew Pixiv downloader: stale button cleanup failed" }, t)
         }
     }
 
@@ -216,7 +216,7 @@ internal object PixivDownloaderHelper {
             try {
                 handleDownloadAction(view.context, work)
             } catch (t: Throwable) {
-                Logger.printException({ "NexAlloy Pixiv downloader: download action failed" }, t)
+                Logger.printException({ "GhostSew Pixiv downloader: download action failed" }, t)
                 showToast(view.context, "Download error: ${t.message}")
             }
             true
@@ -227,12 +227,12 @@ internal object PixivDownloaderHelper {
         // a screen without any toolbar at all falls back to the bottom bar button.
         view.postDelayed({
             if (currentBindingToken !== bindingToken) {
-                Logger.printInfo { "NexAlloy Pixiv downloader: dropping stale menu check for a previous work" }
+                Logger.printInfo { "GhostSew Pixiv downloader: dropping stale menu check for a previous work" }
             } else {
                 try {
                     if (runCatching { menu.findItem(DOWNLOAD_MENU_ID) }.getOrNull() == null) {
                         if (findToolbarInHierarchy(view) == null) {
-                            Logger.printException { "NexAlloy Pixiv downloader: toolbar dropped the item, using bottom bar button" }
+                            Logger.printException { "GhostSew Pixiv downloader: toolbar dropped the item, using bottom bar button" }
                             fallbackInjectBottomBar(view, work)
                         } else {
                             val restored = menu.add(Menu.NONE, DOWNLOAD_MENU_ID, 1, "Download")
@@ -241,7 +241,7 @@ internal object PixivDownloaderHelper {
                             restored.setOnMenuItemClickListener {
                                 runCatching { handleDownloadAction(view.context, work) }
                                     .onFailure { t ->
-                                        Logger.printException({ "NexAlloy Pixiv downloader: download action failed" }, t)
+                                        Logger.printException({ "GhostSew Pixiv downloader: download action failed" }, t)
                                         showToast(view.context, "Download error: ${t.message}")
                                     }
                                 true
@@ -249,7 +249,7 @@ internal object PixivDownloaderHelper {
                         }
                     }
                 } catch (t: Throwable) {
-                    Logger.printException({ "NexAlloy Pixiv downloader: menu verification failed" }, t)
+                    Logger.printException({ "GhostSew Pixiv downloader: menu verification failed" }, t)
                 }
             }
         }, 600L)
@@ -321,13 +321,13 @@ internal object PixivDownloaderHelper {
                 try {
                     handleDownloadAction(context, work)
                 } catch (t: Throwable) {
-                    Logger.printException({ "NexAlloy Pixiv downloader: download action failed" }, t)
+                    Logger.printException({ "GhostSew Pixiv downloader: download action failed" }, t)
                     showToast(context, "Download error: ${t.message}")
                 }
             }
             downloadBtn.visibility = View.VISIBLE
         } catch (t: Throwable) {
-            Logger.printException({ "NexAlloy Pixiv downloader: bottom bar fallback failed" }, t)
+            Logger.printException({ "GhostSew Pixiv downloader: bottom bar fallback failed" }, t)
         }
     }
 
@@ -364,7 +364,7 @@ internal object PixivDownloaderHelper {
     private fun handleDownloadAction(context: Context, work: Any) {
         val pages = extractAllPages(work)
         if (pages.isEmpty()) {
-            Logger.printException { "NexAlloy Pixiv downloader: no downloadable page for ${work.javaClass.name}" }
+            Logger.printException { "GhostSew Pixiv downloader: no downloadable page for ${work.javaClass.name}" }
             showToast(context, "No original image URL found (restricted or unsupported work)")
             return
         }
@@ -742,7 +742,7 @@ internal object PixivDownloaderHelper {
             val bmp = try {
                 obtainThumbnail(url, diskFile, targetPx)
             } catch (t: Throwable) {
-                Logger.printException({ "NexAlloy Pixiv downloader: thumbnail load failed for $url" }, t)
+                Logger.printException({ "GhostSew Pixiv downloader: thumbnail load failed for $url" }, t)
                 null
             }
             mainHandler.post {
@@ -772,7 +772,7 @@ internal object PixivDownloaderHelper {
         try {
             val code = conn.responseCode
             if (code !in 200..299) {
-                Logger.printException { "NexAlloy Pixiv downloader: thumbnail HTTP $code for $url" }
+                Logger.printException { "GhostSew Pixiv downloader: thumbnail HTTP $code for $url" }
                 return null
             }
             val bytes = conn.inputStream.use { it.readBytes() }
@@ -825,7 +825,7 @@ internal object PixivDownloaderHelper {
                     showToast(context, "Download failed: could not fetch or save the image")
                 }
             } catch (t: Throwable) {
-                Logger.printException({ "NexAlloy Pixiv downloader: single image download failed" }, t)
+                Logger.printException({ "GhostSew Pixiv downloader: single image download failed" }, t)
                 showToast(context, "Download failed: ${t.message}")
             }
         }
@@ -853,7 +853,7 @@ internal object PixivDownloaderHelper {
                         lastLocation = saved.location
                     } else {
                         failCount++
-                        Logger.printException { "NexAlloy Pixiv downloader: failed to download page ${page.pageIndex}: ${page.originalUrl}" }
+                        Logger.printException { "GhostSew Pixiv downloader: failed to download page ${page.pageIndex}: ${page.originalUrl}" }
                     }
 
                     if (total >= 5 && (index + 1) % 5 == 0 && (index + 1) < total) {
@@ -867,7 +867,7 @@ internal object PixivDownloaderHelper {
                     else -> showToast(context, "Download failed for all images")
                 }
             } catch (t: Throwable) {
-                Logger.printException({ "NexAlloy Pixiv downloader: multi image download failed" }, t)
+                Logger.printException({ "GhostSew Pixiv downloader: multi image download failed" }, t)
                 showToast(context, "Download failed: ${t.message}")
             }
         }
@@ -898,7 +898,7 @@ internal object PixivDownloaderHelper {
 
                 val code = conn.responseCode
                 if (code !in 200..299) {
-                    Logger.printException { "NexAlloy Pixiv downloader: HTTP $code for $candidate" }
+                    Logger.printException { "GhostSew Pixiv downloader: HTTP $code for $candidate" }
                     continue
                 }
 
@@ -907,13 +907,13 @@ internal object PixivDownloaderHelper {
                 val filename = buildFilename(metadata, page.pageIndex, totalPages, ext)
                 val location = conn.inputStream.use { saveToStorage(context, it, filename, mimeFor(ext)) }
                 if (location == null) {
-                    Logger.printException { "NexAlloy Pixiv downloader: storage write failed for $filename, not retrying other extensions" }
+                    Logger.printException { "GhostSew Pixiv downloader: storage write failed for $filename, not retrying other extensions" }
                     return null
                 }
-                Logger.printInfo { "NexAlloy Pixiv downloader: saved $filename -> $location" }
+                Logger.printInfo { "GhostSew Pixiv downloader: saved $filename -> $location" }
                 return SavedFile(filename, location)
             } catch (t: Throwable) {
-                Logger.printException({ "NexAlloy Pixiv downloader: transfer failed for $candidate" }, t)
+                Logger.printException({ "GhostSew Pixiv downloader: transfer failed for $candidate" }, t)
                 return null
             } finally {
                 conn?.disconnect()
@@ -1025,7 +1025,7 @@ internal object PixivDownloaderHelper {
                         ?: toOriginalUrl(readUrl(urls, LARGE_FIELDS))
                         ?: toOriginalUrl(readUrl(urls, MEDIUM_FIELDS))
                     if (original == null) {
-                        Logger.printException { "NexAlloy Pixiv downloader: page $index has no original/large/medium url" }
+                        Logger.printException { "GhostSew Pixiv downloader: page $index has no original/large/medium url" }
                         continue
                     }
                     val thumb = if (legacyUrl != null) {
@@ -1036,7 +1036,7 @@ internal object PixivDownloaderHelper {
                     result.add(PageItem(pageIndex = index, originalUrl = original, thumbnailUrl = thumb))
                 }
                 if (result.isNotEmpty()) {
-                    Logger.printInfo { "NexAlloy Pixiv downloader: ${result.size} page(s) from metaPages" }
+                    Logger.printInfo { "GhostSew Pixiv downloader: ${result.size} page(s) from metaPages" }
                     return result
                 }
             }
@@ -1045,7 +1045,7 @@ internal object PixivDownloaderHelper {
             val singlePage = readField(work, META_SINGLE_PAGE_FIELDS)
             val singleOriginal = readUrl(singlePage, SINGLE_PAGE_ORIGINAL_FIELDS)
             if (singleOriginal != null) {
-                Logger.printInfo { "NexAlloy Pixiv downloader: 1 page from metaSinglePage" }
+                Logger.printInfo { "GhostSew Pixiv downloader: 1 page from metaSinglePage" }
                 return listOf(
                     PageItem(
                         pageIndex = 0,
@@ -1069,7 +1069,7 @@ internal object PixivDownloaderHelper {
                         1
                     }
                     val square = readUrl(illustUrls, SQUARE_FIELDS)
-                    Logger.printInfo { "NexAlloy Pixiv downloader: derived $pageCount page(s) from imageUrls" }
+                    Logger.printInfo { "GhostSew Pixiv downloader: derived $pageCount page(s) from imageUrls" }
                     return (0 until pageCount).map { index ->
                         PageItem(
                             pageIndex = index,
@@ -1080,7 +1080,7 @@ internal object PixivDownloaderHelper {
                 }
             }
         } catch (t: Throwable) {
-            Logger.printException({ "NexAlloy Pixiv downloader: page extraction failed" }, t)
+            Logger.printException({ "GhostSew Pixiv downloader: page extraction failed" }, t)
         }
         return emptyList()
     }
@@ -1138,7 +1138,7 @@ internal object PixivDownloaderHelper {
         if (target == null) return null
         val field = findField(target.javaClass, names) ?: return null
         return runCatching { field.get(target) }.getOrElse {
-            Logger.printException({ "NexAlloy Pixiv downloader: readField(${names.first()}) failed" }, it)
+            Logger.printException({ "GhostSew Pixiv downloader: readField(${names.first()}) failed" }, it)
             null
         }
     }
@@ -1150,7 +1150,7 @@ internal object PixivDownloaderHelper {
         val value = readString(target, names) ?: return null
         val url = asHttpUrl(value)
         if (url == null) {
-            Logger.printException { "NexAlloy Pixiv downloader: field ${names.first()} is not a url: $value" }
+            Logger.printException { "GhostSew Pixiv downloader: field ${names.first()} is not a url: $value" }
         }
         return url
     }
@@ -1234,7 +1234,7 @@ internal object PixivDownloaderHelper {
 
         val uri: Uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
             ?: run {
-                Logger.printException { "NexAlloy Pixiv downloader: MediaStore insert returned null for $filename" }
+                Logger.printException { "GhostSew Pixiv downloader: MediaStore insert returned null for $filename" }
                 return null
             }
 
@@ -1247,7 +1247,7 @@ internal object PixivDownloaderHelper {
             resolver.update(uri, contentValues, null, null)
             return "Pictures/Pixiv/$filename"
         } catch (t: Throwable) {
-            Logger.printException({ "NexAlloy Pixiv downloader: MediaStore write failed for $filename" }, t)
+            Logger.printException({ "GhostSew Pixiv downloader: MediaStore write failed for $filename" }, t)
             runCatching { resolver.delete(uri, null, null) }
             return null
         }
@@ -1258,7 +1258,7 @@ internal object PixivDownloaderHelper {
             ?: File(context.filesDir, Environment.DIRECTORY_PICTURES)
         val dir = File(base, "Pixiv")
         if (!dir.exists() && !dir.mkdirs()) {
-            Logger.printException { "NexAlloy Pixiv downloader: cannot create directory $dir" }
+            Logger.printException { "GhostSew Pixiv downloader: cannot create directory $dir" }
             return null
         }
 
@@ -1267,7 +1267,7 @@ internal object PixivDownloaderHelper {
             FileOutputStream(file).use { out -> input.copyTo(out) }
             file.absolutePath
         } catch (t: Throwable) {
-            Logger.printException({ "NexAlloy Pixiv downloader: file write failed for $file" }, t)
+            Logger.printException({ "GhostSew Pixiv downloader: file write failed for $file" }, t)
             runCatching { file.delete() }
             null
         }

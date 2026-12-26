@@ -30,7 +30,7 @@ internal val headerDrawableMethod = findMethodDirect {
     HeaderLogoFingerprint.instructionMatches[1].instruction.methodRef!!
 }
 
-// NexAlloy: identify the actual drawer controller instead of all remove/add renderers.
+// GhostSew: identify the actual drawer controller instead of all remove/add renderers.
 internal object DrawerConstructorFingerprint : Fingerprint(
     name = "<init>",
     filters = listOf(

@@ -38,7 +38,7 @@ internal class MediaDownloads(private val context: Context) {
                             save(source)
                             true
                         } catch (error: Exception) {
-                            XposedBridge.log("NexAlloy X: media save failed: ${error.javaClass.simpleName}")
+                            XposedBridge.log("GhostSew X: media save failed: ${error.javaClass.simpleName}")
                             false
                         }
                     }

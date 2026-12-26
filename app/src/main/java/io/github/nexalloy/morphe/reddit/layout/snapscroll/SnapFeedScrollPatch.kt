@@ -58,7 +58,7 @@ val RedditSnapFeedScroll = patch(
     ) { proxy, method, args ->
         when {
             method.declaringClass == Any::class.java -> when (method.name) {
-                "toString" -> "NexAlloySnapLayoutProvider"
+                "toString" -> "GhostSewSnapLayoutProvider"
                 "hashCode" -> System.identityHashCode(proxy)
                 "equals" -> proxy === args?.getOrNull(0)
                 else -> throw UnsupportedOperationException(method.toString())

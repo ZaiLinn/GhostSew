@@ -51,7 +51,7 @@ internal object MediumFreediumRedirector {
     private val redirectedViewModels = WeakHashMap<Any, MutableSet<String>>()
 
     private val executor = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "NexAlloy-MediumFreedium").apply { isDaemon = true }
+        Thread(runnable, "GhostSew-MediumFreedium").apply { isDaemon = true }
     }
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -122,9 +122,9 @@ internal object MediumFreediumRedirector {
                         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
                     launchContext.startActivity(intent)
-                    XposedBridge.log("NexAlloy Medium: opened paywalled post in Freedium WebView: $targetUrl")
+                    XposedBridge.log("GhostSew Medium: opened paywalled post in Freedium WebView: $targetUrl")
                 }.onFailure { err ->
-                    XposedBridge.log("NexAlloy Medium: failed opening Freedium WebView: $err")
+                    XposedBridge.log("GhostSew Medium: failed opening Freedium WebView: $err")
                 }
             }
         }
@@ -227,5 +227,5 @@ val MediumFreediumPaywallRedirect = patch(
         }
     }
 
-    XposedBridge.log("NexAlloy Medium: Freedium direct paywall redirect hooks installed")
+    XposedBridge.log("GhostSew Medium: Freedium direct paywall redirect hooks installed")
 }

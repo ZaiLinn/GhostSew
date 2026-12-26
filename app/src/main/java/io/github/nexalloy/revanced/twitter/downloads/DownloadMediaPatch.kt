@@ -112,5 +112,5 @@ val XDownloadMedia = patch(
             }
         }
     }
-    XposedBridge.log("NexAlloy X: media downloads installed (gallery, GIF menu, immersive player)")
+    XposedBridge.log("GhostSew X: media downloads installed (gallery, GIF menu, immersive player)")
 }

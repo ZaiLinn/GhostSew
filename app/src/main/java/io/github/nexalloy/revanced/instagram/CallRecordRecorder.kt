@@ -857,7 +857,7 @@ internal class CallRecordRecording(
     private val sinks: CallRecordSinkBindings,
 ) {
     private val since = SystemClock.elapsedRealtime()
-    private val thread = HandlerThread("NexAlloy CallRecorder", Process.THREAD_PRIORITY_AUDIO)
+    private val thread = HandlerThread("GhostSew CallRecorder", Process.THREAD_PRIORITY_AUDIO)
     private val handler: Handler
     private val tracks = ArrayList<CallRecordTrack>()
     private val mix = FloatArray(CallRecordEngine.RATE / 10)

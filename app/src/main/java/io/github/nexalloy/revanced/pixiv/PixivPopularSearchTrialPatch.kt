@@ -63,12 +63,12 @@ val PixivPopularSearchTrial = patch(
 ) {
     val pagerMethod = runCatching { ::pixivSearchPagerAdapter.method }.getOrNull()
     if (pagerMethod == null) {
-        Logger.printInfo { "NexAlloy Pixiv: search pager adapter not found, popular search trial skipped" }
+        Logger.printInfo { "GhostSew Pixiv: search pager adapter not found, popular search trial skipped" }
         return@patch
     }
     val daysMethod = runCatching { ::pixivSearchPagerTrialDays.method }.getOrNull()
     if (daysMethod == null) {
-        Logger.printInfo { "NexAlloy Pixiv: trial countdown provider not found, popular search trial skipped" }
+        Logger.printInfo { "GhostSew Pixiv: trial countdown provider not found, popular search trial skipped" }
         return@patch
     }
 
@@ -83,5 +83,5 @@ val PixivPopularSearchTrial = patch(
             if (inSearchPager.get() == true) param.result = 0L
         }
     }
-    XposedBridge.log("NexAlloy Pixiv: popular search trial countdown pinned to the full window")
+    XposedBridge.log("GhostSew Pixiv: popular search trial countdown pinned to the full window")
 }

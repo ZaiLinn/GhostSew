@@ -164,7 +164,7 @@ val SettingsHook = patch(
                         iconComposable.invoke(a0, a1)
                         hostUnit
                     }
-                    "toString" -> "NexAlloySettingRowIcon"
+                    "toString" -> "GhostSewSettingRowIcon"
                     "hashCode" -> System.identityHashCode(proxy)
                     "equals" -> proxy === args?.getOrNull(0)
                     else -> null
@@ -218,7 +218,7 @@ private fun newHostFunction0(
                 invoke()
                 hostUnit
             }
-            "toString" -> "NexAlloySettingRowClick"
+            "toString" -> "GhostSewSettingRowClick"
             "hashCode" -> System.identityHashCode(proxy)
             "equals" -> proxy === args?.getOrNull(0)
             else -> throw UnsupportedOperationException(method.toString())

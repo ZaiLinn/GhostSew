@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Targeted old-vs-new APK diff and R8 relocation finder for NexAlloy upgrades.
+"""Targeted old-vs-new APK diff and R8 relocation finder for GhostSew upgrades.
 
 Instead of dumping an entire 250 MB APK's DEX files, this script pre-filters DEX
 entries by raw bytes and inspects only the relevant classes, methods, strings, or
@@ -61,7 +61,7 @@ def open_apk_zip(path: Path) -> tuple[zipfile.ZipFile, Path | None]:
     """Open an APK zip, extracting base.apk from split bundles if necessary."""
     if not triage_apk.is_split_bundle(path):
         return zipfile.ZipFile(path, "r"), None
-    tmp = tempfile.NamedTemporaryFile(prefix="nexalloy-diff-", suffix=".apk", delete=False)
+    tmp = tempfile.NamedTemporaryFile(prefix="ghostsew-diff-", suffix=".apk", delete=False)
     tmp_path = Path(tmp.name)
     tmp.close()
     try:

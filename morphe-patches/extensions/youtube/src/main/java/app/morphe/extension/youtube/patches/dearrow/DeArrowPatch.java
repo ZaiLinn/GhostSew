@@ -297,7 +297,7 @@ public final class DeArrowPatch {
         Object patch_getPaintUnit();
     }
 
-    // NexAlloy: keep weak references to the actual Glide targets and paint units. Temporary
+    // GhostSew: keep weak references to the actual Glide targets and paint units. Temporary
     // adapters would be collected even while the thumbnail is still on screen.
     public static final HostAdapter<ImageTargetInterface> IMAGE_TARGET = new HostAdapter<>(ImageTargetInterface.class);
     public static final HostAdapter<ImagePaintUnitTargetInterface> PAINT_TARGET = new HostAdapter<>(ImagePaintUnitTargetInterface.class);

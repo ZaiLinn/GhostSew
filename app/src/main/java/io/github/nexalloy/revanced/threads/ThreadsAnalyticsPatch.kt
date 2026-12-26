@@ -54,7 +54,7 @@ val ThreadsDisableAnalytics = patch(
     val pigeon = ::threadsAnalyticsPigeonAddress.memberOrNull
     if (pigeon == null) {
         Logger.printException {
-            "NexAlloy Threads analytics: Pigeon logger's address builder not found, its uploads still go out"
+            "GhostSew Threads analytics: Pigeon logger's address builder not found, its uploads still go out"
         }
     } else {
         val sent = AtomicBoolean()
@@ -63,11 +63,11 @@ val ThreadsDisableAnalytics = patch(
                 val address = param.result as? String ?: return@after
                 param.result = THREADS_ANALYTICS_NOWHERE
                 if (sent.compareAndSet(false, true)) {
-                    Logger.printInfo { "NexAlloy Threads analytics: Pigeon upload address refused ($address)" }
+                    Logger.printInfo { "GhostSew Threads analytics: Pigeon upload address refused ($address)" }
                 }
             }
         }
-        Logger.printInfo { "NexAlloy Threads analytics: Pigeon upload addresses refused" }
+        Logger.printInfo { "GhostSew Threads analytics: Pigeon upload addresses refused" }
     }
 
     // The default event log address: wherever a method answers it as it is, it goes nowhere
@@ -85,22 +85,22 @@ val ThreadsDisableAnalytics = patch(
                         param.result = THREADS_ANALYTICS_NOWHERE
                         if (refused.compareAndSet(false, true)) {
                             Logger.printInfo {
-                                "NexAlloy Threads analytics: default event log address refused in ${answer.declaringClass.name}->${answer.name}"
+                                "GhostSew Threads analytics: default event log address refused in ${answer.declaringClass.name}->${answer.name}"
                             }
                         }
                     }
                 }
                 installed++
             }.onFailure { error ->
-                XposedBridge.log("NexAlloy Threads analytics: could not hook ${target.className}->${target.name}")
+                XposedBridge.log("GhostSew Threads analytics: could not hook ${target.className}->${target.name}")
                 XposedBridge.log(error)
             }
         }
         check(installed > 0) { "no method answers the default event log address" }
-        Logger.printInfo { "NexAlloy Threads analytics: default event log address refused on $installed answer(s)" }
+        Logger.printInfo { "GhostSew Threads analytics: default event log address refused on $installed answer(s)" }
     }.onFailure { error ->
         Logger.printException(
-            { "NexAlloy Threads analytics: default event log answers not found, those uploads still go out" },
+            { "GhostSew Threads analytics: default event log answers not found, those uploads still go out" },
             error,
         )
     }
@@ -134,7 +134,7 @@ val ThreadsDisableAnalytics = patch(
                         if (held == expected || held == THREADS_ANALYTICS_LOGGING_URL) {
                             field.set(settingsObject, THREADS_ANALYTICS_NOWHERE)
                             Logger.printInfo {
-                                "NexAlloy Threads analytics: analytics endpoint field moved, refused in ${field.name}"
+                                "GhostSew Threads analytics: analytics endpoint field moved, refused in ${field.name}"
                             }
                             return@after
                         }
@@ -142,10 +142,10 @@ val ThreadsDisableAnalytics = patch(
                 }
             }
         }
-        Logger.printInfo { "NexAlloy Threads analytics: MQTT settings endpoint refused" }
+        Logger.printInfo { "GhostSew Threads analytics: MQTT settings endpoint refused" }
     }.onFailure {
         Logger.printException {
-            "NexAlloy Threads analytics: MQTT settings not found, the MQTT client's analytics still go out"
+            "GhostSew Threads analytics: MQTT settings not found, the MQTT client's analytics still go out"
         }
     }
 }

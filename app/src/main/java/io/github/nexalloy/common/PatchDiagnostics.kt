@@ -589,7 +589,7 @@ object PatchLoadDiagnosticsStore {
             runCatching {
                 resolver.call(URI, METHOD_RECORD, payload, null)
             }
-        }, "NexAlloy-Diagnostics").apply {
+        }, "GhostSew-Diagnostics").apply {
             isDaemon = true
             start()
         }
@@ -603,7 +603,7 @@ object PatchLoadDiagnosticsStore {
             runCatching {
                 resolver.call(URI, METHOD_RECORD_HOOK_ERRORS, raw, null)
             }
-        }, "NexAlloy-HookErrorDiagnostics").apply {
+        }, "GhostSew-HookErrorDiagnostics").apply {
             isDaemon = true
             start()
         }
@@ -624,7 +624,7 @@ object PatchLoadDiagnosticsStore {
             runCatching {
                 resolver.call(URI, METHOD_RECORD_CRASH, payload, null)
             }
-        }, "NexAlloy-CrashDiagnostics").apply {
+        }, "GhostSew-CrashDiagnostics").apply {
             isDaemon = true
             start()
         }
@@ -823,7 +823,7 @@ object RuntimeCrashReporter {
                 record = { crash ->
                     runCatching {
                         XposedBridge.log(
-                            "NexAlloy $packageName runtime crash: ${crash.exceptionType}: ${crash.message}"
+                            "GhostSew $packageName runtime crash: ${crash.exceptionType}: ${crash.message}"
                         )
                     }
                     PatchLoadDiagnosticsStore.recordCrashFromHost(appContext, crash)

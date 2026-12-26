@@ -72,7 +72,7 @@ private object GmailMarkReadHelper {
             System.arraycopy(old, insertAt, updated, insertAt + 1, old.size - insertAt)
             notification.actions = updated
         }.onFailure {
-            XposedBridge.log("NexAlloy Gmail: failed adding Mark as read notification action: $it")
+            XposedBridge.log("GhostSew Gmail: failed adding Mark as read notification action: $it")
         }
     }
 }
@@ -120,5 +120,5 @@ val GmailMarkAsReadNotification = patch(
         }
     }
 
-    XposedBridge.log("NexAlloy Gmail: Mark as read in notifications hooks installed")
+    XposedBridge.log("GhostSew Gmail: Mark as read in notifications hooks installed")
 }

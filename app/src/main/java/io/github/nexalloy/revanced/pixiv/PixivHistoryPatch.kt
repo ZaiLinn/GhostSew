@@ -440,7 +440,7 @@ private fun buildPixivHistoryView(activity: Activity): View {
 }
 
 private fun historyLogFailure(tag: String, t: Throwable) {
-    Logger.printException({ "NexAlloy Pixiv: browsing history $tag" }, (t as? Exception) ?: Exception(t))
+    Logger.printException({ "GhostSew Pixiv: browsing history $tag" }, (t as? Exception) ?: Exception(t))
 }
 
 val PixivBrowseHistory = patch(
@@ -483,7 +483,7 @@ val PixivBrowseHistory = patch(
                 it.parameterTypes[1] == String::class.java
         }
         if (constructor == null) {
-            Logger.printInfo { "NexAlloy Pixiv: JavaScriptNovel 11-parameter constructor not found, novels not recorded" }
+            Logger.printInfo { "GhostSew Pixiv: JavaScriptNovel 11-parameter constructor not found, novels not recorded" }
         } else {
             constructor.hookMethod {
                 after { param ->
@@ -512,5 +512,5 @@ val PixivBrowseHistory = patch(
         }
     }.onFailure { historyLogFailure("BrowsingHistoryActivity hook failed", it) }
 
-    XposedBridge.log("NexAlloy Pixiv: browsing history enabled (local record + history screen takeover)")
+    XposedBridge.log("GhostSew Pixiv: browsing history enabled (local record + history screen takeover)")
 }

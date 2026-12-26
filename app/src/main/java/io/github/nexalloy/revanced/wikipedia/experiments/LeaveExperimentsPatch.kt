@@ -35,6 +35,6 @@ val LeaveExperiments = patch(
             }
         }
     }.onFailure {
-        Logger.printInfo { "NexAlloy Wikipedia: ABTest not found, skipping Leave experiments: $it" }
+        Logger.printInfo { "GhostSew Wikipedia: ABTest not found, skipping Leave experiments: $it" }
     }
 }

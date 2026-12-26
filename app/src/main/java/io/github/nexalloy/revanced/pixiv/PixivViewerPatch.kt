@@ -1,7 +1,7 @@
 // Adapted from Piracola/Pixiv-Patched (GPL-3.0):
 // patches/src/main/kotlin/app/morphe/patches/pixiv/viewer/PixivEnhancedViewerPatch.kt
 // and patches/src/main/kotlin/app/morphe/patches/pixiv/shared/EnhancedViewerFingerprints.kt
-// (build-time patch rewritten as runtime hooks for NexAlloy).
+// (build-time patch rewritten as runtime hooks for GhostSew).
 package io.github.nexalloy.revanced.pixiv
 
 import app.morphe.extension.shared.Logger
@@ -49,7 +49,7 @@ val PixivEnhancedViewer = patch(
     // 1. The detail click: capture the visible bitmap before the fullscreen activity opens.
     val click = ::pixivDetailImageClick.memberOrNull
     if (click == null) {
-        Logger.printException { "NexAlloy Pixiv enhanced viewer: detail image click not found, no snapshot is taken" }
+        Logger.printException { "GhostSew Pixiv enhanced viewer: detail image click not found, no snapshot is taken" }
     } else {
         click.hookMethod {
             before { param ->
@@ -66,13 +66,13 @@ val PixivEnhancedViewer = patch(
         emptyList()
     } else {
         runCatching { fullResTarget.declaringClass.declaredConstructors.toList() }.getOrElse {
-            Logger.printException({ "NexAlloy Pixiv enhanced viewer: full-res target class not loadable" }, it)
+            Logger.printException({ "GhostSew Pixiv enhanced viewer: full-res target class not loadable" }, it)
             emptyList()
         }
     }
     if (fullResTarget == null || targetConstructors.isEmpty()) {
         Logger.printException {
-            "NexAlloy Pixiv enhanced viewer: full resolution target not found, placeholders cannot drive the zoom"
+            "GhostSew Pixiv enhanced viewer: full resolution target not found, placeholders cannot drive the zoom"
         }
     } else {
         for (constructor in targetConstructors) {
@@ -91,7 +91,7 @@ val PixivEnhancedViewer = patch(
     val instantiateItem = ::pixivFullScreenPagerItem.memberOrNull
     if (instantiateItem == null) {
         Logger.printException {
-            "NexAlloy Pixiv enhanced viewer: fullscreen pager adapter not found, no placeholder is shown"
+            "GhostSew Pixiv enhanced viewer: fullscreen pager adapter not found, no placeholder is shown"
         }
     } else {
         instantiateItem.hookMethod {
@@ -99,7 +99,7 @@ val PixivEnhancedViewer = patch(
         }
     }
 
-    Logger.printInfo { "NexAlloy Pixiv enhanced viewer installed (Pixiv $PIXIV_SUPPORTED_VERSION)" }
+    Logger.printInfo { "GhostSew Pixiv enhanced viewer installed (Pixiv $PIXIV_SUPPORTED_VERSION)" }
 }
 
 /**

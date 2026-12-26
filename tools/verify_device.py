@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the newest exact NexAlloy APK, force-stop/relaunch a host app, and inspect logs.
+"""Install the newest exact GhostSew APK, force-stop/relaunch a host app, and inspect logs.
 
 Follows AGENTS.md on-device debugging rules:
 - Uses an exact APK path (never wildcards).
@@ -56,7 +56,7 @@ def find_latest_apk(dist_dir: Path = DIST_DIR, include_debug: bool = False) -> P
             continue
         candidates.append(p)
     if not candidates:
-        raise FileNotFoundError(f"No matching NexAlloy APK found in {dist_dir}")
+        raise FileNotFoundError(f"No matching GhostSew APK found in {dist_dir}")
     candidates.sort(key=lambda p: (p.stat().st_mtime, triage_apk.parse_version_tuple(p.name)), reverse=True)
     return candidates[0]
 
@@ -96,7 +96,8 @@ def filter_log_lines(text: str, package_name: str, pid: str | None = None) -> di
         line = sanitize_log_line(raw)
         lower = line.lower()
         is_hit = (
-            "nexalloy" in lower
+            "ghostsew" in lower
+            or "nexalloy" in lower
             or "morphe" in lower
             or package_name.lower() in lower
             or (pid is not None and f" {pid} " in line)
@@ -204,7 +205,7 @@ def capture_launch_cycle(
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", help="Target host package name or alias (e.g. wikipedia, org.wikipedia, facebook)")
-    parser.add_argument("--apk", type=Path, help="Exact NexAlloy APK path to install (defaults to newest Release in dist/)")
+    parser.add_argument("--apk", type=Path, help="Exact GhostSew APK path to install (defaults to newest Release in dist/)")
     parser.add_argument("--include-debug", action="store_true", help="Allow selecting a debug APK from dist/")
     parser.add_argument("--no-install", action="store_true", help="Skip adb install; only force-stop, launch, and read logs")
     parser.add_argument("--serial", help="ADB device serial (required when multiple devices are connected)")
@@ -226,7 +227,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"verify_device: {exc}", file=sys.stderr)
         return 2
 
-    print(f"=== NexAlloy Device Verification: {package_name} ===")
+    print(f"=== GhostSew Device Verification: {package_name} ===")
     if apk_path:
         print(f"Module APK : {apk_path}")
     if serial:

@@ -161,7 +161,7 @@ val NavigationBar = patch(
     )
 
     // Some pages have their own toolbar, whose buttons are created with their renderer.
-    // NexAlloy: the extension receives module protos. Keep host extensions as unknown fields
+    // GhostSew: the extension receives module protos. Keep host extensions as unknown fields
     // here; the host registry is applied when converting the result back below.
     NavigationBarPatch::class.java.getDeclaredMethod(
         "parseWithRegistry", MessageLite::class.java, ByteArray::class.java, ExtensionRegistryLite::class.java
@@ -415,7 +415,7 @@ val NavigationBar = patch(
                     val optional = renderItem.invoke(null, proto)!!
                     val item = optional.callMethod("orElse", null)
                     val updated = ClassicSubscriptionsLayoutPatch.addSubscriptionsPivotBarItem(items, item)
-                    // NexAlloy: the field requires the host's immutable list, not an ArrayList.
+                    // GhostSew: the field requires the host's immutable list, not an ArrayList.
                     if (updated !== items) it.result = listBuilder.invoke(null, updated)
                 }
             }

@@ -78,17 +78,17 @@ val PixivPopularSearchUnlock = patch(
 ) {
     val pagerMethod = runCatching { ::pixivSearchPagerAdapter.method }.getOrNull()
     if (pagerMethod == null) {
-        Logger.printInfo { "NexAlloy Pixiv: search pager adapter not found, popular search unlock skipped" }
+        Logger.printInfo { "GhostSew Pixiv: search pager adapter not found, popular search unlock skipped" }
         return@patch
     }
     val holderField = runCatching { ::pixivSearchPagerUserState.field.apply { isAccessible = true } }.getOrNull()
     if (holderField == null) {
-        Logger.printInfo { "NexAlloy Pixiv: search pager user-state field not found, popular search unlock skipped" }
+        Logger.printInfo { "GhostSew Pixiv: search pager user-state field not found, popular search unlock skipped" }
         return@patch
     }
     val premiumField = runCatching { ::pixivPremiumFlag.field.apply { isAccessible = true } }.getOrNull()
     if (premiumField == null) {
-        Logger.printInfo { "NexAlloy Pixiv: premium flag not found, popular search unlock skipped" }
+        Logger.printInfo { "GhostSew Pixiv: premium flag not found, popular search unlock skipped" }
         return@patch
     }
 
@@ -116,5 +116,5 @@ val PixivPopularSearchUnlock = patch(
             runCatching { premiumField.setBoolean(state, savedPremium) }
         }
     }
-    XposedBridge.log("NexAlloy Pixiv: popular search tab premium check bypassed in the search pager")
+    XposedBridge.log("GhostSew Pixiv: popular search tab premium check bypassed in the search pager")
 }

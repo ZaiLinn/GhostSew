@@ -60,11 +60,11 @@ val ThreadsDisableScreenshotDetection = patch(
     val observer = ::threadsScreenshotLibraryObserver.memberOrNull
     if (observer == null) {
         Logger.printException {
-            "NexAlloy Threads screenshot detection: photo library watcher not found, new pictures are still checked for screenshot names"
+            "GhostSew Threads screenshot detection: photo library watcher not found, new pictures are still checked for screenshot names"
         }
     } else {
         observer.hookMethod { before { param -> param.result = null } }
-        Logger.printInfo { "NexAlloy Threads screenshot detection: photo library watcher held" }
+        Logger.printInfo { "GhostSew Threads screenshot detection: photo library watcher held" }
     }
 
     // The screenshot folder watcher's report: skipped before it reads the file's name or tells
@@ -72,18 +72,18 @@ val ThreadsDisableScreenshotDetection = patch(
     val report = ::threadsScreenshotFolderReport.memberOrNull
     if (report == null) {
         Logger.printException {
-            "NexAlloy Threads screenshot detection: screenshot folder report not found, new files are still reported"
+            "GhostSew Threads screenshot detection: screenshot folder report not found, new files are still reported"
         }
     } else {
         report.hookMethod { before { param -> param.result = null } }
-        Logger.printInfo { "NexAlloy Threads screenshot detection: screenshot folder report held" }
+        Logger.printInfo { "GhostSew Threads screenshot detection: screenshot folder report held" }
     }
 
     // Android 14+'s own screenshot report: the framework method is hooked once instead of the
     // build patch's call-site redirects, which covered the feed's requests.
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
         Logger.printInfo {
-            "NexAlloy Threads screenshot detection: Android ${Build.VERSION.SDK_INT} has no screen capture callbacks, request skip not needed"
+            "GhostSew Threads screenshot detection: Android ${Build.VERSION.SDK_INT} has no screen capture callbacks, request skip not needed"
         }
         return@patch
     }
@@ -94,10 +94,10 @@ val ThreadsDisableScreenshotDetection = patch(
             Activity.ScreenCaptureCallback::class.java,
         )
         register.hookMethod { before { param -> param.result = null } }
-        Logger.printInfo { "NexAlloy Threads screenshot detection: screen capture registration held" }
+        Logger.printInfo { "GhostSew Threads screenshot detection: screen capture registration held" }
     }.onFailure {
         Logger.printException {
-            "NexAlloy Threads screenshot detection: screen capture registration hook not installed, Threads can still ask Android about screenshots"
+            "GhostSew Threads screenshot detection: screen capture registration hook not installed, Threads can still ask Android about screenshots"
         }
     }
 }

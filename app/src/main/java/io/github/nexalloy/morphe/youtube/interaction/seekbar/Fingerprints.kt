@@ -65,7 +65,7 @@ internal object AllowSwipingUpGestureFingerprint : Fingerprint(
     custom = { protoShorty("VL") }
 )
 
-// NexAlloy: Use the upstream call target on 21.40+; older versions require the boxed value producer below.
+// GhostSew: Use the upstream call target on 21.40+; older versions require the boxed value producer below.
 @RequireAppVersion(minVersion = "21.40.000")
 internal object DisableFastForwardGestureFingerprint : Fingerprint(
     definingClass = "Lcom/google/android/apps/youtube/app/watch/nextgenwatch/ui/NextGenWatchLayout;",
@@ -82,7 +82,7 @@ internal object DisableFastForwardGestureFingerprint : Fingerprint(
     }
 )
 
-// NexAlloy: Hook the boxed value producer instead of Boolean.booleanValue(), which the hook itself calls.
+// GhostSew: Hook the boxed value producer instead of Boolean.booleanValue(), which the hook itself calls.
 @RequireAppVersion(maxVersion = "21.40.000")
 internal object DisableFastForwardGestureFingerprintLegacy : Fingerprint(
     definingClass = "Lcom/google/android/apps/youtube/app/watch/nextgenwatch/ui/NextGenWatchLayout;",
@@ -387,7 +387,7 @@ val fastForwardGestureCheckMethod = findMethodDirect {
     DisableFastForwardGestureFingerprint.instructionMatches[1].instruction.methodRef!!
 }
 
-// NexAlloy: Separate targets for the legacy getter and its receiver fields.
+// GhostSew: Separate targets for the legacy getter and its receiver fields.
 @get:RequireAppVersion(maxVersion = "21.40.000")
 val fastForwardGestureCheckMethodLegacy = findMethodDirect {
     DisableFastForwardGestureFingerprintLegacy.instructionMatches[2].instruction.methodRef!!

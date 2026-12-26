@@ -25,7 +25,7 @@ val HideDonateButtons = patch(
     }.onSuccess { onCreateView ->
         val id = appContext.resources.getIdentifier(DONATE_ROW_ID, "id", appContext.packageName)
         if (id == 0) {
-            Logger.printInfo { "NexAlloy Wikipedia: $DONATE_ROW_ID not found, nothing to hide" }
+            Logger.printInfo { "GhostSew Wikipedia: $DONATE_ROW_ID not found, nothing to hide" }
             return@patch
         }
         onCreateView.hookMethod {
@@ -35,6 +35,6 @@ val HideDonateButtons = patch(
             }
         }
     }.onFailure {
-        Logger.printInfo { "NexAlloy Wikipedia: More menu binding not found, skipping Hide Donate buttons: $it" }
+        Logger.printInfo { "GhostSew Wikipedia: More menu binding not found, skipping Hide Donate buttons: $it" }
     }
 }

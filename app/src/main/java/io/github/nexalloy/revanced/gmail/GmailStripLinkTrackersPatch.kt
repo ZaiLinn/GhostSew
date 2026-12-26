@@ -113,5 +113,5 @@ val GmailStripLinkTrackers = patch(
         }
     }
 
-    XposedBridge.log("NexAlloy Gmail: Strip link trackers hook installed")
+    XposedBridge.log("GhostSew Gmail: Strip link trackers hook installed")
 }
