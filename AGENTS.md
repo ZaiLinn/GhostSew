@@ -1,6 +1,6 @@
 # AGENTS.md
 
-GhostSew (repo NexAlloy) is an LSPosed runtime module (`io.github.zailinn.ghostsew`, source namespace `io.github.nexalloy`). Registered hosts live in `app/src/main/java/io/github/nexalloy/AppPatchInfo.kt`. See [README.md](README.md) for features and [DEVELOPMENT.md](DEVELOPMENT.md) for the full developer guide.
+GhostSew is an LSPosed runtime module (`io.github.zailinn.ghostsew`, legacy JVM source namespace `io.github.nexalloy`). Registered hosts live in `app/src/main/java/io/github/nexalloy/AppPatchInfo.kt`. See [README.md](README.md) for features, [DEVELOPMENT.md](DEVELOPMENT.md) for the full developer guide, and [docs/UPSTREAM_SYNC.md](docs/UPSTREAM_SYNC.md) for upstream sync commit SHAs.
 
 ## On-Demand Playbooks (Read Before Touching)
 
@@ -15,7 +15,7 @@ Load the matching section of [docs/REGRESSION_PLAYBOOK.md](docs/REGRESSION_PLAYB
 ## Parallel Work and Build Limits
 
 - Start temporary worktrees from the current integration commit. Record the base SHA and owner. Reuse the main checkout for integration and final verification.
-- Coordinate one Gradle invocation at a time across all NexAlloy worktrees on the same machine. Parallelize editing and lightweight checks. Queue compilation, unit tests, DEX audits, fingerprint scans and packaging with one designated builder. Combine compatible test filters in one invocation.
+- Coordinate one Gradle invocation at a time across all GhostSew worktrees on the same machine. Parallelize editing and lightweight checks. Queue compilation, unit tests, DEX audits, fingerprint scans and packaging with one designated builder. Combine compatible test filters in one invocation.
 - Use `./gradlew --max-workers=2` for the commands below. The worker limit applies per invocation. Under memory pressure use `--max-workers=1 --no-parallel`. Wait for active builds to finish and leave unrelated daemons running.
 - Run `:app:assembleRelease` once from the integrated checkout. Keep build counters and output directories local to each checkout.
 - After integration, check `git worktree list --porcelain`, ancestry, untracked files and ignored local data. Preserve unique work before removal. Remove only inactive task worktrees with `git worktree remove`, review `git worktree prune --dry-run` before pruning and verify the remaining list.
@@ -78,6 +78,10 @@ python3 tools/check_music_preferences.py --app music --variant Release
 3. **Resilient bindings**: Prefer DexKit fingerprints (`Fingerprints.kt`), resource-name lookups (`resources.getIdentifier`, checking Redex split types such as `drawable.3`), and unique structural method/field signatures with explicit fallbacks over hardcoded obfuscated names or raw `0x7f...` IDs.
 4. **Fingerprint baselines**: Review `app/build/reports/fingerprints/baselines.txt`, `scanFingerprintBaselines.json`, and the git diff under `testing/fingerprint-baselines/` before committing baseline updates. Use `twitter` for X and `music` for YouTube Music.
 5. **Avoid hot-loop hooks**: Never hook per-sample, per-frame, or per-draw loops with reflection; hoist updates to buffer, flush, or state boundaries. When diagnosing video-only stutter with smooth audio, audit *all* hooks sharing `ExoPlayer:Playback` (including audio patches), not only video or decoder hooks.
+
+## Upstream Sync
+
+For every NexAlloy or Morphe port, record the upstream repository and full source commit SHA(s) in the commit body. After the port lands locally, append the source and local commit SHA(s), scope and verification to [docs/UPSTREAM_SYNC.md](docs/UPSTREAM_SYNC.md). Separate audited or deferred commits from applied changes.
 
 ## Routine Host Upgrades
 

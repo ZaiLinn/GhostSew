@@ -12,6 +12,7 @@
 - [Device Benchmarks & Functional Regression](#device-benchmarks--functional-regression)
 - [Runtime Hook & Fingerprint Discipline](#runtime-hook--fingerprint-discipline)
 - [App Compatibility Notes](docs/APP_COMPATIBILITY_NOTES.md)
+- [Upstream Sync Log](docs/UPSTREAM_SYNC.md)
 - [Morphe Upstream Exclusions](docs/MORPHE_EXCLUSIONS.md)
 
 ## Quick Commands
