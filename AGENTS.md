@@ -2,6 +2,12 @@
 
 GhostSew is an LSPosed runtime module (`io.github.zailinn.ghostsew`, legacy JVM source namespace `io.github.nexalloy`). Registered hosts live in `app/src/main/java/io/github/nexalloy/AppPatchInfo.kt`. See [README.md](README.md) for features, [DEVELOPMENT.md](DEVELOPMENT.md) for the full developer guide, and [docs/UPSTREAM_SYNC.md](docs/UPSTREAM_SYNC.md) for upstream sync commit SHAs.
 
+## Stability Maintenance
+
+GhostSew is in stability maintenance. Prioritize reproducible bugs and defects supported by clear evidence. Preserve the existing architecture, behavior and interfaces by default. Exercise restraint when changing code that already works reliably.
+
+Keep each fix as local as possible. Avoid changing the shared framework to solve a local bug. Avoid unrelated refactoring, speculative optimizations and unnecessary abstractions. Add a regression test for each bug fix whenever practical and verify that related functionality still works.
+
 ## On-Demand Playbooks (Read Before Touching)
 
 Load the matching section of [docs/REGRESSION_PLAYBOOK.md](docs/REGRESSION_PLAYBOOK.md) before modifying these areas:
