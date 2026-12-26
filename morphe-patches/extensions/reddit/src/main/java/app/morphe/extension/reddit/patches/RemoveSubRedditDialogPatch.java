@@ -7,17 +7,21 @@
 
 package app.morphe.extension.reddit.patches;
 
+import android.app.Activity;
 import android.app.Dialog;
+import android.content.Context;
+import android.content.ContextWrapper;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 
+import androidx.annotation.Nullable;
+
 import app.morphe.extension.reddit.settings.Settings;
+import app.morphe.extension.shared.Logger;
 
 @SuppressWarnings("unused")
 public class RemoveSubRedditDialogPatch {
-    private static final boolean REMOVE_NSFW_DIALOG = Settings.REMOVE_NSFW_DIALOG.get()
-            && !PermanentNsfwPatch.isEnabled();
     private static final boolean REMOVE_NOTIFICATION_DIALOG = Settings.REMOVE_NOTIFICATION_DIALOG.get();
 
     /**
@@ -28,18 +32,49 @@ public class RemoveSubRedditDialogPatch {
         return false;  // Modified during patching.
     }
 
+    private static boolean shouldRemoveNsfwDialog() {
+        return Settings.REMOVE_NSFW_DIALOG.get() && !PermanentNsfwPatch.isEnabled();
+    }
+
+    @Nullable
+    private static Activity findActivity(Dialog dialog) {
+        Activity owner = dialog.getOwnerActivity();
+        if (owner != null) {
+            return owner;
+        }
+        Context context = dialog.getContext();
+        while (context instanceof ContextWrapper wrapper) {
+            if (context instanceof Activity activity) {
+                return activity;
+            }
+            Context base = wrapper.getBaseContext();
+            if (base == context) {
+                break;
+            }
+            context = base;
+        }
+        return null;
+    }
+
     /**
      * Injection point.
      */
     public static boolean spoofHasBeenVisitedStatus(boolean hasBeenVisited) {
-        return REMOVE_NSFW_DIALOG || hasBeenVisited;
+        return shouldRemoveNsfwDialog() || hasBeenVisited;
     }
 
     /**
      * Injection point.
      */
     public static void dismissNSFWDialog(Object customDialog) {
-        if (REMOVE_NSFW_DIALOG && customDialog instanceof Dialog dialog) {
+        try {
+            if (!shouldRemoveNsfwDialog() || !(customDialog instanceof Dialog dialog)) {
+                return;
+            }
+            Activity activity = findActivity(dialog);
+            if (activity != null && (activity.isFinishing() || activity.isDestroyed())) {
+                return;
+            }
             if (!dialog.isShowing()) {
                 dialog.show();
             }
@@ -62,6 +97,8 @@ public class RemoveSubRedditDialogPatch {
                 // Dismiss dialog.
                 dialog.dismiss();
             }
+        } catch (Exception ex) {
+            Logger.printException(() -> "dismissNSFWDialog failure", ex);
         }
     }
 

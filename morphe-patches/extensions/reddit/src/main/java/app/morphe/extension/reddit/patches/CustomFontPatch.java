@@ -29,6 +29,7 @@ import app.morphe.extension.shared.Utils;
 @SuppressWarnings("unused")
 public final class CustomFontPatch {
 
+    private static final Object LOCK = new Object();
     private static final LongSparseArray<Typeface> CACHE = new LongSparseArray<>();
     private static String cachedFontPath;
     private static boolean loadFailed;
@@ -62,40 +63,64 @@ public final class CustomFontPatch {
                 return null;
             }
 
-            // Reset all derived state when the selected font source changes.
-            if (!normalizedPath.equals(cachedFontPath)) {
-                CACHE.clear();
-                cachedFontPath = normalizedPath;
-                loadFailed = false;
-                loadFailureToastShown = false;
+            int weight = weightFromPath(path);
+            if ((style & Typeface.BOLD) != 0) {
+                weight = Math.max(weight, 700);
             }
-
-            // Avoid repeated expensive load attempts after a known-bad file/URI.
-            if (loadFailed) {
-                return null;
-            }
-
-            final int weight = weightFromPath(path);
             final boolean italic = (style & Typeface.ITALIC) != 0
                     || (path != null && path.toLowerCase(Locale.ROOT).contains("italic"));
 
-            final long key = ((long) weight << 1) | (italic ? 1L : 0L);
-            Typeface cached = CACHE.get(key);
-            if (cached != null) {
-                return cached;
+            final long key = (((long) style & 0xFFFFFFFFL) << 16)
+                    | (((long) weight & 0x7FFFL) << 1)
+                    | (italic ? 1L : 0L);
+
+            synchronized (LOCK) {
+                // Reset all derived state when the selected font source changes.
+                if (!normalizedPath.equals(cachedFontPath)) {
+                    CACHE.clear();
+                    cachedFontPath = normalizedPath;
+                    loadFailed = false;
+                    loadFailureToastShown = false;
+                }
+
+                // Avoid repeated expensive load attempts after a known-bad file/URI.
+                if (loadFailed) {
+                    return null;
+                }
+
+                Typeface cached = CACHE.get(key);
+                if (cached != null) {
+                    return cached;
+                }
             }
 
             Typeface typeface = build(normalizedPath, weight, italic);
-            if (typeface == null) {
+            boolean shouldNotifyFailure = false;
+            synchronized (LOCK) {
+                if (!normalizedPath.equals(cachedFontPath)) {
+                    return typeface;
+                }
+                if (typeface != null) {
+                    Typeface existing = CACHE.get(key);
+                    if (existing != null) {
+                        return existing;
+                    }
+                    CACHE.put(key, typeface);
+                    return typeface;
+                }
                 loadFailed = true;
-                notifyLoadFailure();
-                // Keep runtime state and UI toggle in sync after an unrecoverable font load failure.
-                disableCustomFont();
-                return null;
+                if (!loadFailureToastShown) {
+                    loadFailureToastShown = true;
+                    shouldNotifyFailure = true;
+                }
             }
 
-            CACHE.put(key, typeface);
-            return typeface;
+            if (shouldNotifyFailure) {
+                notifyLoadFailure();
+            }
+            // Keep runtime state and UI toggle in sync after an unrecoverable font load failure.
+            disableCustomFont();
+            return null;
         } catch (Exception ex) {
             Logger.printException(() -> "getCustomTypeface failure", ex);
             return null;
@@ -169,11 +194,6 @@ public final class CustomFontPatch {
     }
 
     private static void notifyLoadFailure() {
-        if (loadFailureToastShown) {
-            return;
-        }
-
-        loadFailureToastShown = true;
         if (ResourceUtils.getStringIdentifier("morphe_custom_font_failed_to_load") != 0) {
             Utils.showToastLong(str("morphe_custom_font_failed_to_load"));
         } else {

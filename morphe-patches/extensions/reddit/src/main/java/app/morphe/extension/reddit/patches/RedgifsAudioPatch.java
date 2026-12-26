@@ -94,9 +94,12 @@ public final class RedgifsAudioPatch {
      */
     private static final Map<String, String> redditVideoIdToRedgifsId = createCache();
 
+    private static final Object TOKEN_LOCK = new Object();
+
     @Nullable
     private static String token;
     private static long tokenExpires;
+    private static long tokenGeneration;
 
     private static final class Lookup {
         final String id;
@@ -417,20 +420,39 @@ public final class RedgifsAudioPatch {
         }
 
         Lookup newLookup = lookup;
-        Utils.runOnBackgroundThread(() -> fetchUrl(newLookup));
+        try {
+            Utils.runOnBackgroundThread(() -> fetchUrl(newLookup));
+        } catch (Throwable ex) {
+            synchronized (lookups) {
+                if (lookups.get(id) == newLookup) {
+                    lookups.remove(id);
+                }
+            }
+            newLookup.done.countDown();
+            Logger.printException(() -> "Failed to schedule Redgifs lookup: " + id, ex);
+        }
         return newLookup;
     }
 
     private static void fetchUrl(Lookup lookup) {
         try {
             JSONObject urls = fetchGif(lookup.id).getJSONObject("urls");
-            lookup.sdUrl = urls.has("sd") ? urls.optString("sd") : null;
-            lookup.hdUrl = urls.has("hd") ? urls.optString("hd") : null;
+            lookup.sdUrl = optNonEmptyUrl(urls, "sd");
+            lookup.hdUrl = optNonEmptyUrl(urls, "hd");
         } catch (Exception ex) {
             Logger.printInfo(() -> "Redgifs lookup failed: " + lookup.id, ex);
         } finally {
             lookup.done.countDown();
         }
+    }
+
+    @Nullable
+    private static String optNonEmptyUrl(JSONObject urls, String key) {
+        if (urls.isNull(key)) {
+            return null;
+        }
+        String value = urls.optString(key, "");
+        return value.isEmpty() ? null : value;
     }
 
     private static JSONObject fetchGif(String id) throws Exception {
@@ -457,18 +479,39 @@ public final class RedgifsAudioPatch {
         throw new IOException("Token rejected");
     }
 
-    private static synchronized String getToken() throws Exception {
-        if (token == null || System.currentTimeMillis() > tokenExpires) {
-            token = Requester.parseJSONObject(openConnection(API_URL + "auth/temporary")).getString("token");
-            tokenExpires = System.currentTimeMillis() + TOKEN_LIFETIME_MS;
+    private static String getToken() throws Exception {
+        final long observedGeneration;
+        synchronized (TOKEN_LOCK) {
+            if (token != null && System.currentTimeMillis() <= tokenExpires) {
+                return token;
+            }
+            observedGeneration = tokenGeneration;
         }
 
-        return token;
+        String fetchedToken = Requester.parseJSONObject(openConnection(API_URL + "auth/temporary"))
+                .getString("token");
+        long expiresAt = System.currentTimeMillis() + TOKEN_LIFETIME_MS;
+
+        synchronized (TOKEN_LOCK) {
+            if (tokenGeneration == observedGeneration) {
+                token = fetchedToken;
+                tokenExpires = expiresAt;
+                tokenGeneration++;
+                return fetchedToken;
+            }
+            return token != null && System.currentTimeMillis() <= tokenExpires
+                    ? token
+                    : fetchedToken;
+        }
     }
 
-    private static synchronized void invalidateToken(String rejectedToken) {
-        if (rejectedToken.equals(token)) {
-            token = null;
+    private static void invalidateToken(String rejectedToken) {
+        synchronized (TOKEN_LOCK) {
+            if (rejectedToken.equals(token)) {
+                token = null;
+                tokenExpires = 0;
+                tokenGeneration++;
+            }
         }
     }
 

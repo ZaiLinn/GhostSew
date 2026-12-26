@@ -159,7 +159,7 @@ public final class HideMediaViewerComponentsPatch {
     @RequiresApi(Build.VERSION_CODES.S)
     public static void onMediaViewerClosing(Activity activity) {
         try {
-            if (!hideStatusBar() || activity != mediaViewerRef.get()) {
+            if (activity == null || activity != mediaViewerRef.get()) {
                 return;
             }
 

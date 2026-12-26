@@ -107,17 +107,24 @@ internal val RememberCollapsedComments = patch(
         before { param ->
             if (!Settings.REMEMBER_COLLAPSED_COMMENTS.get()) return@before
             val transform = param.args[2] ?: return@before
-            param.args[2] = Proxy.newProxyInstance(classLoader, arrayOf(transformType)) { _, method, args ->
+            param.args[2] = Proxy.newProxyInstance(classLoader, arrayOf(transformType)) { proxy, method, args ->
+                if (method.declaringClass == Any::class.java) {
+                    return@newProxyInstance when (method.name) {
+                        "equals" -> proxy === args?.firstOrNull()
+                        "hashCode" -> System.identityHashCode(proxy)
+                        "toString" -> "RememberCollapsedCommentsTransform"
+                        else -> null
+                    }
+                }
+                val oldComment = args?.firstOrNull()
+                val isCommentInvoke = method.name == "invoke" && commentClass.isInstance(oldComment)
+                val wasCollapsed = if (isCommentInvoke) collapsedField.getBoolean(oldComment) else false
                 val result = try {
                     method.invoke(transform, *args.orEmpty())
                 } catch (error: InvocationTargetException) {
                     throw error.targetException
                 }
-                val oldComment = args?.firstOrNull()
-                if (method.name == "invoke" && commentClass.isInstance(oldComment) &&
-                    commentClass.isInstance(result)
-                ) {
-                    val wasCollapsed = collapsedGetter.invoke(oldComment) as Boolean
+                if (isCommentInvoke && commentClass.isInstance(result)) {
                     val isCollapsed = collapsedField.getBoolean(result)
                     if (wasCollapsed != isCollapsed) {
                         val id = getCommentId.invoke(result) as? String

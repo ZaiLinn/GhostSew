@@ -27,8 +27,9 @@ val CustomFont = patch(
         priority = XCallback.PRIORITY_HIGHEST
         before {
             val path = it.args[resources + 2] as? String ?: return@before
+            val hostResources = it.args[resources] as? Resources ?: return@before
             CustomFontPatch.getCustomTypeface(
-                it.args[resources] as Resources, path, it.args[style] as Int,
+                hostResources, path, it.args[style] as Int,
             )?.let { typeface -> it.result = typeface }
         }
     }

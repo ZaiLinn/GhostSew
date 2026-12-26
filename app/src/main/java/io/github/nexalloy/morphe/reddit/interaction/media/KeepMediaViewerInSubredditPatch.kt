@@ -11,6 +11,18 @@ import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.setExtensionIsPatchIncluded
 import io.github.nexalloy.patch
 import io.github.nexalloy.scopedHook
+import java.lang.reflect.Constructor
+import java.lang.reflect.Field
+import java.lang.reflect.Method
+import java.util.Collections
+import java.util.WeakHashMap
+
+private data class RecommendedRequestTarget(
+    val method: Method,
+    val continuationConstructor: Constructor<*>,
+    val contextField: Field,
+    val contextIndex: Int,
+)
 
 internal val KeepMediaViewerInSubreddit = patch(
     name = "Keep media viewer in subreddit",
@@ -32,11 +44,13 @@ internal val KeepMediaViewerInSubreddit = patch(
         RecommendedVideosRequestFingerprint.method to "getRecommendedVideos",
     ).map { (method, name) ->
         val continuation = classLoader.loadClass("com.reddit.data.remote.RemoteGqlLinkDataSource\$$name\$1")
+        val continuationConstructor = continuation.declaredConstructors.single { !it.isSynthetic }
         val contextField = continuation.getDeclaredField("L\$1").apply { isAccessible = true }
         val contextIndex = method.parameterTypes.indexOf(mediaContext)
         check(contextIndex >= 0)
-        Triple(method, contextField, contextIndex)
+        RecommendedRequestTarget(method, continuationConstructor, contextField, contextIndex)
     }
+    val continuationContexts = Collections.synchronizedMap(WeakHashMap<Any, Any>())
 
     fun subredditOf(context: Any?, type: Any?): String? {
         if (context == null || type == null || type === userSubmitted || type === submittedPosts) return null
@@ -44,8 +58,20 @@ internal val KeepMediaViewerInSubreddit = patch(
         return ids.singleOrNull() as? String
     }
 
-    for ((request, continuationContext, contextIndex) in requests) {
-        request.hookMethod(scopedHook(
+    for (target in requests) {
+        target.method.hookMethod(scopedHook(
+            target.continuationConstructor to {
+                after {
+                    if (innerDepth != 0 || it.hasThrowable() || !Settings.KEEP_MEDIA_VIEWER_IN_SUBREDDIT.get()) {
+                        return@after
+                    }
+                    // Reddit 2026.39.1 clears L$1 to null before suspending, so remember the
+                    // MediaContext against the exact ContinuationImpl constructed for this call.
+                    val context = outerParam.args[target.contextIndex] ?: return@after
+                    val created = it.thisObject ?: return@after
+                    continuationContexts[created] = context
+                }
+            },
             getListingType to {
                 after {
                     if (innerDepth == 0 && !it.hasThrowable() && Settings.KEEP_MEDIA_VIEWER_IN_SUBREDDIT.get() &&
@@ -57,14 +83,18 @@ internal val KeepMediaViewerInSubreddit = patch(
             },
             listingConstructor to {
                 before {
-                    if (innerDepth != 0 || !Settings.KEEP_MEDIA_VIEWER_IN_SUBREDDIT.get()) return@before
+                    if (innerDepth != 0) return@before
                     val continuation = outerParam.args.lastOrNull()
-                    val context = outerParam.args[contextIndex] ?: continuation
-                        ?.takeIf(continuationContext.declaringClass::isInstance)
-                        ?.let(continuationContext::get)
+                    val capturedContext = continuation?.let(continuationContexts::remove)
+                    if (!Settings.KEEP_MEDIA_VIEWER_IN_SUBREDDIT.get()) return@before
+                    val context = outerParam.args[target.contextIndex]
+                        ?: capturedContext
+                        ?: continuation
+                            ?.takeIf(target.contextField.declaringClass::isInstance)
+                            ?.let(target.contextField::get)
                         ?: return@before
-                    // On resumption the input arguments are null, but Reddit keeps the media context
-                    // in its own continuation. Use that context for the matching page.
+                    // On resumption the input arguments are null, and newer builds also clear L$1.
+                    // Use the context captured for this continuation, falling back to L$1.
                     val id = subredditOf(context, getListingType.invoke(context)) ?: return@before
                     val posts = it.args[0] as? List<*> ?: return@before
                     var foundMatchingPost = false
