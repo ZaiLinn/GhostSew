@@ -32,7 +32,7 @@ Requires a rooted ARM64 device (Android 8.1 / API 27+) and LSPosed supporting Xp
 | Threads | `com.instagram.barcelona` | 450.0.0.51.78 |
 | Facebook | `com.facebook.katana` | 588.0.0.42.55, 591.1.0.61.56 |
 | LinkedIn | `com.linkedin.android` | 4.1.1278 |
-| Reader for SCP Wiki | `ca.vsong.scpreader` | — |
+| Reader for SCP Wiki | `ca.vsong.scpreader` | 1.6.3 |
 | IMDb | `com.imdb.mobile` | 9.3.7.109370600 |
 | Wikipedia | `org.wikipedia` | 50625-r-2026-12-14 |
 | Quora | `com.quora.android` | 3.2.47 |
@@ -380,7 +380,7 @@ Output is written to `dist/GhostSew-v<version>.apk`.
 
 ## Development
 
-See [DEVELOPMENT.md](DEVELOPMENT.md) and [AGENTS.md](AGENTS.md).
+See [DEVELOPMENT.md](DEVELOPMENT.md), [AGENTS.md](AGENTS.md), and [docs/UPSTREAM_SYNC.md](docs/UPSTREAM_SYNC.md).
 
 ## ⭐ Credits
 
