@@ -36,7 +36,6 @@ public class NavigationBarPreferenceCategory extends ConditionalPreferenceCatego
         return DisableBottomBarAutoHidePatch.isPatchIncluded() ||
                 SwipeBottomBarPatch.isPatchIncluded() ||
                 HighContrastNavigationButtonsPatch.isPatchIncluded() ||
-                SubredditCreateButtonPatch.isPatchIncluded() ||
                 GlassNavigationBarPatch.isPatchIncluded() ||
                 HideNavigationButtonsPatch.isPatchIncluded();
     }

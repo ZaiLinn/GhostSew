@@ -11,6 +11,7 @@ import static app.morphe.extension.shared.StringRef.str;
 
 import android.app.FragmentManager;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.preference.Preference;
@@ -326,6 +327,17 @@ public class RedditPreferenceFragment extends AbstractPreferenceFragment {
                     }));
                 }
             }
+        }
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == CustomFontFilePreference.READ_FONT_REQUEST_CODE) {
+            CustomFontFilePreference.handleActivityResult(getContext(), resultCode, data);
+        } else if (requestCode == DownloadLocationPreference.PICK_FOLDER_REQUEST_CODE) {
+            DownloadLocationPreference.handleActivityResult(resultCode, data);
+        } else {
+            super.onActivityResult(requestCode, resultCode, data);
         }
     }
 

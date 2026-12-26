@@ -61,8 +61,7 @@ public final class PickedFolderVideos {
     /**
      * Set when the destination is set, and stored when the download is enqueued.
      */
-    @Nullable
-    private static volatile Video preparedVideo;
+    private static final ThreadLocal<Video> preparedVideo = new ThreadLocal<>();
 
     @Nullable
     private static BroadcastReceiver downloadCompleteReceiver;
@@ -77,17 +76,20 @@ public final class PickedFolderVideos {
      */
     public static DownloadManager.Request setDestination(DownloadManager.Request request,
                                                          String tree, @Nullable String subfolder, String fileName) {
+        File downloadsDir = Utils.getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+        if (downloadsDir == null) {
+            throw new IllegalStateException("External downloads directory unavailable");
+        }
         // Unique, so videos with the same name can be downloaded at the same time.
-        File file = new File(Utils.getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
-                UUID.randomUUID() + "_" + fileName);
+        File file = new File(downloadsDir, UUID.randomUUID() + "_" + fileName);
         DownloadManager.Request newRequest = request.setDestinationUri(Uri.fromFile(file));
-        preparedVideo = new Video(file, tree, subfolder, fileName);
+        preparedVideo.set(new Video(file, tree, subfolder, fileName));
         return newRequest;
     }
 
     public static long enqueue(DownloadManager downloadManager, DownloadManager.Request request) {
-        Video video = preparedVideo;
-        preparedVideo = null;
+        Video video = preparedVideo.get();
+        preparedVideo.remove();
         if (video != null) {
             // The completed notification would open the file in app storage, which is deleted after it's copied.
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);

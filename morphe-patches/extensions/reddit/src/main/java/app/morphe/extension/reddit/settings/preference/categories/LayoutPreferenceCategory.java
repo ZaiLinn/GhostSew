@@ -574,8 +574,6 @@ public class LayoutPreferenceCategory extends ConditionalPreferenceCategory {
             ));
         }
 
-        Utils.setPreferenceTitlesToMultiLine(this);
-
         if (ShowFlairsInHomeFeedPatch.isPatchIncluded()) {
             addPreference(new BooleanSettingPreference(
                     context,
@@ -712,6 +710,8 @@ public class LayoutPreferenceCategory extends ConditionalPreferenceCategory {
                     Settings.POST_TEXT_IN_FEED_MAX_LINES
             ));
         }
+
+        Utils.setPreferenceTitlesToMultiLine(this);
     }
 
     private void addThemePresetPreferences(Context context,

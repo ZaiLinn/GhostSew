@@ -32,14 +32,16 @@ public class AdsPreferenceCategory extends ConditionalPreferenceCategory {
 
     @Override
     public void addPreferences(Context context) {
-        addPreference(new BooleanSettingPreference(
-                context,
-                Settings.HIDE_COMMENT_ADS
-        ));
-        addPreference(new BooleanSettingPreference(
-                context,
-                Settings.HIDE_POST_ADS
-        ));
+        if (HideAdsPatch.isPatchIncluded()) {
+            addPreference(new BooleanSettingPreference(
+                    context,
+                    Settings.HIDE_COMMENT_ADS
+            ));
+            addPreference(new BooleanSettingPreference(
+                    context,
+                    Settings.HIDE_POST_ADS
+            ));
+        }
         // The upsell hooks only exist in the ported version, so the toggle is
         // hidden on app versions whose patch set does not include them.
         if (HidePremiumUpsellsPatch.isPatchIncluded()) {

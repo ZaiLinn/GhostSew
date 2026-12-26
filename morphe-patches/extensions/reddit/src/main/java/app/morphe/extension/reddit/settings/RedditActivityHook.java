@@ -553,7 +553,8 @@ public class RedditActivityHook {
         @Override
         public void onStart() {
             super.onStart();
-            Window window = getDialog().getWindow();
+            Dialog dialog = getDialog();
+            Window window = dialog != null ? dialog.getWindow() : null;
             if (window != null) {
                 window.setLayout(-1, -1);
                 window.setBackgroundDrawable(new ColorDrawable(RedditSettingsStyle.isModernStyle()
@@ -655,10 +656,12 @@ public class RedditActivityHook {
             fragmentContainer.setId(fragmentId);
             linearLayout.addView(fragmentContainer, new LinearLayout.LayoutParams(-1, 0, 1));
 
-            getChildFragmentManager().beginTransaction()
-                    .replace(fragmentId, createSettingsFragment(),
-                            RedditPreferenceFragment.MAIN_SCREEN_TAG)
-                    .commit();
+            if (savedInstanceState == null && getChildFragmentManager().findFragmentById(fragmentId) == null) {
+                getChildFragmentManager().beginTransaction()
+                        .replace(fragmentId, createSettingsFragment(),
+                                RedditPreferenceFragment.MAIN_SCREEN_TAG)
+                        .commit();
+            }
 
             return linearLayout;
         }

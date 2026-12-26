@@ -71,36 +71,40 @@ public final class CustomFontFilePreference extends Preference {
     }
 
     public static void handleActivityResult(Context context, int resultCode, Intent data) {
-        if (resultCode != Activity.RESULT_OK || data == null) return;
+        if (context == null || resultCode != Activity.RESULT_OK || data == null) return;
 
-        CustomFontFilePreference preference = pendingPreference.get();
-        if (preference == null) return;
+        try {
+            CustomFontFilePreference preference = pendingPreference.get();
+            if (preference == null) return;
 
-        Uri uri = data.getData();
-        if (uri == null) return;
+            Uri uri = data.getData();
+            if (uri == null) return;
 
-        if (!isSupportedFontSelection(context, uri)) {
-            Utils.showToastLong(str("morphe_custom_font_invalid_file"));
-            return;
-        }
-
-        final int readFlag = data.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION;
-        if (readFlag != 0) {
-            try {
-                context.getContentResolver().takePersistableUriPermission(
-                        uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            } catch (Exception ex) {
-                // Some providers do not support persistable grants.
-                Logger.printDebug(() -> "Failed to take persistable URI permission", ex);
+            if (!isSupportedFontSelection(context, uri)) {
+                Utils.showToastLong(str("morphe_custom_font_invalid_file"));
+                return;
             }
-        }
 
-        preference.filePathSetting.save(uri.toString());
-        preference.refreshSummary();
+            final int readFlag = data.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION;
+            if (readFlag != 0) {
+                try {
+                    context.getContentResolver().takePersistableUriPermission(
+                            uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } catch (Exception ex) {
+                    // Some providers do not support persistable grants.
+                    Logger.printDebug(() -> "Failed to take persistable URI permission", ex);
+                }
+            }
 
-        // Restart is only needed if custom font rendering is currently active.
-        if (Settings.CUSTOM_FONT.get()) {
-            AbstractPreferenceFragment.setRestartNeeded();
+            preference.filePathSetting.save(uri.toString());
+            preference.refreshSummary();
+
+            // Restart is only needed if custom font rendering is currently active.
+            if (Settings.CUSTOM_FONT.get()) {
+                AbstractPreferenceFragment.setRestartNeeded();
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "handleActivityResult failure", ex);
         }
     }
 
@@ -133,6 +137,9 @@ public final class CustomFontFilePreference extends Preference {
             }
 
             return cursor.getString(nameColumn);
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "Failed to query display name", ex);
+            return null;
         }
     }
 

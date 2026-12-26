@@ -116,7 +116,9 @@ public final class RedditAccounts {
         int[] position = {0};
         while (position[0] < data.length) {
             readVarint(data, position); // Entry field.
-            final int entryEnd = readVarint(data, position) + position[0];
+            final int entryLength = readVarint(data, position);
+            if (entryLength < 0 || entryLength > data.length - position[0]) return null;
+            final int entryEnd = position[0] + entryLength;
 
             String entryKey = null;
             String entryValue = null;
@@ -124,12 +126,20 @@ public final class RedditAccounts {
                 final int field = readVarint(data, position) >>> 3;
                 final int length = readVarint(data, position);
                 final int start = position[0];
+                if (length < 0 || length > entryEnd - start) return null;
                 if (field == ENTRY_KEY_FIELD) {
                     entryKey = new String(data, start, length, StandardCharsets.UTF_8);
-                } else if (field == ENTRY_VALUE_FIELD && data[start] == VALUE_STRING_TAG) {
+                } else if (field == ENTRY_VALUE_FIELD
+                        && length > 0 && start < data.length && start + length <= entryEnd
+                        && data[start] == VALUE_STRING_TAG) {
                     position[0]++;
-                    final int stringLength = readVarint(data, position);
-                    entryValue = new String(data, position[0], stringLength, StandardCharsets.UTF_8);
+                    if (position[0] < start + length) {
+                        final int stringLength = readVarint(data, position);
+                        if (stringLength >= 0 && position[0] <= start + length
+                                && stringLength <= start + length - position[0]) {
+                            entryValue = new String(data, position[0], stringLength, StandardCharsets.UTF_8);
+                        }
+                    }
                 }
                 position[0] = start + length;
             }
