@@ -60,4 +60,51 @@ class PrefetchWorkerTest {
         worker.stopAndJoin()
         assertEquals(3, interruptedCount.get())
     }
+
+    @Test
+    fun `cleanup waits for both planning and a worker ignoring interruption off the caller`() {
+        val worker = PrefetchWorker()
+        val preparation = java.util.concurrent.CompletableFuture<Unit>()
+        val release = CountDownLatch(1)
+        val started = CountDownLatch(1)
+        val finished = CountDownLatch(1)
+        worker.start {
+            started.countDown()
+            release.awaitUninterruptibly()
+        }
+        try {
+            assertTrue(started.await(5, TimeUnit.SECONDS))
+            worker.stop()
+            worker.finishAsync(preparation) { finished.countDown() }
+            assertEquals(1L, finished.count)
+            preparation.complete(Unit)
+            kotlin.test.assertFalse(finished.await(100, TimeUnit.MILLISECONDS))
+        } finally {
+            release.countDown()
+        }
+        assertTrue(finished.await(5, TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun `cleanup keeps bridge open for late batch seeding even without workers`() {
+        val worker = PrefetchWorker()
+        val preparation = java.util.concurrent.CompletableFuture<Unit>()
+        val finished = CountDownLatch(1)
+        worker.stop()
+        worker.finishAsync(preparation) { finished.countDown() }
+        kotlin.test.assertFalse(finished.await(100, TimeUnit.MILLISECONDS))
+        preparation.complete(Unit)
+        assertTrue(finished.await(5, TimeUnit.SECONDS))
+    }
+
+    private fun CountDownLatch.awaitUninterruptibly() {
+        while (true) {
+            try {
+                await(5, TimeUnit.SECONDS)
+                return
+            } catch (_: InterruptedException) {
+                // Model a native query that returns only when released.
+            }
+        }
+    }
 }

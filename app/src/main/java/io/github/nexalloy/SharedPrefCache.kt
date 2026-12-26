@@ -87,4 +87,6 @@ class SharedPrefCache internal constructor(val pref: SharedPreferences) : DexKit
             }
         }
     }
+
+    internal fun hasPendingChanges() = synchronized(mutationLock) { mutationVersion != savedVersion }
 }

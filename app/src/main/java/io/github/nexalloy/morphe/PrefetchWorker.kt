@@ -12,7 +12,7 @@ internal class PrefetchWorker {
         require(concurrency >= 1) { "concurrency must be >= 1" }
         if (stopped || workers.isNotEmpty()) return
         for (i in 0 until concurrency) {
-            val name = if (concurrency == 1) "NexAlloy-Prefetch" else "NexAlloy-Prefetch-$i"
+            val name = if (concurrency == 1) "GhostSew-Prefetch" else "GhostSew-Prefetch-$i"
             workers += Thread(batch, name).apply {
                 isDaemon = true
                 start()
@@ -20,14 +20,19 @@ internal class PrefetchWorker {
         }
     }
 
-    fun stopAndJoin() {
+    /** Stop admitting work immediately. Native calls may outlive the interrupt. */
+    fun stop(): Boolean {
         val active = synchronized(this) {
             stopped = true
             workers.toList()
         }
-        if (active.isEmpty()) return
         active.forEach { it.interrupt() }
-        // An in-flight native call can ignore interruption. Never close its bridge early.
+        return active.none { it.isAlive }
+    }
+
+    fun stopAndJoin() {
+        if (stop()) return
+        val active = synchronized(this) { workers.toList() }
         var interrupted = false
         for (thread in active) {
             while (thread.isAlive) {
@@ -39,5 +44,21 @@ internal class PrefetchWorker {
             }
         }
         if (interrupted) Thread.currentThread().interrupt()
+    }
+
+    /** Called after stop(). Keep the bridge alive through planning and every native query. */
+    fun finishAsync(preparation: java.util.concurrent.CompletableFuture<Unit>?, finish: () -> Unit) {
+        check(stopped)
+        Thread({
+            try {
+                preparation?.join()
+            } finally {
+                stopAndJoin()
+                finish()
+            }
+        }, "GhostSew-DexCleanup").apply {
+            isDaemon = true
+            start()
+        }
     }
 }

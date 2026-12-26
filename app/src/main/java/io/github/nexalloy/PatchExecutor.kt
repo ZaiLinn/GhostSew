@@ -51,7 +51,7 @@ import kotlin.reflect.KProperty0
 import kotlin.system.measureTimeMillis
 
 /** Upper bound for waiting on the background cold-start index from the host's main thread. */
-private const val PREWARM_JOIN_TIMEOUT_MS = 15_000L
+private const val PREWARM_JOIN_TIMEOUT_MS = 500L
 
 @SuppressLint("CommitPrefEdits")
 class PatchExecutor(
@@ -190,10 +190,10 @@ class PatchExecutor(
 
     private fun startFingerprintPrefetch() {
         if (DEBUG || prefetch.stopped) return
-        migrateLegacyPrefetchPlans()
         val enabledNames = patches.map { it.name }.filter { it.isNotEmpty() }.distinct()
         val entries = FingerprintPrefetchPlan.select(lpparam.packageName, enabledNames) {
-            prefetchCache.getString(FingerprintPrefetchPlan.PREFIX + it, null)
+            val key = FingerprintPrefetchPlan.PREFIX + it
+            prefetchCache.getString(key, null) ?: cache.getString(key, null)
         }
         startupMetrics.planned = entries.size
         if (entries.isEmpty()) return
@@ -206,7 +206,7 @@ class PatchExecutor(
             if (prefetch.stopped || !loadBudget.hasTime()) return@mapNotNull null
             runCatching { loadPrefetchTarget(entry) }.getOrNull()
         }
-        if (loaded.isEmpty()) return
+        if (loaded.isEmpty() || prefetch.stopped) return
         val fingerprintTargets = loaded.filterIsInstance<PrefetchTarget.FingerprintTarget>()
         val directFinderTargets = loaded.filterIsInstance<PrefetchTarget.DirectFinderTarget>()
         preseedStringBatchCandidates(fingerprintTargets.map { it.fingerprint })
@@ -313,7 +313,7 @@ class PatchExecutor(
                 }
             }.onFailure { XposedBridge.log(it) }
         }
-        XposedBridge.log("NexAlloy string batch: ${targets.size} groups in ${batchMs}ms")
+        XposedBridge.log("GhostSew string batch: ${targets.size} groups in ${batchMs}ms")
     }
 
     private fun closeDexKit() {
@@ -353,7 +353,7 @@ class PatchExecutor(
             if (this.patches.isEmpty()) {
                 prepared = true
                 XposedBridge.log(
-                    "NexAlloy ${lpparam.packageName}: no patches enabled, skipping prewarm"
+                    "GhostSew ${lpparam.packageName}: no patches enabled, skipping prewarm"
                 )
                 return
             }
@@ -379,19 +379,20 @@ class PatchExecutor(
             }
             showImmediateColdStartToast()
             val future = java.util.concurrent.CompletableFuture<Unit>()
-            coldPrewarmFuture = future
             Thread({
                 try {
                     runColdIndexAndPrefetch()
                 } catch (t: Throwable) {
                     XposedBridge.log(t)
                 } finally {
+                    // Planning and batch seeding also use the bridge.
                     future.complete(Unit)
                 }
-            }, "NexAlloy-ColdIndex").apply {
+            }, "GhostSew-ColdIndex").apply {
                 isDaemon = true
                 start()
             }
+            coldPrewarmFuture = future
         }
     }
 
@@ -406,7 +407,7 @@ class PatchExecutor(
                 }
             }.onFailure { XposedBridge.log(it) }
         }
-        XposedBridge.log("NexAlloy dex preload: ${startupMetrics.indexMs}ms")
+        XposedBridge.log("GhostSew dex preload: ${startupMetrics.indexMs}ms")
         startupMetrics.prefetchInitMs = measureTimeMillis { startFingerprintPrefetch() }
     }
 
@@ -414,27 +415,21 @@ class PatchExecutor(
         // Dispatch Toast from a dedicated HandlerThread Looper so NotificationManagerService
         // displays it immediately instead of queuing behind the blocked main thread Looper.
         runCatching {
-            val toastThread = HandlerThread("NexAlloy-Toast").apply {
+            object : HandlerThread("GhostSew-Toast") {
+                override fun onLooperPrepared() {
+                    Handler(looper).postDelayed({ quitSafely() }, 4_500L)
+                    runCatching {
+                        Toast.makeText(
+                            appContext.applicationContext ?: appContext,
+                            "GhostSew is initializing, please wait...",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }.onFailure { Logger.printException({ "Cold-start toast failed" }, it) }
+                }
+            }.apply {
                 isDaemon = true
                 start()
             }
-            val handler = Handler(toastThread.looper)
-            val dispatched = java.util.concurrent.CountDownLatch(1)
-            handler.post {
-                try {
-                    Toast.makeText(
-                        appContext.applicationContext ?: appContext,
-                        "GhostSew is initializing, please wait...",
-                        Toast.LENGTH_LONG
-                    ).show()
-                } catch (t: Throwable) {
-                    Logger.printException({ "Cold-start toast failed" }, t)
-                } finally {
-                    dispatched.countDown()
-                }
-            }
-            handler.postDelayed({ runCatching { toastThread.quitSafely() } }, 4_500L)
-            dispatched.await(50L, java.util.concurrent.TimeUnit.MILLISECONDS)
         }
     }
 
@@ -464,7 +459,7 @@ class PatchExecutor(
             // be touched, so do not run the index, prefetch, cache save or patch blocks.
             if (this.patches.isEmpty()) {
                 XposedBridge.log(
-                    "NexAlloy ${lpparam.packageName}: no patches enabled, skipping initialization"
+                    "GhostSew ${lpparam.packageName}: no patches enabled, skipping initialization"
                 )
                 recordLoadDiagnostics(
                     totalMs = (android.os.SystemClock.uptimeMillis() - startedElapsedMs).coerceAtLeast(0L),
@@ -473,27 +468,24 @@ class PatchExecutor(
                 )
                 return
             }
-            if (coldStart && this.patches.any(Patch::prewarmDexKit)) {
-                if (prewarm != null) {
-                    // Bound the wait: a wedged native index must not block the host's
-                    // onCreate indefinitely. A late index retains its bridge until it exits.
+            // Without early preparation, resolve demanded queries lazily on the patch path.
+            if (prewarm != null) {
+                startupMetrics.prewarmWaitMs = measureTimeMillis {
                     try {
                         prewarm.get(PREWARM_JOIN_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
                     } catch (_: java.util.concurrent.TimeoutException) {
                         XposedBridge.log(
-                            "NexAlloy cold index prewarm exceeded ${PREWARM_JOIN_TIMEOUT_MS}ms; continuing without it"
+                            "GhostSew cold index prewarm exceeded ${PREWARM_JOIN_TIMEOUT_MS}ms; continuing without it"
                         )
                     } catch (_: InterruptedException) {
                         Thread.currentThread().interrupt()
                     } catch (e: java.util.concurrent.ExecutionException) {
                         XposedBridge.log(e)
                     }
-                } else {
-                    runColdIndexAndPrefetch()
                 }
             }
             try {
-                XposedBridge.log("NexAlloy version: ${BuildConfig.BUILD_TYPE} ${BuildConfig.VERSION_NAME} ${BuildConfig.COMMIT_HASH}")
+                XposedBridge.log("GhostSew version: ${BuildConfig.BUILD_TYPE} ${BuildConfig.VERSION_NAME} ${BuildConfig.COMMIT_HASH}")
                 XposedBridge.log("${lpparam.applicationInfo.packageName} version: ${getAppVersion()}")
 
                 val cpuStart = android.os.SystemClock.currentThreadTimeMillis()
@@ -512,35 +504,35 @@ class PatchExecutor(
                 // A speculative class load can finish independently. Never join it on the main thread.
                 startupMetrics.warmTargetsUsed = warmTargets?.used?.get() ?: 0
                 warmTargets = null
-                startupMetrics.drainMs = measureTimeMillis { prefetch.stopAndJoin() }
-                val indexing = prewarm != null && !prewarm.isDone
-                try {
-                    if (!indexing) dexkitBridge?.withBridge { queryStats = FingerprintQueryCache.shared.stats(it) }
+                val idle: Boolean
+                startupMetrics.drainMs = measureTimeMillis { idle = prefetch.stop() }
+                if (idle && prewarm?.isDone != false) {
+                    runCatching {
+                        dexkitBridge?.withBridge { queryStats = FingerprintQueryCache.shared.stats(it) }
+                    }.onFailure { XposedBridge.log(it) }
+                }
+                if (prewarm != null || dexkitBridge != null || recordPrefetchPlans || cache.hasPendingChanges()) {
                     startupMetrics.saveMs = measureTimeMillis {
-                        if (!DEBUG && !coldStart && cache.getAllKeys().any { it.startsWith(FingerprintPrefetchPlan.PREFIX) }) {
-                            migrateLegacyPrefetchPlans()
+                        prefetch.finishAsync(prewarm) {
+                            runCatching {
+                                try {
+                                    if (!DEBUG && recordPrefetchPlans) migrateLegacyPrefetchPlans()
+                                    queryCache.finish(dexkitBridge != null)
+                                    if (prefetchCacheLoaded) prefetchCache.saveCache()
+                                } finally {
+                                    closeDexKit()
+                                }
+                            }.onFailure { XposedBridge.log(it) }
                         }
-                        queryCache.finish(dexkitBridge != null)
-                        if (prefetchCacheLoaded) prefetchCache.saveCache()
-                    }
-                } finally {
-                    // Timeout or interruption may leave a native index running. Completion
-                    // handles both a late return and a race with callback registration.
-                    if (indexing) {
-                        prewarm.whenComplete { _, _ ->
-                            runCatching { closeDexKit() }.onFailure { XposedBridge.log(it) }
-                        }
-                    } else {
-                        closeDexKit()
                     }
                 }
             }
             finalizePatching()
             logDebugInfo()
         }
-        XposedBridge.log("NexAlloy startup: " + startupMetrics.json(lpparam.packageName, coldStart, t, dexkitBridge != null, queryStats))
+        XposedBridge.log("GhostSew startup: " + startupMetrics.json(lpparam.packageName, coldStart, t, dexkitBridge != null, queryStats))
         XposedBridge.log(
-            "NexAlloy ${lpparam.packageName} ${if (coldStart) "cold" else "warm"} init: ${t}ms"
+            "GhostSew ${lpparam.packageName} ${if (coldStart) "cold" else "warm"} init: ${t}ms"
         )
         recordLoadDiagnostics(t, loadStartedAtMs, unsupported)
     }
@@ -671,13 +663,13 @@ class PatchExecutor(
                     }
                 failureReasons[hook.name] = sanitizeDiagnosticMessage(summary)
                 if (mismatch != null) {
-                    XposedBridge.log("NexAlloy ${lpparam.packageName} $installedVersionName [${hook.name}] ${mismatch.message}")
+                    XposedBridge.log("GhostSew ${lpparam.packageName} $installedVersionName [${hook.name}] ${mismatch.message}")
                 } else XposedBridge.log(error)
             }) {
                 it.run(this)
             }
         }
-        XposedBridge.log("NexAlloy slow patches: " + planRecorder.timings
+        XposedBridge.log("GhostSew slow patches: " + planRecorder.timings
             .sortedByDescending { it.second }
             .take(5).joinToString { "${it.first}=${it.second}ms" })
     }
@@ -760,7 +752,7 @@ class PatchExecutor(
         )
         val label = if (expected) "unavailable" else "optional error"
         XposedBridge.log(
-            "NexAlloy ${lpparam.packageName} $installedVersionName [$patchName] $feature $label: $reason"
+            "GhostSew ${lpparam.packageName} $installedVersionName [$patchName] $feature $label: $reason"
         )
     }
 
@@ -779,7 +771,7 @@ class PatchExecutor(
     private inline fun optionalMember(feature: String, resolve: () -> Member): Member? =
         runCatching(resolve).onFailure { error ->
             if (error is HookTargetMismatch) {
-                XposedBridge.log("NexAlloy ${lpparam.packageName} $installedVersionName [optional] ${error.message}")
+                XposedBridge.log("GhostSew ${lpparam.packageName} $installedVersionName [optional] ${error.message}")
             }
             if (CapabilityFailure.isUnavailable(error)) recordSkippedCapability(feature, error)
         }.getOrNull()

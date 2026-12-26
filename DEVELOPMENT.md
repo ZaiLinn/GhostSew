@@ -291,8 +291,16 @@ Omit the version list for portable hooks that validate their targets independent
 - The build hashes compiled fingerprint classes, direct finder initializers and their transitive helpers before D8. On upgrade, only matching descriptors survive. Changed queries resolve on demand. Keep dynamic query inputs in the cache key and explicitly invalidate the engine for dependencies invisible to bytecode inspection, such as reflective lookups by name.
 - A host update, engine change (including the local DexKit AAR), missing previous identity or unusable stamp index requires a full rebuild. Unstamped packages retain the module-wide fallback. The startup counters `cache_retained` and `cache_invalidated` count descriptors compared during incremental validation. `cache_misses` counts lookup attempts on the patch thread.
 - Apps with every toggleable patch disabled skip the cold-start toast, native index, and prefetch entirely (re-enabling requires restarting the host app).
-- Successful patches record demanded fingerprint objects (including dependencies). Subsequent Release rescans schedule learned plans for enabled patches up to 128 objects / 1000 ms budget on a single prefetch worker with a reentrant per-bridge query-cache lock.
+- Successful patches record demanded fingerprints and direct finders. Release rescans select up to 1,536 entries for enabled patches. Class loading has a 2 s budget and up to two query workers share a 15 s budget. These budgets are checked between operations. An individual native call can take longer.
 - Keep query identities consistent across all accessors (full JVM name for fingerprints, JVM owner + property name for direct finders). The query cache retains up to 1024 entries on demand.
+
+### Host cold-start blocking audit
+
+- After `attachBaseContext`, `MainHook` and `PatchExecutor` still read package metadata, remote preferences and the local preference map synchronously. On a changed installation, stamp validation can also read the module APK. These costs can precede the reported `total_ms`.
+- Before host `Application.onCreate`, the patch thread waits up to 500 ms for speculative indexing and planning (`prewarm_wait_ms`). If early preparation was missed, queries resolve on demand. Toast dispatch has no acknowledgement wait.
+- Required hooks still run synchronously. A cache miss can wait for synchronized DexKit creation, native indexing, class initialization or an in-flight query via `FingerprintQueryCache`'s unbounded future wait. The prewarm timeout cannot bound these operations or rule out ANRs.
+- The patch thread signals cancellation and hands off cleanup. A daemon waits for planning, batch seeding and all workers before saving caches and closing DexKit. A stuck query can retain the bridge. An early process kill can lose cache updates and require another scan. Startup `drain_ms` and `save_ms` measure cancellation and handoff only. Worker counters are snapshots and query statistics may be absent during cleanup.
+- Compare fresh, rescan and warm runs on the same device and host version. Inspect main-thread traces alongside `cache_load_ms`, `prewarm_wait_ms`, `patches_ms` and `patch_cpu_ms` before attributing delays to indexing.
 
 ## Device Benchmarks & Functional Regression
 

@@ -13,6 +13,7 @@ internal class StartupMetrics {
     var patchCpuMs = 0L
     var warmTargetsUsed = 0
     var patchesMs = 0L
+    var prewarmWaitMs = 0L
     var drainMs = 0L
     var saveMs = 0L
     var retained = 0
@@ -37,6 +38,7 @@ internal class StartupMetrics {
         put("patches_ms", patchesMs)
         put("patch_cpu_ms", patchCpuMs)
         put("warm_targets_used", warmTargetsUsed)
+        put("prewarm_wait_ms", prewarmWaitMs)
         put("drain_ms", drainMs)
         put("save_ms", saveMs)
         put("cache_retained", retained)
