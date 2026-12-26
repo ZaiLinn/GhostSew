@@ -17,6 +17,7 @@ import io.github.nexalloy.morphe.reddit.layout.copytext.ComposeDispatchTouchEven
 import io.github.nexalloy.morphe.reddit.misc.settings.SettingsHook
 import io.github.nexalloy.morphe.setExtensionIsPatchIncluded
 import io.github.nexalloy.patch
+import java.lang.ref.WeakReference
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Proxy
 
@@ -136,22 +137,32 @@ val RedditDoubleTapUpvote = patch(
     fun unwrapEvent(event: Any?): Any? =
         if (event is AdaptedClickEvent) event.rawEvent else event
 
-    fun adaptScoreBar(raw: Any): DoubleTapUpvotePatch.ScoreBar =
-        object : DoubleTapUpvotePatch.ScoreBar {
-            override fun patch_getLinkId(): String = linkIdField.get(raw) as String
-            override fun patch_isUpvoted(): Boolean = voteField.get(raw) === voteDirectionUp
-            override fun patch_newUpvoteEvent(): Any {
-                val currentVote = voteField.get(raw) ?: voteDirectionNone
+    fun adaptScoreBar(raw: Any): DoubleTapUpvotePatch.ScoreBar {
+        val rawRef = WeakReference(raw)
+        val cachedLinkId = linkIdField.get(raw) as? String
+        return object : DoubleTapUpvotePatch.ScoreBar {
+            override fun patch_getLinkId(): String? =
+                rawRef.get()?.let { linkIdField.get(it) as? String } ?: cachedLinkId
+
+            override fun patch_isUpvoted(): Boolean {
+                val target = rawRef.get() ?: return true
+                return voteField.get(target) === voteDirectionUp
+            }
+
+            override fun patch_newUpvoteEvent(): Any? {
+                val target = rawRef.get() ?: return null
+                val currentVote = voteField.get(target) ?: voteDirectionNone
                 return voteClickedCtor.newInstance(
-                    linkIdField.get(raw),
-                    identifierField.get(raw),
-                    uniqueIdField.get(raw),
-                    promotedField.getBoolean(raw),
+                    linkIdField.get(target),
+                    identifierField.get(target),
+                    uniqueIdField.get(target),
+                    promotedField.getBoolean(target),
                     voteButtonDirectionUp,
                     currentVote,
                 )
             }
         }
+    }
 
     // Track score bars of feed posts.
     ScoreBarConstructorFingerprint.hookMethod {
@@ -172,10 +183,15 @@ val RedditDoubleTapUpvote = patch(
             val context = it.thisObject ?: return@after
             val originalHostOnEvent = onEventField.get(context) ?: return@after
             val moduleForwarder: (Any?) -> Any? = { event ->
-                try {
-                    hostFunction1Invoke.invoke(originalHostOnEvent, unwrapEvent(event))
-                } catch (ex: InvocationTargetException) {
-                    throw ex.targetException
+                val unwrapped = unwrapEvent(event)
+                if (unwrapped == null) {
+                    null
+                } else {
+                    try {
+                        hostFunction1Invoke.invoke(originalHostOnEvent, unwrapped)
+                    } catch (ex: InvocationTargetException) {
+                        throw ex.targetException
+                    }
                 }
             }
             @Suppress("UNCHECKED_CAST")

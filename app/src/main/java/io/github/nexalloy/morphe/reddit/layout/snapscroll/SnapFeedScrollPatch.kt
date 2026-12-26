@@ -56,15 +56,20 @@ val RedditSnapFeedScroll = patch(
         classLoader,
         arrayOf(providerInterfaceClass),
     ) { proxy, method, args ->
-        when (method.name) {
-            approachMethod.name -> SnapFeedScrollPatch.getApproachOffset(
-                args[0] as Float,
-                args[1] as Float,
-            )
-            snapMethod.name -> SnapFeedScrollPatch.getSnapOffset(args[0] as Float)
-            "toString" -> "NexAlloySnapLayoutProvider"
-            "hashCode" -> System.identityHashCode(proxy)
-            "equals" -> proxy === args?.getOrNull(0)
+        when {
+            method.declaringClass == Any::class.java -> when (method.name) {
+                "toString" -> "NexAlloySnapLayoutProvider"
+                "hashCode" -> System.identityHashCode(proxy)
+                "equals" -> proxy === args?.getOrNull(0)
+                else -> throw UnsupportedOperationException(method.toString())
+            }
+            method == approachMethod || (method.name == approachMethod.name && method.parameterCount == 2) ->
+                SnapFeedScrollPatch.getApproachOffset(
+                    args[0] as Float,
+                    args[1] as Float,
+                )
+            method == snapMethod || (method.name == snapMethod.name && method.parameterCount == 1) ->
+                SnapFeedScrollPatch.getSnapOffset(args[0] as Float)
             else -> throw UnsupportedOperationException(method.toString())
         }
     }

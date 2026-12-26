@@ -80,6 +80,7 @@ val RedditCommentEmojiReply = patch(
     val hostEmptyCoroutineContext = classLoader
         .loadClass("kotlin.coroutines.EmptyCoroutineContext")
         .singletonOf()
+    val hostUnit = classLoader.loadClass("kotlin.Unit").singletonOf()
 
     fun adaptResult(raw: Any?): Any? {
         if (raw != null && successResultClass.isInstance(raw)) {
@@ -172,7 +173,10 @@ val RedditCommentEmojiReply = patch(
 
             param.args[2] = Proxy.newProxyInstance(classLoader, arrayOf(hostFunction0)) { proxy, method, args ->
                 when (method.name) {
-                    "invoke" -> wrapped.invoke()
+                    "invoke" -> {
+                        wrapped.invoke()
+                        hostUnit
+                    }
                     "equals" -> proxy === args?.firstOrNull()
                     "hashCode" -> System.identityHashCode(proxy)
                     "toString" -> "NexAlloyEmojiReplyLongPress"

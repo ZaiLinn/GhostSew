@@ -3,6 +3,7 @@ package io.github.nexalloy.morphe.reddit.layout.hide
 import app.morphe.extension.reddit.patches.ShowFlairsInHomeFeedPatch
 import app.morphe.extension.reddit.settings.Settings
 import app.morphe.extension.shared.Logger
+import app.morphe.extension.shared.Utils
 import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.reddit.layout.feed.FeedElementProcessorFingerprint
 import io.github.nexalloy.morphe.reddit.layout.feed.FeedFilterLinkConstructorFingerprint
@@ -163,9 +164,14 @@ val RedditShowFlairsInHomeFeed = patch(
                 (getTextColor.invoke(link) as? String)?.takeIf(String::isNotEmpty) ?: "LIGHT",
                 (getBackgroundColor.invoke(link) as? String)?.takeIf(String::isNotEmpty) ?: "#3A3D40",
             )
-            for (post in cache.update(id, flair)) {
-                runCatching { addFlair(post, flair) }
-                    .onFailure { Logger.printException({ "Could not add Reddit post flair" }, it as? Exception) }
+            val waitingPosts = cache.update(id, flair)
+            if (waitingPosts.isNotEmpty()) {
+                Utils.runOnMainThread {
+                    for (post in waitingPosts) {
+                        runCatching { addFlair(post, flair) }
+                            .onFailure { Logger.printException({ "Could not add Reddit post flair" }, it as? Exception) }
+                    }
+                }
             }
         }
     }

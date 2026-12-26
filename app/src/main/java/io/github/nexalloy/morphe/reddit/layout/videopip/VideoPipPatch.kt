@@ -112,7 +112,7 @@ val RedditVideoPip = patch(
             "equals" -> proxy === args?.firstOrNull()
             "hashCode" -> System.identityHashCode(proxy)
             "toString" -> "ToggleChromeModifier"
-            else -> null
+            else -> throw UnsupportedOperationException(method.toString())
         }
     }
 

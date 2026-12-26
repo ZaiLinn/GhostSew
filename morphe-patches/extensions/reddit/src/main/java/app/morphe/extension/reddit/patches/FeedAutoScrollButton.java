@@ -35,8 +35,11 @@ import com.reddit.typeahead.TypeaheadResultsScreen;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceType;
@@ -72,7 +75,8 @@ final class FeedAutoScrollButton {
     private static boolean isNavBarShown = true;
     private static WeakReference<ImageView> buttonRef = new WeakReference<>(null);
     private static final List<WeakReference<View>> postDetailPagerViews = new ArrayList<>();
-    private static boolean isSearchScreenShown;
+    private static final Set<Object> attachedSearchScreens =
+            Collections.newSetFromMap(new WeakHashMap<>());
 
     /**
      * Covers the screen and gets touches first. Touches outside the button stop scrolling
@@ -307,7 +311,11 @@ final class FeedAutoScrollButton {
             return;
         }
 
-        isSearchScreenShown = attached;
+        if (attached) {
+            attachedSearchScreens.add(screen);
+        } else {
+            attachedSearchScreens.remove(screen);
+        }
         updateVisibility();
     }
 
@@ -331,7 +339,7 @@ final class FeedAutoScrollButton {
         final boolean show = isResumed
                 && (isNavBarShown || Utils.isTablet())
                 && !isPostDetailPagerShown()
-                && !isSearchScreenShown
+                && attachedSearchScreens.isEmpty()
                 && FeedAutoScrollPatch.hasOnScreenFeed();
         if (!show) {
             FeedAutoScrollPatch.stop();

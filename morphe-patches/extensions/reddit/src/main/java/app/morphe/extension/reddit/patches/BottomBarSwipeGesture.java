@@ -50,8 +50,8 @@ final class BottomBarSwipeGesture implements WindowTouchInterceptor.TouchHandler
      */
     private static final Map<Window, BottomBarSwipeGesture> gestures = new WeakHashMap<>();
 
-    private WeakReference<SwipeBottomBarPatch.BottomNavScreenAccess> screenRef =
-            new WeakReference<>(null);
+    @Nullable
+    private SwipeBottomBarPatch.BottomNavScreenAccess screenAccess;
     private WeakReference<View> viewRef = new WeakReference<>(null);
 
     private final int[] location = new int[2];
@@ -82,7 +82,7 @@ final class BottomBarSwipeGesture implements WindowTouchInterceptor.TouchHandler
             gestures.put(window, gesture);
             WindowTouchInterceptor.install(window, gesture, null);
         }
-        gesture.screenRef = new WeakReference<>(screen);
+        gesture.screenAccess = screen;
         gesture.viewRef = new WeakReference<>(view);
     }
 
@@ -196,7 +196,7 @@ final class BottomBarSwipeGesture implements WindowTouchInterceptor.TouchHandler
         // Saved before the bar is moved, because the setting overrides the shown fraction.
         Settings.DISABLE_BOTTOM_BAR_AUTO_HIDE.save(pinned);
 
-        SwipeBottomBarPatch.BottomNavScreenAccess screen = screenRef.get();
+        SwipeBottomBarPatch.BottomNavScreenAccess screen = screenAccess;
         if (screen != null) {
             screen.patch_setNavBarShownFraction(pinned
                     ? SwipeBottomBarPatch.NAV_BAR_FULLY_SHOWN

@@ -76,6 +76,13 @@ public final class DefaultVideoQualityPatch {
     }
 
     /**
+     * @return If the video size limit of the app's Data Saver was removed by this patch.
+     */
+    public static boolean isDataSaverVideoLimitRemoved() {
+        return dataSaverVideoLimitRemoved;
+    }
+
+    /**
      * Injection point.
      * <p>
      * Called when the app's Data Saver is turned on or off, to limit the video size.

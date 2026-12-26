@@ -218,8 +218,10 @@ public final class CommentEmojiReplyPatch {
             @Override
             public void onActivityPaused(@NonNull Activity activity) {
                 try {
-                    resumedActivityRef = new WeakReference<>(null);
-                    dismissEmojiViews();
+                    if (resumedActivityRef.get() == activity) {
+                        resumedActivityRef = new WeakReference<>(null);
+                        dismissEmojiViews();
+                    }
                 } catch (Exception ex) {
                     Logger.printException(() -> "onActivityPaused failure", ex);
                 }

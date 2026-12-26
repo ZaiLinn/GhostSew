@@ -120,6 +120,10 @@ public final class FlipPostActionBarPatch {
          */
         private static void arrangeButtonsRow(int[] sizes, int[] outPositions) {
             final int count = sizes.length;
+            if (count <= 1) {
+                if (count == 1) outPositions[0] = 0;
+                return;
+            }
             final int[] order = new int[count];
 
             int index = 0;

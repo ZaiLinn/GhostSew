@@ -57,8 +57,10 @@ internal val feedMediaMaxHeight = patch(
                 } else {
                     val density = param.getObjectExtra(DENSITY) ?: return
                     val source = videoData.invoke(param.args[0]) ?: return
-                    val aspect = (sourceWidth.invoke(source) as Int).toFloat() / (sourceHeight.invoke(source) as Int)
-                    val height = minOf((width / aspect).toInt(), (width * ratio).toInt())
+                    val srcW = sourceWidth.invoke(source) as Int
+                    val srcH = sourceHeight.invoke(source) as Int
+                    val naturalRatio = if (srcW > 0 && srcH > 0) srcH.toFloat() / srcW else ratio
+                    val height = (width * minOf(naturalRatio, ratio)).toInt()
                     param.result = toDp.invoke(density, height)
                 }
             } finally {
@@ -109,9 +111,9 @@ internal val feedMediaMaxHeight = patch(
         videoViewport to {
             before {
                 if (innerDepth != 0) return@before
-                val source = outerParam.getObjectExtra(VIDEO)?.let { videoData.invoke(it) }
-                    ?: return@before
+                val rawVideo = outerParam.getObjectExtra(VIDEO) ?: return@before
                 outerParam.setObjectExtra(VIDEO, null)
+                val source = videoData.invoke(rawVideo) ?: return@before
                 val requestedCap = outerParam.args[20] as? Float ?: return@before
                 val displayWidth = it.args[0] as Float
                 if (!displayWidth.isFinite() || displayWidth <= 0f) return@before

@@ -323,7 +323,8 @@ public final class HideViewedPostsPatch {
      */
     public static void onPostsSeen(@Nullable List<String> linkIds) {
         try {
-            if (incognito || linkIds == null || Settings.HIDE_VIEWED_POSTS.get() != ViewedPosts.OPENED_OR_SEEN) return;
+            if (incognito || linkIds == null || linkIds.isEmpty()
+                    || Settings.HIDE_VIEWED_POSTS.get() != ViewedPosts.OPENED_OR_SEEN) return;
 
             List<String> postIds = new ArrayList<>(linkIds.size());
             for (String linkId : linkIds) {

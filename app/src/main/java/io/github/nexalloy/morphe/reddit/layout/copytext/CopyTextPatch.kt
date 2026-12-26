@@ -13,11 +13,11 @@ import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.setExtensionIsPatchIncluded
 import io.github.nexalloy.patch
 import io.github.nexalloy.scopedHook
+import io.github.nexalloy.singletonOf
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
 import java.lang.reflect.Field
 import java.lang.reflect.Method
-import java.lang.reflect.Modifier
 import java.lang.reflect.Proxy
 
 private const val SELECTION_GROUP = 0x4d4f5250
@@ -45,6 +45,7 @@ val RedditCopyText = patch(
     val touch = ComposeDispatchTouchEventFingerprint.method
     val clearFocus = FocusClearFingerprint.method
     val function2 = classLoader.loadClass("kotlin.jvm.functions.Function2")
+    val hostUnit = classLoader.loadClass("kotlin.Unit").singletonOf()
     val composerType = rememberLambda.parameterTypes[2]
     val blockType = rememberLambda.parameterTypes[1]
     check(blockType.isAssignableFrom(function2))
@@ -61,7 +62,7 @@ val RedditCopyText = patch(
                     val renderArguments = args.copyOf()
                     renderArguments[composerIndex] = arguments[0]
                     XposedBridge.invokeOriginalMethod(renderer, null, renderArguments)
-                    null
+                    hostUnit
                 }
 
                 "equals" -> proxy === arguments?.firstOrNull()
@@ -126,10 +127,6 @@ val RedditCopyText = patch(
     val commentTreeClass = commentTreeLookup.declaringClass
     val commentClass = classLoader.loadClass("com.reddit.domain.model.Comment")
     val commentGetCollapsed = commentClass.getMethod("getCollapsed")
-    val unitClass = classLoader.loadClass("kotlin.Unit")
-    val hostUnit = unitClass.declaredFields.single {
-        Modifier.isStatic(it.modifiers) && it.type == unitClass
-    }.apply { isAccessible = true }.get(null)
     // Field of the click handler that holds the comment tree, found on the first click.
     var commentTreeField: Field? = null
 
