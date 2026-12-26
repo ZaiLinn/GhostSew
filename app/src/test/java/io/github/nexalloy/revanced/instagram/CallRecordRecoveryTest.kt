@@ -283,6 +283,7 @@ class CallRecordRecoveryTest {
         val folder = folder()
         val recording = leftover(folder, "call-1.m4a", finishedRecording())
         val sidecar = File(folder, recording.name + CallRecordEngine.SCRATCH_LOCK_SUFFIX)
+        val baseline = CallRecordEngine.parkedClaimCount()
 
         // A lock this process took without the registry: the only way the overlap branch runs.
         java.io.RandomAccessFile(sidecar, "rw").use { outside ->
@@ -292,7 +293,7 @@ class CallRecordRecoveryTest {
                     assertNull(CallRecordEngine.lockForWriting(recording), "the foreign lock is not ours")
                 }
                 assertEquals(
-                    1,
+                    baseline + 1,
                     CallRecordEngine.parkedClaimCount(),
                     "twelve collisions park one descriptor, not twelve",
                 )
@@ -303,8 +304,48 @@ class CallRecordRecoveryTest {
 
         // Once the foreign lock is gone the parked descriptor is reused, not replaced or dropped.
         val claim = assertNotNull(CallRecordEngine.lockForWriting(recording))
-        claim.close()
-        assertEquals(0, CallRecordEngine.parkedClaimCount(), "a reused descriptor stops being parked")
+        try {
+            assertEquals(baseline, CallRecordEngine.parkedClaimCount(), "a reused descriptor stops being parked")
+        } finally {
+            claim.close()
+        }
+    }
+
+    @Test
+    fun reusingAParkedDescriptorAfterSidecarReplacementStillLocksTheLivePath() {
+        val folder = folder()
+        val recording = leftover(folder, "call-1.m4a", finishedRecording())
+        val sidecar = File(folder, recording.name + CallRecordEngine.SCRATCH_LOCK_SUFFIX)
+        val unheld = anotherProcessCanLock(sidecar)
+        assertNotNull(unheld, "this test needs python3 to probe the lock from another process")
+        val baseline = CallRecordEngine.parkedClaimCount()
+
+        java.io.RandomAccessFile(sidecar, "rw").use { outside ->
+            val foreign = outside.channel.lock()
+            try {
+                assertNull(CallRecordEngine.lockForWriting(recording), "foreign lock causes overlap")
+                assertEquals(baseline + 1, CallRecordEngine.parkedClaimCount())
+            } finally {
+                foreign.release()
+            }
+        }
+
+        // Unlink the old inode and recreate the sidecar at the same path before reusing the parked fd.
+        assertTrue(sidecar.delete())
+        assertTrue(sidecar.createNewFile())
+
+        val claim = assertNotNull(CallRecordEngine.lockForWriting(recording))
+        try {
+            assertEquals(baseline, CallRecordEngine.parkedClaimCount(), "stale parked descriptor is retired")
+            assertEquals(
+                false,
+                anotherProcessCanLock(sidecar),
+                "claim must lock the live sidecar inode rather than the unlinked parked descriptor",
+            )
+        } finally {
+            claim.close()
+        }
+        assertEquals(true, anotherProcessCanLock(sidecar), "closing the claim releases the live sidecar")
     }
 
     /**

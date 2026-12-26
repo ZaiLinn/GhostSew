@@ -513,17 +513,41 @@ internal object CallRecordEngine {
         // overlap happens — and taking the claim through it becomes possible once that lock is gone.
         val parked = parkedClaims.remove(key)
         if (parked != null) {
+            var dropDeadChannel = false
             val lock = try {
-                parked.channel.tryLock()
-            } catch (t: Throwable) {
-                null
-            }
-            if (lock == null) {
+                parked.random.channel.tryLock()
+            } catch (_: java.nio.channels.OverlappingFileLockException) {
                 parkedClaims[key] = parked
                 heldClaims.remove(key)
                 return null
+            } catch (_: java.nio.channels.ClosedChannelException) {
+                dropDeadChannel = true
+                null
+            } catch (_: Throwable) {
+                if (!parked.random.channel.isOpen) {
+                    dropDeadChannel = true
+                    null
+                } else {
+                    Logger.printInfo { "Record calls: this file system can't lock a scratch recording" }
+                    parkedClaims[key] = parked
+                    heldClaims.remove(key)
+                    return java.io.Closeable { }
+                }
             }
-            return ScratchLock(key, sidecar, parked, lock)
+            if (!dropDeadChannel) {
+                if (lock == null) {
+                    parkedClaims[key] = parked
+                    heldClaims.remove(key)
+                    return null
+                }
+                if (matchesLiveSidecar(sidecar, parked.fileKey)) {
+                    return ScratchLock(key, sidecar, parked.random, lock)
+                }
+                // The foreign lock is gone (tryLock succeeded), so closing this stale/unlinked
+                // descriptor can't release another holder's lock; reopen the live sidecar below.
+                runCatching { lock.release() }
+                runCatching { parked.random.close() }
+            }
         }
 
         val random = try {
@@ -537,7 +561,7 @@ internal object CallRecordEngine {
         } catch (_: java.nio.channels.OverlappingFileLockException) {
             // A lock this registry didn't know about. Closing our descriptor would release theirs
             // too, so one is parked per path for the life of the process.
-            parkedClaims[key] = random
+            parkedClaims[key] = ParkedClaim(random, fileKeyOf(sidecar))
             heldClaims.remove(key)
             return null
         } catch (t: Throwable) {
@@ -556,6 +580,24 @@ internal object CallRecordEngine {
         return ScratchLock(key, sidecar, random, lock)
     }
 
+    private fun fileKeyOf(file: File): Any? = runCatching {
+        java.nio.file.Files.readAttributes(
+            file.toPath(),
+            java.nio.file.attribute.BasicFileAttributes::class.java,
+        ).fileKey()
+    }.getOrNull()
+
+    private fun matchesLiveSidecar(sidecar: File, parkedKey: Any?): Boolean {
+        if (!sidecar.exists()) return false
+        val liveKey = fileKeyOf(sidecar)
+        return if (parkedKey == null && liveKey == null) true else parkedKey == liveKey
+    }
+
+    private class ParkedClaim(
+        val random: java.io.RandomAccessFile,
+        val fileKey: Any?,
+    )
+
     /**
      * The claims this process holds, by sidecar path. Checked before the sidecar is opened: a
      * repeated request in this process must not open (and then close) a second descriptor for it.
@@ -566,7 +608,7 @@ internal object CallRecordEngine {
      * Descriptors whose close would have released a lock this process doesn't own — one per path,
      * reused rather than closed. Bounded by the number of such paths, not by how often it happens.
      */
-    private val parkedClaims = java.util.concurrent.ConcurrentHashMap<String, java.io.RandomAccessFile>()
+    private val parkedClaims = java.util.concurrent.ConcurrentHashMap<String, ParkedClaim>()
 
     /** How many descriptors are parked; a test reads it to keep parking bounded. */
     internal fun parkedClaimCount(): Int = parkedClaims.size
