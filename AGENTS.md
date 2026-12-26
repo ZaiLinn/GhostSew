@@ -262,6 +262,21 @@ complexity and regression risk.
 
 Code stability takes precedence over the quantity of modifications.
 
+### Review-Only Mode
+
+When the user requests a review, assessment, comparison, or
+recommendations without explicitly requesting implementation,
+perform a read-only review.
+
+Report confirmed defects, supporting evidence, severity,
+affected execution paths, and recommended fixes.
+
+Do not modify files, create commits, publish releases, or
+change repository state during a review-only task.
+
+When explicitly instructed to audit and fix issues autonomously,
+follow the maintenance and bug-fixing policy above.
+
 ## On-Demand Playbooks (Read Before Touching)
 
 Load the matching section of [docs/REGRESSION_PLAYBOOK.md](docs/REGRESSION_PLAYBOOK.md) before modifying these areas:
