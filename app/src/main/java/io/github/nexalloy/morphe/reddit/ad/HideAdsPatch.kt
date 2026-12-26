@@ -29,7 +29,8 @@ val HideAds = patch(
             val getPromoted = iLink.methods.single { it.name == "getPromoted" }
             after { param ->
                 if (!Settings.HIDE_POST_ADS.get()) return@after
-                val arrayList = param.thisObject.getObjectField("children") as Iterable<Any?>
+                val listing = param.thisObject ?: return@after
+                val arrayList = listing.getObjectField("children") as? Iterable<Any?> ?: return@after
                 val result = mutableListOf<Any?>()
                 var filtered = 0
                 for (item in arrayList) {
@@ -45,7 +46,7 @@ val HideAds = patch(
                     result.add(item)
                 }
                 Logger.printDebug { "Filtered $filtered ads in ${arrayList.count()} posts" }
-                param.thisObject.setObjectField("children", result)
+                listing.setObjectField("children", result)
             }
         }
     }

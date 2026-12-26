@@ -11,6 +11,8 @@ import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.setExtensionIsPatchIncluded
 import io.github.nexalloy.patch
 import io.github.nexalloy.scopedHook
+import java.lang.reflect.Method
+import java.util.concurrent.ConcurrentHashMap
 
 val RedditDownloadLocation = patch(
     name = "Download location",
@@ -54,7 +56,7 @@ val RedditDownloadLocation = patch(
     linkConstructor.hookMethod {
         after {
             if (it.hasThrowable() || !hasDownloadOptions()) return@after
-            val link = it.thisObject
+            val link = it.thisObject ?: return@after
             val postId = getId.invoke(link) as? String
             if (!postId.isNullOrEmpty()) {
                 DownloadLocationPatch.recordImage(getUrl.invoke(link) as? String, postId, 0)
@@ -67,10 +69,12 @@ val RedditDownloadLocation = patch(
                 if (images != null) {
                     for (image in images) {
                         val source = image?.let { img ->
-                            runCatching { img.javaClass.getMethod("getSource").invoke(img) }.getOrNull()
+                            val method = img.javaClass.cachedMethod(getSourceMethods, "getSource") ?: return@let null
+                            runCatching { method.invoke(img) }.getOrNull()
                         }
                         val sourceUrl = source?.let { res ->
-                            runCatching { res.javaClass.getMethod("getUrl").invoke(res) as? String }.getOrNull()
+                            val method = res.javaClass.cachedMethod(getUrlMethods, "getUrl") ?: return@let null
+                            runCatching { method.invoke(res) as? String }.getOrNull()
                         }
                         if (sourceUrl != null) {
                             DownloadLocationPatch.recordImage(sourceUrl, postId, 0)
@@ -87,7 +91,8 @@ val RedditDownloadLocation = patch(
                     val galleryUrls = ArrayList<String>(items.size)
                     for (item in items) {
                         val itemUrl = item?.let { entry ->
-                            runCatching { entry.javaClass.getMethod("getUrl").invoke(entry) as? String }.getOrNull()
+                            val method = entry.javaClass.cachedMethod(getUrlMethods, "getUrl") ?: return@let null
+                            runCatching { method.invoke(entry) as? String }.getOrNull()
                         }?.trim()
                         if (!itemUrl.isNullOrEmpty()) {
                             galleryUrls.add(itemUrl)
@@ -118,9 +123,11 @@ val RedditDownloadLocation = patch(
     downloadImage.hookMethod {
         before {
             if (!hasDownloadOptions()) return@before
-            val params = paramsField.get(it.thisObject) ?: return@before
+            val receiver = it.thisObject ?: return@before
+            val params = paramsField.get(receiver) ?: return@before
+            val url = urlField.get(params) as? String ?: return@before
             DownloadLocationPatch.onImageSave(object : ImageDownloadParams {
-                override fun patch_getUrl() = urlField.get(params) as String
+                override fun patch_getUrl() = url
                 override fun patch_getSubreddit() = modelField.get(params)?.let(subredditField::get) as? String
                 override fun patch_getAuthor() = modelField.get(params)?.let(authorField::get) as? String
             })
@@ -131,25 +138,28 @@ val RedditDownloadLocation = patch(
     downloadVideo.hookMethod(scopedHook(
         createRequest to {
             before {
-                if (innerDepth == 0) DownloadLocationPatch.onVideoDownload(it.args[0] as? Uri)
+                if (innerDepth == 0) DownloadLocationPatch.onVideoDownload(it.args.getOrNull(0) as? Uri)
             }
         },
         setDestination to {
             before {
                 if (innerDepth != 0 || !hasDownloadOptions()) return@before
+                val request = it.thisObject as? DownloadManager.Request ?: return@before
+                val dirType = it.args.getOrNull(0) as? String ?: return@before
+                val subPath = it.args.getOrNull(1) as? String ?: return@before
                 it.result = DownloadLocationPatch.setDestinationInExternalPublicDir(
-                    it.thisObject as DownloadManager.Request,
-                    it.args[0] as String,
-                    it.args[1] as String,
+                    request,
+                    dirType,
+                    subPath,
                 )
             }
         },
         enqueue to {
             before {
                 if (innerDepth != 0 || !hasDownloadOptions()) return@before
-                it.result = DownloadLocationPatch.enqueue(
-                    it.thisObject as DownloadManager, it.args[0] as DownloadManager.Request,
-                )
+                val manager = it.thisObject as? DownloadManager ?: return@before
+                val request = it.args.getOrNull(0) as? DownloadManager.Request ?: return@before
+                it.result = DownloadLocationPatch.enqueue(manager, request)
             }
         },
     ))
@@ -157,21 +167,33 @@ val RedditDownloadLocation = patch(
     saveImage.hookMethod(scopedHook(insert) {
         before {
             if (innerDepth != 0 || !hasDownloadOptions()) return@before
-            it.result = DownloadLocationPatch.insertImage(
-                it.thisObject as ContentResolver, it.args[0] as Uri, it.args[1] as ContentValues,
-            )
+            val resolver = it.thisObject as? ContentResolver ?: return@before
+            val uri = it.args.getOrNull(0) as? Uri ?: return@before
+            val values = it.args.getOrNull(1) as? ContentValues ?: return@before
+            it.result = DownloadLocationPatch.insertImage(resolver, uri, values)
         }
     })
     saveSharedImage.hookMethod(scopedHook(insert) {
         before {
             if (innerDepth != 0 || !hasDownloadOptions()) return@before
-            it.result = DownloadLocationPatch.insertSharedImage(
-                it.thisObject as ContentResolver, it.args[0] as Uri, it.args[1] as ContentValues,
-            )
+            val resolver = it.thisObject as? ContentResolver ?: return@before
+            val uri = it.args.getOrNull(0) as? Uri ?: return@before
+            val values = it.args.getOrNull(1) as? ContentValues ?: return@before
+            it.result = DownloadLocationPatch.insertSharedImage(resolver, uri, values)
         }
     })
     setExtensionIsPatchIncluded(DownloadLocationPatch::class.java)
 }
+
+private class CachedMethod(val method: Method?)
+
+private val getSourceMethods = ConcurrentHashMap<Class<*>, CachedMethod>()
+private val getUrlMethods = ConcurrentHashMap<Class<*>, CachedMethod>()
+
+private fun Class<*>.cachedMethod(cache: ConcurrentHashMap<Class<*>, CachedMethod>, name: String): Method? =
+    cache.getOrPut(this) {
+        CachedMethod(runCatching { getMethod(name) }.getOrNull())
+    }.method
 
 private fun hasDownloadOptions() = Settings.DOWNLOAD_FOLDER.get().isNotEmpty() ||
     Settings.DOWNLOAD_PATH_PATTERN.get().isNotEmpty() || Settings.DOWNLOAD_ACCOUNTS.get().isNotEmpty()

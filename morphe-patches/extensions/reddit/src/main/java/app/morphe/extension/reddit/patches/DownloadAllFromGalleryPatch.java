@@ -9,12 +9,12 @@ package app.morphe.extension.reddit.patches;
 
 import static app.morphe.extension.shared.StringRef.str;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Application;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.DocumentsContract;
@@ -31,6 +31,9 @@ import java.net.HttpURLConnection;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.morphe.extension.reddit.settings.Settings;
 import app.morphe.extension.reddit.utils.PostMedia;
@@ -98,7 +101,9 @@ public final class DownloadAllFromGalleryPatch {
 
         @Override
         public void onActivityPaused(@NonNull Activity a) {
-            mediaViewerActivityRef = new WeakReference<>(null);
+            if (mediaViewerActivityRef.get() == a) {
+                mediaViewerActivityRef = new WeakReference<>(null);
+            }
         }
 
         @Override
@@ -114,7 +119,55 @@ public final class DownloadAllFromGalleryPatch {
         public void onActivitySaveInstanceState(@NonNull Activity a, @NonNull Bundle b) {}
 
         @Override
-        public void onActivityDestroyed(@NonNull Activity a) {}
+        public void onActivityDestroyed(@NonNull Activity a) {
+            if (mediaViewerActivityRef.get() == a) {
+                mediaViewerActivityRef = new WeakReference<>(null);
+            }
+        }
+    };
+
+    /**
+     * Tracked media viewer activities on API 27-28 where per-activity lifecycle callbacks are unavailable.
+     */
+    private static final Set<Activity> trackedMediaViewerActivities =
+            Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+
+    private static final AtomicBoolean appLifecycleCallbacksRegistered = new AtomicBoolean(false);
+
+    private static final Application.ActivityLifecycleCallbacks APP_LIFECYCLE_CALLBACKS
+            = new Application.ActivityLifecycleCallbacks() {
+        @Override
+        public void onActivityResumed(@NonNull Activity a) {
+            if (trackedMediaViewerActivities.contains(a)) {
+                mediaViewerActivityRef = new WeakReference<>(a);
+            }
+        }
+
+        @Override
+        public void onActivityPaused(@NonNull Activity a) {
+            if (trackedMediaViewerActivities.contains(a) && mediaViewerActivityRef.get() == a) {
+                mediaViewerActivityRef = new WeakReference<>(null);
+            }
+        }
+
+        @Override
+        public void onActivityCreated(@NonNull Activity a, @Nullable Bundle b) {}
+
+        @Override
+        public void onActivityStarted(@NonNull Activity a) {}
+
+        @Override
+        public void onActivityStopped(@NonNull Activity a) {}
+
+        @Override
+        public void onActivitySaveInstanceState(@NonNull Activity a, @NonNull Bundle b) {}
+
+        @Override
+        public void onActivityDestroyed(@NonNull Activity a) {
+            if (trackedMediaViewerActivities.remove(a) && mediaViewerActivityRef.get() == a) {
+                mediaViewerActivityRef = new WeakReference<>(null);
+            }
+        }
     };
 
     /**
@@ -129,11 +182,24 @@ public final class DownloadAllFromGalleryPatch {
      * Injection point. Called when the media viewer is created.
      * The media viewer is used only while it is resumed; a share sheet does not pause it.
      */
-    @SuppressLint("NewApi")
-    public static void setMediaViewerActivity(Activity activity) {
+    public static void setMediaViewerActivity(@Nullable Activity activity) {
         try {
+            if (activity == null) return;
             mediaViewerActivityRef = new WeakReference<>(activity);
-            activity.registerActivityLifecycleCallbacks(ACTIVITY_LIFECYCLE_CALLBACKS);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                activity.registerActivityLifecycleCallbacks(ACTIVITY_LIFECYCLE_CALLBACKS);
+            } else {
+                trackedMediaViewerActivities.add(activity);
+                Application application = activity.getApplication();
+                if (application != null && appLifecycleCallbacksRegistered.compareAndSet(false, true)) {
+                    try {
+                        application.registerActivityLifecycleCallbacks(APP_LIFECYCLE_CALLBACKS);
+                    } catch (Exception ex) {
+                        appLifecycleCallbacksRegistered.set(false);
+                        throw ex;
+                    }
+                }
+            }
         } catch (Exception ex) {
             Logger.printException(() -> "setMediaViewerActivity failure", ex);
         }

@@ -26,6 +26,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -205,6 +206,9 @@ public final class SharePostContentPatch {
 
         Utils.showToastShort(str("morphe_share_post_content_preparing"));
         final Intent untouchedChooser = new Intent(chooser);
+        final WeakReference<Activity> activityRef = context instanceof Activity
+                ? new WeakReference<>((Activity) context)
+                : null;
 
         Utils.runOnBackgroundThread(() -> {
             try {
@@ -310,7 +314,9 @@ public final class SharePostContentPatch {
                         chooser.setClipData(clipData);
                         chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
-                        if (!(context instanceof Activity)) {
+                        Activity activity = getActiveActivity(activityRef);
+                        Context launchContext = activity != null ? activity : Utils.getContext();
+                        if (activity == null) {
                             newInner.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                         }
@@ -322,21 +328,21 @@ public final class SharePostContentPatch {
 
                         if (pkg != null && !pkg.isEmpty()) {
                             try {
-                                context.startActivity(newInner);
+                                launchContext.startActivity(newInner);
                             } catch (ActivityNotFoundException ex) {
-                                context.startActivity(chooser);
+                                launchContext.startActivity(chooser);
                             }
                         } else {
-                            context.startActivity(chooser);
+                            launchContext.startActivity(chooser);
                         }
                     } catch (Throwable ex) {
                         Logger.printException(() -> "startActivity failure", ex);
-                        handleShareFailure(context, untouchedChooser);
+                        handleShareFailure(activityRef, untouchedChooser);
                     }
                 });
             } catch (Throwable ex) {
                 Logger.printException(() -> "downloadAndShare failure", ex);
-                handleShareFailure(context, untouchedChooser);
+                handleShareFailure(activityRef, untouchedChooser);
             } finally {
                 isSharing.set(false);
             }
@@ -345,14 +351,25 @@ public final class SharePostContentPatch {
         return true;
     }
 
-    private static void handleShareFailure(Context context, Intent fallbackChooser) {
+    @Nullable
+    private static Activity getActiveActivity(@Nullable WeakReference<Activity> activityRef) {
+        if (activityRef == null) {
+            return null;
+        }
+        Activity activity = activityRef.get();
+        return activity != null && !activity.isFinishing() && !activity.isDestroyed() ? activity : null;
+    }
+
+    private static void handleShareFailure(@Nullable WeakReference<Activity> activityRef, Intent fallbackChooser) {
         Utils.showToastShort(str("morphe_share_post_content_failed"));
         Utils.runOnMainThread(() -> {
             try {
-                if (!(context instanceof Activity)) {
+                Activity activity = getActiveActivity(activityRef);
+                Context launchContext = activity != null ? activity : Utils.getContext();
+                if (activity == null) {
                     fallbackChooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 }
-                context.startActivity(fallbackChooser);
+                launchContext.startActivity(fallbackChooser);
             } catch (Throwable ex) {
                 Logger.printException(() -> "handleShareFailure startActivity failure", ex);
             }

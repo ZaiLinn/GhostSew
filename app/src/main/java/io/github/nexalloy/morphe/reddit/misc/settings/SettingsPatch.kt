@@ -15,6 +15,7 @@ import io.github.nexalloy.hookMethod
 import io.github.nexalloy.morphe.setExtensionIsPatchIncluded
 import io.github.nexalloy.patch
 import io.github.nexalloy.scopedHook
+import io.github.nexalloy.singletonOf
 import java.lang.reflect.Proxy
 
 /** Key of the settings row injected by the extension, must match RedditActivityHook. */
@@ -99,7 +100,7 @@ val SettingsHook = patch(
     SettingsRegistryConstructorFingerprint.hookMethod {
         before {
             if (it.hasThrowable()) return@before
-            val rows = it.args[0] as Set<*>
+            val rows = it.args.getOrNull(0) as? Set<*> ?: return@before
             val privacyRow =
                 rows.firstOrNull { row ->
                     row != null && rowClass.isInstance(row) &&
@@ -119,14 +120,16 @@ val SettingsHook = patch(
     // Sort the settings row to the top of the General section.
     SettingRowSectionFingerprint.hookMethod {
         after {
-            if (!it.hasThrowable() && keyField.get(it.thisObject!!) == SETTINGS_ROW_KEY) {
+            val row = it.thisObject ?: return@after
+            if (!it.hasThrowable() && keyField.get(row) == SETTINGS_ROW_KEY) {
                 it.result = generalSection
             }
         }
     }
     SettingRowOrderFingerprint.hookMethod {
         after {
-            if (!it.hasThrowable() && keyField.get(it.thisObject!!) == SETTINGS_ROW_KEY) {
+            val row = it.thisObject ?: return@after
+            if (!it.hasThrowable() && keyField.get(row) == SETTINGS_ROW_KEY) {
                 it.result = -1000
             }
         }
@@ -138,6 +141,7 @@ val SettingsHook = patch(
     // wrapped with a proxy of the host class loader.
     val hostFunction0 = classLoader.loadClass("kotlin.jvm.functions.Function0")
     val hostFunction2 = classLoader.loadClass("kotlin.jvm.functions.Function2")
+    val hostUnit = classLoader.loadClass("kotlin.Unit").singletonOf()
 
     SettingRowContentFingerprint.hookMethod(scopedHook(::settingRowComposable.method) {
         before {
@@ -146,15 +150,20 @@ val SettingsHook = patch(
             if (!rowClass.isInstance(row) || keyField.get(row) != SETTINGS_ROW_KEY) return@before
 
             it.args[0] = RedditActivityHook.getSettingLabel()
-            val originalOnClick = it.args[1]
-            it.args[1] = newHostFunction0(hostFunction0) {
+            val originalOnClick = it.args.getOrNull(1)
+            it.args[1] = newHostFunction0(hostFunction0, hostUnit) {
                 val activity = findActivityOf(originalOnClick) ?: Utils.getActivity()
                 RedditActivityHook.showSettingsDialog(activity)
             }
             val iconComposable = RedditActivityHook.getSettingIconComposable()
             it.args[5] = Proxy.newProxyInstance(classLoader, arrayOf(hostFunction2)) { proxy, method, args ->
                 when (method.name) {
-                    "invoke" -> iconComposable.invoke(args[0], args[1])
+                    "invoke" -> {
+                        val a0 = args?.getOrNull(0)
+                        val a1 = args?.getOrNull(1)
+                        iconComposable.invoke(a0, a1)
+                        hostUnit
+                    }
                     "toString" -> "NexAlloySettingRowIcon"
                     "hashCode" -> System.identityHashCode(proxy)
                     "equals" -> proxy === args?.getOrNull(0)
@@ -172,8 +181,8 @@ val SettingsHook = patch(
     )
     browserOnCreate.hookMethod {
         before { param ->
-            val activity = param.thisObject as Activity
-            if (activity.intent.getStringExtra("com.reddit.extra.initial_url") != "Morphe") return@before
+            val activity = param.thisObject as? Activity ?: return@before
+            if (activity.intent?.getStringExtra("com.reddit.extra.initial_url") != "Morphe") return@before
 
             // Keep the host base activity lifecycle and dependency initialization,
             // replacing only the browser-specific body with the settings content.
@@ -195,13 +204,20 @@ val SettingsHook = patch(
 
 /**
  * Creates an implementation of the Function0 interface of the host class loader that runs
- * [invoke]. The classes of the extension are loaded by the module class loader and do not
- * implement the interfaces of the host class loader.
+ * [invoke] and returns the host's [hostUnit] singleton. The classes of the extension are loaded
+ * by the module class loader and do not implement the interfaces of the host class loader.
  */
-private fun newHostFunction0(function0Class: Class<*>, invoke: () -> Any?): Any =
+private fun newHostFunction0(
+    function0Class: Class<*>,
+    hostUnit: Any,
+    invoke: () -> Unit,
+): Any =
     Proxy.newProxyInstance(function0Class.classLoader, arrayOf(function0Class)) { proxy, method, args ->
         when (method.name) {
-            "invoke" -> invoke()
+            "invoke" -> {
+                invoke()
+                hostUnit
+            }
             "toString" -> "NexAlloySettingRowClick"
             "hashCode" -> System.identityHashCode(proxy)
             "equals" -> proxy === args?.getOrNull(0)
