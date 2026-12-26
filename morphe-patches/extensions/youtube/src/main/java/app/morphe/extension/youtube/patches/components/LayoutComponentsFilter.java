@@ -136,6 +136,10 @@ public final class LayoutComponentsFilter extends Filter {
 
     private static final String POST_DETAIL_BROWSE_ID = "FEpost_detail";
 
+    private static final String COMMUNITY_POSTS_SHELF_IDENTIFIER = "post_shelf_slim.e";
+
+    private static final int LOCKUP_CONTENT_TYPE_POST = 26;
+
     /**
      * Path of the metadata of a video of a channel page, such as "1M · 2d ago".
      */
@@ -886,17 +890,50 @@ public final class LayoutComponentsFilter extends Filter {
     }
 
     private static boolean isCommunityPostHidden(ContextInterface contextInterface) {
-        if (isCommunityPostPage() || !(contextInterface.isHomeFeedOrRelatedVideo()
-                || contextInterface.isSubscriptionOrLibrary())) return false;
+        if (isCommunityPostPage()) return false;
 
-        if (PlayerType.getCurrent().isMaximizedOrFullscreen()) return Settings.HIDE_COMMUNITY_POSTS_HOME.get();
+        final boolean homeFeedOrRelatedVideo = contextInterface.isHomeFeedOrRelatedVideo();
+        if (homeFeedOrRelatedVideo || contextInterface.isSubscriptionOrLibrary()) {
+            final WatchedVideoFilter.Screen screen = WatchedVideoFilter.getCurrentPage(contextInterface);
+            if (screen == WatchedVideoFilter.Screen.CHANNEL) {
+                return Settings.HIDE_COMMUNITY_POSTS_CHANNEL.get();
+            }
+            if (screen == WatchedVideoFilter.Screen.SEARCH) {
+                return Settings.HIDE_COMMUNITY_POSTS_SEARCH.get();
+            }
+            return homeFeedOrRelatedVideo && screen != WatchedVideoFilter.Screen.SUBSCRIPTIONS
+                    ? Settings.HIDE_COMMUNITY_POSTS_HOME.get()
+                    : Settings.HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS.get();
+        }
+
+        // The Home tab of a channel has a shelf of posts. The posts of the Posts tab are not in a shelf,
+        // and stay visible as the tab has nothing else to show.
         String page = browseId;
-        if (page.startsWith("UC") && page.length() == 24) return Settings.HIDE_COMMUNITY_POSTS_CHANNEL.get();
-        if (page.isEmpty() && NavigationBar.isSearchBarActive()) return Settings.HIDE_COMMUNITY_POSTS_SEARCH.get();
-        if (page.equals("FEsubscriptions")) return Settings.HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS.get();
-        NavigationButton tab = NavigationButton.getSelectedNavigationButton(contextInterface);
-        if (tab == NavigationButton.SUBSCRIPTIONS) return Settings.HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS.get();
-        return (tab == null || tab == NavigationButton.HOME) && Settings.HIDE_COMMUNITY_POSTS_HOME.get();
+        return Settings.HIDE_COMMUNITY_POSTS_CHANNEL.get()
+                && !PlayerType.getCurrent().isMaximizedOrFullscreen()
+                && page.startsWith("UC") && page.length() == 24
+                && Utils.startsWith(contextInterface.patch_getIdentifier(), COMMUNITY_POSTS_SHELF_IDENTIFIER);
+    }
+
+    /**
+     * Only some posts of the card layout have the endpoint of the posts feed or the attachment of a poll,
+     * and the others, such as the posts with images, are found by the content type of the card.
+     *
+     * @param buffer Buffer of the root of a card (lockup.e).
+     */
+    private boolean isCommunityPostCard(byte[] buffer) {
+        if (communityPostsNewBuffer.check(buffer).isFiltered()) {
+            return true;
+        }
+
+        try {
+            ElementTexts.ElementModel model = KeywordContentFilter.findModel(ElementTexts.Element.parseFrom(buffer));
+            return model != null && model.getYoutubeModel().getViewModel().getLockupViewModel()
+                    .getContentType() == LOCKUP_CONTENT_TYPE_POST;
+        } catch (InvalidProtocolBufferException ex) {
+            Logger.printException(() -> "isCommunityPostCard failure", ex);
+            return false;
+        }
     }
 
     @Override
@@ -977,7 +1014,7 @@ public final class LayoutComponentsFilter extends Filter {
             // Only the root lockup holds the post endpoint, and the identifier is shared with
             // other feed items, such as videos.
             return isCommunityPostHidden(contextInterface)
-                    && communityPostsNewBuffer.check(buffer).isFiltered();
+                    && isCommunityPostCard(buffer);
         }
 
         if (matchedGroup == compactChannel) {

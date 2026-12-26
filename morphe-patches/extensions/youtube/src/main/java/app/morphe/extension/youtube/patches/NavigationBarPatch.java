@@ -397,6 +397,11 @@ public final class NavigationBarPatch {
     @Nullable
     private static ObjectAnimator navigationBarScrollAnimator;
 
+    /**
+     * List that hid the navigation bar.
+     */
+    private static WeakReference<View> hiddenOnScrollListRef = new WeakReference<>(null);
+
     private static boolean navigationBarScrollObserversAdded;
 
     /**
@@ -553,6 +558,7 @@ public final class NavigationBarPatch {
 
         if (hide) {
             removePageRoom(list, container);
+            hiddenOnScrollListRef = new WeakReference<>(list);
         } else {
             if (container.getVisibility() == View.GONE) {
                 container.setTranslationY(container.getHeight());
@@ -678,6 +684,19 @@ public final class NavigationBarPatch {
         // The navigation bar of a recreated activity is shown.
         if (bottomBarContainerRef.get() != view) {
             showNavigationBarHiddenOnScroll();
+            if (HIDE_NAVIGATION_BAR_ON_SCROLL) {
+                // Opening or closing a page shows the navigation bar again, as the app does, because
+                // the page shown next can be at its top, where it cannot scroll up.
+                // Closing a page does not lay out the pages again.
+                view.getViewTreeObserver().addOnPreDrawListener(() -> {
+                    if (!navigationBarHiddenOnScroll) return true;
+                    View list = hiddenOnScrollListRef.get();
+                    if (list == null || !list.isShown()) {
+                        showNavigationBarHiddenOnScroll();
+                    }
+                    return true;
+                });
+            }
         }
         bottomBarContainerRef = new WeakReference<>(view);
         Utils.hideViewUnderCondition(HIDE_NAVIGATION_BAR, view);

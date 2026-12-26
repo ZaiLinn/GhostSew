@@ -265,6 +265,7 @@ message ViewModelHolder {
 message LockupViewModel {
     ContentImage contentImage = 2;
     LockupMetadata metadata = 3;
+    int32 contentType = 5;
 }
 
 message ContentImage {

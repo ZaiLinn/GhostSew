@@ -7,12 +7,15 @@
 
 package app.morphe.extension.youtube.patches;
 
+import android.app.Activity;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 
 import androidx.annotation.Nullable;
 
@@ -552,6 +555,7 @@ public final class YouTubeGlassNavigationBar {
                         }
                     }
                     glass.updateStyle();
+                    clearSystemNavigationBarColor(pivotBar);
 
                     // Without system navigation buttons, the app never sets the room below the buttons,
                     // so it is set here, for the capsule to float above the bottom of the screen.
@@ -656,6 +660,31 @@ public final class YouTubeGlassNavigationBar {
             skippedFrames[0] = 0;
             return true;
         });
+    }
+
+    /**
+     * In the Shorts player, the app gives the system navigation buttons an opaque background, which until
+     * Android 15 is drawn over the bar covering them and cuts the bottom of the capsule off. The bar fills
+     * the room behind the buttons itself, so the background is cleared, as it is in the other pages.
+     * The app sets the color of the page again when another page is opened.
+     */
+    @SuppressWarnings("deprecation")
+    private static void clearSystemNavigationBarColor(View pivotBar) {
+        if (!ShortsPlayerState.isOpen()) return;
+
+        Activity activity = Utils.getActivity();
+        if (activity == null) return;
+        Window window = activity.getWindow();
+        View root = pivotBar.getRootView();
+        if (Color.alpha(window.getNavigationBarColor()) == 0 || window.peekDecorView() != root) return;
+
+        // The bar can also end above the buttons, and then does not fill the room behind them.
+        int[] location = new int[2];
+        pivotBar.getLocationInWindow(location);
+        if (location[1] + pivotBar.getHeight() < root.getHeight()) return;
+
+        Logger.printDebug(() -> "Clearing the system navigation bar color over the glass navigation bar");
+        window.setNavigationBarColor(Color.TRANSPARENT);
     }
 
     /**

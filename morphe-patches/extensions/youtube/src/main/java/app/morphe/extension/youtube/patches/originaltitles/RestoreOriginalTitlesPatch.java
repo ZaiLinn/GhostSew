@@ -439,6 +439,13 @@ public final class RestoreOriginalTitlesPatch {
 
     private static final Pattern CHANNEL_ID_PATTERN = Pattern.compile("^UC[A-Za-z0-9_-]{22}$");
 
+    /**
+     * The server can send a title with its emojis replaced by the replacement character,
+     * such as the title of a notification. The emojis are the characters outside the BMP.
+     */
+    private static final Pattern DAMAGED_CHARACTERS_PATTERN =
+            Pattern.compile("[\\uFFFD\\x{10000}-\\x{10FFFF}]+");
+
     private static final Pattern LETTER_PATTERN = Pattern.compile("\\p{L}");
 
     /**
@@ -2913,8 +2920,15 @@ public final class RestoreOriginalTitlesPatch {
                 continue;
             }
             String normalizedText = normalizeTitle(text);
+            final boolean damagedText = normalizedText.indexOf('\uFFFD') >= 0;
+            if (damagedText) {
+                normalizedText = DAMAGED_CHARACTERS_PATTERN.matcher(normalizedText).replaceAll("\uFFFD");
+            }
             int rank = 0;
             for (String title : normalizedTitles) {
+                if (damagedText) {
+                    title = DAMAGED_CHARACTERS_PATTERN.matcher(title).replaceAll("\uFFFD");
+                }
                 if (normalizedText.equals(title)) {
                     rank = 2;
                     break;

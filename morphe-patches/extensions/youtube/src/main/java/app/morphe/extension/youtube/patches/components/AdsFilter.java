@@ -36,6 +36,7 @@ import app.morphe.extension.youtube.patches.VideoInformation;
 import app.morphe.extension.youtube.patches.spoof.SpoofOSNamePatch;
 import app.morphe.extension.youtube.patches.utils.FeedVideoCardsPatch;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.shared.PlayerType;
 import app.morphe.extension.youtube.whitelist.ChannelWhitelist;
 import app.morphe.extension.youtube.whitelist.WhitelistType;
 
@@ -67,6 +68,7 @@ public final class AdsFilter extends Filter {
      * Style of the 'Premium' badge below the metadata of a video.
      */
     private static final int PREMIUM_BADGE_STYLE = 11;
+    private static final String PLAYLIST_BROWSE_ID_PREFIX = "VL";
 
     private final StringTrieSearch exceptions = new StringTrieSearch();
 
@@ -110,7 +112,9 @@ public final class AdsFilter extends Filter {
         buyMovieAdBuffer = new ByteArrayFilterGroup(
                 null,
                 "FEstorefront",
-                "tvfilm_attachment.e"
+                // Button of the movies of the Primetime channels, such as 'Watch with MUBI', shown as videos in the
+                // search results. The free episodes of the show pages have the same attachment without the button.
+                "tvfilm_purchase_flow"
         );
 
         // The EML shelf of the movies storefront ("Primetime movies"). Every horizontal
@@ -298,7 +302,7 @@ public final class AdsFilter extends Filter {
         }
 
         if (matchedGroup == buyMovieAd) {
-            return buyMovieAdBuffer.check(buffer).isFiltered();
+            return !isPlaylistPage() && buyMovieAdBuffer.check(buffer).isFiltered();
         }
 
         if (matchedGroup == emlMovieShelf) {
@@ -315,7 +319,7 @@ public final class AdsFilter extends Filter {
         }
 
         if (matchedGroup == premiumVideo) {
-            return isPremiumVideo(buffer);
+            return !isPlaylistPage() && isPremiumVideo(buffer);
         }
 
         if (matchedGroup == productCard) {
@@ -327,6 +331,19 @@ public final class AdsFilter extends Filter {
         }
 
         return !exceptions.matches(path);
+    }
+
+    /**
+     * The page of a show is the playlist of its episodes, and hiding them leaves the page empty
+     * while YouTube loads all the episodes (https://github.com/MorpheApp/morphe-patches/issues/7055).
+     * The browse id stays the one of the playlist while the watch page covers it,
+     * and the related videos below the player are not part of the playlist.
+     *
+     * @return If the page of a playlist or a show is shown, whose videos are not promotions.
+     */
+    private static boolean isPlaylistPage() {
+        return LayoutComponentsFilter.browseId.startsWith(PLAYLIST_BROWSE_ID_PREFIX)
+                && !PlayerType.getCurrent().isMaximizedOrFullscreen();
     }
 
     /**

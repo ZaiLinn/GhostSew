@@ -375,9 +375,11 @@ val NavigationBar = patch(
                 *controllers.map { it to skipHide }.toTypedArray()
             ))
         }
+        // Dismissing the miniplayer moves the navigation bar out of the screen, and the app does not always
+        // move it back, as it believes the bar did not move. Then the bar stays out of the screen in all pages.
         if (is_21_23_or_greater) {
             AutoHideNavigationBarOnDismissMiniplayerFingerprint.hookMethod {
-                before { if (NavigationBarPatch.disableAutoHidingNavigationBar()) it.result = null }
+                before { it.result = null }
             }
         }
     }
