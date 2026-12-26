@@ -512,18 +512,23 @@ class PatchExecutor(
                     }.onFailure { XposedBridge.log(it) }
                 }
                 if (prewarm != null || dexkitBridge != null || recordPrefetchPlans || cache.hasPendingChanges()) {
-                    startupMetrics.saveMs = measureTimeMillis {
-                        prefetch.finishAsync(prewarm) {
-                            runCatching {
-                                try {
+                    val save = java.util.concurrent.CompletableFuture<Long?>()
+                    startupMetrics.cacheSave = save
+                    prefetch.finishAsync(prewarm) {
+                        runCatching {
+                            try {
+                                val elapsed = kotlin.time.measureTime {
                                     if (!DEBUG && recordPrefetchPlans) migrateLegacyPrefetchPlans()
                                     queryCache.finish(dexkitBridge != null)
                                     if (prefetchCacheLoaded) prefetchCache.saveCache()
-                                } finally {
-                                    closeDexKit()
-                                }
-                            }.onFailure { XposedBridge.log(it) }
-                        }
+                                }.inWholeMilliseconds
+                                save.complete(elapsed)
+                                XposedBridge.log("GhostSew cache save: ${lpparam.packageName} ${elapsed}ms")
+                            } finally {
+                                if (!save.isDone) save.complete(null)
+                                closeDexKit()
+                            }
+                        }.onFailure { XposedBridge.log(it) }
                     }
                 }
             }
@@ -579,6 +584,7 @@ class PatchExecutor(
         if (applied > 0 || failures.isNotEmpty()) {
             io.github.nexalloy.common.RuntimeCrashReporter.install(
                 hostContext = appContext,
+                loadStartedAtMs = loadStartedAtMs,
                 packageName = lpparam.packageName,
                 hostVersion = installedVersionName ?: "unknown",
                 moduleVersion = BuildConfig.VERSION_NAME,
@@ -609,6 +615,7 @@ class PatchExecutor(
                     cacheMisses = startupMetrics.cacheMisses,
                 ),
             ),
+            cacheSave = startupMetrics.cacheSave,
         )
     }
 

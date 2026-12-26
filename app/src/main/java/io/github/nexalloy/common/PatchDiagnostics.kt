@@ -8,6 +8,11 @@ import io.github.nexalloy.BuildConfig
 import java.time.Instant
 import java.util.Collections
 import java.util.IdentityHashMap
+import java.util.concurrent.CancellationException
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 
 data class PatchFailureSummary(
@@ -47,7 +52,7 @@ data class StartupBreakdownSummary(
     val patchesMs: Long = 0L,
     val cacheLoadMs: Long = 0L,
     val drainMs: Long = 0L,
-    val saveMs: Long = 0L,
+    val saveMs: Long? = null,
     val cacheHits: Long = 0L,
     val cacheMisses: Long = 0L,
 )
@@ -101,6 +106,7 @@ data class RuntimeHookErrorSummary(
     val frame: String,
     val count: Int = 1,
     val timestampMs: Long = System.currentTimeMillis(),
+    val loadStartedAtMs: Long? = null,
 ) {
     fun shortLabel(): String = exceptionType.substringAfterLast('.').ifBlank { exceptionType }
 }
@@ -136,6 +142,7 @@ data class RuntimeHookErrorsPayload(
                         frame = sanitizeDiagnosticMessage(entry.frame, maxLength = 180),
                         count = entry.count.coerceAtLeast(1),
                         timestampMs = entry.timestampMs,
+                        loadStartedAtMs = entry.loadStartedAtMs,
                     )
                 }
                 if (sanitizedErrors.isEmpty()) return null
@@ -184,7 +191,13 @@ data class PatchLoadDiagnostics(
         get() = lastCrash?.takeIf { hasLoadSnapshot && it.timestampMs < sessionStartMs }
 
     val activeRuntimeErrors: List<RuntimeHookErrorSummary>
-        get() = runtimeErrors.filter { !hasLoadSnapshot || it.timestampMs >= sessionStartMs }
+        get() = runtimeErrors.filter { error ->
+            when {
+                !hasLoadSnapshot -> true
+                error.loadStartedAtMs != null && loadStartedAtMs != null -> error.loadStartedAtMs == loadStartedAtMs
+                else -> error.timestampMs >= sessionStartMs
+            }
+        }
 
     val activeRuntimeErrorCount: Int get() = activeRuntimeErrors.sumOf { it.count.coerceAtLeast(1) }
     val totalRuntimeErrorCount: Int get() = runtimeErrors.sumOf { it.count.coerceAtLeast(1) }
@@ -243,6 +256,7 @@ data class PatchLoadDiagnostics(
         }
         if (runtimeErrors.isNotEmpty()) {
             appendLine("Runtime hook errors:")
+            if (hasLoadSnapshot) appendLine("  Current load: $activeRuntimeErrorCount occurrence(s)")
             appendLine("  Total: $totalRuntimeErrorCount occurrence(s) across ${runtimeErrors.size} signature(s)")
             runtimeErrors.forEach { err ->
                 val countSuffix = if (err.count > 1) " (×${err.count})" else ""
@@ -300,7 +314,8 @@ data class PatchLoadDiagnostics(
         performance?.let { perf ->
             appendLine("Init breakdown:")
             appendLine("  - patches: ${perf.patchesMs}ms, index: ${perf.indexMs}ms, cache load: ${perf.cacheLoadMs}ms")
-            appendLine("  - drain: ${perf.drainMs}ms, save: ${perf.saveMs}ms")
+            val save = perf.saveMs?.let { "${it}ms" } ?: "unavailable"
+            appendLine("  - prefetch stop: ${perf.drainMs}ms, cache save: $save")
             appendLine("  - query cache hits: ${perf.cacheHits}, misses: ${perf.cacheMisses}")
         }
     }.trimEnd()
@@ -375,6 +390,7 @@ data class PatchLoadDiagnostics(
                             frame = sanitizeDiagnosticMessage(entry.frame, maxLength = 180),
                             count = entry.count.coerceAtLeast(1),
                             timestampMs = entry.timestampMs,
+                            loadStartedAtMs = entry.loadStartedAtMs,
                         )
                     },
                     loadSnapshotMissing = if (parsed.loadSnapshotMissing == true) true else null,
@@ -384,7 +400,7 @@ data class PatchLoadDiagnostics(
                             patchesMs = perf.patchesMs.coerceAtLeast(0L),
                             cacheLoadMs = perf.cacheLoadMs.coerceAtLeast(0L),
                             drainMs = perf.drainMs.coerceAtLeast(0L),
-                            saveMs = perf.saveMs.coerceAtLeast(0L),
+                            saveMs = perf.saveMs?.coerceAtLeast(0L),
                             cacheHits = perf.cacheHits.coerceAtLeast(0L),
                             cacheMisses = perf.cacheMisses.coerceAtLeast(0L),
                         )
@@ -434,6 +450,12 @@ internal fun mergeHookErrors(
         val old = merged[key]
         if (old == null) {
             merged[key] = entry
+        } else if (entry.loadStartedAtMs != old.loadStartedAtMs) {
+            // A recorder starts counting from one on each launch. A late snapshot
+            // from an older launch must never replace a newer launch's count.
+            if (entry.loadStartedAtMs != null && (old.loadStartedAtMs == null || entry.loadStartedAtMs > old.loadStartedAtMs)) {
+                merged[key] = entry
+            }
         } else {
             val preferred = when {
                 entry.count > old.count -> entry
@@ -446,7 +468,10 @@ internal fun mergeHookErrors(
             )
         }
     }
-    val errors = merged.values.toList().take(RuntimeHookErrorsPayload.MAX_ERRORS)
+    val errors = merged.values.sortedWith(
+        compareByDescending<RuntimeHookErrorSummary> { it.loadStartedAtMs }
+            .thenByDescending { it.timestampMs },
+    ).take(RuntimeHookErrorsPayload.MAX_ERRORS)
     if (errors.isEmpty()) return null
     return RuntimeHookErrorsPayload(
         packageName = incoming.packageName,
@@ -455,6 +480,28 @@ internal fun mergeHookErrors(
         errors = errors,
         timestampMs = maxOf(incoming.timestampMs, existing?.timestampMs ?: 0L),
     )
+}
+
+/** Only the diagnostics sender may wait. A stuck native query must not suppress the load report. */
+internal fun PatchLoadDiagnostics.withCacheSaveTime(
+    pending: CompletableFuture<Long?>?,
+    timeoutMs: Long = 2_000L,
+): PatchLoadDiagnostics {
+    val breakdown = performance ?: return this
+    if (pending == null || breakdown.saveMs != null) return this
+    val elapsed = try {
+        pending.get(timeoutMs, TimeUnit.MILLISECONDS)
+    } catch (_: TimeoutException) {
+        return this
+    } catch (_: ExecutionException) {
+        return this
+    } catch (_: CancellationException) {
+        return this
+    } catch (_: InterruptedException) {
+        Thread.currentThread().interrupt()
+        return this
+    } ?: return this
+    return copy(performance = breakdown.copy(saveMs = elapsed))
 }
 
 object PatchLoadDiagnosticsStore {
@@ -582,11 +629,15 @@ object PatchLoadDiagnosticsStore {
     }
 
     /** Push a sanitized snapshot from a hooked host process without blocking host startup. */
-    fun recordFromHostAsync(hostContext: Context, diagnostics: PatchLoadDiagnostics) {
-        val payload = diagnostics.toJson()
+    fun recordFromHostAsync(
+        hostContext: Context,
+        diagnostics: PatchLoadDiagnostics,
+        cacheSave: CompletableFuture<Long?>? = null,
+    ) {
         val resolver = (hostContext.applicationContext ?: hostContext).contentResolver
         Thread({
             runCatching {
+                val payload = diagnostics.withCacheSaveTime(cacheSave).toJson()
                 resolver.call(URI, METHOD_RECORD, payload, null)
             }
         }, "GhostSew-Diagnostics").apply {
@@ -747,6 +798,7 @@ internal class RuntimeHookErrorRecorder(
     private val packageName: String,
     private val hostVersion: String,
     private val moduleVersion: String,
+    private val loadStartedAtMs: Long,
     private val maxEntries: Int = RuntimeHookErrorsPayload.MAX_ERRORS,
     private val onFlush: (RuntimeHookErrorsPayload) -> Unit,
 ) {
@@ -763,7 +815,7 @@ internal class RuntimeHookErrorRecorder(
                 updatedCount == 2 || updatedCount == 10 || updatedCount == 50
             } else {
                 if (entries.size >= maxEntries) return@synchronized null
-                entries[key] = summary
+                entries[key] = summary.copy(loadStartedAtMs = loadStartedAtMs)
                 true
             }
             if (!shouldFlush) return@synchronized null
@@ -801,6 +853,7 @@ object RuntimeCrashReporter {
         packageName: String,
         hostVersion: String,
         moduleVersion: String,
+        loadStartedAtMs: Long,
     ) {
         if (!installed.compareAndSet(false, true)) return
         val appContext = hostContext.applicationContext ?: hostContext
@@ -808,6 +861,7 @@ object RuntimeCrashReporter {
             packageName = packageName,
             hostVersion = hostVersion,
             moduleVersion = moduleVersion,
+            loadStartedAtMs = loadStartedAtMs,
         ) { payload ->
             PatchLoadDiagnosticsStore.recordHookErrorsFromHostAsync(appContext, payload)
         }

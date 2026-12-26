@@ -3,6 +3,9 @@ package io.github.nexalloy
 import io.github.nexalloy.morphe.FingerprintQueryCache
 import org.json.JSONObject
 import org.json.JSONArray
+import java.util.concurrent.CancellationException
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -15,7 +18,19 @@ internal class StartupMetrics {
     var patchesMs = 0L
     var prewarmWaitMs = 0L
     var drainMs = 0L
-    var saveMs = 0L
+    // Absent when no cleanup was scheduled. An unfinished save has no duration yet.
+    var cacheSave: CompletableFuture<Long?>? = null
+    val saveMs: Long?
+        get() {
+            val pending = cacheSave ?: return 0L
+            return try {
+                pending.getNow(null)
+            } catch (_: CompletionException) {
+                null
+            } catch (_: CancellationException) {
+                null
+            }
+        }
     var retained = 0
     var invalidated = 0
     var cacheHits = 0L
@@ -40,7 +55,7 @@ internal class StartupMetrics {
         put("warm_targets_used", warmTargetsUsed)
         put("prewarm_wait_ms", prewarmWaitMs)
         put("drain_ms", drainMs)
-        put("save_ms", saveMs)
+        put("save_ms", saveMs ?: JSONObject.NULL)
         put("cache_retained", retained)
         put("cache_invalidated", invalidated)
         put("cache_hits", cacheHits)

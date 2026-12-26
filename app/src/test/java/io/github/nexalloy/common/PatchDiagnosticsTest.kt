@@ -262,6 +262,7 @@ class PatchDiagnosticsTest {
             packageName = "com.reddit.frontpage",
             hostVersion = "2026.39.1",
             moduleVersion = "2.1.210",
+            loadStartedAtMs = 900L,
             maxEntries = 2,
         ) { payload ->
             flushed += payload
@@ -283,6 +284,7 @@ class PatchDiagnosticsTest {
             assertEquals(expected, didFlush, "flush mismatch at attempt ${idx + 1}")
         }
         assertEquals(3, flushed.size)
+        assertTrue(flushed.all { it.errors.single().loadStartedAtMs == 900L })
         assertEquals(listOf(1, 2, 10), flushed.map { it.errors.single().count })
 
         // Distinct error #2 flushes even if onFlush throws; error #3 is dropped once maxEntries=2 is reached.
@@ -440,6 +442,35 @@ class PatchDiagnosticsTest {
     }
 
     @Test
+    fun `async cache save reports actual completion time or unavailable without changing startup totals`() {
+        val metrics = io.github.nexalloy.StartupMetrics()
+        assertEquals(0L, metrics.saveMs)
+        val pending = java.util.concurrent.CompletableFuture<Long?>()
+        metrics.cacheSave = pending
+        assertNull(metrics.saveMs)
+        val load = PatchLoadDiagnostics("p", "1", "1", true, 12L, 1,
+            performance = StartupBreakdownSummary(saveMs = metrics.saveMs))
+        val timedOut = load.withCacheSaveTime(pending, timeoutMs = 0L)
+        assertTrue("cache save: unavailable" in PatchLoadDiagnostics.fromJson(timedOut.toJson())!!.toCopyableReport())
+        assertFalse(pending.isCancelled)
+        pending.complete(87L)
+        assertEquals(87L, metrics.saveMs)
+        val saved = PatchLoadDiagnostics.fromJson(load.withCacheSaveTime(pending).toJson())!!
+        assertEquals(12L, saved.totalMs)
+        assertEquals(87L, saved.performance?.saveMs)
+        assertTrue("cache save: 87ms" in saved.toCopyableReport())
+        assertNull(load.withCacheSaveTime(java.util.concurrent.CompletableFuture.completedFuture(null)).performance?.saveMs)
+        val failed = java.util.concurrent.CompletableFuture<Long?>().apply { completeExceptionally(RuntimeException("boom")) }
+        val cancelled = java.util.concurrent.CompletableFuture<Long?>().apply { cancel(false) }
+        assertNull(load.withCacheSaveTime(failed).performance?.saveMs)
+        assertNull(load.withCacheSaveTime(cancelled).performance?.saveMs)
+        metrics.cacheSave = failed
+        assertNull(metrics.saveMs)
+        metrics.cacheSave = cancelled
+        assertNull(metrics.saveMs)
+    }
+
+    @Test
     fun `large failure payload above old 8k limit still parses with capped list and true count`() {
         val failures = (1..25).map { idx ->
             PatchFailureSummary(
@@ -481,6 +512,44 @@ class PatchDiagnosticsTest {
         val existingCrash = RuntimeCrashSummary("p", "1", "1", "E", "m", "main", timestampMs = 300L)
         assertFalse(shouldWriteCrash(existingCrash, existingCrash.copy(timestampMs = 299L)))
         assertTrue(shouldWriteCrash(existingCrash, existingCrash.copy(timestampMs = 301L)))
+    }
+
+    @Test
+    fun `same signature resets across launches even if older IPC arrives last`() {
+        val past = RuntimeHookErrorSummary("E", "past", "f", 50, 1100L, 1000L)
+        val current = past.copy(message = "current", count = 1, timestampMs = 2100L, loadStartedAtMs = 2000L)
+        fun payload(error: RuntimeHookErrorSummary) = RuntimeHookErrorsPayload.fromJson(
+            RuntimeHookErrorsPayload("p", "1", "1", listOf(error), error.timestampMs).toJson(),
+        )!!
+        for (old in listOf(past, past.copy(loadStartedAtMs = null))) {
+            for ((a, b) in listOf(old to current, current to old)) {
+                val merged = mergeHookErrors(payload(a), payload(b), 0L)!!
+                assertEquals(listOf(current), merged.errors)
+            }
+        }
+        val repeated = current.copy(count = 10, timestampMs = 2200L)
+        assertEquals(listOf(repeated), mergeHookErrors(payload(repeated), payload(current), 0L)!!.errors)
+    }
+
+    @Test
+    fun `current launch owns available slots before history even with delayed old writes`() {
+        val limit = RuntimeHookErrorsPayload.MAX_ERRORS
+        val history = (1..limit).map { RuntimeHookErrorSummary("Old", "past", "f$it", 50, 3000L + it, 1000L) }
+        val current = (1..limit).map { RuntimeHookErrorSummary("New", "now", "f$it", 1, 2100L + it, 2000L) }
+        val old = RuntimeHookErrorsPayload("p", "1", "1", history)
+        for (size in listOf(1, limit)) {
+            val fresh = old.copy(errors = current.take(size))
+            for ((a, b) in listOf(old to fresh, fresh to old)) {
+                val errors = mergeHookErrors(a, b, 0L)!!.errors
+                assertEquals(limit, errors.size)
+                assertEquals(current.take(size).toSet(), errors.take(size).toSet())
+                val load = PatchLoadDiagnostics("p", "1", "1", false, 0L, 1,
+                    runtimeErrors = errors, loadStartedAtMs = 2000L)
+                val decoded = PatchLoadDiagnostics.fromJson(load.toJson())!!
+                assertEquals(size, decoded.activeRuntimeErrorCount)
+                assertEquals(size, decoded.activeRuntimeErrors.size)
+            }
+        }
     }
 
     @Test
