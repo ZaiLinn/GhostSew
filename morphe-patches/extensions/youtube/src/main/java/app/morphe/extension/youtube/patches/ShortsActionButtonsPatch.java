@@ -23,12 +23,12 @@ import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -44,8 +44,8 @@ import app.morphe.extension.youtube.videoplayer.ShortsDownloadButton;
 /**
  * Adds buttons to the Shorts player: the clear screen of the Shorts player menu, and a download button.
  * <p>
- * The buttons are views on top of the overlay of the Short, placed below the menu button at the top right
- * of the Shorts header once the menu button is visible.
+ * The buttons are icon-only views on top of the overlay of the Short, aligned horizontally, in size,
+ * and in vertical spacing with the right-side Shorts action buttons directly above the Like button.
  * <p>
  * Also hides the labels of the action buttons, other than the like and comment counts.
  * Without labels, the action buttons are moved closer together.
@@ -55,17 +55,14 @@ public final class ShortsActionButtonsPatch {
 
     private static final String CLEAR_SCREEN_ICON = "morphe_shorts_clear_screen";
 
-    private static final int ICON_SIZE = dp(28);
-    private static final int MIN_CELL_WIDTH = dp(48);
-    private static final int CELL_PADDING = dp(6);
-    private static final int EDGE_MARGIN = dp(6);
-    private static final int LABEL_TOP_MARGIN = dp(2);
-    private static final int LABEL_TEXT_SIZE_SP = 12;
-    private static final int LABEL_SHADOW_RADIUS = dp(2);
-    private static final int LABEL_SHADOW_DY = dp(1);
-    private static final int LABEL_SHADOW_COLOR = 0x80000000;
+    private static final int ICON_SIZE = dp(32);
+    private static final int MIN_ICON_SIZE = dp(24);
+    private static final int MAX_ICON_SIZE = dp(40);
+    private static final int CELL_TOUCH_SIZE = dp(48);
     /** Distance between the tops of the action buttons without labels. */
     private static final int LABELLESS_PITCH = dp(50);
+    private static final int MIN_ACTION_PITCH = dp(44);
+    private static final int MAX_ACTION_PITCH = dp(88);
 
     /** An action button ends this close to the right side of the overlay. */
     private static final int ACTION_BUTTON_END = dp(48);
@@ -79,17 +76,11 @@ public final class ShortsActionButtonsPatch {
 
     private static final long SCAN_INTERVAL_MILLISECONDS = 250;
 
-    /** The menu button of the Shorts header is at the top right of the window. */
+    /** The menu button of the Shorts header is at the top right of the window (used only as a top clamp). */
     private static final float HEADER_MAX_TOP_FRACTION = 0.2f;
     private static final int HEADER_BUTTON_END = dp(40);
     private static final int MIN_HEADER_BUTTON_SIZE = dp(24);
     private static final int MAX_HEADER_BUTTON_SIZE = dp(80);
-    /** Rows below the header, such as the feed filter chips shown while paused. */
-    private static final float MIN_HEADER_ROW_WIDTH_FRACTION = 0.6f;
-    private static final int MAX_HEADER_ROW_HEIGHT = dp(80);
-    /** A row below the header can start this far above the bottom of the menu button. */
-    private static final int HEADER_ROW_OVERLAP = dp(8);
-    private static final int MAX_HEADER_ROW_GAP = dp(72);
     private static final int HEADER_GAP = dp(4);
 
     /** Views with an alpha this low are not visible. */
@@ -268,13 +259,11 @@ public final class ShortsActionButtonsPatch {
 
     private static final class Header {
         private WeakReference<View> headerButtonRef = new WeakReference<>(null);
-        private final List<WeakReference<View>> headerRowRefs = new ArrayList<>();
         private final int[] location = new int[2];
         private boolean visible;
-        private float centerX;
         private int bottom;
 
-        // All pages in the pager share the same window coordinates for the header.
+        // Used only as a top safety clamp so added buttons never overlap the header menu button.
         private void updatePosition(View window) {
             View button = headerButtonRef.get();
             if (button == null || button.getRootView() != window || !isDrawn(button)) {
@@ -282,20 +271,12 @@ public final class ShortsActionButtonsPatch {
                 return;
             }
             button.getLocationInWindow(location);
-            centerX = location[0] + button.getWidth() / 2f;
             bottom = location[1] + button.getHeight();
-            for (int i = 0; i < headerRowRefs.size(); i++) {
-                View row = headerRowRefs.get(i).get();
-                if (row != null && isDrawn(row)) {
-                    row.getLocationInWindow(location);
-                    bottom = Math.max(bottom, location[1] + row.getHeight());
-                }
-            }
             visible = true;
         }
 
         /**
-         * Finds the menu button at the top right of the Shorts header, and the rows right below the header.
+         * Finds the menu button at the top right of the Shorts header.
          */
         private void findHeader(View window) {
             final int width = window.getWidth();
@@ -307,17 +288,6 @@ public final class ShortsActionButtonsPatch {
             int[] buttonBounds = new int[4];
             findHeaderButton(group, 0, 0, width, height, button, buttonBounds);
             headerButtonRef = new WeakReference<>(button[0]);
-
-            headerRowRefs.clear();
-            if (button[0] != null) {
-                final int buttonBottom = buttonBounds[1] + buttonBounds[3];
-                List<View> rows = new ArrayList<>();
-                findHeaderRows(group, 0, 0, Math.round(width * MIN_HEADER_ROW_WIDTH_FRACTION),
-                        buttonBottom - HEADER_ROW_OVERLAP, buttonBottom + MAX_HEADER_ROW_GAP, rows);
-                for (View row : rows) {
-                    headerRowRefs.add(new WeakReference<>(row));
-                }
-            }
         }
     }
 
@@ -325,7 +295,8 @@ public final class ShortsActionButtonsPatch {
                                          View[] button, int[] buttonBounds) {
         for (int i = 0, count = group.getChildCount(); i < count; i++) {
             View child = group.getChildAt(i);
-            if (child.getVisibility() != View.VISIBLE || child.getTag() == OWN_VIEW_TAG) {
+            if (child.getVisibility() != View.VISIBLE || child.getAlpha() <= MIN_VISIBLE_ALPHA
+                    || child.getTag() == OWN_VIEW_TAG) {
                 continue;
             }
             final int left = offsetX + child.getLeft() + Math.round(child.getTranslationX());
@@ -355,31 +326,6 @@ public final class ShortsActionButtonsPatch {
             if (child instanceof ViewGroup childGroup) {
                 findHeaderButton(childGroup, left - child.getScrollX(), top - child.getScrollY(),
                         width, height, button, buttonBounds);
-            }
-        }
-    }
-
-    private static void findHeaderRows(ViewGroup group, int offsetX, int offsetY, int minWidth,
-                                       int minTop, int maxTop, List<View> rows) {
-        for (int i = 0, count = group.getChildCount(); i < count; i++) {
-            View child = group.getChildAt(i);
-            if (child.getVisibility() != View.VISIBLE || child.getTag() == OWN_VIEW_TAG) {
-                continue;
-            }
-            final int left = offsetX + child.getLeft() + Math.round(child.getTranslationX());
-            final int top = offsetY + child.getTop() + Math.round(child.getTranslationY());
-            final int childWidth = child.getWidth();
-            final int childHeight = child.getHeight();
-            if (top > maxTop) {
-                continue;
-            }
-            if (top >= minTop && childWidth >= minWidth && childHeight > 0 && childHeight <= MAX_HEADER_ROW_HEIGHT) {
-                rows.add(child);
-                continue;
-            }
-            if (child instanceof ViewGroup childGroup) {
-                findHeaderRows(childGroup, left - child.getScrollX(), top - child.getScrollY(),
-                        minWidth, minTop, maxTop, rows);
             }
         }
     }
@@ -442,10 +388,15 @@ public final class ShortsActionButtonsPatch {
         @Nullable
         private final LinearLayout layout;
 
-        // Only the last button's visibility is needed between layout passes.
+        // Topmost (Like) button anchors X/Y/icon size; bottommost (Sound) button tracks visibility.
+        private WeakReference<View> topButtonRef = new WeakReference<>(null);
         private WeakReference<View> soundButton = new WeakReference<>(null);
         private final Header header;
         private final int[] overlayLocation = new int[2];
+        private int actionPitch = LABELLESS_PITCH;
+        private int actionIconSize = ICON_SIZE;
+        private int appliedPitch = -1;
+        private int appliedIconSize = -1;
 
         /**
          * Children of the parent of the action buttons with the buttons above the sound button,
@@ -551,14 +502,8 @@ public final class ShortsActionButtonsPatch {
         private static View createCell(Context context, String iconName, String label, View.OnClickListener onClick) {
             LinearLayout cell = new LinearLayout(context);
             cell.setOrientation(LinearLayout.VERTICAL);
-            cell.setGravity(Gravity.CENTER_HORIZONTAL);
-            cell.setMinimumWidth(MIN_CELL_WIDTH);
-            cell.setPadding(0, CELL_PADDING, 0, HIDE_LABELS ? 0 : CELL_PADDING);
-            if (HIDE_LABELS) {
-                // The same distance as between the action buttons without labels.
-                cell.setLayoutParams(new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, LABELLESS_PITCH));
-            }
+            cell.setGravity(Gravity.CENTER);
+            cell.setLayoutParams(new LinearLayout.LayoutParams(CELL_TOUCH_SIZE, CELL_TOUCH_SIZE));
             cell.setContentDescription(label);
             cell.setOnClickListener(onClick);
 
@@ -577,25 +522,32 @@ public final class ShortsActionButtonsPatch {
             }
             icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
             cell.addView(icon, new LinearLayout.LayoutParams(ICON_SIZE, ICON_SIZE));
-
-            if (HIDE_LABELS) {
-                return cell;
-            }
-
-            TextView text = new TextView(context);
-            text.setText(label);
-            text.setTextColor(Color.WHITE);
-            text.setTextSize(TypedValue.COMPLEX_UNIT_SP, LABEL_TEXT_SIZE_SP);
-            text.setSingleLine(true);
-            text.setGravity(Gravity.CENTER_HORIZONTAL);
-            text.setShadowLayer(LABEL_SHADOW_RADIUS, 0, LABEL_SHADOW_DY, LABEL_SHADOW_COLOR);
-            LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-            );
-            textParams.topMargin = LABEL_TOP_MARGIN;
-            cell.addView(text, textParams);
             return cell;
+        }
+
+        private void applyCellMetrics(LinearLayout layout, int pitch, int iconSize) {
+            if (pitch == appliedPitch && iconSize == appliedIconSize) return;
+            appliedPitch = pitch;
+            appliedIconSize = iconSize;
+            final int count = layout.getChildCount();
+            final int gap = Math.max(0, pitch - CELL_TOUCH_SIZE);
+            for (int i = 0; i < count; i++) {
+                View cell = layout.getChildAt(i);
+                LinearLayout.LayoutParams cellParams = new LinearLayout.LayoutParams(
+                        CELL_TOUCH_SIZE, CELL_TOUCH_SIZE);
+                cellParams.bottomMargin = i < count - 1 ? gap : 0;
+                cell.setLayoutParams(cellParams);
+                if (cell instanceof ViewGroup cellGroup && cellGroup.getChildCount() > 0) {
+                    View icon = cellGroup.getChildAt(0);
+                    ViewGroup.LayoutParams iconParams = icon.getLayoutParams();
+                    if (iconParams != null
+                            && (iconParams.width != iconSize || iconParams.height != iconSize)) {
+                        iconParams.width = iconSize;
+                        iconParams.height = iconSize;
+                        icon.setLayoutParams(iconParams);
+                    }
+                }
+            }
         }
 
         void update(boolean scan) {
@@ -612,8 +564,24 @@ public final class ShortsActionButtonsPatch {
             if (scan) {
                 restore();
                 List<View> buttons = findActionButtons(overlay);
-                soundButton = new WeakReference<>(buttons.isEmpty() ? null : buttons.get(buttons.size() - 1));
-                if (HIDE_LABELS) findCells(overlay, buttons);
+                if (buttons.isEmpty()) {
+                    topButtonRef = new WeakReference<>(null);
+                    soundButton = new WeakReference<>(null);
+                    cellRefs = new ArrayList<>();
+                    cellTops = new int[0];
+                } else {
+                    View topButton = buttons.get(0);
+                    topButtonRef = new WeakReference<>(topButton);
+                    soundButton = new WeakReference<>(buttons.get(buttons.size() - 1));
+                    int[] tops = new int[buttons.size()];
+                    for (int i = 0; i < buttons.size(); i++) {
+                        tops[i] = getTopInOverlay(overlay, buttons.get(i));
+                    }
+                    actionPitch = Geometry.computeActionPitch(
+                            tops, LABELLESS_PITCH, MIN_ACTION_PITCH, MAX_ACTION_PITCH);
+                    actionIconSize = resolveIconSize(topButton);
+                    if (HIDE_LABELS) findCells(overlay, buttons);
+                }
             }
 
             View sound = soundButton.get();
@@ -642,9 +610,15 @@ public final class ShortsActionButtonsPatch {
             if (layout == null) {
                 return;
             }
-            // Keep measuring while hidden. A swiping page must never borrow the action
-            // bar's coordinates while waiting for the fixed header to enter its bounds.
-            if (!positionBelowHeader(overlay, layout)) {
+            View topButton = topButtonRef.get();
+            if (topButton == null || !topButton.isAttachedToWindow() || !isDescendant(overlay, topButton)) {
+                if (layout.getVisibility() != View.INVISIBLE) layout.setVisibility(View.INVISIBLE);
+                return;
+            }
+            final int effectivePitch = HIDE_LABELS && cellCount > 0 ? LABELLESS_PITCH : actionPitch;
+            applyCellMetrics(layout, effectivePitch, actionIconSize);
+
+            if (!positionAboveActionButtons(overlay, layout, topButton, effectivePitch)) {
                 if (layout.getVisibility() != View.INVISIBLE) layout.setVisibility(View.INVISIBLE);
                 return;
             }
@@ -656,15 +630,25 @@ public final class ShortsActionButtonsPatch {
             if (layout.getVisibility() != View.VISIBLE) layout.setVisibility(View.VISIBLE);
         }
 
-        private boolean positionBelowHeader(ViewGroup overlay, View layout) {
-            if (header == null || layout.getWidth() <= 0 || layout.getHeight() <= 0) return false;
-            if (!header.visible) return false;
-            overlay.getLocationInWindow(overlayLocation);
-            final float y = header.bottom + HEADER_GAP - overlayLocation[1];
-            if (y < 0 || y + layout.getHeight() > overlay.getHeight()) return false;
-            float x = header.centerX - overlayLocation[0] - layout.getWidth() / 2f;
-            // A label can extend past the edge when centered under the header menu.
-            x = Math.max(0, Math.min(x, overlay.getWidth() - layout.getWidth() - EDGE_MARGIN));
+        private boolean positionAboveActionButtons(ViewGroup overlay, LinearLayout layout,
+                                                   View topButton, int pitch) {
+            final int layoutWidth = layout.getWidth();
+            final int layoutHeight = layout.getHeight();
+            if (layoutWidth <= 0 || layoutHeight <= 0) return false;
+
+            float minY = 0f;
+            if (header != null && header.visible) {
+                overlay.getLocationInWindow(overlayLocation);
+                minY = Math.max(0f, header.bottom + HEADER_GAP - overlayLocation[1]);
+            }
+
+            final int actionTop = getTopInOverlay(overlay, topButton);
+            final float y = Geometry.computeColumnY(
+                    actionTop, layout.getChildCount(), pitch, layoutHeight, minY, overlay.getHeight());
+            if (y < 0f) return false;
+
+            final float actionCenterX = getLeftInOverlay(overlay, topButton) + topButton.getWidth() / 2f;
+            final float x = Geometry.computeColumnX(actionCenterX, layoutWidth, overlay.getWidth());
             if (layout.getX() != x) {
                 layout.setX(x);
             }
@@ -672,6 +656,48 @@ public final class ShortsActionButtonsPatch {
                 layout.setY(y);
             }
             return true;
+        }
+
+        private static int resolveIconSize(View button) {
+            if (button instanceof ViewGroup group) {
+                int found = findIconSize(group);
+                if (found > 0) return found;
+            }
+            return ICON_SIZE;
+        }
+
+        private static int findIconSize(ViewGroup group) {
+            for (int i = 0, count = group.getChildCount(); i < count; i++) {
+                View child = group.getChildAt(i);
+                if (child.getVisibility() != View.VISIBLE) continue;
+                if (child instanceof ImageView) {
+                    int w = child.getWidth();
+                    int h = child.getHeight();
+                    if (isSizeInRange(w, MIN_ICON_SIZE, MAX_ICON_SIZE)
+                            && isSizeInRange(h, MIN_ICON_SIZE, MAX_ICON_SIZE)
+                            && Math.abs(w - h) <= dp(4)) {
+                        return Math.min(w, h);
+                    }
+                } else if (child instanceof ViewGroup childGroup) {
+                    int nested = findIconSize(childGroup);
+                    if (nested > 0) return nested;
+                }
+            }
+            return 0;
+        }
+
+        private static int getLeftInOverlay(ViewGroup overlay, View view) {
+            float x = 0;
+            View current = view;
+            while (current != null && current != overlay) {
+                x += current.getLeft() + current.getTranslationX();
+                View parent = getParentView(current);
+                if (parent != null) {
+                    x -= parent.getScrollX();
+                }
+                current = parent;
+            }
+            return Math.round(x);
         }
 
         /**
@@ -857,6 +883,52 @@ public final class ShortsActionButtonsPatch {
                 current = parent;
             }
             return Math.round(y);
+        }
+    }
+
+    /**
+     * Pure layout math for aligning the icon-only buttons with the right-side Shorts action column.
+     * Kept in a separate nested class so unit tests can invoke it without triggering Android static init.
+     */
+    public static final class Geometry {
+        private Geometry() {
+        }
+
+        public static int computeActionPitch(int[] tops, int defaultPitch, int minPitch, int maxPitch) {
+            if (tops == null || tops.length < 2) return defaultPitch;
+            // Prefer gaps between buttons above the bottom Sound thumbnail, which may have different spacing.
+            int gapCount = tops.length >= 3 ? tops.length - 2 : 1;
+            int[] valid = new int[gapCount];
+            int count = 0;
+            for (int i = 0; i < gapCount; i++) {
+                int gap = tops[i + 1] - tops[i];
+                if (gap >= minPitch && gap <= maxPitch) {
+                    valid[count++] = gap;
+                }
+            }
+            if (count == 0) {
+                int firstGap = tops[1] - tops[0];
+                if (firstGap > 0) {
+                    return Math.max(minPitch, Math.min(maxPitch, firstGap));
+                }
+                return defaultPitch;
+            }
+            Arrays.sort(valid, 0, count);
+            return valid[count / 2];
+        }
+
+        public static float computeColumnX(float actionCenterX, int layoutWidth, int overlayWidth) {
+            float x = actionCenterX - layoutWidth / 2f;
+            return Math.max(0f, Math.min(x, overlayWidth - layoutWidth));
+        }
+
+        public static float computeColumnY(int actionTop, int buttonCount, int pitch, int layoutHeight,
+                                           float minY, int overlayHeight) {
+            if (buttonCount <= 0 || layoutHeight <= 0 || overlayHeight <= 0) return -1f;
+            float idealY = actionTop - buttonCount * (float) pitch;
+            float y = Math.max(minY, idealY);
+            if (y < 0f || y + layoutHeight > overlayHeight) return -1f;
+            return y;
         }
     }
 }
