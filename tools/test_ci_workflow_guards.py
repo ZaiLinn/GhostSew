@@ -65,14 +65,9 @@ class ReleaseSigningGuardTest(unittest.TestCase):
     def run_signing(
         self,
         event: str,
-        create_release: bool,
         with_secrets: bool,
     ) -> tuple[int, str, dict[str, str]]:
-        script = (
-            self.script
-            .replace("${{ github.event_name }}", event)
-            .replace("${{ inputs.create_release }}", "true" if create_release else "false")
-        )
+        script = self.script.replace("${{ github.event_name }}", event)
         with tempfile.TemporaryDirectory() as tmp:
             env = dict(os.environ)
             env["RUNNER_TEMP"] = tmp
@@ -99,34 +94,33 @@ class ReleaseSigningGuardTest(unittest.TestCase):
             return proc.returncode, proc.stdout + proc.stderr, env_entries
 
     def test_tag_push_without_secrets_fails_before_build(self) -> None:
-        rc, out, env_entries = self.run_signing("push", create_release=False, with_secrets=False)
+        rc, out, env_entries = self.run_signing("push", with_secrets=False)
         self.assertNotEqual(rc, 0, out)
         self.assertNotEqual(env_entries.get("SIGNED_BUILD"), "true")
 
-    def test_manual_create_release_without_secrets_fails_before_build(self) -> None:
-        rc, out, _ = self.run_signing("workflow_dispatch", create_release=True, with_secrets=False)
-        self.assertNotEqual(rc, 0, out)
+    def test_workflow_dispatch_has_no_release_publishing_input(self) -> None:
+        workflow = BUILD_YML.read_text(encoding="utf-8")
+        self.assertNotIn("create_release", workflow)
 
     def test_manual_artifact_only_without_secrets_allows_unsigned_build(self) -> None:
-        rc, out, env_entries = self.run_signing("workflow_dispatch", create_release=False, with_secrets=False)
+        rc, out, env_entries = self.run_signing("workflow_dispatch", with_secrets=False)
         self.assertEqual(rc, 0, out)
         self.assertEqual(env_entries.get("SIGNED_BUILD"), "false")
 
     def test_configured_secrets_enable_signed_build(self) -> None:
-        rc, out, env_entries = self.run_signing("push", create_release=False, with_secrets=True)
+        rc, out, env_entries = self.run_signing("push", with_secrets=True)
         self.assertEqual(rc, 0, out)
         self.assertEqual(env_entries.get("SIGNED_BUILD"), "true")
 
-    def test_publish_step_skips_or_refuses_when_unsigned(self) -> None:
+    def test_publish_step_skips_or_refuses_when_unsigned_or_manual(self) -> None:
         publish = extract_step(BUILD_YML.read_text(encoding="utf-8"), "Publish GitHub Release")
-        # YAML condition itself must require a signed build.
-        self.assertIn("if: env.SIGNED_BUILD == 'true' && (github.event_name == 'push' || inputs.create_release == true)", publish)
+        # YAML condition itself must require a signed tag push (single release path).
+        self.assertIn("if: env.SIGNED_BUILD == 'true' && github.event_name == 'push'", publish)
 
-        # And the shell guard must refuse to call gh even if reached.
-        script = (
-            extract_run_script(publish)
-            .replace("${{ github.event_name }}", "push")
-        )
+        # And the shell guard must refuse to call gh even if reached unsigned or via workflow_dispatch.
+        raw_script = extract_run_script(publish)
+        script = raw_script.replace("${{ github.event_name }}", "push")
+        manual_script = raw_script.replace("${{ github.event_name }}", "workflow_dispatch")
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             (tmp_path / "dist").mkdir()
@@ -146,6 +140,10 @@ class ReleaseSigningGuardTest(unittest.TestCase):
             self.assertFalse(gh_marker.exists(), "gh release create ran for an unsigned APK")
 
             env["SIGNED_BUILD"] = "true"
+            proc_manual = subprocess.run(["bash", "-c", manual_script], cwd=tmp, env=env, capture_output=True, text=True)
+            self.assertNotEqual(proc_manual.returncode, 0)
+            self.assertFalse(gh_marker.exists(), "gh release ran for workflow_dispatch")
+
             proc_signed = subprocess.run(["bash", "-c", script], cwd=tmp, env=env, capture_output=True, text=True)
             self.assertEqual(proc_signed.returncode, 0, proc_signed.stderr)
             self.assertTrue(gh_marker.exists(), "gh release command did not run for a signed APK")

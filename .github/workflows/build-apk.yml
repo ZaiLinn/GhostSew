@@ -2,12 +2,6 @@ name: Build Release APK
 
 on:
   workflow_dispatch:
-    inputs:
-      create_release:
-        description: Create a GitHub Release with the built APK
-        type: boolean
-        required: false
-        default: false
   push:
     tags:
       - 'v*'
@@ -84,7 +78,7 @@ jobs:
           KEYSTORE_ALIAS_PASSWORD=$KEY_PASSWORD
           EOF
             echo "SIGNED_BUILD=true" >> "$GITHUB_ENV"
-          elif [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.create_release }}" = "true" ]; then
+          elif [ "${{ github.event_name }}" = "push" ]; then
             echo "::error::Release signing secrets are not configured; refusing to build or publish an unsigned GitHub Release."
             exit 1
           else
@@ -109,20 +103,16 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub Release
-        if: env.SIGNED_BUILD == 'true' && (github.event_name == 'push' || inputs.create_release == true)
+        if: env.SIGNED_BUILD == 'true' && github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$SIGNED_BUILD" != "true" ]; then
-            echo "::error::Refusing to publish an unsigned APK to GitHub Releases."
+          if [ "${{ github.event_name }}" != "push" ] || [ "$SIGNED_BUILD" != "true" ]; then
+            echo "::error::Refusing to publish a GitHub Release outside a signed tag push."
             exit 1
           fi
           APK_PATH="$(ls -1t dist/GhostSew-v*.apk | head -n 1)"
-          if [ "${{ github.event_name }}" = "push" ]; then
-            TAG="${GITHUB_REF_NAME}"
-          else
-            TAG="$(basename "$APK_PATH" .apk | sed 's/^GhostSew-//')"
-          fi
+          TAG="${GITHUB_REF_NAME}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK_PATH" --clobber
           else
