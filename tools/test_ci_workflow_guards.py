@@ -190,6 +190,12 @@ class ReleaseSigningGuardTest(unittest.TestCase):
             self.assertTrue(any("release upload v2.1.230 " in line and "--clobber" in line for line in calls_existing), calls_existing)
             self.assertFalse(any(line.startswith("release create ") for line in calls_existing), calls_existing)
 
+    def test_release_checkout_does_not_fetch_the_triggering_tag_twice(self) -> None:
+        workflow = BUILD_YML.read_text(encoding="utf-8")
+        checkout = workflow.split("- uses: actions/checkout@", 1)[1].split("\n      - ", 1)[0]
+        # A shallow tag checkout already maps the event SHA to refs/tags/<tag>.
+        self.assertNotRegex(checkout, r"(?m)^\s*fetch-tags:\s*true")
+
     def test_seed_counter_matches_pushed_tag_and_stays_above_existing_tags(self) -> None:
         seed_step = extract_step(BUILD_YML.read_text(encoding="utf-8"), "Seed monotonic build counter")
         seed_script = extract_run_script(seed_step)
@@ -220,10 +226,18 @@ class ReleaseSigningGuardTest(unittest.TestCase):
             (Path(tmp) / "f").write_text("x")
             subprocess.run(["git", "add", "f"], cwd=tmp, check=True)
             subprocess.run(["git", "commit", "-qm", "init"], cwd=tmp, check=True)
-            subprocess.run(["git", "tag", "v2.1.230"], cwd=tmp, check=True)
-            proc = subprocess.run(["bash", "-c", dispatch_script], cwd=tmp, capture_output=True, text=True)
+            for tag in ("v2.1.9", "v2.1.230", "v2.1.999-rc1"):
+                subprocess.run(["git", "tag", tag], cwd=tmp, check=True)
+            checkout = Path(tmp) / "checkout"
+            subprocess.run(["git", "clone", "-q", "--depth=1", "--no-tags", Path(tmp).as_uri(), checkout], check=True)
+            proc = subprocess.run(["bash", "-c", dispatch_script], cwd=checkout, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 0, proc.stderr)
-            self.assertEqual((Path(tmp) / "build-number.properties").read_text().strip(), "BUILD_NUMBER=400")
+            self.assertEqual((checkout / "build-number.properties").read_text().strip(), "BUILD_NUMBER=400")
+
+            subprocess.run(["git", "remote", "remove", "origin"], cwd=checkout, check=True)
+            proc = subprocess.run(["bash", "-c", dispatch_script], cwd=checkout, capture_output=True, text=True)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertEqual((checkout / "build-number.properties").read_text().strip(), "BUILD_NUMBER=400")
 
 
 if __name__ == "__main__":

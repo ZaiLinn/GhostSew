@@ -24,9 +24,8 @@ jobs:
     name: Assemble Release APK
     runs-on: ubuntu-latest
     steps:
+      # Checkout already maps the event SHA to the pushed tag. Avoid a second mapping via --tags.
       - uses: actions/checkout@v4
-        with:
-          fetch-tags: true
 
       - uses: actions/setup-java@v4
         with:
@@ -56,7 +55,9 @@ jobs:
             PATCH="${BASH_REMATCH[1]}"
             BUILD_NUM=$((BASELINE + PATCH - 1))
           else
-            MAX_TAG_PATCH="$(git tag -l 'v2.1.*' | sed -n 's/^v2\.1\.\([0-9][0-9]*\)$/\1/p' | sort -n | tail -n 1)"
+            # Read remote tag names without fetching history. Abort on lookup failure.
+            set -eo pipefail
+            MAX_TAG_PATCH="$(git ls-remote --tags --refs origin 'refs/tags/v2.1.*' | sed -n 's|^.*refs/tags/v2\.1\.\([0-9][0-9]*\)$|\1|p' | sort -n | tail -n 1)"
             RUN_SEED=$((200 + ${{ github.run_number }}))
             TAG_SEED=$((BASELINE + ${MAX_TAG_PATCH:-0}))
             if [ "$TAG_SEED" -gt "$RUN_SEED" ]; then
